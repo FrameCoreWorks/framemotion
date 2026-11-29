@@ -4112,6 +4112,70 @@
           "type": "string",
           "default": "",
           "about": "the smaller line under the title (harbour); empty keeps the film's own"
+        },
+        "layers_off": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 4,
+          "default": [],
+          "about": "layers to turn off for a layer check (harbour): type (the title card), motion (no staggered rises and no camera move: everything rises at once), depth (life and lens blur), look (the dawn light)"
+        }
+      }
+    },
+    {
+      "id": "excalidraw-sketch",
+      "title": "Excalidraw sketch: your Excalidraw drawing drawn on by hand, line by line, on a whiteboard (any format)",
+      "group": "explainers",
+      "method_of": "lemo-whiteboard",
+      "about": "A second way: your own Excalidraw drawing (.excalidraw), drawn line by line in its sketchy style, then held.",
+      "good_for": [
+        "explainer"
+      ],
+      "inputs": [
+        "image"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrame",
+      "capture": "#sketch",
+      "sources": [
+        "excalidraw",
+        "roughjs",
+        "perfect-freehand"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "excalidraw",
+        "example": "examples/idea-to-film.excalidraw"
+      },
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../excalidraw-engine/README.md",
+      "flat_frames": [
+        0
+      ],
+      "params": {
+        "file": {
+          "type": "string",
+          "default": "",
+          "about": "your drawing saved from Excalidraw (.excalidraw, embedded images included); absolute or relative to the engines folder; empty draws the bundled example"
+        },
+        "length": {
+          "type": "number",
+          "min": 0,
+          "max": 120,
+          "default": 0,
+          "timing": true,
+          "about": "seconds in all (a 0.4 s lead and a 1.5 s hold included); 0 takes the drawing's own pace"
+        },
+        "background": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb behind the drawing; empty takes the file's own background"
         }
       }
     }

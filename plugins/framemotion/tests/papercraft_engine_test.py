@@ -57,7 +57,7 @@ class PapercraftEngineTest(unittest.TestCase):
         self.assertEqual(entry['id'], 'papercraft')
         self.assertTrue((ENGINE / 'films' / entry['build']['film'] / 'index.html').is_file())
         self.assertEqual(entry['duration'], 'page')
-        self.assertEqual(set(entry['params']), {'film', 'folder', 'length', 'title', 'subtitle'})
+        self.assertEqual(set(entry['params']), {'film', 'folder', 'length', 'title', 'subtitle', 'layers_off'})
 
 
 if __name__ == '__main__':

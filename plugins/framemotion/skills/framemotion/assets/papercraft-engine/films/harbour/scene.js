@@ -22,6 +22,12 @@ let given = {};
 try { given = JSON.parse(new URLSearchParams(location.search).get('params') || '{}'); } catch { given = {}; }
 const TITLE = (given.title || 'Good morning, harbour').trim();
 const SUBTITLE = (given.subtitle ?? 'a pop-up world folded from paper').trim();
+// Layers (FrameMotion's layered work): each is its own block with a switch, so a render can turn layers off and show
+// the one below without them. layers_off: any of 'type' (the title card), 'motion' (choreography: everything rises at
+// once at the start, the camera holds its last framing), 'depth' (life and lens blur), 'look' (the dawn light:
+// plain daylight instead). Blocking (layer 1) is the world itself; sound (layer 6) is tools/paper-audio.mjs.
+const OFF = new Set(Array.isArray(given.layers_off) ? given.layers_off : []);
+const LAYER = { type: !OFF.has('type'), motion: !OFF.has('motion'), depth: !OFF.has('depth'), look: !OFF.has('look') };
 
 // The title face: Fraunces (OFL), from FrameMotion's bundled fonts (the builder serves them at /_build/fonts/).
 const faces = [['FM Fraunces Black', 'fraunces/Fraunces-Black.ttf'], ['FM Fraunces SemiBold', 'fraunces/Fraunces-SemiBold.ttf']];
@@ -46,9 +52,9 @@ const seaOutline = () => { const p = [[BOUNDS.x0 - 2, BOUNDS.z1 + 2]]; for (let 
 const inSea = (x, z, m = 0) => x < shore(z) + m;
 const TARGET = [-7, 2.2, -6];   // between the lighthouse and the houses: what the camera keeps in the frame
 
-const H = createHarness({ ground: C.ground, stock: '#f6efe0', bounds: BOUNDS, autoOpen: false, roam: true, crossTurn: 40, mood: 'dusk',
+const H = createHarness({ ground: C.ground, stock: '#f6efe0', bounds: BOUNDS, autoOpen: false, roam: true, crossTurn: 40, mood: LAYER.look ? 'dusk' : null,
   view: { pitch: 46, dist: 70, target: TARGET }, subject: [POINT.x + 4, POINT.z], focus: TARGET,
-  lens: { focusBand: 0.8, ramp: 0.45, maxBlur: 4.5 } });
+  lens: { focusBand: 0.8, ramp: 0.45, maxBlur: LAYER.depth ? 4.5 : 0 } });
 
 // ---- 2. the printed ground: washes, the sea with its foam line, a sand rim, the quay path, meadow drifts -------------
 const PATH = P2.pathLine([[shore(12) + 3, 12], [-1, 5], [2, -1], [4, -8], [3, -16], [6, -26]]).pts;
@@ -158,7 +164,7 @@ for (let k = 0; k < 3; k++) {
   WAVES.shore.push(H.popup(P2.roughen(pts, rnd), EX.paintHill({ ground: P2.shade(C.meadow, -0.22 + k * 0.1), accent: C.cream, ink: C.ink }), { x, z, res: 0.7 }));
 }
 
-// the title card: a cream banner with notched ends, printed in ink with a terracotta rule, standing in front
+// ---- layer 2, type: the title card: a cream banner with notched ends, printed in ink with a terracotta rule, standing in front
 const titleCard = () => {
   const S = 4, measure = document.createElement('canvas').getContext('2d');
   measure.font = `${120 * S}px 'FM Fraunces Black', serif`; const tw = measure.measureText(TITLE).width;
@@ -173,7 +179,7 @@ const titleCard = () => {
   if (SUBTITLE) { g.fillStyle = C.red; g.fillRect(W / 2 - 90 * S, 196 * S, 180 * S, 6 * S); g.fillStyle = P2.shade(C.ink, 0.15); g.font = `${72 * S}px 'FM Fraunces SemiBold', serif`; g.fillText(SUBTITLE, W / 2, 296 * S); }
   return c;
 };
-{
+if (LAYER.type) {
   // the card's width follows the words: a long title prints smaller, so it stays inside a 9:16 frame too
   const art = titleCard(), height = 4.6 * Math.min(1, 4.9 / (art.width / art.height)) * (H.frame.tall ? 1 : 1.45);
   const card = imageCard(art, { height, paper: H.paper, contact: 0.2, maxPx: 2048 });
@@ -181,6 +187,8 @@ const titleCard = () => {
 }
 
 // ---- 4. life: gulls over the water, smoke from the chimneys, boats that bob, cloud shadows --------------------------
+// ---- layer 4, depth: life (switched off with the depth layer)
+if (LAYER.depth) {
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 23, wind: [0.9, 0.4] });
 life.flock({ size: 6, height: 4.2, colors: ['#f7f3ea', '#e8e2d6'] });
 life.puffs({ at: chimneys, perEmitter: 2, life: 4, rise: 0.4, size: [0.12, 0.26], colors: ['#efe4cf', '#e4d8c0'] });
@@ -192,20 +200,23 @@ const LIFE_AT = new THREE.Vector3(...TARGET);
 life.reset(LIFE_AT);
 H.onStep((t, dt) => life.update(dt, H.target));
 H.onRestart(() => life.reset(LIFE_AT));
+}
 
 // ---- 5. choreography: the shore first, from the sea inland, then the houses, the lighthouse and the title ----------
 const byShore = (a, b) => (a.group.position.x - shore(a.group.position.z)) - (b.group.position.x - shore(b.group.position.z));
-H.cue(0.8, () => { [...WAVES.shore].sort(byShore).forEach((h, i, all) => H.fold(h, true, (i / all.length) * 1.8)); WAVES.boats.forEach((h, i) => H.fold(h, true, 0.2 + i * 0.25)); });
-H.cue(1.6, () => WAVES.houses.forEach((h, i) => H.fold(h, true, i * 0.16)));
-H.cue(2.5, () => WAVES.light.forEach((h, i) => H.fold(h, true, i * 0.35)));
-H.cue(4.4, () => H.fold(WAVES.title));
+// ---- layer 3, motion: the rises on cue (with the motion layer off everything rises at once at the start)
+const T = LAYER.motion ? { shore: 0.8, houses: 1.6, light: 2.5, title: 4.4, stagger: 1 } : { shore: 0, houses: 0, light: 0, title: 0, stagger: 0 };
+H.cue(T.shore, () => { [...WAVES.shore].sort(byShore).forEach((h, i, all) => H.fold(h, true, (i / all.length) * 1.8 * T.stagger)); WAVES.boats.forEach((h, i) => H.fold(h, true, (0.2 + i * 0.25) * T.stagger)); });
+H.cue(T.houses, () => WAVES.houses.forEach((h, i) => H.fold(h, true, i * 0.16 * T.stagger)));
+H.cue(T.light, () => WAVES.light.forEach((h, i) => H.fold(h, true, i * 0.35 * T.stagger)));
+if (WAVES.title) H.cue(T.title, () => H.fold(WAVES.title));
 
 // ---- 6. camera: one committed push-in from the wide to the harbour, eased, then a hold; dawn warms the light ------
 const glide = glideSchedule({ duration: DURATION, fps: 60, holdStart: 0.6, easeIn: 2.2, easeOut: 2.2, holdEnd: 1.5 });
 const cam = (t) => {
   // a tall frame (9:16) is narrower: it stands further back and a little toward the lighthouse, so the point, the
   // houses and the title card all stay inside it
-  const u = glide(t), tall = H.frame.tall, tgt = [TARGET[0] + (tall ? -1.5 : 2) * u, TARGET[1], TARGET[2] + 2.5 * u];
+  const u = LAYER.motion ? glide(t) : 1, tall = H.frame.tall, tgt = [TARGET[0] + (tall ? -1.5 : 2) * u, TARGET[1], TARGET[2] + 2.5 * u];
   const azim = -0.22 + 0.3 * u, dist = (tall ? 116 : 74) - (tall ? 34 : 22) * u, pitchDeg = 50 - 7 * u;
   return { tgt, yaw: azim, dist, pitchDeg, pos: polarCameraPos({ target: tgt, azim, pitchDeg, dist, time: t, drift: 0.15 }) };
 };
@@ -216,7 +227,7 @@ H.setCameraController((t, dt, ctx) => {
   const c = cam(t);
   ctx.target.set(...c.tgt); ctx.camera.position.set(...c.pos); ctx.camera.lookAt(ctx.target);
   ctx.setFocus(c.tgt[0], c.tgt[1], c.tgt[2]);
-  H.mixMood('dusk', 'golden', smooth(0.4, 7, t));
+  if (LAYER.look) H.mixMood('dusk', 'golden', smooth(0.4, 7, t));   // layer 5, look: dawn warming to golden light
   ctx.fitShadow(ctx.lights, ctx.target);
 });
 H.start();

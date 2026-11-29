@@ -944,6 +944,28 @@ ${code}
     fs.writeFileSync(path.join(dir, page), html);
     return {dir, page, query: {capture: '1', size: `${width}x${height}`}};
   },
+  /**
+   * Excalidraw way of the whiteboard engine (FrameMotion's own page in excalidraw-engine/page/): one drawing saved
+   * from Excalidraw, drawn on stroke by stroke with rough.js and perfect-freehand from the engines folder. `file` is
+   * the user's .excalidraw (absolute, or relative to the engines folder); otherwise the bundled example. Only that
+   * file is copied (as scene.excalidraw, its embedded images inside it), next to Excalifont and FrameMotion's Inter.
+   */
+  async excalidraw(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'excalidraw-engine');
+    const file = params.file ? path.resolve(enginesRoot, params.file) : path.join(engine, entry.build.example ?? '');
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no Excalidraw file "${params.file || entry.build.example}"`);
+    let drawing;
+    try { drawing = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON (save it from Excalidraw as .excalidraw)`); }
+    if (drawing.type !== 'excalidraw' || !Array.isArray(drawing.elements)) throw new Error(`${entry.id}: "${file}" is not an Excalidraw drawing (type "excalidraw" with elements)`);
+    if (!drawing.elements.some((e) => !e.isDeleted)) throw new Error(`${entry.id}: the drawing "${file}" is empty`);
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'page'), dir, {recursive: true});
+    fs.writeFileSync(path.join(dir, 'scene.excalidraw'), JSON.stringify(drawing));
+    fs.mkdirSync(path.join(dir, 'fonts'), {recursive: true});
+    fs.cpSync(path.join(engine, 'fonts'), path.join(dir, 'fonts', 'excalifont'), {recursive: true});
+    fs.cpSync(path.join(sibling(enginesRoot, 'fonts'), 'inter'), path.join(dir, 'fonts', 'inter'), {recursive: true});
+    return {dir, page: 'index.html', query: {}};
+  },
 };
 
 /**

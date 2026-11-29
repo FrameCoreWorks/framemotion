@@ -15,7 +15,7 @@ One engine, any format: the film composes itself for the frame it is given (`wid
 | --- | --- | --- |
 | `harbour` (default, 10 s) | A fishing harbour at dawn: the flat print, the shore rising in a ripple from the sea inland, the houses, then the red and cream lighthouse; a cream banner folds up in front with your words; one eased push-in, then a 1.5 s hold, the light warming from dusk to golden | `title`, `subtitle` (empty keeps the film's own; Polish letters work, the face is Fraunces from FrameMotion's bundled fonts) |
 
-`length` renders a different number of seconds (0 = the film's own). Checked 2026-11-29 on a Mac in software WebGL (no GPU): 1920x1080 and 1080x1920, about 1.5 s a frame, every frame the same when drawn twice and in any order, no outside requests.
+`length` renders a different number of seconds (0 = the film's own). `layers_off` turns layers off for a layer check (FrameMotion's [layered work](../../references/layered-work.md)): `type` (the title card), `motion` (no staggered rises and no camera move), `depth` (life and lens blur), `look` (the dawn light); the film's blocking is the world itself and its sound is `tools/paper-audio.mjs`. A world of your own keeps the same switches. Checked 2026-11-29 on a Mac in software WebGL (no GPU): 1920x1080 and 1080x1920, about 1.5 s a frame, every frame the same when drawn twice and in any order, no outside requests.
 
 ## A world of your own
 
