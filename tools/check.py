@@ -18,6 +18,10 @@ import zipfile
 from package import ROOT, PLUGIN, build, source_files
 
 CONTRACT_SHA = 'e7cc0f4e612395768e8c8c6cf2a033a555bc69b4c8ea5ca45c4db019a342897a'
+# Claude's plugin upload stops at 5,000 files (Creative Studio tests the same limit); warn well before it.
+MAX_FILES, WARN_FILES = 5000, 4750
+# SKILL.md is loaded on every invocation: grow through references, not the skill file (audit 2026-11-29).
+SKILL_BUDGET = 52000
 STUDIO_SKILLS = ('hyperframes-workflow', 'remotion-video-production')
 
 
@@ -61,6 +65,15 @@ def main():
     agent = files['skills/framemotion/agents/openai.yaml'].decode()
     short = re.search(r'short_description: "(.+)"', agent).group(1)
     require('display_name: "FrameMotion"' in agent and 25 <= len(short) <= 64, 'Skill interface metadata')
+    skill_size = len(files['skills/framemotion/SKILL.md'])
+    require(skill_size <= SKILL_BUDGET, f'SKILL.md is {skill_size} bytes, over its {SKILL_BUDGET}-byte budget: move detail to a reference')
+    # The front page and the repository changelog follow each release (audit 2026-11-29).
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    require(f'**Current plugin version: {version}.**' in readme, f'README.md does not state the current plugin version {version}')
+    handovers = sorted(p.name for p in (ROOT / 'docs').glob('handover-*.md'))
+    require(handovers and f'(docs/{handovers[-1]})' in readme, f'README.md must link the newest handover docs/{handovers[-1] if handovers else "handover-*.md"}')
+    require(f'FrameMotion {version}' in (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), f'Root CHANGELOG.md has no entry for FrameMotion {version}')
+    require(f'## {version}' in files['CHANGELOG.md'].decode(), f'plugins/framemotion/CHANGELOG.md has no {version} heading')
     captions = (PLUGIN / 'skills/framemotion/assets/captions')
     recorded = re.findall(r'`([0-9a-f]{64})`', (captions / 'README.md').read_text())
     require(len(recorded) == 2 and hashlib.sha256((captions / 'captions.py').read_bytes()).hexdigest() == recorded[1],
@@ -145,6 +158,9 @@ def main():
         require('plugin.json' in names and 'skills/framemotion/SKILL.md' in names, 'Archive root files missing')
         require(not any('node_modules' in n for n in names), 'node_modules leaked into the archive')
         print(f'Archive: {len(names)} files, {one.stat().st_size / 1e6:.1f} MB', flush=True)
+        require(len(names) < MAX_FILES, f'The archive has {len(names)} files; Claude accepts fewer than {MAX_FILES}')
+        if len(names) > WARN_FILES:
+            print(f'WARN: {len(names)} files, close to the {MAX_FILES}-file limit; remove duplicates before adding engines', flush=True)
     print('PASS: manifests, contract, links, tests and reproducible archive' + (' (fast: Node.js suites skipped)' if fast else ''))
 
 

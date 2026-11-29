@@ -29,8 +29,14 @@ test('file serving refuses traversal, malformed escapes and symlinks that leave 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-root-'));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   fs.writeFileSync(path.join(root, 'inside.txt'), 'ok');
-  fs.symlinkSync('/etc/hostname', path.join(root, 'outside.txt'));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-outside-'));
+  t.after(() => fs.rmSync(outside, {recursive: true, force: true}));
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'no');
+  fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(root, 'outside.txt'));
   assert.equal(resolveInside(root, '/outside.txt'), null);
+  // Audit 2026-11-29 (F-05): a symlink whose target does not exist (on macOS /etc/hostname is absent) is refused too.
+  fs.symlinkSync(path.join(outside, 'missing.txt'), path.join(root, 'dangling.txt'));
+  assert.equal(resolveInside(root, '/dangling.txt'), null);
   assert.equal(resolveInside(root, '/inside.txt'), path.join(fs.realpathSync(root), 'inside.txt'));
 });
 

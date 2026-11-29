@@ -9,8 +9,8 @@
   python captions.py burn video.mp4 captions.srt --out video-captioned.mp4 [--size 44] [--bottom 0.14]
 
 `check`, `convert`, `build` and `contract` need only Python 3.8+. `burn` also needs Pillow and ffmpeg and draws the
-captions exactly as the motion renderer does (../../../hyperframes-workflow/assets/motion-render/render.py, which must
-sit there or next to this file). The limits come from ../../references/readability-defaults.md. Exit codes: 0 no
+captions exactly as the motion renderer does (FrameMotion's ../motion-render/render.py, or a render.py next to
+this file). The limits come from FrameCut's references/readability-defaults.md. Exit codes: 0 no
 errors, 1 errors found, 2 the input could not be read or a tool is missing.
 """
 import argparse
@@ -393,13 +393,13 @@ def mark_revised(score, result, warnings):
 # ---------------------------------------------------------------- burn-in
 
 def load_renderer():
-    for path in (os.path.join(HERE, '..', '..', '..', 'hyperframes-workflow', 'assets', 'motion-render', 'render.py'), os.path.join(HERE, '..', 'motion-render', 'render.py'), os.path.join(HERE, 'render.py')):
+    for path in (os.path.join(HERE, '..', 'motion-render', 'render.py'), os.path.join(HERE, 'render.py')):
         if os.path.exists(path):
             spec = importlib.util.spec_from_file_location('studio_render', path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return module
-    raise RuntimeError('render.py (the motion renderer) must sit in hyperframes-workflow/assets/motion-render/ or next to captions.py')
+    raise RuntimeError('render.py (the FrameMotion renderer) must sit in ../motion-render/ or next to captions.py')
 
 
 def probe(video):

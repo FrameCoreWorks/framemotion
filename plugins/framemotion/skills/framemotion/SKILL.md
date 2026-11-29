@@ -50,7 +50,7 @@ Wpisz 1 albo 2 albo po prostu napisz, co animujemy.
 ## With or without Creative Studio
 
 - **Standalone** (Creative Studio is not in the skill list, or the user called FrameMotion directly): FrameMotion keeps the brief, idea, copy locks, board approval, render, review and delivery. Start with the [standalone brief](references/standalone-brief.md). Links written as "Creative Studio: `path`" name Studio files that exist only when Studio is installed: follow the rule stated next to them and skip the file.
-- **As Studio's companion** (Studio sent the task, or `framecore-work-creative-studio` is in the skill list and owns the conversation): Studio keeps the brief, idea, copy locks, board approval, final review and delivery; FrameMotion does the motion plan, build, render and frame QA and returns the result. With a task envelope, return `framecore-task-result/1` as defined in the [contract schema](../../contracts/framecore-task.schema.json), with the produced files, checks run and remaining limits.
+- **As Studio's companion** (Studio sent the task, or `framecore-work-creative-studio` is in the skill list and owns the conversation): Studio keeps the brief, idea, copy locks, board approval, final review and delivery; FrameMotion does the motion plan, build, render and frame QA and returns the result. With a task envelope, return `framecore-task-result/1` as defined in the [contract schema](../../contracts/framecore-task.schema.json), with the produced files, checks run and remaining limits; `assets/motion-render/task_result.py` writes and validates it.
 
 ## Workshop and decision router
 

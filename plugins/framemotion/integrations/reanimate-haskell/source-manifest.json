@@ -31,7 +31,7 @@
     "src/Reanimate/GeoProjection.hs": "skills/framemotion/assets/engines/reanimate/core/geoprojection.mjs (GeoJSON is parsed by the caller; renderGeometry takes the parsed geometry)",
     "src/Reanimate/Builtin/Images.hs (smallEarth)": "skills/framemotion/assets/engines/reanimate/core/images.mjs, its pixels decoded from data/small_earth.jpg into core/earth-data.mjs",
     "examples/doc_*P.hs (20 map projection examples)": "skills/framemotion/assets/engines/reanimate/examples/geo.mjs",
-    "src/Reanimate/ColorSpace.hs": "skills/framemotion/assets/engines/reanimate/core/colorspace.mjs, its tables (rows up to 700 nm) in core/colorspace-data.mjs",
+    "src/Reanimate/ColorSpace.hs": "skills/framemotion/assets/engines/reanimate/core/colorspace.mjs (the tables computed from a published formula; the unlicensed CVRL data files are not included)",
     "src/Reanimate/Math/Balloon.hs": "skills/framemotion/assets/engines/reanimate/core/balloon.mjs",
     "src/Reanimate/Math/Common.hs (rayIntersect, direction and turn tests, distance')": "skills/framemotion/assets/engines/reanimate/core/polygon.mjs and core/rational.mjs (Rational as BigInt fractions)",
     "src/Reanimate/Math/SSSP.hs (dual, dualTree, sssp)": "skills/framemotion/assets/engines/reanimate/core/polygon.mjs",

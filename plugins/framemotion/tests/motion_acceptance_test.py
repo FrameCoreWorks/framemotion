@@ -280,6 +280,20 @@ class QualityGates(unittest.TestCase):
             self.assertEqual(json.loads(done.stdout)['missing_glyphs'][0]['missing'], '\u4e2d')
             self.assertFalse(os.path.exists(os.path.join(temp, 'c.mp4')), 'nothing is rendered')
 
+    def test_glyph_check_without_fonttools_compares_with_the_empty_box(self):
+        # Audit 2026-11-29 (F-012): without fontTools the gate used to switch off silently; Pillow now compares each
+        # character's outline with the font's .notdef glyph, and the summary names the method.
+        from PIL import ImageFont
+        spec = importlib.util.spec_from_file_location('fm_render_glyphs', PLUGIN / 'skills/framemotion/assets/motion-render/render.py')
+        render = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(render)
+        font = ImageFont.truetype(str(PLUGIN / 'skills/framemotion/assets/fonts/inter/Inter-Regular.ttf'), 48)
+        self.assertEqual(render._pillow_missing(font, set('Zażółć \u4e2d 49')), {'\u4e2d'})
+        with tempfile.TemporaryDirectory() as temp:
+            done = self.render_line('Cena 49', temp, bundled_font=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn(json.loads(done.stdout.splitlines()[-1])['glyph_check'], ('fonttools', 'pillow'))
+
     def test_decomposed_polish_copy_is_drawn_composed(self):
         import unicodedata
         with tempfile.TemporaryDirectory() as temp:

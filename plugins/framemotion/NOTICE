@@ -40,11 +40,9 @@ a source-manifest.json with the pinned commit):
   skills/framemotion/assets/engines/reanimate/ (FrameCore Works' translation); Reanimate's golden SVG files for the ported
   examples are kept unchanged in tests/fixtures/reanimate-golden/, and the pixels of its data/small_earth.jpg (an Earth image
   that its metadata ties to a 16200 x 8100 source, the size of Tom Patterson's public-domain Natural Earth II raster) are
-  kept decoded in that engine's core/earth-data.mjs; the rows up to 700 nm of its data/CIE_XYZ.csv, data/CIExyz.csv and
-  data/cone_sensitivity_lms.csv are kept in core/colorspace-data.mjs. Those three tables are measurement data from the
-  Colour & Vision Research Laboratory (cvrl.org): the CIE 2012 2-degree colour-matching functions (lin2012xyz2e_1_7sf.csv),
-  their chromaticity coordinates (cc2012xyz2_1_5dp.csv) and the Stockman & Sharpe 2-degree cone fundamentals
-  (linss2_10e_1.csv). CVRL states no licence for them. See integrations/reanimate-haskell/.
+  kept decoded in that engine's core/earth-data.mjs. Reanimate's data/CIE_XYZ.csv, data/CIExyz.csv and
+  data/cone_sensitivity_lms.csv (unlicensed measurement tables from cvrl.org) are not included: core/colorspace.mjs
+  computes those tables from a published formula (Wyman, Sloan and Shirley, JCGT 2013). See integrations/reanimate-haskell/.
 - reanimate/reanimate-svg (svg-tree), commit a595f61be54838e1be039c66b7d99b26d21fdbf9, Copyright (c) 2013, Vincent Berthoux,
   BSD-3-Clause: its SVG printer (drawAttributesList order, xmlOfTree, ppD), node model and mapTree ported to JavaScript in that
   engine's core/svg.mjs, and its named-colour table ported to core/named-colors.mjs. See integrations/reanimate-svg/.

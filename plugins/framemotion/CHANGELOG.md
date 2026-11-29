@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.1 (2026-11-29)
+
+Owner request 2026-11-29: fix the FrameMotion findings of two independent read-only audits of the five FrameCore Works repositories (one by Claude Fable 5.2, one by Gemini). Each finding was checked at its source first; the handover `docs/handover-2026-11-29b.md` lists what was fixed and what was declined, with reasons.
+
+- **Glyph check without fontTools** (F-012): the check no longer switches off silently. Without fontTools each character's outline is compared with the font's empty-box glyph through Pillow, so the renderer still refuses characters the font cannot draw; the render summary names the method in `glyph_check` (`fonttools`, `pillow`, `no_text`, or `NOT_RUN` with a warning).
+- **Licence: no unlicensed data in the Reanimate engine** (Gemini F-02): Reanimate's three wavelength tables are copies of Colour & Vision Research Laboratory data that states no licence, which AGENTS.md rule 6 does not admit. `core/colorspace-data.mjs` is removed; `core/colorspace.mjs` computes the tables from Wyman, Sloan and Shirley's published fit of the CIE 1931 functions (JCGT 2013), their chromaticity and Hunt-Pointer-Estevez cone sensitivities. The curves keep their shape; the numbers differ from Reanimate's by up to 0.40 (XYZ). No ported example uses them. NOTICE, `integrations/sources.json` and the engine README say so.
+- **A frame no longer depends on the frames drawn before it in screenshot engines** (F-031): Chromium re-rasterised only the changed region, so an SVG stroke's anti-aliasing could differ (Hairline spice rack: frame 0 after frame 120, 285 pixels, at most 26 of 255; reproduced in the cloud sandbox with Playwright's Chromium, not only on Chrome 158). The runner hides the captured element for one painted frame before each screenshot, so every screenshot is a full raster.
+- **A dangling symlink is refused** (Gemini F-05): `resolveInside` returned the path of a symlink whose target is missing; on macOS (no `/etc/hostname`) the test failed. It now refuses it, and the test uses its own temporary target on every system.
+- **Result envelope for motion tasks** (F-022, Gemini F-07): `assets/motion-render/task_result.py` writes FrameMotion's `framecore-task-result/1` (delivered files with SHA-256, inputs bound to the caller's request, checks passed, failed and not run, the render summary's glyph and overflow results), validated against the shared schema; `capabilities.json` names it as the `framemotion` capability's envelope.
+- **One installation route** (F-001): `INSTALL.md` and the plugin README told Studio users to add FrameMotion's own marketplace, which gives two enabled copies beside Studio's `framecore-works`. Now: with Studio, Studio's marketplace; alone, `framemotion`; never both, and how to move from one to the other.
+- **Copies recorded:** `captions.py` refreshed from FrameCut (its source since 1.179.0), without the dead path to Studio's removed `hyperframes-workflow` (Gemini F-09); AGENTS.md rule 10 names FrameCut. The Earshot launcher was already hash-recorded against Toolbox 1.15.1 (`integrations/earshot/source-manifest.json`, `tests/earshot_copy_test.py`); all 28 source files are unchanged in Toolbox 1.18.2, so it has not drifted, and the manifest records that recheck (F-023).
+- **Checks** (F-011, F-013, Gemini F-11, F-14): `tools/check.py` fails at 5,000 package files (Claude's limit; warns above 4,750; 4,539 now), keeps `SKILL.md` within 52,000 bytes, and requires the README version, the newest handover link and a root CHANGELOG entry for the release. The README and root CHANGELOG are current again (0.9.1 and 0.9.2 added).
+- **Tests and CI:** the Latin Extended font test skips with an `engines:` reason when the engines' npm packages are missing (Gemini F-06; CI still fails on that skip); the Animate engine's `npm ci` runs with `--ignore-scripts` like the engines' (F-030, Gemini F-18).
+- Evidence: `python3 tools/check.py` (full) in the Claude cloud sandbox with the engines and Playwright's Chromium installed; CI on the pull request. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.10.0 (2026-11-29)
 
 Owner request 2026-11-29: rewrite four candidate repositories as FrameMotion's own engines, orchestrated from Creative Studio. Verdicts after reading each at its source: papercraft becomes an engine, Excalidraw a way of the whiteboard engine; mg-styles-15 is already in (0.8, only its README changed since); lottie-web gives patterns only (owner 2026-11-19: no new players).
@@ -148,6 +163,8 @@ Seven reviewed candidates from the owner's X list ("Startujemy wszystkie 7", 202
 - Evidence: source checks in the Claude cloud sandbox; Codex and ChatGPT Work `NOT_TESTED (by policy)`. Model behavior with the new wording is `NOT_RUN` until a real prompt is tried.
 
 ## 0.4.3 (2026-11-17)
+
+No `v0.4.3` tag exists: this release reached `main` before the release workflow tagged releases (audit 2026-11-29, F-020); its commit stays the record.
 
 - **Rubber hose build patterns** (owner request 2026-11-17, review of finktheartist/rubber-hose-ui, MIT, commit 9608c12): `references/film-style-library.md` gets a short section with three patterns in our own words (time-driven clock, one spring for every landing, painted body with limbs in code and the join rules). Pattern source only: no upstream code or art copied.
 - Evidence: source checks in the Claude cloud sandbox; Codex and ChatGPT Work `NOT_TESTED (by policy)`.

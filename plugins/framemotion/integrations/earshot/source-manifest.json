@@ -9,6 +9,7 @@
     "note": "downloaded only after the user accepts the setup plan, pinned in skills/framemotion/assets/earshot/upstream.json"
   },
   "reviewed": "2026-11-16",
+  "rechecked": "2026-11-29: all 28 source files are unchanged in Toolbox 1.18.2 (commit 9782af24acf7b469052d5ebb66e6865364084c7c), so the copy has not drifted (audit F-023)",
   "scope": "The Toolbox Earshot launcher, locks, upstream pins, instructions and tests. Files marked changed are adapted to FrameMotion (plugin root, version source, provider name, message prefix, paths); every other file is byte-identical to Toolbox at the commit.",
   "excluded": [
     "Toolbox catalog, index skill and other capabilities",

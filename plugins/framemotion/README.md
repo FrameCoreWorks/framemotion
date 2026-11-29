@@ -11,6 +11,6 @@ FrameMotion works on its own, with its own short brief, and as the motion compan
 
 Requirements depend on the host: without code execution FrameMotion writes the storyboard and the motion contract for the motion player; with Python, Pillow and FFmpeg it renders through the Python renderer; with a shell, Node.js, FFmpeg and Chrome or Chromium it builds HyperFrames, canvas, GSAP and Remotion compositions. No account or API key is needed. Remotion is paid for companies above three people; FrameMotion warns before choosing it.
 
-In Claude Code: `/plugin install framemotion --marketplace FrameCoreWorks/framemotion`. Other hosts: [INSTALL.md](https://github.com/FrameCoreWorks/framemotion/blob/main/INSTALL.md).
+In Claude Code, install it from one marketplace only: with Creative Studio from Studio's `framecore-works` (`framemotion@framecore-works`, installed with Studio), on its own from `FrameCoreWorks/framemotion` (`framemotion@framemotion`). Details and other hosts: [INSTALL.md](https://github.com/FrameCoreWorks/framemotion/blob/main/INSTALL.md).
 
 Licence: Apache-2.0, third-party notices in [NOTICE](NOTICE). Changes: [CHANGELOG](CHANGELOG.md).

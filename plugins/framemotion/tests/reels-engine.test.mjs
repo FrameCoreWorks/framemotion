@@ -16,6 +16,9 @@ let playwright = true;
 try { await kit.loadPlaywright(); } catch { playwright = false; }
 const browserSkip = playwright ? false : 'engines: Playwright is not installed';
 const python = spawnSync('python3', ['--version']).status === 0;
+// The Latin Extended faces come from the engines' pinned @fontsource packages (npm ci in assets/engines).
+const fontsource = fs.existsSync(path.join(ENGINES, 'node_modules/@fontsource/inter/unicode.json'));
+const fontSkip = !python ? 'python3 missing' : fontsource ? false : 'engines: npm packages not installed (npm ci in assets/engines)';
 
 test('a wrong spec stops with the style\'s own message', {skip: python ? false : 'python3 missing'}, () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fm-reels-')), 'bad.json');
@@ -33,7 +36,7 @@ test('the minimal style takes its length from the steps, as its build.py does', 
   assert.deepEqual(out.spec.lines, ['every step feels small.', 'until you look back.']);
 });
 
-test('Polish copy gets Latin Extended faces, English copy does not', {skip: python ? false : 'python3 missing'}, async () => {
+test('Polish copy gets Latin Extended faces, English copy does not', {skip: fontSkip}, async () => {
   const entries = JSON.parse(fs.readFileSync(path.join(ENGINES, 'engines.json'), 'utf8')).engines;
   for (const [id, ext] of [['reels-graph-pl', true], ['reels-graph', false]]) {
     const built = await BUILDERS.reels(entries.find((e) => e.id === id), ENGINES);

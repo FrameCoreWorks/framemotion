@@ -29,3 +29,9 @@ With code execution, Studio copies `render.py` byte for byte as `<id>.render.py`
 ## Verification boundary
 
 During package preparation, in a Linux development container with Pillow 12 and Liberation Sans, frames rendered by this script were compared with the browser scene engine (headless Chromium 1194) at the review frames of three contracts: the `two-statements` example, the `all-kinds` example with a PNG copy of its mark, and the starter contract with imported captions in 16:9 and 9:16. The mean difference stayed below one grey level per pixel and side-by-side frames showed the same layout and timing. Two renders gave byte-identical frames, and both contracts of the 2026-10-07 ChatGPT Work revision test kept every frame before the change byte-identical. The script has not been run in a ChatGPT or ChatGPT Work sandbox.
+
+## Glyph check and task result
+
+Before rendering, every text block is checked for characters its font cannot draw (they would appear as empty boxes); the render stops with exit code 4 and names them. With fontTools the font's character map decides; without it each character's outline is compared with the font's empty-box glyph through Pillow. The summary's `glyph_check` says which ran (`fonttools`, `pillow`, `no_text`, or `NOT_RUN` when neither could).
+
+For a caller's task (Creative Studio or another plugin), [`task_result.py`](task_result.py) writes FrameMotion's `framecore-task-result/1` envelope: the delivered files with their SHA-256, the inputs (a requested input that changed is refused), the checks that passed, failed or were not run, and the render summary's glyph and overflow results. It validates the envelope against the shared schema before writing and never overwrites a result: `python3 task_result.py --operation render --output film.mp4:master --request request.json --summary summary.json --check "frame QA every 0.5 s=pass" --out result.json`.

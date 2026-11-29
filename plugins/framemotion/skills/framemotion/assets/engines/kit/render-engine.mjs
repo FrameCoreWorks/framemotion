@@ -69,9 +69,10 @@ export function resolveInside(root, urlPath) {
   const base = fs.realpathSync(root);
   const file = path.resolve(base, rel.replace(/^\/+/, ''));
   if (!file.startsWith(base + path.sep)) return null;
-  if (!fs.existsSync(file)) return file;
-  const real = fs.realpathSync(file);                               // a symlink may not lead outside
-  return real.startsWith(base + path.sep) ? real : null;
+  try { fs.lstatSync(file); } catch { return file; }                // nothing there: the server answers 404
+  let real;
+  try { real = fs.realpathSync(file); } catch { return null; }       // a dangling symlink is refused
+  return real.startsWith(base + path.sep) ? real : null;            // a symlink may not lead outside
 }
 
 /**
@@ -297,6 +298,19 @@ async function capture(page, frame, {png = false} = {}) {
     await measure(await target.screenshot(shotOptions));
     await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), frame);
   }
+  // Chromium re-rasterises only the region that changed since the last paint, and the anti-aliasing of an SVG
+  // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
+  // 285 pixels, at most 26 of 255). Hiding the element for one painted frame invalidates its whole area, so every
+  // screenshot is a full raster whatever was drawn before it (visibility, unlike display, keeps CSS animations).
+  await page.evaluate((sel) => new Promise((resolve) => {
+    const el = document.querySelector(sel);
+    const was = el.style.visibility;
+    el.style.visibility = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.visibility = was;
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+  }), selector);
   const shot = await target.screenshot(shotOptions);
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
   const stats = await measure(shot);
