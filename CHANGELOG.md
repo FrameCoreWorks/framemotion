@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-11-29
+
+- FrameMotion 0.10.0: the papercraft engine (a pop-up paper world, film `harbour`, paper sounds to WAV) and the Excalidraw sketch, a way of the whiteboard engine that draws the user's `.excalidraw` file by hand.
+
 ## 2026-11-25
 
 - FrameMotion 0.9.0: the Reanimate engine's packs 3 to 5 (map projections; mathematics; morphs, the map-projection and showcase films, reel formats 9:16, 1:1 and 4:5).

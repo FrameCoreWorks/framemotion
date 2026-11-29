@@ -890,6 +890,82 @@ ${code}
 })();</script></body></html>`);
     return {dir, page: 'index.html', query: {adapter: 'framemotion'}};
   },
+  /**
+   * Papercraft engine (bundled xikhar/papercraft, the pop-up paper diorama kit for three.js): one film folder
+   * (its index.html and scene.js on the kit's popup-3d harness) next to the kit's assets/ as "papercraft/".
+   * build.film names a film in papercraft-engine/films/; build.folder (relative to the engines folder) is a
+   * film of your own laid out the same way, looked up first. Every import map in the built copy points "three"
+   * at the engines folder's pinned three.js and "papercraft/" at the bundled kit, so nothing loads from a CDN.
+   * The harness has a fixed clock: renderFrame(t) folds the world flat with restart() and steps it to t at
+   * 60 steps a second, so a frame depends on its time only (every frame replays the film from 0).
+   */
+  async papercraft(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'papercraft-engine');
+    const folder = params.folder || entry.build.folder, film = params.film || entry.build.film;
+    const from = folder ? path.resolve(enginesRoot, folder) : path.join(engine, 'films', film ?? '');
+    if (!fs.existsSync(path.join(from, 'index.html'))) throw new Error(`${entry.id}: no papercraft film "${folder || film}"`);
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'upstream', 'skills', 'papercraft', 'assets'), path.join(dir, 'papercraft'), {recursive: true});
+    fs.cpSync(from, path.join(dir, 'film'), {recursive: true});
+    fs.cpSync(sibling(enginesRoot, 'fonts'), path.join(dir, 'fonts'), {recursive: true});   // FrameMotion's OFL fonts at /_build/fonts/
+    const map = {three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/', 'papercraft/': '/_build/papercraft/'};
+    const remap = (file) => {
+      const text = fs.readFileSync(file, 'utf8');
+      const next = text.replace(/<script type="importmap">([\s\S]*?)<\/script>/g, (all, json) => {
+        let imports;
+        try { imports = JSON.parse(json).imports ?? {}; } catch { throw new Error(`${entry.id}: the import map in ${path.relative(dir, file)} is not JSON`); }
+        const own = Object.fromEntries(Object.entries(imports).filter(([k]) => !(k in map)));
+        return `<script type="importmap">${JSON.stringify({imports: {...map, ...own}})}</script>`;
+      });
+      if (next !== text) fs.writeFileSync(file, next);
+    };
+    const walk = (d) => { for (const e of fs.readdirSync(d, {withFileTypes: true})) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.html')) remap(p);
+    } };
+    walk(dir);
+    const page = path.join('film', 'index.html');
+    let html = fs.readFileSync(path.join(dir, page), 'utf8');
+    if (!html.includes('<script type="importmap">')) throw new Error(`${entry.id}: the film page has no import map (it needs "three" and "papercraft/")`);
+    const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height, fps = entry.fps ?? 30;
+    // The film's length: `length` if set, else the film's own window.PAPERCRAFT_FILM.duration (seconds), else 10 s.
+    const bridge = `<script>(function wait() {
+  const P = window.__papercraft;
+  if (P && P.ready === true) {
+    const seconds = ${Number(params.length) || 0} || Number(window.PAPERCRAFT_FILM?.duration) || 10;
+    window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
+    window.renderFrame = (t) => { P.restart(); P.step(t, 60); };
+    return;
+  }
+  setTimeout(wait, 20);
+})();</script>`;
+    const tail = html.lastIndexOf('</body>');
+    html = tail < 0 ? html + bridge : html.slice(0, tail) + bridge + '\n' + html.slice(tail);
+    fs.writeFileSync(path.join(dir, page), html);
+    return {dir, page, query: {capture: '1', size: `${width}x${height}`}};
+  },
+  /**
+   * Excalidraw way of the whiteboard engine (FrameMotion's own page in excalidraw-engine/page/): one drawing saved
+   * from Excalidraw, drawn on stroke by stroke with rough.js and perfect-freehand from the engines folder. `file` is
+   * the user's .excalidraw (absolute, or relative to the engines folder); otherwise the bundled example. Only that
+   * file is copied (as scene.excalidraw, its embedded images inside it), next to Excalifont and FrameMotion's Inter.
+   */
+  async excalidraw(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'excalidraw-engine');
+    const file = params.file ? path.resolve(enginesRoot, params.file) : path.join(engine, entry.build.example ?? '');
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no Excalidraw file "${params.file || entry.build.example}"`);
+    let drawing;
+    try { drawing = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON (save it from Excalidraw as .excalidraw)`); }
+    if (drawing.type !== 'excalidraw' || !Array.isArray(drawing.elements)) throw new Error(`${entry.id}: "${file}" is not an Excalidraw drawing (type "excalidraw" with elements)`);
+    if (!drawing.elements.some((e) => !e.isDeleted)) throw new Error(`${entry.id}: the drawing "${file}" is empty`);
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'page'), dir, {recursive: true});
+    fs.writeFileSync(path.join(dir, 'scene.excalidraw'), JSON.stringify(drawing));
+    fs.mkdirSync(path.join(dir, 'fonts'), {recursive: true});
+    fs.cpSync(path.join(engine, 'fonts'), path.join(dir, 'fonts', 'excalifont'), {recursive: true});
+    fs.cpSync(path.join(sibling(enginesRoot, 'fonts'), 'inter'), path.join(dir, 'fonts', 'inter'), {recursive: true});
+    return {dir, page: 'index.html', query: {}};
+  },
 };
 
 /**

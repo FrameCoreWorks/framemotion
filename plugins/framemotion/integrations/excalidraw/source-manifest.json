@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/excalidraw/excalidraw",
+  "source_commit": "a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6",
+  "retrieved_on": "2026-11-29",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2020 Excalidraw",
+  "activation": "framemotion_own_page_built_by_the_excalidraw_builder_way_of_lemo_whiteboard_no_installer",
+  "adapted": [
+    "packages/element/src/shape.ts: the rough.js options per element (generateRoughOptions, adjustRoughness, dash arrays), rounded rectangles (getCornerRadius from utils.ts) and the perfect-freehand settings for free drawing, re-written in excalidraw-engine/page/sketch.mjs",
+    "packages/element/src/bounds.ts: the default arrowhead's size (25) and angle (20 deg), simplified"
+  ],
+  "not_bundled": [
+    "the editor (React), its UI, collaboration, the app and every other package: FrameMotion reads the saved .excalidraw JSON and draws it itself"
+  ],
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/excalidraw-engine/LICENSE",
+      "sha256": "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be"
+    }
+  ],
+  "added_fonts": [
+    {
+      "file": "../../skills/framemotion/assets/excalidraw-engine/fonts/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2",
+      "from": "excalidraw/excalidraw@a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6:packages/excalidraw/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2",
+      "licence": "OFL-1.1",
+      "how": "unchanged",
+      "sha256": "e4423b318e11432aff2e6e865e300b7ca270f92321a3f56632268fede01c1b48"
+    },
+    {
+      "file": "../../skills/framemotion/assets/excalidraw-engine/fonts/Excalifont-Regular-be310b9bcd4f1a43f571c46df7809174.woff2",
+      "from": "excalidraw/excalidraw@a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6:packages/excalidraw/fonts/Excalifont/Excalifont-Regular-be310b9bcd4f1a43f571c46df7809174.woff2",
+      "licence": "OFL-1.1",
+      "how": "unchanged",
+      "sha256": "4fb8ad69be9aeac5664d99e5aa3a68a27ea40c98943b80387f7cd55c034fcc93"
+    }
+  ],
+  "own_files": [
+    "../../skills/framemotion/assets/excalidraw-engine/README.md",
+    "../../skills/framemotion/assets/excalidraw-engine/page/index.html",
+    "../../skills/framemotion/assets/excalidraw-engine/page/sketch.mjs",
+    "../../skills/framemotion/assets/excalidraw-engine/examples/idea-to-film.excalidraw",
+    "../../skills/framemotion/assets/excalidraw-engine/fonts/OFL.txt"
+  ]
+}

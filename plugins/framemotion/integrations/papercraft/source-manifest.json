@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/xikhar/papercraft",
+  "source_commit": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8",
+  "upstream_version": "0.7.0",
+  "retrieved_on": "2026-11-29",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Shikhar",
+  "activation": "bundled_kit_built_by_the_papercraft_builder_and_rendered_by_the_framemotion_engine_kit_no_installer",
+  "renamed": {
+    "skills/papercraft/SKILL.md": "upstream/skills/papercraft/SKILL.source.md (FrameMotion keeps one SKILL.md; the content is byte-identical)"
+  },
+  "not_bundled": [
+    "skills/papercraft/assets/gallery/ (21 JPEG stills: five worlds from upstream's game and sixteen generated direction frames; the quality bar to look at on GitHub at the pinned commit, not content)",
+    ".gitattributes, .gitignore"
+  ],
+  "changed_in_build": [
+    "every <script type=\"importmap\"> in the built copy: three -> the engines folder's node_modules (0.187.0), papercraft/ -> the bundled kit; the bundled files stay unchanged"
+  ],
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/LICENSE",
+      "sha256": "af6de1c2f8b64543f158327a80eb008c195825b4400331296b51e1f9f686506c"
+    },
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/LICENSE",
+      "sha256": "af6de1c2f8b64543f158327a80eb008c195825b4400331296b51e1f9f686506c"
+    },
+    {
+      "source_path": "README.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/README.md",
+      "sha256": "48f10be052de1ccf63ab210c3b49f9cd680d7f483d303fe775abe356e859d796"
+    },
+    {
+      "source_path": "skills/papercraft/SKILL.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/SKILL.source.md",
+      "sha256": "924038999077fd73a73fee558e433f83b40dfc7fff5e0d231efc934d36b19ba9"
+    },
+    {
+      "source_path": "skills/papercraft/assets/examples/built-ground.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/examples/built-ground.js",
+      "sha256": "33a96ac7482d7a235fc13bdd2ad1bed221a75b9aff1c73219a5ee1705714824d"
+    },
+    {
+      "source_path": "skills/papercraft/assets/examples/countryside.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/examples/countryside.js",
+      "sha256": "51d0cebf34f118838bb1542c059a95c18fdb5565bba52ee875242af23cba9543"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paper-life.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paper-life.js",
+      "sha256": "25e5527552998ea9dc2fe8a65b07df53517a782393f2d526434d279ec2e449ec"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paper-motion.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paper-motion.js",
+      "sha256": "84f18bbae23a47123f823d76fe6f58de1b83fd8dcece6477015fa03c95a0e6c6"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paper-music.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paper-music.js",
+      "sha256": "ce4b4368c8253efd69e47ea7a4bb7ad76f526992dc3fe1ee911680bacb3498fa"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paper-sound.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paper-sound.js",
+      "sha256": "2a4250df384062c74b66c32dfc0b4e361035b6c6dddb6b8543d362231334087c"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paperkit-2d.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paperkit-2d.js",
+      "sha256": "877df515aa0a284d0af8c8b7b3f11bf778343732e00d921b5f7deb6fddd98bf1"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lib/paperkit-3d.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lib/paperkit-3d.js",
+      "sha256": "62c4d63a053b888cf5b2c343007b3eb13614e976da719ff7fca74e34d243e9a0"
+    },
+    {
+      "source_path": "skills/papercraft/assets/lights.json",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/lights.json",
+      "sha256": "72d05ca5c698d825441d9feb00adda24540bc094c6e597e22664c814e3495206"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-2d/harness-2d.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-2d/harness-2d.js",
+      "sha256": "d9b1d9281a78249da80fd2e866ed86238bc4eacdc8db62d5ce038610e39aeb4f"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-2d/index.html",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-2d/index.html",
+      "sha256": "0aad005e909fdb35881cfaa6c0c5f76fbaa6278bbeef7a8bbcc2183c2bfa2f1e"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-2d/scene.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-2d/scene.js",
+      "sha256": "51920d98f37fc4a7b834483965e6636f07a71935f588eeb0aecf39beee0fbb3b"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-3d/harness.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-3d/harness.js",
+      "sha256": "bc5973f8907c0cba2e685a24929ca5306b66a2188530eb1a8a1d6e2988c0cfdd"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-3d/index.html",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-3d/index.html",
+      "sha256": "a21a95fc0a328722c298a6621e55d3bcc1d203cdc6c57cad14fcf95172f5ea9d"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-3d/scene.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-3d/scene.js",
+      "sha256": "8234cf0606b4c028b16d24859e482b719ebc26ea1075ff613a86ff2884516513"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-3d/structures.html",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-3d/structures.html",
+      "sha256": "e86423386764afd1e112eaba02f57dfa228021cff80b512c6cbbea257c090eff"
+    },
+    {
+      "source_path": "skills/papercraft/assets/templates/popup-3d/structures.js",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/assets/templates/popup-3d/structures.js",
+      "sha256": "21040251d03af4098e0a1770447aec4bb4129d455ae34df0a069c3f3789c5d4e"
+    },
+    {
+      "source_path": "skills/papercraft/references/engines.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/engines.md",
+      "sha256": "d7101c512bd7e810df45c365fe2dffed0d82918302f7bf4939d9a18b6b11e406"
+    },
+    {
+      "source_path": "skills/papercraft/references/formats.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/formats.md",
+      "sha256": "9c2ab26057e991d6695422f0e62218f0932266661932aecce390ef3088f8db90"
+    },
+    {
+      "source_path": "skills/papercraft/references/gallery.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/gallery.md",
+      "sha256": "b1a446a5c6ff6647518eb0b0014b63498ee3efba28cda2ec46f26a3b5e8571bd"
+    },
+    {
+      "source_path": "skills/papercraft/references/image-gen.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/image-gen.md",
+      "sha256": "bb4aa82f4473989b596a1b99e0507d6678fd941e4990527961d670322b832094"
+    },
+    {
+      "source_path": "skills/papercraft/references/look.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/look.md",
+      "sha256": "7eff60b3fde67e5746fb8460dca5c03c459f6213b8af83c5bf17a27e6f7d88eb"
+    },
+    {
+      "source_path": "skills/papercraft/references/mechanisms.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/mechanisms.md",
+      "sha256": "8544e7ca6f8d4e676afabd7611debc23c63073312f3234ecd96a1e08ce18ff6d"
+    },
+    {
+      "source_path": "skills/papercraft/references/motion.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/motion.md",
+      "sha256": "e74c2388e52ae94ae70b6dab8f48d827dea8be7e52c31ec8da878100be061bfb"
+    },
+    {
+      "source_path": "skills/papercraft/references/palettes.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/palettes.md",
+      "sha256": "0db95f0bc8e69e9cba74bc73e7b8c43621159a1b5d4f32a453832cda56d9c4f1"
+    },
+    {
+      "source_path": "skills/papercraft/references/paper-ui.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/paper-ui.md",
+      "sha256": "545c4d685af65d159e9ac3f580a592a4c1dece43f736131b3ac059ef05acf3fa"
+    },
+    {
+      "source_path": "skills/papercraft/references/procedural-art.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/procedural-art.md",
+      "sha256": "0b2aa457c05751e0f66e547dc80c2f0a5226b9f16ae659a9e634eed534823a48"
+    },
+    {
+      "source_path": "skills/papercraft/references/process.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/process.md",
+      "sha256": "2bff7610ce3e89f58a1d9854990b6aa0d2f8dc85213c5baa97ec3418745e0f6b"
+    },
+    {
+      "source_path": "skills/papercraft/references/sound.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/sound.md",
+      "sha256": "da3cd5bac0ce441b74c83d8e78c10d6a705f6383e6a563e14fd4c188250bb200"
+    },
+    {
+      "source_path": "skills/papercraft/references/structures.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/structures.md",
+      "sha256": "2e292d9dafe6e9983f27b9271922c16e101695ea81a3df99003b26724aaa5f2e"
+    },
+    {
+      "source_path": "skills/papercraft/references/three-js.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/three-js.md",
+      "sha256": "4060341e103af204d5c7ad26daa80a50bba5170784976ea63db395dc1a659468"
+    },
+    {
+      "source_path": "skills/papercraft/references/web-2d.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/web-2d.md",
+      "sha256": "feb606725430ec83d4a4a051b01ae90fa6f2ccd500bd0a0e45977a24da4cb100"
+    },
+    {
+      "source_path": "skills/papercraft/references/worlds.md",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/references/worlds.md",
+      "sha256": "c18f2a7c3f0eb4ca2fa60f90dc9f03a1e85639d86f4c30f7a354e23f04284a29"
+    },
+    {
+      "source_path": "skills/papercraft/scripts/ab_sheet.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/scripts/ab_sheet.py",
+      "sha256": "5a5daf73bae9dd897fd8c41583a9f58c058f1c7468b6daa0356f212406f27b77"
+    },
+    {
+      "source_path": "skills/papercraft/scripts/capture.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/scripts/capture.py",
+      "sha256": "17fd10fd525c9060526cb4ccb1935f59c0be39e9c6cc27956ab42001bcc2da2b"
+    },
+    {
+      "source_path": "skills/papercraft/scripts/extract_cutouts.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/scripts/extract_cutouts.py",
+      "sha256": "357e4aed7ebd0ad6d67f8d7b5501214e2e2431015837625087c3c13379bba6f5"
+    },
+    {
+      "source_path": "skills/papercraft/scripts/measure.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/scripts/measure.py",
+      "sha256": "37686502ed57f6932d20fe303944713776b4461923e9a8eaccf5872994d46c62"
+    },
+    {
+      "source_path": "skills/papercraft/scripts/paper_textures.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/skills/papercraft/scripts/paper_textures.py",
+      "sha256": "fcd51b6522982d535d676dc541e0925b364868c444f062ce1ca13bfca95a3d32"
+    },
+    {
+      "source_path": "tests/browser.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/tests/browser.py",
+      "sha256": "69f5fe7fc5b9f636c14d15a5af8f612808aa516570ca89e3606dac69d8507ecc"
+    },
+    {
+      "source_path": "tests/cutouts.py",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/tests/cutouts.py",
+      "sha256": "d239e81f6cfc53486b6ec55972f59c792bdc50be246fb86b65b403d6659d5cca"
+    },
+    {
+      "source_path": "tests/pages/film/index.html",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/tests/pages/film/index.html",
+      "sha256": "93c3828093ca86798aad0d3eaa2128cf9fd69cd4d61333d6484674ee9c0b085e"
+    },
+    {
+      "source_path": "tests/pages/steps/index.html",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/tests/pages/steps/index.html",
+      "sha256": "367b7087262e8990360194d4607afdbec1efef0db0c0c091ac31aac421a1f611"
+    },
+    {
+      "source_path": "tests/unit.mjs",
+      "destination_path": "../../skills/framemotion/assets/papercraft-engine/upstream/tests/unit.mjs",
+      "sha256": "e85b40d480fe111dd317fad2be90440bbfcfd2431f8904d73d94f2e06d56b128"
+    }
+  ],
+  "own_files": [
+    "../../skills/framemotion/assets/papercraft-engine/README.md",
+    "../../skills/framemotion/assets/papercraft-engine/films/harbour/index.html",
+    "../../skills/framemotion/assets/papercraft-engine/films/harbour/scene.js",
+    "../../skills/framemotion/assets/papercraft-engine/tools/paper-audio.mjs"
+  ]
+}

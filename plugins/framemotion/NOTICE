@@ -219,6 +219,21 @@ a source-manifest.json with the pinned commit):
   source files of its 32 two-dimensional style films and its style catalogue bundled unchanged, with upstream's LICENSE
   and NOTICE. FrameMotion's own builder bundles them; anidoodle's tools, three.js films, narration and sound pack are
   not included.
+- Papercraft engine (skills/framemotion/assets/papercraft-engine): xikhar/papercraft (commit
+  30e9aaff8aa244e2237f3ea8921952dcd2e8cda8, version 0.7.0, MIT, Copyright (c) 2026 Shikhar): the skill's references,
+  kit (assets/lib), examples, templates, light presets, scripts and tests bundled unchanged with upstream's LICENSE;
+  its SKILL.md is kept as upstream/skills/papercraft/SKILL.source.md (one skill per plugin). Not bundled: the gallery
+  images (stills from upstream's game and generated direction frames). Hashes in
+  integrations/papercraft/source-manifest.json; the builder (kit/builders.mjs, papercraft), the README and the films in
+  papercraft-engine/films/ are FrameCore Works' own.
+- Excalidraw way of the whiteboard engine (skills/framemotion/assets/excalidraw-engine): FrameMotion's own renderer of
+  saved Excalidraw drawings, following excalidraw/excalidraw (commit a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6, MIT,
+  Copyright (c) 2020 Excalidraw; LICENSE beside the engine) for its rough.js options, rounded corners, arrowheads and
+  free-drawing settings. Excalifont (Copyright (c) 2024 by Excalidraw; Virgil by Your Own Font Foundry, Excalifont
+  modifications by Ján Filípek / DizajnDesign), SIL Open Font License 1.1, Latin and Latin Extended-A subsets
+  unchanged (text in excalidraw-engine/fonts/OFL.txt). rough.js 4.6.4 (rough-stuff/rough, MIT, Copyright (c) 2019 Preet
+  Shihn) and perfect-freehand 1.2.0 (steveruizok/perfect-freehand, MIT, Copyright (c) 2021 Stephen Ruiz Ltd) are npm
+  dependencies of the engines folder, not bundled. Details in integrations/excalidraw/source-manifest.json.
 - rea-video (skills/framemotion/assets/reference-breakdown/rea-video): JuneYaooo/rea-video 0.1.0 (commit
   751596967f58b8949124d291e59bdc40fc04486e, Apache License 2.0, Copyright 2026 JuneYaooo), "rea-video by JuneYaooo":
   the rea_video package with upstream's LICENSE and NOTICE. Seven files are changed and marked "FrameMotion:"
