@@ -97,11 +97,17 @@ test('toShapes cuts a hole into its outline; balloon grows a shape from one poin
   assert.match(R.renderSvg(grow(1)), /fill="#FF0000"/, 'the shape keeps its attributes');
 });
 
-test('nmToColor reads the CIE table up to 700 nm', () => {
+test('nmToColor computes the CIE tables up to 700 nm (no unlicensed CVRL data)', () => {
   assert.deepEqual(R.toSRGB24(R.nmToColor(550)), [0, 255, 0]);
   assert.equal(R.nmToColor(800), null);
   assert.equal(R.bigXYZCoordinates().size, 311);
-  assert.deepEqual(R.coneSensitivity().get(700), [0.00589749, 0.000365317, 0], 'an empty S value is 0');
+  // CIE 1931 2-degree values at 600 nm are 1.0622, 0.6310, 0.0008; the fit is within 0.01.
+  R.bigXYZCoordinates().get(600).forEach((v, i) => assert.ok(Math.abs(v - [1.0622, 0.631, 0.0008][i]) < 0.01, `XYZ(600) ${v}`));
+  const [x, y, z] = R.lightXYZCoordinates().get(520);
+  assert.ok(Math.abs(x + y + z - 1) < 1e-12 && y > 0.8, 'chromaticity sums to 1 and 520 nm is green');
+  const [l, m, s] = R.coneSensitivity().get(700);
+  assert.ok(l > m && m > 0 && s < 1e-6, 'at 700 nm the long cone leads and the short cone is silent');
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(Math.max(...[...R.coneSensitivity().values()].map((v) => v[i])) - 1) < 1e-12, 'each cone peaks at 1');
 });
 
 test('a path command with no points ends the path data instead of writing invalid SVG', () => {

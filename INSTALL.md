@@ -21,16 +21,27 @@ The request is the installation consent. The assistant follows the section for i
 
 ## Claude Code
 
-```text
-/plugin marketplace add FrameCoreWorks/framemotion
-/plugin install framemotion@framemotion
-```
+FrameMotion is listed in two marketplaces, and a user needs exactly one of them (one installation route per plugin):
 
-The marketplace is named `framemotion` and holds exactly this plugin; it is FrameMotion's only marketplace. Creative Studio (from 1.180.0) installs FrameMotion from this marketplace as a dependency, so add it before installing Studio. An older `framemotion@framecore-works` copy shows `failed to load` after Studio's update: remove it with `claude plugin uninstall framemotion@framecore-works` and install `framemotion@framemotion`. A new session lists the skill as `framemotion:framemotion`.
+- **With Creative Studio** (installed or planned): use Studio's marketplace `framecore-works`, the single marketplace for all FrameCore Works plugins. Installing Studio installs FrameMotion with it as a dependency; on its own:
+
+  ```text
+  /plugin marketplace add FrameCoreWorks/framecore-works-creative-studio
+  /plugin install framemotion@framecore-works
+  ```
+
+- **FrameMotion alone** (no Studio): its own marketplace `framemotion`, which holds only this plugin:
+
+  ```text
+  /plugin marketplace add FrameCoreWorks/framemotion
+  /plugin install framemotion@framemotion
+  ```
+
+Never add both: with both marketplaces, `framemotion@framecore-works` and `framemotion@framemotion` are two enabled copies of the same plugin (reproduced in the 2026-11-29 audit). Before installing, `claude plugin list` shows any copy already there; keep one. A standalone user who later adds Studio removes the standalone copy first (`claude plugin uninstall framemotion@framemotion`, then `claude plugin marketplace remove framemotion`). A new session lists the skill as `framemotion:framemotion`.
 
 ## Claude apps (claude.ai, desktop)
 
-Where the workspace supports repository marketplaces (Customize > Plugins), add `FrameCoreWorks/framemotion` and enable **FrameMotion**. The apps do not install plugin dependencies, so a Studio user enables FrameMotion by hand. Rendering needs the app's code execution; without it FrameMotion stays on the no-code route (storyboard and motion contract). App installation and rendering: NOT_RUN.
+Where the workspace supports repository marketplaces (Customize > Plugins), add one marketplace, by the same rule as Claude Code: `FrameCoreWorks/framecore-works-creative-studio` with Studio, or `FrameCoreWorks/framemotion` for FrameMotion alone, and enable **FrameMotion**. The apps do not install plugin dependencies, so a Studio user enables FrameMotion by hand. Rendering needs the app's code execution; without it FrameMotion stays on the no-code route (storyboard and motion contract). App installation and rendering: NOT_RUN.
 
 ## Codex
 
@@ -52,7 +63,7 @@ ChatGPT Work saves plugins only through OpenAI's **Plugin Creator** (side menu >
 3. Check every file against its git blob hash (`sha1(b'blob <size>\0' + bytes)`), re-read any mismatch, and zip the folder only when all match.
 4. `create_plugin` (first installation) or `update_plugin` with the release guard, then read back the saved manifests and `skills/framemotion/SKILL.md`. Report the save, the file check and the first check separately.
 
-The package is large (about 12 MB, 470 files), mostly the bundled engines and starters. ChatGPT Work is not a tested host: FrameMotion is tested in Claude only (Work: NOT_TESTED, by policy).
+The package is large (about 130 MB and 4,500 files), mostly the bundled engines, their fonts and starters. ChatGPT Work is not a tested host: FrameMotion is tested in Claude only (Work: NOT_TESTED, by policy).
 
 ## First check
 
@@ -64,4 +75,4 @@ Right after the first check, in the same conversation, the skill runs its [first
 
 ## With Creative Studio
 
-Studio 1.178.0 and newer routes motion graphics to FrameMotion and no longer carries the module itself. Install FrameMotion beside Studio from either marketplace; Studio's installation guides add it in the companion setup.
+Studio 1.178.0 and newer routes motion graphics to FrameMotion and no longer carries the module itself. Since Studio 1.180.7 Studio's marketplace `framecore-works` lists FrameMotion from this repository and Studio installs it as a dependency, so a Studio user installs nothing more in Claude Code (see [Claude Code](#claude-code) for the one-route rule).

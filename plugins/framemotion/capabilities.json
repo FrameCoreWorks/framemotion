@@ -2,7 +2,7 @@
   "schema": "framecore-capabilities/1",
   "plugin": {
     "name": "framemotion",
-    "version": "0.10.0"
+    "version": "0.10.1"
   },
   "entry_skill": "skills/framemotion/SKILL.md",
   "contract_versions": [
@@ -17,6 +17,7 @@
       "id": "framemotion",
       "kind": "built-in",
       "launcher": "skills/framemotion/SKILL.md",
+      "envelope": "skills/framemotion/assets/motion-render/task_result.py",
       "operations": [
         "brief",
         "storyboard",

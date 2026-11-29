@@ -775,7 +775,7 @@
         "Reanimate's golden SVG files for the ported examples kept unchanged as test fixtures",
         "the pixels of its data/small_earth.jpg (public domain with the repository; metadata points to a Natural Earth II source) decoded once into core/earth-data.mjs",
         "the POV-Ray and Blender bridges are not ported (they run external programs); LaTeX text is drawn with MathJax instead of LaTeX and dvisvgm; the films map-projection (gif.hs, distortion.hs) and showcase (sphereIntro, featLaTeX) are ported, the showcase sphere drawn by FrameMotion's own core/sphere.mjs instead of POV-Ray; sizes.hs (a Blender globe), introSVG and the GitHub, Haskell and SVG logo examples are not ported",
-        "the rows up to 700 nm of its data/CIE_XYZ.csv, data/CIExyz.csv and data/cone_sensitivity_lms.csv kept in core/colorspace-data.mjs; Reanimate names no source, but they are copies of tables from the Colour & Vision Research Laboratory (cvrl.org): lin2012xyz2e_1_7sf.csv (CIE 2012 2-degree XYZ colour-matching functions), cc2012xyz2_1_5dp.csv (their chromaticity coordinates) and linss2_10e_1.csv (Stockman & Sharpe 2-degree cone fundamentals); CVRL states no licence for them, so Reanimate's Unlicense does not cover them"
+        "its data/CIE_XYZ.csv, data/CIExyz.csv and data/cone_sensitivity_lms.csv are not included: they are copies of unlicensed measurement tables from the Colour & Vision Research Laboratory (cvrl.org), so core/colorspace.mjs computes the tables from a published formula instead (Wyman, Sloan and Shirley, JCGT 2013; audit 2026-11-29)"
       ]
     },
     {
