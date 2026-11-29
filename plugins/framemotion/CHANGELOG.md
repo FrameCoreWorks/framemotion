@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2 (2026-11-29)
+
+- **Licences:** the owner admitted ISC, which is equivalent to MIT, on 2026-11-29 (audit follow-up: d3-scale-chromatic's colour formulas carried by Reanimate, world-atlas installed from npm). AGENTS.md rule 6 and `tests/sources_test.py` name it. Duplicate-file removal (F-011) stays postponed by the owner.
+- Evidence: `python3 tools/check.py --fast` in the Claude cloud sandbox; the full check in CI. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.10.1 (2026-11-29)
 
 Owner request 2026-11-29: fix the FrameMotion findings of two independent read-only audits of the five FrameCore Works repositories (one by Claude Fable 5.2, one by Gemini). Each finding was checked at its source first; the handover `docs/handover-2026-11-29b.md` lists what was fixed and what was declined, with reasons.

@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-11-29
 
+- FrameMotion 0.10.2: ISC (MIT-equivalent) joins the licences FrameMotion may incorporate (owner decision 2026-11-29).
 - FrameMotion 0.10.1: fixes from two independent audits (handover 2026-11-29b): the glyph check runs without fontTools, the computed colour tables replace unlicensed CVRL data in the Reanimate engine, screenshots are full rasters (a frame no longer depends on the frames before it), a dangling symlink is refused on macOS, a result emitter for motion tasks, one install route per marketplace, and new checks (file limit, SKILL.md budget, README version and handover).
 - FrameMotion 0.10.0: the papercraft engine (a pop-up paper world, film `harbour`, paper sounds to WAV) and the Excalidraw sketch, a way of the whiteboard engine that draws the user's `.excalidraw` file by hand.
 

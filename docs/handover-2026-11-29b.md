@@ -22,9 +22,9 @@ Owner request 2026-11-29: fix the FrameMotion findings of two independent read-o
 
 ## Declined or left for the owner
 
-- **Removing the 220 duplicate files (11.4 MB) or pruning the library** (F-011, Gemini F-11): the duplicates sit inside hash-recorded 1:1 upstream copies and self-contained style folders (fonts in each Lemo style's demo, the launch films' shared scripts). Sharing them changes upstream bytes and engine paths and needs every affected film re-rendered and checked; it is a bounded task of its own. The new file-limit check stops growth before the limit.
+- **Removing the 220 duplicate files (11.4 MB) or pruning the library** (F-011, Gemini F-11; owner 2026-11-29: postponed): the duplicates sit inside hash-recorded 1:1 upstream copies and self-contained style folders (fonts in each Lemo style's demo, the launch films' shared scripts). Sharing them changes upstream bytes and engine paths and needs every affected film re-rendered and checked; it is a bounded task of its own. The new file-limit check stops growth before the limit.
 - **`execSync('npm root -g')` in Animate tools** (Gemini F-18): a fixed command with no user input, used only as the global-Playwright fallback; not a security issue, kept.
-- **ISC material** (d3-scale-chromatic's turbo, cividis and sinebow formulas, carried by public-domain Reanimate; world-atlas, an npm package never bundled): ISC is MIT-equivalent, but rule 6 does not name it. Owner decision pending since 2026-11-25; not changed.
+- **ISC material** (d3-scale-chromatic's turbo, cividis and sinebow formulas, carried by public-domain Reanimate; world-atlas, an npm package never bundled): the owner admitted ISC (MIT-equivalent) on 2026-11-29; AGENTS.md rule 6 and the sources test name it since 0.10.2.
 - **OFL fonts, CC0 audio, Unlicense, Natural Earth, GSAP, Remotion** (Gemini F-02 licence score): OFL, CC0, Unlicense and Natural Earth are on rule 6's list; GSAP and Remotion are npm packages installed after consent and never bundled. No change.
 - **p5-brush skipped on CI** (Gemini F-06): owner-approved `KNOWN-CI-ONLY` since 2026-11-18, in the backlog.
 - **Remote branches** (F-021): 11 branches are not ancestors of `main`; branch deletion is the owner's (rule 1). Turning on "Automatically delete head branches" would stop new ones.
