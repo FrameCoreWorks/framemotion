@@ -6,7 +6,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = json.loads((ROOT / 'integrations/sources.json').read_text())['sources']
 NOTICE = (ROOT / 'NOTICE').read_text()
-LICENCES = {'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'Unlicense',   # Unlicense: a public-domain dedication (Reanimate, owner 2026-11-23)
+LICENCES = {'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'Unlicense',   # ISC: MIT-equivalent (owner 2026-11-29)
+            # Unlicense: a public-domain dedication (Reanimate, owner 2026-11-23)
             'Public-Domain-Natural-Earth'}   # Natural Earth's public-domain terms (map-projection film; owner decision 2026-11-25)
 STATUSES = {'bundled', 'adapted', 'patterns', 'planned', 'dependency'}
 ENGINES_PACKAGE = json.loads((ROOT / 'skills/framemotion/assets/engines/package.json').read_text())
