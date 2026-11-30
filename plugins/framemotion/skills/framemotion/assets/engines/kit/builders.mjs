@@ -995,7 +995,11 @@ ${code}
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
     if (W !== width || H !== height) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`); }
     const fps = entry.fps ?? 30;
-    const bridge = `<script>(function wait() {
+    // Each cut-out piece (an image under an SVG sticker filter, inside a rotating box) gets its own layer, rastered
+    // upright once and turned by the compositor: rastered inside the page, its filtered edge came out a level
+    // different after a full repaint on CI (frame 300, 11 pixels), so a frame depended on what was drawn before it.
+    const bridge = `<style>.rk-it, .it { will-change: transform; }</style>
+<script>(function wait() {
   const tl = window.__timelines && window.__timelines.main;
   const images = Array.from(document.images);
   if (tl && images.every((i) => i.complete)) {
