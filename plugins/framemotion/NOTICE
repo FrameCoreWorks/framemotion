@@ -224,6 +224,17 @@ a source-manifest.json with the pinned commit):
   images (stills from upstream's game and generated direction frames). Hashes in
   integrations/papercraft/source-manifest.json; the builder (kit/builders.mjs, papercraft), the README and the films in
   papercraft-engine/films/ are FrameCore Works' own.
+- Collage engine (skills/framemotion/assets/collage-engine): prakhar2603/collage-skill (commit
+  b818d3d9ac9c481ea5005a791520a801c5aa85cd, MIT, Copyright (c) 2026 Prakhar Mehta): the collage and ransom kits, the
+  tools (photo search, cutouts, maps, contact sheets, sound effects, mix) and the two examples' build files bundled
+  unchanged with upstream's LICENSE; its SKILL.md is kept as upstream/SKILL.source.md (one skill per plugin). Not
+  bundled: kit/eye.jpg (CC BY-SA 3.0) and the examples' photos and sound files. The demo film reuses two CC0 cutouts
+  from upstream's sunset example, resized: "Terrestrial Globe" by Gilman Joslin and a pocket watch, both The
+  Metropolitan Museum of Art via Wikimedia Commons. Hashes in integrations/collage-skill/source-manifest.json; the
+  builder (kit/builders.mjs, collage), the README and the film in collage-engine/films/ are FrameCore Works' own.
+  The pages' fonts come from @fontsource 5.3.0 packages installed from npm and never bundled: Playfair Display,
+  Archivo Narrow, Archivo Black, Bodoni Moda, Courier Prime, Oswald, Abril Fatface and Anton (SIL Open Font License
+  1.1) and Permanent Marker (Apache License 2.0).
 - Excalidraw way of the whiteboard engine (skills/framemotion/assets/excalidraw-engine): FrameMotion's own renderer of
   saved Excalidraw drawings, following excalidraw/excalidraw (commit a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6, MIT,
   Copyright (c) 2020 Excalidraw; LICENSE beside the engine) for its rough.js options, rounded corners, arrowheads and

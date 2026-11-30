@@ -12,7 +12,7 @@ LICENCES = {'MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'Unlicen
 STATUSES = {'bundled', 'adapted', 'patterns', 'planned', 'dependency'}
 ENGINES_PACKAGE = json.loads((ROOT / 'skills/framemotion/assets/engines/package.json').read_text())
 KINDS = {'engine', 'knowledge', 'library', 'technique', 'data'}   # data: map data used by an engine
-PACKS = {f'P{n}' for n in range(1, 15)} | {'L1'}   # L1: the motion library moved from Toolbox in 0.4.0; P12: the 2026-11-20 X-list engines; P13: the Reanimate engine; P14: the 2026-11-29 papercraft and Excalidraw engines
+PACKS = {f'P{n}' for n in range(1, 16)} | {'L1'}   # L1: the motion library moved from Toolbox in 0.4.0; P12: the 2026-11-20 X-list engines; P13: the Reanimate engine; P14: the 2026-11-29 papercraft and Excalidraw engines; P15: the 2026-11-30 collage engine
 
 
 class SourcesTest(unittest.TestCase):

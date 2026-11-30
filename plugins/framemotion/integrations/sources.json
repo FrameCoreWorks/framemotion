@@ -927,6 +927,22 @@
       ]
     },
     {
+      "name": "collage-skill",
+      "repo": "prakhar2603/collage-skill",
+      "commit": "b818d3d9ac9c481ea5005a791520a801c5aa85cd",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Prakhar Mehta",
+      "kind": "engine",
+      "pack": "P15",
+      "status": "bundled",
+      "bundled_commit": "b818d3d9ac9c481ea5005a791520a801c5aa85cd",
+      "conditions": [
+        "the collage and ransom kits, tools (photo search, cutouts, maps, contact sheets, sound effects, mix) and the two examples' build files bundled unchanged in skills/framemotion/assets/collage-engine/upstream/; SKILL.md kept as SKILL.source.md",
+        "kit/eye.jpg (CC BY-SA 3.0) and the examples' photos and sound files left out; two CC0 cutouts (The Met's globe and pocket watch) reused, resized, by FrameMotion's demo film",
+        "GSAP and fonts from the engines folder (gsap 3.15.0, @fontsource 5.3.0), never the CDN links in upstream's pages; the map tools' npm packages (ISC) are installed by the user from upstream's lockfile, never bundled"
+      ]
+    },
+    {
       "name": "excalidraw",
       "repo": "excalidraw/excalidraw",
       "commit": "a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6",

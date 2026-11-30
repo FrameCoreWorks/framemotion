@@ -4123,6 +4123,67 @@
       }
     },
     {
+      "id": "collage",
+      "title": "Collage: a paper-collage explainer of cut-out engravings and photos with white sticker edges, ransom-letter words, torn paper, maps and tags, timed to the words (9:16 engraving reel or a 16:9 Vox-style film)",
+      "group": "explainers",
+      "about": "A paper collage of cut-out pictures and magazine letters, each piece landing on its word; from any link, story or song.",
+      "good_for": [
+        "explainer",
+        "story",
+        "title"
+      ],
+      "inputs": [
+        "text",
+        "image"
+      ],
+      "status": "ready",
+      "kind": "html",
+      "adapter": "renderFrame",
+      "screenshot": "body",
+      "sources": [
+        "collage-skill"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "collage",
+        "film": "time-zones"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../collage-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "time-zones",
+          "about": "a bundled film in collage-engine/films/ (time-zones)"
+        },
+        "folder": {
+          "type": "string",
+          "default": "",
+          "about": "a collage project of your own: a folder with build.mjs (or index.html) and assets/, made the way the README says; relative to the engines folder or absolute; a 16:9 Vox-style film also passes \"width\": 1920, \"height\": 1080"
+        },
+        "length": {
+          "type": "number",
+          "min": 0,
+          "max": 180,
+          "default": 0,
+          "timing": true,
+          "about": "render length in seconds; 0 takes the film's own timeline"
+        },
+        "layers_off": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 5,
+          "default": [],
+          "about": "layers to turn off for a layer check (the bundled film, or a build.mjs that reads FRAMEMOTION_PARAMS): type (the ransom words), cutouts (the pictures), paper (scraps, grids, strips, doodles), boil (the stop-motion jitter), sound (the cues in sfx.json)"
+        }
+      }
+    },
+    {
       "id": "excalidraw-sketch",
       "title": "Excalidraw sketch: your Excalidraw drawing drawn on by hand, line by line, on a whiteboard (any format)",
       "group": "explainers",

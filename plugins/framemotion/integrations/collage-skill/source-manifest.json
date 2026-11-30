@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/prakhar2603/collage-skill",
+  "source_commit": "b818d3d9ac9c481ea5005a791520a801c5aa85cd",
+  "retrieved_on": "2026-11-30",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Prakhar Mehta",
+  "activation": "bundled_kit_and_tools_built_by_the_collage_builder_and_rendered_by_the_framemotion_engine_kit_no_installer",
+  "renamed": {
+    "SKILL.md": "upstream/SKILL.source.md (FrameMotion keeps one SKILL.md; the content is byte-identical)"
+  },
+  "not_bundled": [
+    "kit/eye.jpg (Iris of the Human Eye by Mcorrens, CC BY-SA 3.0: outside AGENTS.md rule 6's closed list)",
+    "examples/*/assets/img/ (Wikimedia Commons photos under CC BY, CC BY-SA, public domain and CC0; two CC0 cutouts are reused, resized, by the demo film, see derived_files)",
+    "examples/*/assets/sfx/*.wav (made on demand by tools/sfx.sh; FrameMotion adds no ready sound packs)",
+    "examples/sunset/preview.jpg",
+    ".gitignore"
+  ],
+  "changed_in_build": [
+    "the built copy only: GSAP's jsdelivr script -> the engines folder's gsap 3.15.0 (upstream pins 3.14.2 from the CDN); each fonts.googleapis.com link -> the engines folder's @fontsource 5.3.0 stylesheets for the same families, weights and styles; the bundled files stay unchanged"
+  ],
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/LICENSE",
+      "sha256": "bce66c4b4a23b0a14e9855ad31d391725dbe4e9e67e609667a3b9154c090503f"
+    },
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/LICENSE",
+      "sha256": "bce66c4b4a23b0a14e9855ad31d391725dbe4e9e67e609667a3b9154c090503f"
+    },
+    {
+      "source_path": "README.md",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/README.md",
+      "sha256": "64fa865c70080fa55b2c24f84423fb20951159bffc0b59bfc8e8b321a5b96aa3"
+    },
+    {
+      "source_path": "SKILL.md",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/SKILL.source.md",
+      "sha256": "75977c6f14fda12219fefd94f50c57ca25e65077f48f2eb6aa220c0a9b923a12"
+    },
+    {
+      "source_path": "examples/dabbawalas/CREDITS.txt",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/examples/dabbawalas/CREDITS.txt",
+      "sha256": "37c553fe547896aca41ae024a6b217850a04e1c6d53cd1d9181c8cc51730c903"
+    },
+    {
+      "source_path": "examples/dabbawalas/build.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/examples/dabbawalas/build.mjs",
+      "sha256": "f260736147fc417bfc920513b96c26a4147047562bb385347396ef2a91b73f04"
+    },
+    {
+      "source_path": "examples/sunset/CREDITS.txt",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/examples/sunset/CREDITS.txt",
+      "sha256": "34b29976117529981fe1414d8a6860e36093bcfa3dd7da0a2fd9acf3e07b341e"
+    },
+    {
+      "source_path": "examples/sunset/build.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/examples/sunset/build.mjs",
+      "sha256": "1eb4d3fbc790703e4f2bf0879f4994d464f018671f7db2ad2bcf408b7b4fc302"
+    },
+    {
+      "source_path": "examples/sunset/transcript.json",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/examples/sunset/transcript.json",
+      "sha256": "2309cc0706e9e51b5795ce6301979db1eab341ad4c7487b3f8cbeec02e1ef2cd"
+    },
+    {
+      "source_path": "kit/collage-kit.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/kit/collage-kit.mjs",
+      "sha256": "338ac68fb2d99287b32470e6ae0828c24624995d0e9c59b2eef5f8361dd9b03f"
+    },
+    {
+      "source_path": "kit/ransom-kit.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/kit/ransom-kit.mjs",
+      "sha256": "c278aeec56fa97703915c671f6e04f11b3a6f09f02a31ad380f3fc8c53bb7098"
+    },
+    {
+      "source_path": "tools/cutout.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/cutout.mjs",
+      "sha256": "f453d3e2736c39b74a7edfc412af9179bc0a931285d24fa8d15f9635809f89db"
+    },
+    {
+      "source_path": "tools/lift.swift",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/lift.swift",
+      "sha256": "1c7e46dd0f5b558be2dd222e944c633d2bf96c595671bf0be7fbc19d0c590c28"
+    },
+    {
+      "source_path": "tools/map.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/map.mjs",
+      "sha256": "2163bcef162bf43e27a8ae740bf413af2321e2c1bb6498888de65bcc1ac59a9b"
+    },
+    {
+      "source_path": "tools/mix.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/mix.mjs",
+      "sha256": "33c18b4e49b0841861085c37e7df970bec4de39b6f6d99e3dca697b7f1103337"
+    },
+    {
+      "source_path": "tools/package-lock.json",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/package-lock.json",
+      "sha256": "b29a0e83817ca22bd34e6c4340d0e6a4911108a35668876b5b5d034efb45baae"
+    },
+    {
+      "source_path": "tools/package.json",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/package.json",
+      "sha256": "9a14f6e94b2711bdf86bada99f31b61ee9d696098f1212cfceb5bbac25a82ba1"
+    },
+    {
+      "source_path": "tools/photos.mjs",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/photos.mjs",
+      "sha256": "01f79d3888027b47fc84d01a049b31ed53d2a1d64e3d20727de37c52b2e54388"
+    },
+    {
+      "source_path": "tools/sfx.sh",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/sfx.sh",
+      "sha256": "b007adfb9186603643985aa79330764bfbca8ef877cd46cc67dc5fe26b0e8788"
+    },
+    {
+      "source_path": "tools/sheet.sh",
+      "destination_path": "../../skills/framemotion/assets/collage-engine/upstream/tools/sheet.sh",
+      "sha256": "b5bd431202cddbd6a69cecb74d7ea9b787ea84cd48e0b42949bc1b85eae9b8d7"
+    }
+  ],
+  "derived_files": [
+    {
+      "destination_path": "../../skills/framemotion/assets/collage-engine/films/time-zones/assets/img/globe.png",
+      "from": "examples/sunset/assets/img/globe.png",
+      "source_sha256": "40c07f47d32a1d2aedc6dc5c64725d6da4d6324541bb8c137a82e5f945e54159",
+      "sha256": "21fa1561e30fbef345e0b3252828272093f606eb362fb14bfc9860136c2e9796",
+      "licence": "CC0-1.0 (the photograph; File:Terrestrial Globe MET 243691.jpg, Gilman Joslin, The Met)",
+      "change": "resized to 560 px wide with ffmpeg lanczos"
+    },
+    {
+      "destination_path": "../../skills/framemotion/assets/collage-engine/films/time-zones/assets/img/watch.png",
+      "from": "examples/sunset/assets/img/watch.png",
+      "source_sha256": "8561b8603c6ba27ff95fc60f8996e122ae2a3afb2e5071ccb2f2fca82694451e",
+      "sha256": "528f8288888a0fdce210e1513cbd49922c8dfb52d4d488232c76797de2dba96e",
+      "licence": "CC0-1.0 (the photograph; File:Pocket watch MET 17320.jpg, The Met)",
+      "change": "resized to 560 px wide with ffmpeg lanczos"
+    }
+  ],
+  "own_files": [
+    "../../skills/framemotion/assets/collage-engine/README.md",
+    "../../skills/framemotion/assets/collage-engine/films/time-zones/build.mjs",
+    "../../skills/framemotion/assets/collage-engine/films/time-zones/transcript.json",
+    "../../skills/framemotion/assets/collage-engine/films/time-zones/CREDITS.txt"
+  ]
+}
