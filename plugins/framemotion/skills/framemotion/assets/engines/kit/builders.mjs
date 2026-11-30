@@ -1002,15 +1002,10 @@ ${code}
     // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
     Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
-      ...images.map((i) => i.decode().catch(() => null))]).then(async () => {
-      // Paint the film once, a frame every half second, so every sheet's paper filter and picture has been drawn
-      // before the first capture (a scene first painted during a capture could differ from its repeat).
-      tl.pause();
-      const paint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      for (let t = 0; t <= tl.duration(); t += 0.5) { tl.seek(t, false); await paint(); }
-      tl.seek(0, false); await paint();
+      ...images.map((i) => i.decode().catch(() => null))]).then(() => {
       const seconds = ${Number(params.length) || 0} || tl.duration();
       window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
+      tl.pause();
       window.renderFrame = (t) => { tl.seek(t, false); };
     });
     return;

@@ -32,6 +32,9 @@ const TYPES = {'.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/jav
 const OFFLINE_ARGS = ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server', '--disable-background-networking',
   '--disable-component-update', '--disable-domain-reliability', '--disable-sync', '--no-pings',
   '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'];   // no WebRTC over UDP: routes cover HTTP and WebSockets only
+// Every tile is rastered before a frame is drawn, so a screenshot never shows a tile still waiting for raster (on a
+// busy CI runner a heavy page, the collage engine's full-frame paper filters, otherwise came out a few tiles short).
+const RASTER_ARGS = ['--run-all-compositor-stages-before-draw'];
 /** Bundled engines' own clock functions, by registry adapter name. */
 const ADAPTERS = {renderFrame: 'renderFrame', renderFrameAt: 'renderFrameAt', seek: 'seek'};
 const SOFTWARE_GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -178,7 +181,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, params) : null;
   const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D])];
+  const args = [...OFFLINE_ARGS, ...RASTER_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D])];
   const browser = await chromium.launch({args});
   const {width, height} = {...entry.size, ...params};
   const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
