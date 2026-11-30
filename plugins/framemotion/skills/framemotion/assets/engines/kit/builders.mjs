@@ -972,6 +972,10 @@ ${code}
     let html = fs.readFileSync(path.join(filmDir, 'index.html'), 'utf8');
     html = html.replace(/<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]*\/dist\/gsap\.min\.js"\s*><\/script>/g,
       '<script src="/node_modules/gsap/dist/gsap.min.js"></script>');
+    // Pieces move with 2D transforms. Upstream's force3D puts every moving piece on its own GPU layer while it moves,
+    // which helps live playback but makes Chromium's layers, and so a frame's last level of pixels, depend on the
+    // frames drawn before (frame 300 of time-zones on CI); a rendered frame gains nothing from it.
+    html = html.replace(/force3D\s*:\s*true/g, 'force3D: false');
     const missing = [];
     html = html.replace(/<link\s+rel="stylesheet"\s+href="https:\/\/fonts\.googleapis\.com\/css2\?([^"]+)"\s*\/?>/g, (all, query) => {
       const links = [];
