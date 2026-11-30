@@ -1006,7 +1006,20 @@ ${code}
     // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
     Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
-      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(images.map((i) => {
+      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
+      // The crumpled-paper ground (an SVG lighting filter over the whole frame) is drawn once into a still image:
+      // rastered with the page, the filter was recomputed per invalidated region and left a seam one level off
+      // across the frame, so the same frame differed after another frame (frame 90 after frame 300).
+      const w = svg.width.baseVal.value, h = svg.height.baseVal.value, src = new Image();
+      src.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      return src.decode().then(() => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
+        const out = new Image(); out.src = c.toDataURL('image/png');
+        out.style.cssText = 'position:absolute;inset:0;display:block;width:' + w + 'px;height:' + h + 'px;mix-blend-mode:multiply';
+        svg.replaceWith(out);
+        return out.decode();
+      }).catch(() => null);
+    }))).then(() => Promise.all(images.map((i) => {
       // Each picture is drawn once into a still image at the size it is laid out at, with its SVG filter (the
       // sticker edge and shadow, the B&W cut) baked in, so the page only places finished pixels. Chromium otherwise
       // runs the filter and scales the photo on every raster, and on CI the same frame came out a level different

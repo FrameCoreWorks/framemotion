@@ -37,8 +37,10 @@ const ADAPTERS = {renderFrame: 'renderFrame', renderFrameAt: 'renderFrameAt', se
 const SOFTWARE_GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 // Without a GPU, a 2D canvas that Chromium moves between its emulated-GPU and CPU rasterizers draws thin lines
 // and text edges a level apart, so a frame could depend on the frames drawn before it (seen in the Art engine).
-// Keeping 2D canvases on the CPU makes them repeat byte for byte in any order.
-const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
+// Keeping 2D canvases on the CPU makes them repeat byte for byte in any order. The page itself is rastered on the
+// CPU too: emulated-GPU raster caches path masks, and the edges of rotated or clipped shapes (the collage engine's
+// torn paper) then came out a level apart depending on the frames drawn before, more often on a busy machine.
+const SOFTWARE_2D = ['--disable-accelerated-2d-canvas', '--disable-gpu-rasterization'];
 
 /** True only for the engines folder's own origin: scheme, host and port must all match. */
 export function isEngineUrl(url) {
