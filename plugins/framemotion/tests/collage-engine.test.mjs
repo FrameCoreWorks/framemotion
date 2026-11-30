@@ -54,3 +54,34 @@ test('collage time-zones: the type layer can be turned off', {skip: browserSkip,
   assert.notEqual(off.frames[0].hash, all.frames[0].hash);
   assert.ok(all.engine.duration > 14 && all.engine.duration < 15);
 });
+
+// TEMPORARY CI diagnostic (to be removed before merge): where do two screenshots of the same frame differ?
+test('DIAG collage frame 300 twice', {skip: browserSkip, timeout: 900000}, async (t) => {
+  const os = await import('node:os');
+  const {spawnSync} = await import('node:child_process');
+  const {page, close} = await kit.openEngine('collage');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'diag-'));
+  try {
+    const shots = [];
+    for (const f of [300, 300, 90, 300]) {
+      await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), f);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const file = path.join(dir, `s${shots.length}-${f}.png`);
+      await page.locator('body').screenshot({path: file, animations: 'disabled'});
+      shots.push(file);
+    }
+    const py = `
+import sys
+from PIL import Image, ImageChops
+a=Image.open(sys.argv[1]).convert('RGB')
+for p in sys.argv[2:]:
+    b=Image.open(p).convert('RGB'); d=ImageChops.difference(a,b); bb=d.getbbox()
+    n=sum(1 for px in d.getdata() if px!=(0,0,0)); mx=max(max(px) for px in d.getdata())
+    print(p.split('/')[-1], 'bbox', bb, 'pixels', n, 'max', mx)
+`;
+    const r = spawnSync('python3', ['-c', py, shots[0], shots[1], shots[3]], {encoding: 'utf8'});
+    t.diagnostic(`DIAG ${r.stdout} ${r.stderr}`);
+    const info = await page.evaluate(() => ({fonts: Array.from(document.fonts).map((f) => f.family + ':' + f.status).filter((s) => !s.endsWith('loaded')).slice(0, 20), dpr: devicePixelRatio}));
+    t.diagnostic(`DIAG ${JSON.stringify(info)}`);
+  } finally { await close(); fs.rmSync(dir, {recursive: true, force: true}); }
+});
