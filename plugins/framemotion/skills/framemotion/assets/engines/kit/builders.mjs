@@ -995,11 +995,7 @@ ${code}
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
     if (W !== width || H !== height) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`); }
     const fps = entry.fps ?? 30;
-    // Each cut-out piece (an image under an SVG sticker filter, inside a rotating box) gets its own layer, rastered
-    // upright once and turned by the compositor: rastered inside the page, its filtered edge came out a level
-    // different after a full repaint on CI (frame 300, 11 pixels), so a frame depended on what was drawn before it.
-    const bridge = `<style>.rk-it, .it { will-change: transform; }</style>
-<script>(function wait() {
+    const bridge = `<script>(function wait() {
   const tl = window.__timelines && window.__timelines.main;
   const images = Array.from(document.images);
   if (tl && images.every((i) => i.complete)) {
@@ -1007,14 +1003,26 @@ ${code}
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
     Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
       ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(images.map((i) => {
-      // Each picture is resampled once to the size it is laid out at, so the page draws it 1:1: Chromium otherwise
-      // scales it on every raster from a decode cache that depends on the sizes drawn before (the time-zones globe
-      // at 580 px in one scene and 420 px in the next), and a frame came out a level different after another frame.
+      // Each picture is drawn once into a still image at the size it is laid out at, with its SVG filter (the
+      // sticker edge and shadow, the B&W cut) baked in, so the page only places finished pixels. Chromium otherwise
+      // runs the filter and scales the photo on every raster, and on CI the same frame came out a level different
+      // inside a cut-out after a full repaint (frame 300, the globe, 11 pixels), so a frame depended on what came before.
       const w = i.offsetWidth, h = i.offsetHeight;
-      if (!w || !h || (i.naturalWidth === w && i.naturalHeight === h)) return null;
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(i, 0, 0, w, h);
+      if (!w || !h) return null;
+      const filter = getComputedStyle(i).filter, id = (filter.match(/url\("?#([^")]+)"?\)/) || [])[1];
+      const box = id && document.getElementById(id);
+      const pct = (name, fallback) => { const v = box && box.getAttribute(name); return v && v.endsWith('%') ? parseFloat(v) / 100 : fallback; };
+      const fx = pct('x', -0.1), fy = pct('y', -0.1), fw = id ? pct('width', 1.2) : 1, fh = id ? pct('height', 1.2) : 1;
+      const left = id ? Math.ceil(-fx * w) : 0, top = id ? Math.ceil(-fy * h) : 0;
+      const cw = id ? Math.ceil(fw * w) : w, ch = id ? Math.ceil(fh * h) : h;
+      if (!id && i.naturalWidth === w && i.naturalHeight === h) return null;
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+      if (id) ctx.filter = 'url(#' + id + ')';
+      ctx.drawImage(i, left, top, w, h);
       i.src = c.toDataURL('image/png');
+      if (id) Object.assign(i.style, {filter: 'none', maxWidth: 'none', width: cw + 'px', height: ch + 'px',
+        marginLeft: -left + 'px', marginTop: -top + 'px', marginBottom: (h + top - ch) + 'px'});
       return i.decode().catch(() => null);
     }))).then(() => {
       const seconds = ${Number(params.length) || 0} || tl.duration();
