@@ -999,10 +999,15 @@ ${code}
   const tl = window.__timelines && window.__timelines.main;
   const images = Array.from(document.images);
   if (tl && images.every((i) => i.complete)) {
-    const seconds = ${Number(params.length) || 0} || tl.duration();
-    window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
-    tl.pause();
-    window.renderFrame = (t) => { tl.seek(t, false); };
+    // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
+    // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
+    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
+      ...images.map((i) => i.decode().catch(() => null))]).then(() => {
+      const seconds = ${Number(params.length) || 0} || tl.duration();
+      window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
+      tl.pause();
+      window.renderFrame = (t) => { tl.seek(t, false); };
+    });
     return;
   }
   setTimeout(wait, 20);
