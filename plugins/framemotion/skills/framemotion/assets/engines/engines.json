@@ -4140,6 +4140,7 @@
       "kind": "html",
       "adapter": "renderFrame",
       "screenshot": "body",
+      "raster": "cpu",
       "sources": [
         "collage-skill"
       ],
