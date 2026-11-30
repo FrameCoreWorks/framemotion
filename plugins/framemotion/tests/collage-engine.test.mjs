@@ -56,32 +56,35 @@ test('collage time-zones: the type layer can be turned off', {skip: browserSkip,
 });
 
 // TEMPORARY CI diagnostic (to be removed before merge): where do two screenshots of the same frame differ?
-test('DIAG collage frame 300 twice', {skip: browserSkip, timeout: 900000}, async (t) => {
+test('DIAG collage frame 300 twice', {skip: browserSkip, timeout: 900000}, async () => {
   const os = await import('node:os');
   const {spawnSync} = await import('node:child_process');
   const {page, close} = await kit.openEngine('collage');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'diag-'));
+  const lines = [];
   try {
-    const shots = [];
-    for (const f of [300, 300, 90, 300]) {
-      await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), f);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const file = path.join(dir, `s${shots.length}-${f}.png`);
-      await page.locator('body').screenshot({path: file, animations: 'disabled'});
-      shots.push(file);
-    }
+    const shot = async (name, hide) => {
+      if (hide) await page.evaluate(() => new Promise((resolve) => { const el = document.body; el.style.visibility = 'hidden';
+        requestAnimationFrame(() => requestAnimationFrame(() => { el.style.visibility = ''; requestAnimationFrame(() => requestAnimationFrame(resolve)); })); }));
+      const file = path.join(dir, name + '.png');
+      await page.locator('body').screenshot({path: file, animations: 'disabled', timeout: 120000});
+      return file;
+    };
+    await page.evaluate(() => window.__framemotion.engine.seekFrame(300));
+    const a = await shot('plain1', false), b = await shot('plain2', false), c = await shot('hide1', true), d = await shot('hide2', true);
+    await new Promise((r) => setTimeout(r, 3000));
+    const e = await shot('hide3-after3s', true);
     const py = `
 import sys
 from PIL import Image, ImageChops
 a=Image.open(sys.argv[1]).convert('RGB')
 for p in sys.argv[2:]:
-    b=Image.open(p).convert('RGB'); d=ImageChops.difference(a,b); bb=d.getbbox()
-    n=sum(1 for px in d.getdata() if px!=(0,0,0)); mx=max(max(px) for px in d.getdata())
+    b=Image.open(p).convert('RGB'); d=ImageChops.difference(a,b).convert('L'); bb=d.getbbox()
+    h=d.histogram(); n=sum(h[1:]); mx=max(i for i,v in enumerate(h) if v) if n else 0
     print(p.split('/')[-1], 'bbox', bb, 'pixels', n, 'max', mx)
 `;
-    const r = spawnSync('python3', ['-c', py, shots[0], shots[1], shots[3]], {encoding: 'utf8'});
-    t.diagnostic(`DIAG ${r.stdout} ${r.stderr}`);
-    const info = await page.evaluate(() => ({fonts: Array.from(document.fonts).map((f) => f.family + ':' + f.status).filter((s) => !s.endsWith('loaded')).slice(0, 20), dpr: devicePixelRatio}));
-    t.diagnostic(`DIAG ${JSON.stringify(info)}`);
+    const r = spawnSync('python3', ['-c', py, a, b, c, d, e], {encoding: 'utf8'});
+    lines.push(r.stdout.trim().replace(/\n/g, ' | '), r.stderr.trim().slice(0, 200));
   } finally { await close(); fs.rmSync(dir, {recursive: true, force: true}); }
+  assert.fail('DIAG ' + lines.join(' || '));
 });
