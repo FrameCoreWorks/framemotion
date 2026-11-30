@@ -1006,7 +1006,17 @@ ${code}
     // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
     Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
-      ...images.map((i) => i.decode().catch(() => null))]).then(() => {
+      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(images.map((i) => {
+      // Each picture is resampled once to the size it is laid out at, so the page draws it 1:1: Chromium otherwise
+      // scales it on every raster from a decode cache that depends on the sizes drawn before (the time-zones globe
+      // at 580 px in one scene and 420 px in the next), and a frame came out a level different after another frame.
+      const w = i.offsetWidth, h = i.offsetHeight;
+      if (!w || !h || (i.naturalWidth === w && i.naturalHeight === h)) return null;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(i, 0, 0, w, h);
+      i.src = c.toDataURL('image/png');
+      return i.decode().catch(() => null);
+    }))).then(() => {
       const seconds = ${Number(params.length) || 0} || tl.duration();
       window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
       tl.pause();
