@@ -945,6 +945,118 @@ ${code}
     return {dir, page, query: {capture: '1', size: `${width}x${height}`}};
   },
   /**
+   * Collage engine (bundled prakhar2603/collage-skill, paper-collage explainers on a GSAP timeline): one film folder
+   * (a build.mjs that writes index.html, or a ready index.html, and its assets/) copied to film/, with upstream's kit
+   * beside it as kit/ (a film imports "../kit/collage-kit.mjs" and "../kit/ransom-kit.mjs"; a project laid out the
+   * upstream way keeps its own copies next to build.mjs). build.film names a film in collage-engine/films/;
+   * `folder` is the user's project. build.mjs runs with the settings in FRAMEMOTION_PARAMS. Then the page is made to
+   * work offline: GSAP's CDN script becomes the engines folder's pinned GSAP, and each Google Fonts link becomes the
+   * engines folder's @fontsource faces (OFL, Apache-2.0 for Permanent Marker). renderFrame(t) seeks the film's one
+   * paused timeline (window.__timelines.main) with its callbacks on, so the stop-motion boil follows t alone.
+   */
+  async collage(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'collage-engine');
+    const folder = params.folder || entry.build.folder, film = params.film || entry.build.film;
+    const from = folder ? path.resolve(enginesRoot, folder) : path.join(engine, 'films', film ?? '');
+    const hasPage = (d) => fs.existsSync(path.join(d, 'build.mjs')) || fs.existsSync(path.join(d, 'index.html'));
+    if (!fs.existsSync(from) || !hasPage(from)) throw new Error(`${entry.id}: no collage film "${folder || film}" (a folder with build.mjs or index.html)`);
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'upstream', 'kit'), path.join(dir, 'kit'), {recursive: true, filter: (p) => !p.endsWith('.jpg')});
+    fs.cpSync(from, path.join(dir, 'film'), {recursive: true, filter: (p) => !/[\\/](node_modules|renders|\.git)$/.test(p)});
+    const filmDir = path.join(dir, 'film');
+    if (fs.existsSync(path.join(filmDir, 'build.mjs'))) {
+      const run = spawnSync(process.execPath, ['build.mjs'], {cwd: filmDir, encoding: 'utf8', timeout: 120000,
+        env: {...process.env, FRAMEMOTION_PARAMS: JSON.stringify(params)}});
+      if (run.status !== 0) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: build.mjs failed: ${(run.stderr || run.stdout || String(run.error)).trim().split('\n').slice(-3).join(' ')}`); }
+    }
+    let html = fs.readFileSync(path.join(filmDir, 'index.html'), 'utf8');
+    html = html.replace(/<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]*\/dist\/gsap\.min\.js"\s*><\/script>/g,
+      '<script src="/node_modules/gsap/dist/gsap.min.js"></script>');
+    // Pieces move with 2D transforms. Upstream's force3D puts every moving piece on its own GPU layer while it moves,
+    // which helps live playback but makes Chromium's layers, and so a frame's last level of pixels, depend on the
+    // frames drawn before (frame 300 of time-zones on CI); a rendered frame gains nothing from it.
+    html = html.replace(/force3D\s*:\s*true/g, 'force3D: false');
+    const missing = [];
+    html = html.replace(/<link\s+rel="stylesheet"\s+href="https:\/\/fonts\.googleapis\.com\/css2\?([^"]+)"\s*\/?>/g, (all, query) => {
+      const links = [];
+      for (const part of query.replace(/&amp;/g, '&').split('&').filter((p) => p.startsWith('family='))) {
+        const [name, spec = ''] = decodeURIComponent(part.slice(7).replace(/\+/g, ' ')).split(':');
+        const slug = name.toLowerCase().replace(/\s+/g, '-');
+        if (!fs.existsSync(path.join(enginesRoot, 'node_modules', '@fontsource', slug, 'package.json'))) { missing.push(name); continue; }
+        const [axes, values] = spec.split('@');
+        const faces = !values ? [['0', '400']] : values.split(';').map((v) => {
+          const cells = v.split(','), names = axes.split(',');
+          return [cells[names.indexOf('ital')] ?? '0', cells[names.indexOf('wght')] ?? '400'];
+        });
+        for (const [ital, weight] of faces) links.push(`<link rel="stylesheet" href="/node_modules/@fontsource/${slug}/${weight}${ital === '1' ? '-italic' : ''}.css" />`);
+      }
+      return links.join('\n');
+    });
+    if (missing.length) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: no bundled font for ${missing.join(', ')}; use a face from the collage kits or add its @fontsource package, pinned, to the engines folder`); }
+    const outside = html.match(/(?:src|href)="https?:\/\/[^"]+"/g);
+    if (outside) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the page loads from outside (${outside.join(', ')}); put the file in the film's assets/`); }
+    const W = Number(html.match(/data-width="(\d+)"/)?.[1]) || entry.size.width, H = Number(html.match(/data-height="(\d+)"/)?.[1]) || entry.size.height;
+    const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    if (W !== width || H !== height) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`); }
+    const fps = entry.fps ?? 30;
+    const bridge = `<script>(function wait() {
+  const tl = window.__timelines && window.__timelines.main;
+  const images = Array.from(document.images);
+  if (tl && images.every((i) => i.complete)) {
+    // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
+    // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
+    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
+      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
+      // The crumpled-paper ground (an SVG lighting filter over the whole frame) is drawn once into a still image:
+      // rastered with the page, the filter was recomputed per invalidated region and left a seam one level off
+      // across the frame, so the same frame differed after another frame (frame 90 after frame 300).
+      const w = svg.width.baseVal.value, h = svg.height.baseVal.value, src = new Image();
+      src.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      return src.decode().then(() => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
+        const out = new Image(); out.src = c.toDataURL('image/png');
+        out.style.cssText = 'position:absolute;inset:0;display:block;width:' + w + 'px;height:' + h + 'px;mix-blend-mode:multiply';
+        svg.replaceWith(out);
+        return out.decode();
+      }).catch(() => null);
+    }))).then(() => Promise.all(images.map((i) => {
+      // Each picture is drawn once into a still image at the size it is laid out at, with its SVG filter (the
+      // sticker edge and shadow, the B&W cut) baked in, so the page only places finished pixels. Chromium otherwise
+      // runs the filter and scales the photo on every raster, and on CI the same frame came out a level different
+      // inside a cut-out after a full repaint (frame 300, the globe, 11 pixels), so a frame depended on what came before.
+      const w = i.offsetWidth, h = i.offsetHeight;
+      if (!w || !h) return null;
+      const filter = getComputedStyle(i).filter, id = (filter.match(/url\("?#([^")]+)"?\)/) || [])[1];
+      const box = id && document.getElementById(id);
+      const pct = (name, fallback) => { const v = box && box.getAttribute(name); return v && v.endsWith('%') ? parseFloat(v) / 100 : fallback; };
+      const fx = pct('x', -0.1), fy = pct('y', -0.1), fw = id ? pct('width', 1.2) : 1, fh = id ? pct('height', 1.2) : 1;
+      const left = id ? Math.ceil(-fx * w) : 0, top = id ? Math.ceil(-fy * h) : 0;
+      const cw = id ? Math.ceil(fw * w) : w, ch = id ? Math.ceil(fh * h) : h;
+      if (!id && i.naturalWidth === w && i.naturalHeight === h) return null;
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+      if (id) ctx.filter = 'url(#' + id + ')';
+      ctx.drawImage(i, left, top, w, h);
+      i.src = c.toDataURL('image/png');
+      if (id) Object.assign(i.style, {filter: 'none', maxWidth: 'none', width: cw + 'px', height: ch + 'px',
+        marginLeft: -left + 'px', marginTop: -top + 'px', marginBottom: (h + top - ch) + 'px'});
+      return i.decode().catch(() => null);
+    }))).then(() => {
+      const seconds = ${Number(params.length) || 0} || tl.duration();
+      window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
+      tl.pause();
+      window.renderFrame = (t) => { tl.seek(t, false); };
+    });
+    return;
+  }
+  setTimeout(wait, 20);
+})();</script>`;
+    const tail = html.lastIndexOf('</body>');
+    html = tail < 0 ? html + bridge : html.slice(0, tail) + bridge + '\n' + html.slice(tail);
+    fs.writeFileSync(path.join(filmDir, 'index.html'), html);
+    return {dir, page: path.join('film', 'index.html'), query: {}};
+  },
+  /**
    * Excalidraw way of the whiteboard engine (FrameMotion's own page in excalidraw-engine/page/): one drawing saved
    * from Excalidraw, drawn on stroke by stroke with rough.js and perfect-freehand from the engines folder. `file` is
    * the user's .excalidraw (absolute, or relative to the engines folder); otherwise the bundled example. Only that

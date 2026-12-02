@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-11-30
+
+- FrameMotion 0.11.0: the collage engine, prakhar2603/collage-skill rewritten as FrameMotion's own module for paper-collage explainers and lyric videos from any link, topic, story or song (handover 2026-11-30).
+
 ## 2026-11-29
 
 - FrameMotion 0.10.2: ISC (MIT-equivalent) joins the licences FrameMotion may incorporate (owner decision 2026-11-29).

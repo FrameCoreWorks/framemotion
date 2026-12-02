@@ -39,6 +39,11 @@ const SOFTWARE_GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsa
 // and text edges a level apart, so a frame could depend on the frames drawn before it (seen in the Art engine).
 // Keeping 2D canvases on the CPU makes them repeat byte for byte in any order.
 const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
+// An engine whose registry entry says "raster": "cpu" also has its page rastered on the CPU: emulated-GPU raster
+// caches path masks, and the edges of rotated or clipped shapes (the collage engine's torn paper) then came out a
+// level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
+// css-doodle's rings, which repeat only in order, stop repeating with it.
+const CPU_RASTER = ['--disable-gpu-rasterization'];
 
 /** True only for the engines folder's own origin: scheme, host and port must all match. */
 export function isEngineUrl(url) {
@@ -178,7 +183,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, params) : null;
   const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D])];
+  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
   const browser = await chromium.launch({args});
   const {width, height} = {...entry.size, ...params};
   const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
