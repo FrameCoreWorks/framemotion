@@ -89,6 +89,31 @@ class TaskResultTest(unittest.TestCase):
         self.assertEqual(result['status'], 'failed')
         self.assertEqual(result['errors'][0]['code'], 'CHECK_FAILED')
 
+    def test_a_status_cannot_claim_more_than_the_checks_show(self):
+        """K-1 (deep review 2026-12-02): whoever builds does not grade. A failed check or a check not run caps the
+        status; an explicit --status may only be equal or worse, never better."""
+        cases = [
+            (('--check', 'frame QA every 0.5 s=fail'), 'succeeded'),
+            (('--check', 'frame QA every 0.5 s=fail'), 'partial'),
+            (('--not-run', 'frame QA every 0.5 s=no frames extracted'), 'succeeded'),
+        ]
+        for n, (evidence, claimed) in enumerate(cases):
+            out = self.tmp / f'k1-{n}.json'
+            done = run('--operation', 'render', '--output', str(self.film), *evidence, '--status', claimed, '--out', str(out))
+            self.assertEqual(done.returncode, 1, (evidence, claimed))
+            self.assertIn('checks show', done.stderr)
+            self.assertFalse(out.exists(), 'a contradicted status writes no result')
+        out = self.tmp / 'k1-empty.json'
+        done = run('--operation', 'render', '--status', 'succeeded', '--out', str(out))
+        self.assertEqual(done.returncode, 1, 'no delivered file cannot be a success')
+        out = self.tmp / 'k1-ok.json'
+        done = run('--operation', 'render', '--output', str(self.film), '--check', 'frame QA=fail', '--status', 'blocked', '--out', str(out))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(out.read_text())['status'], 'blocked')
+        out = self.tmp / 'k1-fail.json'
+        done = run('--operation', 'render', '--output', str(self.film), '--check', 'frame QA=fail', '--out', str(out))
+        self.assertEqual(json.loads(out.read_text())['status'], 'failed')
+
 
 if __name__ == '__main__':
     unittest.main()

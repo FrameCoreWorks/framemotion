@@ -8,6 +8,8 @@ review or sound), so a caller such as Creative Studio can check the delivered fi
       [--warning TEXT] [--status succeeded] [--host claude-code] --out result.json
 
 `--summary` is the JSON line render.py prints; its glyph check, missing glyphs and text overflow become evidence.
+The status follows the checks: a failed check (or no delivered file) makes it `failed`, a check not run `partial`;
+`--status` may name another state or a worse one, and one better than the checks show is refused (K-1).
 The envelope is validated against the shared schema (contracts/framecore-task.schema.json) before it is written,
 and an existing --out is never overwritten. Exit codes: 0 written, 1 refused or invalid, 2 bad arguments.
 Standard library only.
@@ -21,6 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[3]   # plugins/framemotion
+SUCCESS = ('succeeded', 'partial', 'failed')   # best first
 OPERATIONS = ('brief', 'storyboard', 'build', 'render', 'review', 'sound')
 KINDS = {'.mp4': 'video', '.mov': 'video', '.webm': 'video', '.gif': 'image', '.png': 'image', '.jpg': 'image',
          '.jpeg': 'image', '.webp': 'image', '.svg': 'image', '.wav': 'audio', '.m4a': 'audio', '.mp3': 'audio',
@@ -116,7 +119,13 @@ def build(args, contract):
         if summary.get('font_warning'):
             warnings.append(summary['font_warning'])
     failed = any(e['result'] == 'fail' for e in evidence)
-    status = args.status or ('failed' if failed or not outputs else 'partial' if unexecuted else 'succeeded')
+    earned = 'failed' if failed or not outputs else 'partial' if unexecuted else 'succeeded'
+    # Whoever builds does not grade: the checks set the status. --status may name another non-success state
+    # (blocked, needs_input, ...) or a worse one, never a better one than the checks show.
+    if args.status in SUCCESS and SUCCESS.index(args.status) < SUCCESS.index(earned):
+        raise ValueError(f'--status {args.status} claims more than the checks show ({earned}: '
+                         + ('a failed check' if failed else 'no delivered file' if not outputs else 'a check not run') + ')')
+    status = args.status or earned
     errors = [{'code': 'CHECK_FAILED', 'message': f"check failed: {e['check']}", 'next_action': None}
               for e in evidence if e['result'] == 'fail']
     return {
