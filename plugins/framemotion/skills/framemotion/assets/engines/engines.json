@@ -302,6 +302,7 @@
       },
       "adapter": "seek",
       "screenshot": "#stage",
+      "raster": "cpu",
       "size": {
         "width": 1920,
         "height": 1080
