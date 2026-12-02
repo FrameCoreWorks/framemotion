@@ -4,7 +4,11 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-02
 
-- FrameMotion 0.10.3: the result envelope's status follows the checks; a builder can no longer report "succeeded" over a failed frame QA (K-1).
+- FrameMotion 0.11.1: the result envelope's status follows the checks; a builder can no longer report "succeeded" over a failed frame QA (K-1).
+
+## 2026-11-30
+
+- FrameMotion 0.11.0: the collage engine, prakhar2603/collage-skill rewritten as FrameMotion's own module for paper-collage explainers and lyric videos from any link, topic, story or song (handover 2026-11-30).
 
 ## 2026-11-29
 

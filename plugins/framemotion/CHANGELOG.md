@@ -1,9 +1,19 @@
 # Changelog
 
-## 0.10.3 (2026-12-02)
+## 0.11.1 (2026-12-02)
 
 - **No false success in the result envelope** (K-1, a deep review assessed 2026-12-02; trigger: defect found in review): `task_result.py` let `--status succeeded` override a failed frame QA check, so a caller such as Creative Studio could receive and place a "succeeded" result whose QA had failed. Whoever builds does not grade: the status now follows the checks (`failed` for a failed check or no delivered file, `partial` for a check not run), and `--status` may only name another state (`blocked`, `needs_input`, ...) or a worse one; a better one is refused and no envelope is written. Before: `--check "frame QA=fail" --status succeeded` wrote `"status": "succeeded"`. After: exit 1, `--status succeeded claims more than the checks show`. New test `test_a_status_cannot_claim_more_than_the_checks_show`.
 - Evidence: `python3 tools/check.py --fast` in the Claude cloud sandbox; the full check in CI. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
+## 0.11.0 (2026-11-30)
+
+Owner request 2026-11-30: rewrite prakhar2603/collage-skill (MIT) for FrameMotion as its own module for paper-collage films, not merged with any engine, working as a complete workflow from any link, topic, story or song.
+
+- **Collage engine** (`assets/collage-engine/`, engine `collage`, group "Explaining how things work"): collage-skill `b818d3d` bundled unchanged in `upstream/` (the collage and ransom kits, the photo search, cutout, map, contact-sheet, sound-effect and mix tools, both examples' build files; `SKILL.md` kept as `SKILL.source.md`). The README is the whole workflow in FrameMotion's layers: facts from any link (not only Wikipedia), a topic, the user's script, a fictional story or a song's lyrics; pieces from Wikimedia Commons, other free portals through Open Assets, the user's own pictures or a generator (paid only after the user's yes); cutouts, maps, word times from a voice or, for a lyric video, from FrameMotion's lyric timing; frames every 0.5 s, safe area, sound and hand-over.
+- **Builder `collage`**: copies a film folder and the kit, runs its `build.mjs` with the settings, and makes the page work offline: GSAP from the engines folder and every Google Fonts face from pinned `@fontsource` packages (eight new: Playfair Display, Archivo Narrow, Permanent Marker, Bodoni Moda, Courier Prime, Oswald, Abril Fatface and Anton; Archivo Black was already there). `renderFrame(t)` seeks the film's GSAP timeline with its callbacks, so the stop-motion boil follows t; a wrong frame size and a font that is not bundled are named.
+- **Demo film `time-zones`** (9:16, 14.3 s, "Why noon moves"): FrameMotion's own engraving reel with two CC0 cutouts from upstream's example (The Met's globe and pocket watch, resized), layer switches (`type`, `cutouts`, `paper`, `boil`, `sound`).
+- Not bundled: upstream's eye close-up (CC BY-SA 3.0) and the examples' photos and sound files (outside the licence list or made on demand). NOTICE, `integrations/collage-skill/`, `sources.json` (pack P15), engines README, `SKILL.md` routing line, tests (`collage_engine_test.py`, `collage-engine.test.mjs`).
+- Evidence: frames every 0.5 s of the demo looked at in the Claude cloud sandbox; frames repeat and match in any order. HyperFrames `tts`, `transcribe`, `remove-background`, `preview` and the Mac `lift` tool `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
 
 ## 0.10.2 (2026-11-29)
 
