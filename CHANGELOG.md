@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-02
+
+- FrameMotion 0.10.3: the result envelope's status follows the checks; a builder can no longer report "succeeded" over a failed frame QA (K-1).
+
 ## 2026-11-29
 
 - FrameMotion 0.10.2: ISC (MIT-equivalent) joins the licences FrameMotion may incorporate (owner decision 2026-11-29).

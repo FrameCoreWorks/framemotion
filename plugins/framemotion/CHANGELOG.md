@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.3 (2026-12-02)
+
+- **No false success in the result envelope** (K-1, a deep review assessed 2026-12-02; trigger: defect found in review): `task_result.py` let `--status succeeded` override a failed frame QA check, so a caller such as Creative Studio could receive and place a "succeeded" result whose QA had failed. Whoever builds does not grade: the status now follows the checks (`failed` for a failed check or no delivered file, `partial` for a check not run), and `--status` may only name another state (`blocked`, `needs_input`, ...) or a worse one; a better one is refused and no envelope is written. Before: `--check "frame QA=fail" --status succeeded` wrote `"status": "succeeded"`. After: exit 1, `--status succeeded claims more than the checks show`. New test `test_a_status_cannot_claim_more_than_the_checks_show`.
+- Evidence: `python3 tools/check.py --fast` in the Claude cloud sandbox; the full check in CI. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.10.2 (2026-11-29)
 
 - **Licences:** the owner admitted ISC, which is equivalent to MIT, on 2026-11-29 (audit follow-up: d3-scale-chromatic's colour formulas carried by Reanimate, world-atlas installed from npm). AGENTS.md rule 6 and `tests/sources_test.py` name it. Duplicate-file removal (F-011) stays postponed by the owner.
