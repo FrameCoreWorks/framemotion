@@ -235,6 +235,15 @@ a source-manifest.json with the pinned commit):
   The pages' fonts come from @fontsource 5.3.0 packages installed from npm and never bundled: Playfair Display,
   Archivo Narrow, Archivo Black, Bodoni Moda, Courier Prime, Oswald, Abril Fatface and Anton (SIL Open Font License
   1.1) and Permanent Marker (Apache License 2.0).
+- Lyric-sync engine (skills/framemotion/assets/lyric-sync-engine): adapted from mexicat/pdoom-video (commit
+  fa164b74fd0b26a99375715b619c55b4a0fb3d05, MIT, Copyright (c) 2026 Giacomo Magnanini; LICENSE beside the engine):
+  the single-line font layout with optical kerning, the word-timed lyrics, the beat grid, the beat-snapped cut rule
+  and the film look (bloom, halation, chromatic aberration, grain), rewritten in JavaScript in page/ with the MIT
+  notice in each adapted file. The EMS Readability, Allure, Tech, Osmotron and Felix single-line SVG fonts (Sheldon
+  B. Michaels, SVG conversion by Windell H. Oskay; SIL Open Font License 1.1, fonts/stroke/OFL.txt) are bundled
+  unchanged. Not bundled: the song, its lyrics and timing data, the plates, the film's scenes, the analysis tools and
+  the Hershey fonts. Hashes in integrations/pdoom-video/source-manifest.json; film.mjs, the page, the demo lyric, the
+  README and the builder (kit/builders.mjs, lyricsync) are FrameCore Works' own.
 - Excalidraw way of the whiteboard engine (skills/framemotion/assets/excalidraw-engine): FrameMotion's own renderer of
   saved Excalidraw drawings, following excalidraw/excalidraw (commit a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6, MIT,
   Copyright (c) 2020 Excalidraw; LICENSE beside the engine) for its rough.js options, rounded corners, arrowheads and

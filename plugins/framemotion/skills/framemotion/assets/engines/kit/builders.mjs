@@ -1078,6 +1078,41 @@ ${code}
     fs.cpSync(path.join(sibling(enginesRoot, 'fonts'), 'inter'), path.join(dir, 'fonts', 'inter'), {recursive: true});
     return {dir, page: 'index.html', query: {}};
   },
+  /**
+   * Lyric-sync engine (FrameMotion's own page in lyric-sync-engine/page/): a song's word timing, written by
+   * motion-sync/lyric_timing.py (or any JSON of the same shape), as words on a beat grid. `timing` is that file
+   * (absolute, or relative to the engines folder); otherwise the bundled demo. Only the file is copied, as
+   * timing.json, next to the stroke fonts (plotter look) or the one fill font chosen in `font`.
+   */
+  async lyricsync(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'lyric-sync-engine');
+    const file = params.timing ? path.resolve(enginesRoot, params.timing) : path.join(engine, entry.build.example ?? '');
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no timing file "${params.timing || entry.build.example}"`);
+    if (fs.statSync(file).size > 4 * 1024 * 1024) throw new Error(`${entry.id}: "${file}" is over 4 MB; a song's timing is a few hundred KB at most`);
+    let timing;
+    try { timing = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON (make it with motion-sync/lyric_timing.py --out)`); }
+    if (!Array.isArray(timing.lines) || !timing.lines.length) throw new Error(`${entry.id}: "${file}" has no "lines" (make it with motion-sync/lyric_timing.py --out)`);
+    if (!(Number(timing.bpm) > 0) && !(Array.isArray(timing.beats) && timing.beats.length >= 2)) {
+      throw new Error(`${entry.id}: "${file}" has no beat grid: add "bpm" and "first_beat" (lyric_timing.py writes them) or a "beats" list`);
+    }
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'page'), dir, {recursive: true});
+    fs.writeFileSync(path.join(dir, 'timing.json'), JSON.stringify(timing));
+    fs.mkdirSync(path.join(dir, 'fonts', 'fill'), {recursive: true});
+    fs.cpSync(path.join(engine, 'fonts', 'stroke'), path.join(dir, 'fonts', 'stroke'), {recursive: true});
+    const fill = LYRIC_FILL[params.font ?? entry.params?.font?.default ?? 'archivo'];
+    fs.copyFileSync(path.join(sibling(enginesRoot, 'fonts'), fill), path.join(dir, 'fonts', 'fill', 'fill.ttf'));
+    return {dir, page: 'index.html', query: {}};
+  },
+};
+
+/** The lyric-sync engine's fill fonts: one heavy face of each bundled family (assets/fonts, SIL OFL 1.1). */
+const LYRIC_FILL = {
+  archivo: 'archivo/Archivo-CondensedExtraBold.ttf',
+  anton: 'anton/Anton-Regular.ttf',
+  bricolage: 'bricolagegrotesque/BricolageGrotesque-CondensedExtraBold.ttf',
+  fraunces: 'fraunces/Fraunces-Black.ttf',
+  inter: 'inter/Inter-Black.ttf',
 };
 
 /**

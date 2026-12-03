@@ -1,0 +1,183 @@
+{
+ "engine": "supplied",
+ "fps": "30",
+ "bpm": 120.0,
+ "first_beat": 0.5,
+ "matched_words": 1.0,
+ "check_lines": [],
+ "note": "FrameMotion's own demo lyric (original text, written for this engine); the timing shape is what motion-sync/lyric_timing.py writes.",
+ "lines": [
+  {
+   "text": "Every word lands on the beat",
+   "words": [
+    {
+     "text": "Every",
+     "start": 0.55,
+     "end": 0.85,
+     "matched": true
+    },
+    {
+     "text": "word",
+     "start": 0.9,
+     "end": 1.2,
+     "matched": true
+    },
+    {
+     "text": "lands",
+     "start": 1.25,
+     "end": 1.6,
+     "matched": true
+    },
+    {
+     "text": "on",
+     "start": 1.65,
+     "end": 1.8,
+     "matched": true
+    },
+    {
+     "text": "the",
+     "start": 1.85,
+     "end": 1.95,
+     "matched": true
+    },
+    {
+     "text": "beat",
+     "start": 2.0,
+     "end": 2.7,
+     "matched": true
+    }
+   ],
+   "start": 0.55,
+   "end": 2.7
+  },
+  {
+   "text": "written by a pen of light",
+   "words": [
+    {
+     "text": "written",
+     "start": 3.05,
+     "end": 3.5,
+     "matched": true
+    },
+    {
+     "text": "by",
+     "start": 3.55,
+     "end": 3.7,
+     "matched": true
+    },
+    {
+     "text": "a",
+     "start": 3.75,
+     "end": 3.85,
+     "matched": true
+    },
+    {
+     "text": "pen",
+     "start": 3.9,
+     "end": 4.3,
+     "matched": true
+    },
+    {
+     "text": "of",
+     "start": 4.35,
+     "end": 4.5,
+     "matched": true
+    },
+    {
+     "text": "light",
+     "start": 4.55,
+     "end": 5.3,
+     "matched": true
+    }
+   ],
+   "start": 3.05,
+   "end": 5.3
+  },
+  {
+   "text": "Każde słowo na swoim miejscu",
+   "words": [
+    {
+     "text": "Każde",
+     "start": 5.55,
+     "end": 5.95,
+     "matched": true
+    },
+    {
+     "text": "słowo",
+     "start": 6.0,
+     "end": 6.45,
+     "matched": true
+    },
+    {
+     "text": "na",
+     "start": 6.5,
+     "end": 6.65,
+     "matched": true
+    },
+    {
+     "text": "swoim",
+     "start": 6.7,
+     "end": 7.1,
+     "matched": true
+    },
+    {
+     "text": "miejscu",
+     "start": 7.15,
+     "end": 7.9,
+     "matched": true
+    }
+   ],
+   "start": 5.55,
+   "end": 7.9
+  },
+  {
+   "text": "then the page turns on the bar",
+   "words": [
+    {
+     "text": "then",
+     "start": 8.55,
+     "end": 8.8,
+     "matched": true
+    },
+    {
+     "text": "the",
+     "start": 8.85,
+     "end": 8.95,
+     "matched": true
+    },
+    {
+     "text": "page",
+     "start": 9.0,
+     "end": 9.4,
+     "matched": true
+    },
+    {
+     "text": "turns",
+     "start": 9.45,
+     "end": 9.85,
+     "matched": true
+    },
+    {
+     "text": "on",
+     "start": 9.9,
+     "end": 10.0,
+     "matched": true
+    },
+    {
+     "text": "the",
+     "start": 10.05,
+     "end": 10.15,
+     "matched": true
+    },
+    {
+     "text": "bar",
+     "start": 10.5,
+     "end": 11.3,
+     "matched": true
+    }
+   ],
+   "start": 8.55,
+   "end": 11.3
+  }
+ ]
+}
