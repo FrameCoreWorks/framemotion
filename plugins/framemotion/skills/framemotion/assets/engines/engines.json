@@ -4186,6 +4186,149 @@
       }
     },
     {
+      "id": "lyric-sync",
+      "title": "Lyric sync: a song's words appear word by word as they are sung, cut on the beat grid, with a film look (any format)",
+      "group": "text-titles-logos",
+      "about": "A song's words appear one by one as they are sung, or a glowing pen writes them; lines change on the beat.",
+      "good_for": [
+        "title",
+        "story"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "status": "experimental",
+      "kind": "canvas",
+      "adapter": "renderFrame",
+      "capture": "#film",
+      "sources": [
+        "pdoom-video"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "lyricsync",
+        "example": "demo/timing.json"
+      },
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../lyric-sync-engine/README.md",
+      "params": {
+        "timing": {
+          "type": "string",
+          "default": "",
+          "about": "the song's word timing from motion-sync/lyric_timing.py --out (lines, words with start and end, bpm, first_beat); absolute or relative to the engines folder; empty plays the bundled demo"
+        },
+        "look": {
+          "type": "string",
+          "default": "plotter",
+          "enum": [
+            "plotter",
+            "pop",
+            "karaoke"
+          ],
+          "about": "plotter: each word written by a glowing pen in a single-line font while it is sung; pop: each word pops in on its start; karaoke: the line waits dim and a wipe paints each word"
+        },
+        "stroke_font": {
+          "type": "string",
+          "default": "readable",
+          "enum": [
+            "readable",
+            "script",
+            "tech",
+            "osmotron",
+            "felix"
+          ],
+          "about": "the single-line font of the plotter look: readable (clean sans), script (cursive), tech (hand lettering), osmotron (geometric), felix (brush script)"
+        },
+        "font": {
+          "type": "string",
+          "default": "archivo",
+          "enum": [
+            "archivo",
+            "anton",
+            "bricolage",
+            "fraunces",
+            "inter"
+          ],
+          "about": "the font of the pop and karaoke looks (one heavy face of each bundled family)"
+        },
+        "theme": {
+          "type": "string",
+          "default": "dark",
+          "enum": [
+            "dark",
+            "paper"
+          ],
+          "about": "dark: light words on near-black with glow; paper: dark words on warm white, a printed look"
+        },
+        "accent": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb of the word being sung and the pen; empty keeps the theme's orange"
+        },
+        "background": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb behind the words; empty keeps the theme's"
+        },
+        "snap": {
+          "type": "string",
+          "default": "beat",
+          "enum": [
+            "beat",
+            "bar",
+            "none"
+          ],
+          "about": "where a new line's page starts: the last beat before its first word, the last bar line, or a short lead before the word"
+        },
+        "from": {
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 3600,
+          "timing": true,
+          "about": "song second at frame 0 (cut the same part of the song for the sound)"
+        },
+        "length": {
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 900,
+          "timing": true,
+          "about": "seconds in all; 0 runs to 1.5 s after the last sung word"
+        },
+        "fps": {
+          "type": "integer",
+          "default": 30,
+          "min": 12,
+          "max": 60,
+          "timing": true,
+          "about": "frames per second"
+        },
+        "uppercase": {
+          "type": "boolean",
+          "default": false,
+          "about": "set the words in capitals"
+        },
+        "layers_off": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 6,
+          "default": [],
+          "about": "layers to turn off for a layer check: background, words, highlight, beat, pen, post"
+        },
+        "post": {
+          "type": "object",
+          "default": {},
+          "about": "film look overrides: bloom, bloomThreshold, halation, ca, grain, vignette, glow, exposure"
+        }
+      }
+    },
+    {
       "id": "excalidraw-sketch",
       "title": "Excalidraw sketch: your Excalidraw drawing drawn on by hand, line by line, on a whiteboard (any format)",
       "group": "explainers",

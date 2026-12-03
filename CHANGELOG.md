@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-03
 
+- FrameMotion 0.13.0: the lyric-sync engine, adapted from mexicat/pdoom-video (MIT): words appear as they are sung, pages cut on the beat grid, film look; see the [handover](docs/handover-2026-12-03b.md).
 - FrameMotion 0.12.0: a blind critic and a separate verifier in the reel quality loop, at most two logged rounds per stage.
 
 ## 2026-12-02
