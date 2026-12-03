@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 (2026-12-03)
+
+Owner decision 2026-12-03 (card "Tak, zaadaptuj do FM" on the review of eight repositories): adapt mexicat/pdoom-video (MIT, commit `fa164b7`) as a FrameMotion engine for lyric videos.
+
+- **Lyric-sync engine** (`assets/lyric-sync-engine/`, engine `lyric-sync`, group "Text, titles and logos", status `experimental`): a song's words appear word by word as they are sung, each lyric line on its own page cut on the beat grid (last beat or bar line before the first word, never inside the previous line), under a film look of bloom, halation, chromatic aberration, vignette and grain. Three looks: `plotter` (each word written by a glowing pen in a single-line font, with a bar counter), `pop` (each word pops in on its start) and `karaoke` (the line waits dim, a wipe paints each word); `dark` and `paper` themes, any format, the 9:16 safe area (text out of the top 14 % and bottom 35 %, 90 px sides), balanced rows. Input: the JSON that `motion-sync/lyric_timing.py --out` already writes, so the existing alignment feeds it.
+- **Layers** (`page/film.mjs`): background, words, highlight, beat, pen and post, each a function with a switch (`layers_off`) for a layer check.
+- **Adapted, with MIT headers** (`page/stroke.mjs`, `lyrics.mjs`, `post.mjs`, `util.mjs`): the single-line font layout with optical kerning, word-timed lyrics, the beat grid and cut rule, and the post-processing. Added here: Polish letters the single-line fonts lack (ą ć ę ł ń ś ź ż and capitals) composed from the font's own acute and dot with a drawn bar and ogonek; fonts read without a DOM; any frame size; grain seeded by the frame number so frames repeat exactly.
+- **Bundled unchanged:** five EMS single-line fonts (SIL OFL 1.1, `fonts/stroke/OFL.txt`). **Not bundled:** the song, its lyrics and timing data, the plates, the film's scenes, the analysis tools and the Hershey fonts (their use restriction is outside AGENTS.md rule 6's closed list).
+- Builder `lyricsync` (copies the page, the user's timing file and one font; refuses a file without lines or beats), registry entry, engines README row, `SKILL.md` table pointer, NOTICE, `integrations/pdoom-video/` (licence and hashes), `sources.json` (pack P16), test `lyric-sync-engine.test.mjs` (timing checks, beat cuts, composed letters, layout in the safe area, builder refusals, frames in any order, every look in 16:9 and 9:16).
+- Evidence: the demo (12.8 s, 9:16) rendered in full and looked at every 0.5 s in the Claude cloud sandbox (software rendering); `pop`, `karaoke` and the paper `plotter` checked on contact sheets in 16:9. A real song through `lyric_timing.py` and this engine: `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.12.0 (2026-12-03)
 
 Owner approval 2026-12-03 (trigger: the motion project's critic handover of 2026-11-30, accepted for FrameMotion): whoever builds does not grade, so the reel workflow's single fresh reviewer becomes a blind critic and a separate verifier.
