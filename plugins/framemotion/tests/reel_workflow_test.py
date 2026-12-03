@@ -21,12 +21,12 @@ class ReelWorkflow(unittest.TestCase):
 
     def test_quality_loop(self):
         for part in ['The motion designer checks', 'The film editor checks', 'The composer and sound designer checks',
-                     'The fresh reviewer', 'at most three passes', 'Below 8', 'Mono fold-down']:
+                     'Blind critic and verifier', 'At most two rounds per stage', 'Below 8', 'Mono fold-down']:
             self.assertIn(part, TEXT)
 
     def test_brief_check_before_fresh_reviewer(self):
         self.assertIn('**The brief check**', TEXT)
-        self.assertLess(TEXT.index('**The brief check**'), TEXT.index('**The fresh reviewer**'))
+        self.assertLess(TEXT.index('**The brief check**'), TEXT.index('### Blind critic and verifier'))
         for part in ['delivery format and size', 'everything the brief forbids', 'Any mismatch is a finding']:
             self.assertIn(part, TEXT)
 

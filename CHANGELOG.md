@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-03
+
+- FrameMotion 0.12.0: a blind critic and a separate verifier in the reel quality loop, at most two logged rounds per stage.
+
 ## 2026-12-02
 
 - FrameMotion 0.11.1: the result envelope's status follows the checks; a builder can no longer report "succeeded" over a failed frame QA (K-1).
