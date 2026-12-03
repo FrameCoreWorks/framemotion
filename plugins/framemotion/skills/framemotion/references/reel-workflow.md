@@ -59,7 +59,7 @@ Only on the user's explicit request: the delivery size and frame rate the brief 
 
 - **Collect the user's notes into one message per stage** and apply them all at once.
 - **At most two rounds of the user's corrections per stage.** When a third is needed, go back to stage 1: the idea or the plan is wrong, not the details.
-- **These rounds are the user's.** The passes of the [quality loop](#quality-loop) are yours (at most three per stage) and are counted separately.
+- **These rounds are the user's.** The rounds of the [quality loop](#quality-loop) are yours (at most two per stage) and are counted separately.
 - **Every note from the user becomes a correction of an existing rule** in the user's own rule file (in the user's project folder, never in the plugin); notes about music go into the [music profile](#music-profile). A rule that holds for everyone reaches the plugin only through a normal change to this repository.
 - **Changes to the process apply from the next project,** not during the current one.
 
@@ -69,12 +69,12 @@ Before showing any stage, run the loop:
 
 1. Make the stage.
 2. Check it against the list of each profession below.
-3. Fix only what did not pass.
-4. Repeat, at most three passes.
+3. Fix only what did not pass, then let the [verifier](#blind-critic-and-verifier) judge each point.
+4. At most two rounds per stage (owner approval 2026-12-03), each logged.
 
-Run the checks in this order: the automatic checks with their thresholds first, then the [brief check](#quality-loop), then the fresh reviewer.
+Run the checks in this order: the automatic checks with their thresholds first, then the [brief check](#quality-loop), then the blind critic; after the fixes, the verifier.
 
-If something still fails after three passes, show the stage and name the weak spot plainly. When showing a stage, add one sentence: what the loop fixed and what the weakest spot is.
+If something still fails after two rounds, show the stage and name the weak spot plainly. When showing a stage, add one sentence: what the loop fixed and what the weakest spot is.
 
 **The motion designer checks**
 
@@ -98,13 +98,21 @@ If something still fails after three passes, show the stage and name the weak sp
 - Mono fold-down, as on a phone: downmix (`ffmpeg -i in.mp4 -af "pan=mono|c0=0.5*c0+0.5*c1" mono.wav`) and measure again; wide effects that vanish or a level drop of more than about 3 dB are findings.
 - Comparison with the reference and with the user's music profile.
 
-**The brief check** (after the automatic checks, before the fresh reviewer)
+**The brief check** (after the automatic checks, before the blind critic)
 
 A pass that reads only the brief and the stage, as the client would: delivery format and size, length, logo, brand colours, required lines and everything the brief forbids. Any mismatch is a finding, however good the craft (a 9:16 reel for a brief that asked for 16:9 in 4K fails here). Show the stage only when the automatic checks and this check pass.
 
-**The fresh reviewer** (at the end of each pass)
+### Blind critic and verifier
 
-A separate agent gets only the brief, the frames and the measurements, without your explanations. It scores the stage 1 to 10 and names the three weakest spots. Below 8: fix and check again, inside the limit of three passes. Where no separate agent is available, run a separate pass that reads only those inputs, and say that the review was not fully independent.
+Whoever builds does not grade (owner approval 2026-12-03, from the motion project's critic handover of 2026-11-30). Two separate reviewers, each a separate agent that gets only a packet folder and none of your plan, notes or explanations:
+
+1. **Packet.** `python3 assets/motion-critic/critic.py packet STAGE.mp4 --brief brief.md --out critic/stage-N-round-R` cuts the frames from the rendered file itself (every 0.5 s, the last frame, and both sides of every detected cut, where text on text in a single frame hides), draws the safe zones on contact sheets and writes `CRITIC.md`: 9:16 text out of the top 14 % and the bottom 35 % and 90 px from the sides, elements without text out of the top 10 % and the bottom 20 %, letters at least 1/48 of the frame height. A plan that sets other zones for this job passes them with `--text-zone TOP,BOTTOM` and gives the reason. Stage 3 renders its contact-sheet frames to a short MP4 first.
+2. **Blind critic.** Hand the agent only the packet folder. It answers `critic.json`: a score from 1 to 10 and numbered findings (time, error or warning, one plain sentence). Below 8 it names at least the three weakest spots.
+3. **Fix** the findings in their own layers and render the changed part.
+4. **Verifier.** A new agent, not the critic and not you, gets `critic.py packet NEW.mp4 --brief brief.md --out critic/stage-N-verify-R --findings critic.json` and answers `verifier.json`: for every point `fixed`, `partial` or `still_there`, and a new score.
+5. **Record.** `critic.py record --stage N --critic critic.json --verifier verifier.json --log critic/critic-log.jsonl` refuses a missing verdict and a third round, and logs the round (also as `critic-log.md`). `pass` (every point fixed, score 8 or more): show the stage. `fix_again`: fix what is partial or still there and run a new verifier. `show_with_weak_spots`: show the stage and name what is still open.
+
+A critique without findings and a score of 8 or more passes without a verifier. Where no separate agent can be started, run each review as a separate pass that reads only its packet, and say that the review was not fully independent. Cost: about 150,000 to 250,000 tokens per reel for both reviewers at every stage (the 2026-11-30 test on one episode took about 142,000 tokens and found the weak opening the owner had named), so a very short simple job keeps the single craft critique of the skill instead, with the reason in the plan.
 
 ## Music profile
 
@@ -112,7 +120,7 @@ A short file in the user's project folder (for example `music-profile.md`), neve
 
 ## Reel log
 
-A short record in the user's project folder of the last reel: its key frames, the reviewer's score and its weakest spots. The motion designer compares the new reel with it ("more expensive than the previous reel"). When there is no log yet, start one with this reel.
+A short record in the user's project folder of the last reel: its key frames, the critic's and the verifier's scores (from `critic-log.md`) and its weakest spots. The motion designer compares the new reel with it ("more expensive than the previous reel"). When there is no log yet, start one with this reel.
 
 ## Layers inside the stages
 

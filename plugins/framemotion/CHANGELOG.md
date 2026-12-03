@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 (2026-12-03)
+
+Owner approval 2026-12-03 (trigger: the motion project's critic handover of 2026-11-30, accepted for FrameMotion): whoever builds does not grade, so the reel workflow's single fresh reviewer becomes a blind critic and a separate verifier.
+
+- **`assets/motion-critic/critic.py`** (new, standard library plus ffmpeg): `packet` cuts the reviewer's frames from the rendered file itself (every 0.5 s, the last frame, both sides of every detected cut), draws the 9:16 safe zones on contact sheets (text out of the top 14 % and the bottom 35 %, 90 px sides; other elements 10 % and 20 %; `--text-zone` for a plan's own values), states the smallest readable text (1/48 of the frame height) and copies only the brief, never builder notes; with `--findings` it prepares the verifier's packet. `record` requires a verdict (`fixed`, `partial`, `still_there`) from the verifier for every point, allows at most two rounds per stage and logs each round to `critic-log.jsonl` and `critic-log.md`.
+- **Reel workflow:** the quality loop is at most two rounds per stage (was three passes): automatic checks, brief check, blind critic, fixes, verifier. A clean critique scoring 8 or more needs no verifier; a very short simple job keeps the single craft critique. Cost stated: about 150,000 to 250,000 tokens per reel. `SKILL.md` names the critic and the two rounds; the reel log keeps both scores.
+- Not taken from the handover: its loudness target (FrameMotion stays at -14 LUFS), library music and 60 to 70 critic rounds per film.
+- Before: a stage could pass on the builder's own reading of the reviewer, with no record of which point was fixed. After: `record` refuses a missing verdict and a third round (exit 2), and `show_with_weak_spots` names what is still open. Tests: `tests/motion_critic_test.py` (7), `tests/reel_workflow_test.py`.
+- Evidence: `python3 tools/check.py` in the Claude cloud sandbox; a test contact sheet looked at (zones drawn, text cut at the edge visible). A critic and verifier run on a real reel `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.11.1 (2026-12-02)
 
 - **No false success in the result envelope** (K-1, a deep review assessed 2026-12-02; trigger: defect found in review): `task_result.py` let `--status succeeded` override a failed frame QA check, so a caller such as Creative Studio could receive and place a "succeeded" result whose QA had failed. Whoever builds does not grade: the status now follows the checks (`failed` for a failed check or no delivered file, `partial` for a check not run), and `--status` may only name another state (`blocked`, `needs_input`, ...) or a worse one; a better one is refused and no envelope is written. Before: `--check "frame QA=fail" --status succeeded` wrote `"status": "succeeded"`. After: exit 1, `--status succeeded claims more than the checks show`. New test `test_a_status_cannot_claim_more_than_the_checks_show`.
