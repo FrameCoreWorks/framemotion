@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lyric-sync engine</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="film"></canvas>
+<script type="module">
+// FrameMotion's lyric-sync engine page (built by kit/builders.mjs `lyricsync` into a temporary folder next to the
+// song's timing.json and the chosen fonts). Settings come as JSON in ?params. window.renderFrame(t) draws film
+// time t, which is song time `from + t`; window.FILM_INFO gives the size, frame rate and frame count.
+import * as THREE from 'three';
+import {Lyrics, BeatGrid, makePages} from './lyrics.mjs';
+import {loadStrokeFonts} from './stroke.mjs';
+import {createFilm, LAYERS} from './film.mjs';
+import {FilmLook, DEFAULT_POST, PAPER_POST} from './post.mjs';
+
+const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
+const opts = {look: 'plotter', stroke_font: 'readable', theme: 'dark', snap: 'beat', from: 0, length: 0, fps: 30,
+  uppercase: false, layers_off: [], post: {}, accent: '', background: '', ...params};
+const width = params.width ?? 1920, height = params.height ?? 1080;
+for (const key of ['accent', 'background']) {
+  if (opts[key] && !/^#[0-9a-f]{6}$/i.test(opts[key])) throw new Error(`${key} must be #rrggbb (got "${opts[key]}")`);
+}
+for (const name of opts.layers_off) {
+  if (!LAYERS.includes(name)) throw new Error(`layers_off: unknown layer "${name}" (layers: ${LAYERS.join(', ')})`);
+}
+const fps = opts.fps;
+
+const timing = await (await fetch('./timing.json')).json();
+const lyrics = new Lyrics(timing);
+const meter = Number(timing.beats_per_bar ?? 4);
+const grid = new BeatGrid({beats: timing.beats, downbeats: timing.downbeats, bpm: Number(timing.bpm), firstBeat: Number(timing.first_beat ?? 0),
+  beatsPerBar: meter, until: lyrics.end + 60});
+const from = opts.from;
+const length = opts.length > 0 ? opts.length : Math.max(1, lyrics.end + 1.5 - from);
+const pages = makePages(lyrics, grid, {snap: opts.snap, from, end: from + length});
+if (!pages.some((p) => p.start < from + length && p.end > from)) throw new Error(`no lyric line is sung between ${from} s and ${from + length} s`);
+
+if (opts.look === 'plotter') await loadStrokeFonts(new URL('./fonts/stroke/', location.href), [opts.stroke_font]);
+else {
+  const face = new FontFace('LyricFill', 'url(./fonts/fill/fill.ttf)');
+  document.fonts.add(await face.load());
+}
+
+const canvas = document.getElementById('film');
+canvas.width = width; canvas.height = height;
+const renderer = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(1);
+renderer.setSize(width, height, false);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.autoClear = false;
+
+const layer = () => {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = height;
+  const ctx = c.getContext('2d', {willReadFrequently: false});
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  return {ctx, tex};
+};
+const page = layer(), glow = layer();
+const film = createFilm({width, height, grid, pages, opts, page2d: page.ctx, glow2d: glow.ctx});
+const look = new FilmLook(renderer, width, height);
+const post = {...(opts.theme === 'paper' ? PAPER_POST : DEFAULT_POST), ...opts.post};
+const postOn = !opts.layers_off.includes('post');
+
+const drawFrame = (t) => {
+  film.draw(from + t);
+  page.tex.needsUpdate = true; glow.tex.needsUpdate = true;
+  look.render(page.tex, glow.tex, post, Math.round(t * fps), postOn);
+};
+window.LYRIC_SYNC = {pages: pages.map((p) => ({text: p.line.text, start: p.start, end: p.end})), bpm: grid.bpm, from, length,
+  sizes: film.layouts.map((l) => l.size), box: film.box};
+// FILM_INFO first: the renderer reads it as soon as renderFrame exists
+window.FILM_INFO = {W: width, H: height, FPS: fps, frames: Math.round(length * fps)};
+drawFrame(0);
+window.renderFrame = drawFrame;
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/mexicat/pdoom-video",
+  "source_commit": "fa164b74fd0b26a99375715b619c55b4a0fb3d05",
+  "retrieved_on": "2026-12-03",
+  "license": "MIT (code); the stroke fonts SIL OFL 1.1",
+  "attribution": "Copyright (c) 2026 Giacomo Magnanini",
+  "activation": "adapted_code_and_unchanged_fonts_built_by_the_lyricsync_builder_and_rendered_by_the_framemotion_engine_kit_no_installer",
+  "unchanged_files": [
+    {
+      "upstream": "app/public/fonts/stroke/EMSReadability.svg",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/fonts/stroke/EMSReadability.svg",
+      "sha256": "eebece4f2a47b9d3a8f40cab2b0f689ca60902997abd5c81064ef0d2a3a05522"
+    },
+    {
+      "upstream": "app/public/fonts/stroke/EMSAllure.svg",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/fonts/stroke/EMSAllure.svg",
+      "sha256": "55ed2de9c602229f32dd2784aae704023a5594eb8d208131f2552fae330a2a67"
+    },
+    {
+      "upstream": "app/public/fonts/stroke/EMSTech.svg",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/fonts/stroke/EMSTech.svg",
+      "sha256": "7b5a420d4e16285213e7e2b1d187d086835c2dd7a7f64c5b8057434f082fc46f"
+    },
+    {
+      "upstream": "app/public/fonts/stroke/EMSOsmotron.svg",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/fonts/stroke/EMSOsmotron.svg",
+      "sha256": "158b0f247a005ca5b6b8556f85684ad10cbb04c41ebbd394b9090c8ea2f16c52"
+    },
+    {
+      "upstream": "app/public/fonts/stroke/EMSFelix.svg",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/fonts/stroke/EMSFelix.svg",
+      "sha256": "e7b2463c6cb2a2cbef59db9b1f9f5a20a0ecd9158eeb8f01f2015c9e5be7dca4"
+    },
+    {
+      "upstream": "LICENSE",
+      "bundled": "skills/framemotion/assets/lyric-sync-engine/LICENSE",
+      "sha256": "5fc212466ce7183be5d85a3ee34fea461712842d5cd256b470978a83577083cb"
+    }
+  ],
+  "adapted_files": [
+    {
+      "upstream": "app/src/engine/stroke.ts",
+      "upstream_sha256": "1a59c766f50eb85883c318d19780e037f6fa5122c8844689c60bef656f896ee5",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/stroke.mjs",
+      "changed": "JavaScript; five EMS fonts only; fonts read without a DOM; composed Polish letters and the low quote; penAt"
+    },
+    {
+      "upstream": "app/src/engine/lyrics.ts",
+      "upstream_sha256": "03f360eb8aad243fe4b7186e7a1c6009b244969ffee0ce203998ab6120a879db",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/lyrics.mjs",
+      "changed": "JavaScript; reads FrameMotion's lyric_timing.py JSON; checks the words; per-character times"
+    },
+    {
+      "upstream": "app/src/engine/audio.ts",
+      "upstream_sha256": "f43e20578f445ee952e8196c1c5fa00c13563c4d24b259a92b37c29b495df6b5",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/lyrics.mjs",
+      "changed": "only the beat grid (beatAt, timeOfBeat, barAt, nearestBeat), built from a tempo when no beat list is given; no envelopes or onsets"
+    },
+    {
+      "upstream": "app/src/timeline.ts",
+      "upstream_sha256": "1c4369716aa88c5e33ff771ae060b91729d02e39ed2e6f927ec1b3fe5505ef61",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/lyrics.mjs",
+      "changed": "only the cut rule (the last beat at or before a line's first word) as makePages, plus bar and no-snap cuts; no scenes of the film"
+    },
+    {
+      "upstream": "app/src/engine/post.ts",
+      "upstream_sha256": "98e91f6d1e231fdadab6a06d2e7057f5dc0b861b3fd84f79b57ea319d388f2a0",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/post.mjs",
+      "changed": "any frame size; no HUD, invert, shake, zoom or flash; grain seeded by the frame number; a join pass for two 2D layers"
+    },
+    {
+      "upstream": "app/src/engine/gl.ts",
+      "upstream_sha256": "05126116d767ba87875274664ace6dd7e4b93ed917166a6f0dec7f93ae50dc46",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/post.mjs",
+      "changed": "only FSPass and a half-float render target"
+    },
+    {
+      "upstream": "app/src/engine/glsl/common.ts",
+      "upstream_sha256": "abcf66f116aeac0f8cf20e865b581a4fb9fe2b4c0f47a22e795f1d659af90d08",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/post.mjs",
+      "changed": "only sat, luma, hash12 and toSRGB"
+    },
+    {
+      "upstream": "app/src/engine/util.ts",
+      "upstream_sha256": "717fff8fc177040fc038067725e13b6f7ef7670b7a466f268404672dfaa44a4c",
+      "ours": "skills/framemotion/assets/lyric-sync-engine/page/util.mjs",
+      "changed": "only the helpers the engine uses"
+    }
+  ],
+  "own_files": [
+    "skills/framemotion/assets/lyric-sync-engine/page/film.mjs",
+    "skills/framemotion/assets/lyric-sync-engine/page/index.html",
+    "skills/framemotion/assets/lyric-sync-engine/demo/timing.json",
+    "skills/framemotion/assets/lyric-sync-engine/README.md",
+    "skills/framemotion/assets/engines/kit/builders.mjs (lyricsync)"
+  ],
+  "not_bundled": [
+    "audio/ (the song belongs to its authors)",
+    "lyrics/ and data/lyrics.json, data/lyrics.approx.json (the lyrics belong to their authors)",
+    "data/audio.json, data/audio.approx.json (analysis of that song)",
+    "app/public/plates/ (14 stills without a stated source)",
+    "app/src/scenes/ (the film's own scenes and its subject)",
+    "analysis/ (Python tools that need Demucs weights for research use only and mlx-whisper; FrameMotion has motion-sync/lyric_timing.py; see the FrameCut note in the project files)",
+    "app/public/fonts/stroke/Hershey*.svg (the Hershey fonts' use restriction is outside AGENTS.md rule 6's closed licence list)",
+    "app/public/fonts/*.ttf and fonts/src (Archivo, IBM Plex Mono, Cormorant: the engine uses FrameMotion's own bundled fonts)",
+    "app/scripts/render.ts (FrameMotion's render-engine.mjs renders the page)"
+  ]
+}
