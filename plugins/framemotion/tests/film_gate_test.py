@@ -1,0 +1,204 @@
+"""Film gate (framemotion/assets/motion-quality/film_gate.py): workprint, compare and the delivered-file check."""
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+PLUGIN = pathlib.Path(__file__).resolve().parent.parent
+TOOL = PLUGIN / 'skills/framemotion/assets/motion-quality/film_gate.py'
+
+
+def ff(*args):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *args], check=True)
+
+
+def gate(*args):
+    return subprocess.run([sys.executable, str(TOOL), *map(str, args)], capture_output=True, text=True)
+
+
+def film(path, seconds=3.0, audio='tone', audio_seconds=None, offset=None, gain=None):
+    args = ['-f', 'lavfi', '-i', f'testsrc2=size=180x320:rate=30:duration={seconds}']
+    if audio:
+        a = audio_seconds or seconds
+        if offset:
+            args += ['-itsoffset', str(offset)]
+        args += ['-f', 'lavfi', '-i', f'sine=frequency=440:sample_rate=48000:duration={a}']
+        args += ['-af', gain or 'loudnorm=I=-14:TP=-3:LRA=7']
+        args += ['-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k']
+    args += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(path)]
+    ff(*args)
+    return path
+
+
+def checks(result_json):
+    data = json.loads(pathlib.Path(result_json).read_text())
+    return data['verdict'], {c['name']: c['status'] for c in data['checks']}
+
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'ffmpeg and ffprobe are needed')
+class DeliverTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = pathlib.Path(cls.tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def run_deliver(self, path, *extra):
+        report = self.root / (path.stem + '-' + str(len(list(self.root.glob('*.json')))) + '.json')
+        result = gate('deliver', path, '--json', report, *extra)
+        verdict, by_name = checks(report)
+        return result, verdict, by_name
+
+    def test_clean_film_passes(self):
+        path = film(self.root / 'clean.mp4')
+        result, verdict, by_name = self.run_deliver(path, '--duration', 3, '--size', '180x320', '--fps', 30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(verdict, 'pass')
+        for name in ('decode', 'size', 'fps', 'length', 'av start', 'av end', 'loudness', 'true peak'):
+            self.assertEqual(by_name[name], 'pass', name)
+        self.assertIn('not heard', result.stdout)
+
+    def test_wrong_length_size_and_rate_fail(self):
+        path = film(self.root / 'long.mp4', seconds=3.5)
+        result, verdict, by_name = self.run_deliver(path, '--duration', 3, '--size', '1080x1920', '--fps', 60)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual((by_name['length'], by_name['size'], by_name['fps']), ('fail', 'fail', 'fail'))
+
+    def test_one_frame_off_is_tolerated(self):
+        path = film(self.root / 'frame.mp4', seconds=3 + 1 / 30)
+        _, _, by_name = self.run_deliver(path, '--duration', 3)
+        self.assertEqual(by_name['length'], 'pass')
+
+    def test_short_sound_fails_the_end(self):
+        path = film(self.root / 'short.mp4', seconds=3, audio_seconds=2)
+        result, _, by_name = self.run_deliver(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(by_name['av end'], 'fail')
+
+    def test_late_sound_fails_the_start(self):
+        path = film(self.root / 'late.mp4', seconds=3, audio_seconds=2.7, offset=0.3)
+        result, _, by_name = self.run_deliver(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(by_name['av start'], 'fail')
+
+    def test_hot_mix_fails_true_peak_and_loudness(self):
+        path = film(self.root / 'hot.mp4', gain='volume=20dB')
+        result, _, by_name = self.run_deliver(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(by_name['true peak'], 'fail')
+        self.assertEqual(by_name['loudness'], 'fail')
+
+    def test_encode_rise_is_reported_against_the_source(self):
+        wav = self.root / 'master.wav'
+        ff('-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=3', '-af', 'volume=-6dB', str(wav))
+        path = self.root / 'muxed.mp4'
+        ff('-f', 'lavfi', '-i', 'testsrc2=size=180x320:rate=30:duration=3', '-i', str(wav),
+           '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(path))
+        _, _, by_name = self.run_deliver(path, '--source-audio', wav)
+        self.assertIn(by_name['encode rise'], ('pass', 'warn'))
+
+    def test_missing_sound_fails_unless_planned_silent(self):
+        path = film(self.root / 'mute.mp4', audio=None)
+        result, _, by_name = self.run_deliver(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(by_name['audio'], 'fail')
+        result, verdict, by_name = self.run_deliver(path, '--no-audio', '--duration', 3)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(by_name['audio'], 'pass')
+
+    def test_silent_track_fails(self):
+        path = self.root / 'silence.mp4'
+        ff('-f', 'lavfi', '-i', 'testsrc2=size=180x320:rate=30:duration=3', '-f', 'lavfi', '-i',
+           'anullsrc=r=48000:cl=stereo', '-t', '3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', str(path))
+        result, _, by_name = self.run_deliver(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(by_name['loudness'], 'fail')
+
+    def test_truncated_file_fails_decode(self):
+        good = film(self.root / 'whole.ts.mp4')
+        broken = self.root / 'broken.mp4'
+        data = good.read_bytes()
+        broken.write_bytes(data[: len(data) // 2])
+        result = gate('deliver', broken, '--json', self.root / 'broken.json')
+        self.assertEqual(result.returncode, 1, result.stdout)
+        verdict, by_name = checks(self.root / 'broken.json')
+        self.assertEqual(verdict, 'fail')
+        self.assertEqual(by_name['decode'], 'fail')
+
+
+def colour_at(path, t):
+    """Mean RGB of the frame at time t."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(path), '-frames:v', '1',
+                          '-vf', 'scale=4:4', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                         capture_output=True, check=True).stdout
+    n = len(raw) // 3
+    return tuple(sum(raw[i::3]) / n for i in range(3))
+
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'ffmpeg and ffprobe are needed')
+class WorkprintTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = pathlib.Path(cls.tmp.name)
+        cls.root = root
+        cls.stills = root / 'stills'
+        cls.stills.mkdir()
+        for name, colour in (('000.00-hook', 'red'), ('001.50-turn', 'lime'), ('003.00-end', 'blue')):
+            ff('-f', 'lavfi', '-i', f'color=c={colour}:size=320x240', '-frames:v', '1', str(cls.stills / f'{name}.png'))
+        cls.music = root / 'music.wav'
+        ff('-f', 'lavfi', '-i', 'sine=frequency=330:sample_rate=48000:duration=4.2', '-af', 'volume=-10dB', str(cls.music))
+        cls.workprint = root / 'workprint.mp4'
+        cls.made = gate('workprint', cls.stills, '--audio', cls.music, '--out', cls.workprint, '--size', '180x320')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_stills_land_on_their_times(self):
+        self.assertEqual(self.made.returncode, 0, self.made.stderr)
+        # the stills are letterboxed into 180x320, so compare channels, not absolute levels
+        for t, channel in ((0.10, 0), (1.40, 0), (1.55, 1), (2.95, 1), (3.05, 2), (4.10, 2)):
+            rgb = colour_at(self.workprint, t)
+            others = [v for i, v in enumerate(rgb) if i != channel]
+            self.assertGreater(rgb[channel], 4 * max(max(others), 1), f'{t} s: {rgb}')
+
+    def test_workprint_is_as_long_as_the_music_and_aligned(self):
+        report = self.root / 'wp.json'
+        gate('deliver', self.workprint, '--duration', 4.2, '--size', '180x320', '--fps', 30, '--json', report)
+        _, by_name = checks(report)
+        for name in ('decode', 'length', 'size', 'fps', 'av start', 'av end'):
+            self.assertEqual(by_name[name], 'pass', name)
+
+    def test_workprint_is_never_overwritten(self):
+        result = gate('workprint', self.stills, '--audio', self.music, '--out', self.workprint)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('kept unchanged', result.stderr)
+
+    def test_still_without_a_time_is_refused(self):
+        bad = self.root / 'bad'
+        bad.mkdir()
+        shutil.copy(self.stills / '000.00-hook.png', bad / 'hook.png')
+        result = gate('workprint', bad, '--audio', self.music, '--out', self.root / 'x.mp4')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('time in seconds', result.stderr)
+
+    def test_compare_puts_the_passes_side_by_side(self):
+        sheet = self.root / 'sheet.png'
+        after = film(self.root / 'after.mp4', seconds=4.2)
+        result = gate('compare', self.workprint, after, '--out', sheet, '--times', '0.5,2,3.5', '--height', 120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(sheet)],
+                                         capture_output=True, text=True, check=True).stdout)['streams'][0]
+        self.assertGreater(info['width'], info['height'] / 3 * 1.0)
+        self.assertGreaterEqual(info['height'], 3 * 120)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -9,6 +9,8 @@ Use the smallest complete contract for the requested work. Its machine-readable 
 - Approval: Proposed / Approved / Blocked
 - Actual approval evidence and approved revision:
 - Goal, audience and main message:
+- The film in two sentences (this happens, so that changes; scenes that could not be shuffled):
+- Biggest doubt, its smallest test and what the test confirmed or changed:
 - Confirmed decisions:
 - Proposed decisions:
 - Unknowns and dependent blockers:
@@ -54,6 +56,7 @@ All starts are inclusive, all ends exclusive, and all frames lie in [0, N). Timi
 - Coverage and intentional pauses:
 - Overlap ownership/blending:
 - Final readable/static hold:
+- Workprint file (kept unchanged) and the passes compared with it:
 - First frame and frame N-1 expectations:
 - At least three observable concept criteria:
 - Copy, asset, timing and technical hard requirements:

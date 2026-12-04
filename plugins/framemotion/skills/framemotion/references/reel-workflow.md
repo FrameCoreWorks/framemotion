@@ -13,6 +13,8 @@ The user sees four stages for acceptance, plus the final render on request. Ever
 ### Stage 1. Idea and look (one package)
 
 - **The hook** that stops the scroll in the first second.
+- **The film in two sentences:** what happens, and what is different at the end ("this happens, so that changes"). Write them at the top of the plan and of the critic's `brief.md`. Each scene causes the next: if the scenes could be shuffled without loss, there is a list, not a film, so find the one change the film is about before planning shots. A brand film counts too: the product does something and something is different afterwards. Weigh other ideas briefly in your head; plan one.
+- **The biggest doubt, settled small.** Name the one thing you are least sure will work (often where one thing turns into or meets another: a match cut, a morph, a logo forming, a product meeting a hand) and make the smallest test that settles it: the two sides next to each other as stills, or a clip of a second or two in the chosen runtime, looked at or measured. Write one line: what it confirmed or what it changed. Change the staging or the means, and keep the idea unless nothing makes it read. The test is your own; what the user sees of it is dressed as a key frame, never a raw proof ([process](workshop/process-and-render.md#order-of-work), rule 4).
 - **A short scene plan with times.** The times must be firm: the music in stage 2 is composed to them, and the music's grid becomes the cut.
 - **Two or three fully finished key frames (styleframes):** light, shadow, texture, typography and grain as they will look in the film. A key frame is the target; the build still goes layer by layer and reaches that look in layer 5.
 - **The music direction:** genre, tempo (BPM), mood and instruments, following the user's [music profile](#music-profile) when one exists.
@@ -35,7 +37,7 @@ The picture will be cut to this music: its bar and beat grid is the timing grid 
 ### Stage 3. Contact sheet on the beats
 
 - **At least three frames per scene,** at times taken from the grid of the accepted music (the beat a scene starts on, its peak, its last frame), plus a frame from the middle of every text entrance and exit, as one image shown in the chat window, not only saved to disk.
-- **Optionally an animatic:** the frames as a slideshow over the music.
+- **The workprint:** the sheet's frames cut over the accepted music on one clock, `python3 assets/motion-quality/film_gate.py workprint FRAMES --audio music.mp3 --out workprint.mp4` (each still named with its time in seconds, e.g. `003.50-hook.png`; the film is exactly as long as the music). It is the whole film, first frame to last, with the sound its moments depend on, at the lowest cost. Keep it unchanged: it is how you tell whether a later pass helped (`film_gate.py compare workprint.mp4 preview.mp4 --out sheet.png` puts the same moments side by side). Offer it to the user to watch; it is not a render.
 - **Name the weakest scenes** yourself.
 - **Check text on the sheet before showing it.** No letter may touch or cross the frame edge or leave the text safe zone (9:16, owner rule 2026-11-19: no text in the top 14% or the bottom 35%, margins at least 90 px; other content keeps the platform zone of the engine, top 240 and bottom 420 px). The Animate engine's bundled checker warns from its own zone, so for text also check the frames against 14% and 35% (on that route pass `review.safe = { top: 269, bottom: 672, right: 140 }` in the piece when it holds text only in the middle band): the Animate engine's `tools/textcheck.mjs` does it on its route; on other routes look at those frames at full size, not as thumbnails (owner test 2026-11-13: a headline cut at the top in the middle of its entrance looked fine on the sheet).
 
@@ -46,12 +48,13 @@ The picture will be cut to this music: its bar and beat grid is the timing grid 
 - **The full animation,** rendered as a real MP4 at 540p (540×960 for 9:16, 960×540 for 16:9, the same aspect for other formats) at the final frame rate, shown in the chat to watch or download. No HTML mock-up stands in for it.
 - **Full sound effects on their frames and the final mix.**
 - **The music or the animation may still change here,** inside the picture lock: the music's sound, instruments and mix may change on the same grid. A change to the grid (length, tempo, accents) goes back to stage 2 and then stage 3.
+- **Gate the preview file:** `python3 assets/motion-quality/film_gate.py deliver preview.mp4 --duration S --size 540x960 --fps N` checks the encoded file itself: it decodes without errors, its length matches the plan to a frame, picture and sound start and end together, and the sound has headroom. Then compare it with the workprint at the cuts and the payoff moments: every moment the workprint had must still read, and better.
 - **Measure the sound on the encoded preview MP4**, not on the WAV: AAC raises the true peak by up to about 2 dB (owner test 2026-11-13: −1.5 dBTP in the WAV became −0.8 in the MP4). Mux with `assets/motion-sound/sound.py` (`deliver` trims the master when the file passes the ceiling) or measure the MP4 with `assets/sound-listen/listen.py`; a mix built another way is limited to about −2 dBTP before encoding. The preview already meets the delivery level.
 - **Corrections re-render only the changed part.** Render the changed frame range with the same settings, start and end on a board or cut boundary, splice it into the previous preview at those exact frames, and check the frames on both sides of each splice. Re-render the whole preview only when a change moves timing across the film.
 
 ### Stage 5. Render at 1080×1920
 
-Only on the user's explicit request: the delivery size and frame rate the brief asks for (for example 1080×1920 at 60 fps), given as a download in the chat. Run the frame review and the sound measurement on this file before delivery. When the user sends corrections to a delivered render, change the code and show the changed frame; render again only when asked.
+Only on the user's explicit request: the delivery size and frame rate the brief asks for (for example 1080×1920 at 60 fps), given as a download in the chat. Check the delivered file two ways before handing it over, because they answer different questions. By measurement: `film_gate.py deliver FILE --duration S --size WxH --fps N --source-audio master.wav` (decode, length, size, frame rate, picture and sound aligned, -14 LUFS and true peak below -1 dBTP after encoding; exit 1 on a failure). By eye: frames decoded from this same file (`critic.py packet FILE`) at the places the quality loop looked: the first and last frame, both sides of every cut, the fastest motion at full size and every small text. A tool's warning is a place to look; what you see there decides. Deliver the editable sources with the file and say what was checked and what was not: the sound is measured, not heard. When the user sends corrections to a delivered render, change the code and show the changed frame; render again only when asked.
 
 **Why:** full resolution takes many times longer than 540p, so a full render before acceptance is lost time at every correction. A user who asks for the full render straight away gets it; say once that corrections will then cost a full render each.
 
@@ -85,6 +88,7 @@ If something still fails after two rounds, show the stage and name the weak spot
 
 **The film editor checks**
 
+- The film in two sentences shows in the frames, in an order that could not be shuffled: each scene grows out of the one before.
 - Cuts and entrances land on the music's beats, to the frame.
 - Every shot lasts long enough to read (at least about 2 s with its effect).
 - The first second stops the scroll.
@@ -92,7 +96,7 @@ If something still fails after two rounds, show the stage and name the weak spot
 
 **The composer and sound designer checks** (by measurement, because the model cannot hear)
 
-- About −14 LUFS integrated, true peak below −1 dBTP, no clipping (`listen.py measure` on the delivered file).
+- About −14 LUFS integrated, true peak below −1 dBTP, no clipping, sound and picture of the same length (`film_gate.py deliver` on the encoded file, `listen.py measure` for the detail).
 - The hits sit on the BPM grid (`listen.py sync`, `sound.py` timing status).
 - Bass and treble balance (the spectrum from `listen.py measure`).
 - Mono fold-down, as on a phone: downmix (`ffmpeg -i in.mp4 -af "pan=mono|c0=0.5*c0+0.5*c1" mono.wav`) and measure again; wide effects that vanish or a level drop of more than about 3 dB are findings.

@@ -157,6 +157,8 @@ Do not ask for or read the builder's plan, notes or explanations. Judge what a v
 - Smallest readable text: letters at least {min_text} px tall (cap height); anything smaller is a finding.
 - Text whole and readable long enough, nothing cut, overlapping or passing through anything, no text on text in
   a single frame at a cut, visible motion in every shot, the first second stops the scroll, the brief is met.
+- When the brief says the film in two sentences (what happens, what is different at the end), the frames must
+  show that change, in an order that could not be shuffled; a film whose scenes could swap places is a finding.
 
 ## Answer
 

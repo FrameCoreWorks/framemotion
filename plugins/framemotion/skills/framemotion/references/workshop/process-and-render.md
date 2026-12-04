@@ -10,7 +10,7 @@ This order gave the fewest revision rounds:
 
 1. **The best idea for the subject, not the richest.** Before the first plan, judge what this subject does best in this format: a story through stages, changes of place, camera travel, a twist, or one strong idea. Test: does the plan use what the subject offers in this format? Typical failure: a showreel on one board where little happens; a journey through stages, each stage its own board with its own look, made it a story.
 2. **Three pitches with a rubric** when the user has not fixed the idea. Score each against the brief; above 75 of 100 the best one may be proposed as the pick, and any one veto criterion (wrong message, unreadable, off brand) drops a pitch. Avoid repeats: when earlier films of the same user or series are known, the new one differs from each of the last ten in at least four of scene order, background, camera, tempo and sound.
-3. **A frame sheet before any MP4, always.** At least three frames per scene (start, middle, payoff or end). No MP4 render, not even "in the background, just in case", before the sheet is approved; the same applies to revisions.
+3. **A frame sheet before any MP4, always.** At least three frames per scene (start, middle, payoff or end). No MP4 render, not even "in the background, just in case", before the sheet is approved; the same applies to revisions. The workprint (the sheet's stills cut over the music, `film_gate.py workprint`) is part of the sheet, not a render.
 4. **A technique test must look like a finished piece** (light, camera, composition, music). A raw proof of a technique, such as a flat fold in three.js, gets rejected and takes the idea down with it.
 5. **Partial render on revisions.** Render only the changed scene (from its start frame) and join it by frame number (trim plus concat) instead of rendering the whole film: a two-second fix took 42 s as a fragment against 8 minutes as a full render.
 6. **Self-check before showing** (below), then an independent reviewer, then the user.
@@ -73,6 +73,8 @@ The user should not have to find these errors; detect them before showing.
 - Match the Playwright version to the installed Chromium build before rendering.
 - Recording someone else's WebGL page: installing the page clock does not stop time; pause it with `page.clock.pauseAt(...)` and advance with `runFor`.
 - A small 540p MP4 is the phone preview; the full render follows approval.
+- **Bringing in a heavier renderer for one part** (a 3D shot, a shader, a simulation): first print the renderer or GPU string and trust no speed before that; render only that moment from the workprint's timing and put it beside the workprint frame at the same time; time a short stretch that includes its most expensive frames and scale it to the frames the part needs, and when the full route cannot finish use a cheaper setting or keep the workprint's route for that part; look at the frames on both sides of every place the route changes (scale, edges and colour differ between renderers); after swapping it in, run `film_gate.py deliver` again on the new file.
+- **A sharp still hides motion faults.** Doubled edges from too few motion-blur samples show only in fast motion at delivery size: look at the fastest moment at full size in frames decoded from the delivered file.
 
 ## What did not work
 
