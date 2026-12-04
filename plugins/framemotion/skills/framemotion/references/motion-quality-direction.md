@@ -12,7 +12,7 @@ Extract a transferable mechanism, then change subject, composition and narrative
 
 Within the existing storyboard approval, include one opening, one dense information frame and the ending for nontrivial projects. Use actual copy, available fonts and approved assets at target viewing size. Describe their visual hierarchy and three measurable acceptance criteria. If approval already covers these decisions, do not ask again.
 
-After build authorization, implement a short proof of the hardest transition or central motion mechanism in the selected runtime. Inspect it before expanding the remaining scenes. Use the existing QA budget. A local prototype is not another unrequested deliverable or a license to run external generation.
+Settle the biggest doubt with the smallest test before expanding the remaining scenes ([reel workflow, stage 1](reel-workflow.md#stage-1-idea-and-look-one-package)): usually the hardest transition or central motion mechanism, both sides next to each other, in the selected runtime. Say what it confirmed or changed; change the staging or the means before the idea. Use the existing QA budget. A local prototype is not another unrequested deliverable or a license to run external generation.
 
 Keep a concise motion score inside the storyboard:
 - focal subject and information revealed by each transformation;

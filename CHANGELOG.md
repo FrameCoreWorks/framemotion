@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-04
+
+- FrameMotion 0.14.0: make-the-film's working method (Apache-2.0) in our own words, woven into the reel workflow and layers: the film in two sentences, the biggest doubt settled small, a workprint on the music's clock, and `film_gate.py` to gate the delivered file; see the [handover](docs/handover-2026-12-04.md).
+
 ## 2026-12-03
 
 - FrameMotion 0.13.0: the lyric-sync engine, adapted from mexicat/pdoom-video (MIT): words appear as they are sung, pages cut on the beat grid, film look; see the [handover](docs/handover-2026-12-03b.md).

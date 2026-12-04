@@ -47,5 +47,17 @@ class ReelWorkflow(unittest.TestCase):
         self.assertIn('(5) the 1080 render only on the user\'s explicit request', (SKILL / 'SKILL.md').read_text(encoding='utf-8'))
 
 
+    def test_make_the_film_method(self):
+        for part in ['The film in two sentences', 'could be shuffled', 'The biggest doubt, settled small',
+                     'film_gate.py workprint', 'film_gate.py deliver', 'Gate the preview file', 'measured, not heard']:
+            self.assertIn(part, TEXT)
+        self.assertLess(TEXT.index('The biggest doubt'), TEXT.index('### Stage 2. Music'))
+        layers = (SKILL / 'references' / 'layered-work.md').read_text(encoding='utf-8')
+        self.assertIn('film in two sentences', layers)
+        self.assertIn('film_gate.py deliver', layers)
+        self.assertNotIn('Optionally an animatic', TEXT)
+        self.assertTrue((SKILL / 'assets' / 'motion-quality' / 'film_gate.py').is_file())
+
+
 if __name__ == '__main__':
     unittest.main()

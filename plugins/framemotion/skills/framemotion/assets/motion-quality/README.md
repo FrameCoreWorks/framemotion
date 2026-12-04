@@ -13,6 +13,23 @@ These original, dependency-free adapter functions extend the existing frame cont
 
 Example score is synthetic and not approved client content. Overlap layer/blend ownership remains in the storyboard. A structurally valid score does not prove design quality or audible sync.
 
+## Film gate
+
+[`film_gate.py`](film_gate.py) holds the three checks of a film's own clock (standard library plus an installed ffmpeg; it installs nothing). The working method behind it (a whole-film workprint early, kept as the baseline; the delivered file checked by measurement and by eye) is adapted in our own words from make-the-film by James Dimachkie (Apache-2.0); see [the reel workflow](../../references/reel-workflow.md).
+
+```sh
+python3 film_gate.py workprint stills/ --audio music.mp3 --out workprint.mp4 [--size 540x960] [--fps 30]
+python3 film_gate.py compare workprint.mp4 preview.mp4 --out sheet.png [--times 0,1.5,3]
+python3 film_gate.py deliver film.mp4 --duration 15 --size 1080x1920 --fps 30 \
+  [--source-audio master.wav] [--no-audio] [--json report.json]
+```
+
+- **`workprint`** cuts stills over the accepted music on one clock. A still's file name starts with its time in seconds (`003.50-hook.png`); it holds until the next still, on whole frames, and the film is exactly as long as the music (or `--duration`). Stills are letterboxed into the frame, never stretched. It refuses to overwrite a file: the workprint stays as it was.
+- **`compare`** decodes the same moments from two passes (left before, right after) into one sheet, every 2 s or at `--times`, to tell whether a pass helped.
+- **`deliver`** measures the delivered file itself and exits 1 when a check fails: it decodes from first frame to last without errors (`-xerror`), its length matches `--duration` to one frame, size and frame rate match, sound is present (or absent with `--no-audio`), sound and picture start and end together (tolerance one frame, at least 50 ms, `--av-tol`), integrated loudness is -14 ± 1 LUFS (`--lufs`, `--lufs-tol`) and the true peak after encoding is at or below -1 dBTP (`--true-peak-max`). `--source-audio` reports how far the encoding raised the true peak over the WAV it came from (a warning above 0.5 dB). The report always lists what it did not check: how the sound feels (measured, not heard) and the picture by eye, which comes from frames decoded from the same file (`critic.py packet`).
+
+`tests/film_gate_test.py` covers a clean film, wrong length, size and rate, one frame of tolerance, short and late sound, a hot mix, a silent track, a truncated file, a planned silent film, stills landing on their times, the workprint's length and alignment, the refusal to overwrite and the side-by-side sheet.
+
 ## Motion activity
 
 [`motion_activity.py`](motion_activity.py) samples a rendered video at 6 frames per second and reports the share of still time and the longest still stretch outside declared holds. It fails (REVISE, exit code 1) above 40 % undeclared still time or with an undeclared still longer than 2.5 s; It also reads every frame: more than 3 frames in a row of one flat field (an empty frame) fail, and so does a picture that stands still for more than 2.5 s at the end without a declared hold (FrameMotion's end card holds 1.5 to 2.5 s; under 0.6 s is a note: the film ends mid-motion). These two come from motionmaxxing's gates G2 and G3 ([review references](../motionmaxxing-qa/README.md)). `--hold START-END` declares an intended still such as the end card, `--json` prints the report, with the video's `video_sha256` so `acceptance.py --motion-activity` can bind it to the delivered file. It measures pixels, not meaning: a slow drift counts as motion. Needs Python 3.8+, numpy and ffmpeg.
