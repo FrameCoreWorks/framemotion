@@ -23,4 +23,6 @@ Owner rule (2026-11-17), mandatory for every reel, ad, film and repair. Build li
 - **Name the layer in the plan.** The storyboard says which layer each deliverable will be on at each review, and the plan states the exception when one is used.
 - **Exception.** A very short, simple job (one title card, one colour change, one text fix) may pass the layers in a single pass. Write the reason into the plan.
 
+A photoreal Blender scene splits layers 1 to 5 into finer steps (model, camera, base colour, texture, shading, light, atmosphere, weather, lens, post): [photoreal scenes in Blender](workshop/blender-photoreal-layers.md).
+
 Related: [reel workflow](reel-workflow.md), [process and render](workshop/process-and-render.md), [storyboard contract](../templates/motion-storyboard-contract.md#layer-plan).
