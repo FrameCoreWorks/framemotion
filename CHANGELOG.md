@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-05
 
+- FrameMotion 0.16.0: physics for three.js shots: a Rapier impact starter (baked per frame, repeatable in Remotion) and a physics paragraph in the 3D workshop; pmndrs/react-three-rapier (MIT) named as the live-browser route. See the [handover](docs/handover-2026-12-05b.md).
 - FrameMotion 0.15.0: photoreal scenes in Blender, layer by layer: a working method in twelve steps (the eight from a rainy-alley lesson plus composition and camera, lens, sound and QC) with settings, typical mistakes and a pass condition for each, and a layered `bpy` template whose layers are switches; see the [handover](docs/handover-2026-12-05.md).
 
 ## 2026-12-04
