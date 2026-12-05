@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-05
+
+- FrameMotion 0.15.0: photoreal scenes in Blender, layer by layer: a working method in twelve steps (the eight from a rainy-alley lesson plus composition and camera, lens, sound and QC) with settings, typical mistakes and a pass condition for each, and a layered `bpy` template whose layers are switches; see the [handover](docs/handover-2026-12-05.md).
+
 ## 2026-12-04
 
 - FrameMotion 0.14.0: make-the-film's working method (Apache-2.0) in our own words, woven into the reel workflow and layers: the film in two sentences, the biggest doubt settled small, a workprint on the music's clock, and `film_gate.py` to gate the delivered file; see the [handover](docs/handover-2026-12-04.md).
