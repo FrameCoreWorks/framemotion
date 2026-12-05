@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-05
+
+- FrameMotion 0.15.0: physics for three.js shots: a Rapier impact starter (baked per frame, repeatable in Remotion) and a physics paragraph in the 3D workshop; pmndrs/react-three-rapier (MIT) named as the live-browser route. See the [handover](docs/handover-2026-12-05.md).
+
 ## 2026-12-04
 
 - FrameMotion 0.14.0: make-the-film's working method (Apache-2.0) in our own words, woven into the reel workflow and layers: the film in two sentences, the biggest doubt settled small, a workprint on the music's clock, and `film_gate.py` to gate the delivered file; see the [handover](docs/handover-2026-12-04.md).

@@ -303,3 +303,6 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
 - ItsssssJack/claude-video-2, commit 18891e4996abb7ccc0085f2d43cef2fd7eff1dc8, Copyright (c) 2026 Claude Video Studio
   contributors (gallery and the Higgsfield client left out).
 - iart-ai/explainer-video-skills, commit 3c13a1bc360c08503f24f9c9a99fda6d3d35de56, Copyright (c) 2026 iart.ai.
+- Physics impact example (skills/framemotion/remotion/assets/physics-impact-example): depends on @dimforge/rapier3d-compat 0.19.2
+  (Apache-2.0, Copyright Dimforge), installed from npm, not bundled. pmndrs/react-three-rapier 2.2.0 (MIT, Copyright (c) 2022
+  Poimandres) is named in its README as the live-browser alternative; none of its code is copied.

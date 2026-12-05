@@ -2,7 +2,7 @@
   "schema": "framecore-capabilities/1",
   "plugin": {
     "name": "framemotion",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "entry_skill": "skills/framemotion/SKILL.md",
   "contract_versions": [

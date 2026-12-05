@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 (2026-12-05)
+
+Owner request 2026-12-05 ("wprowadź ten React Three Rapier", after the review of pmndrs/react-three-rapier, MIT, 2.2.0): physics for three.js shots.
+
+- **`remotion/assets/physics-impact-example/`** (new starter): a cube wall and a heavy ball simulated with Rapier and rendered through `@remotion/three`. The simulation is baked once into a table of poses (fixed time step, two steps per frame, fixed body order, CCD), so every frame is a lookup and any frame renders alone. Dependencies pinned: `@dimforge/rapier3d-compat` 0.19.2 (Apache-2.0, the version react-three-rapier 2.2.0 pins) plus the existing Remotion and three versions.
+- **Why not `@react-three/rapier` itself:** its `<Physics>` loop follows wall-clock time and a Remotion render goes out of order, so a film built on it would change between renders. The library stays the recommended tool for a live, interactive page; the README and the 3D workshop say so.
+- **3D workshop (`references/workshop/3d.md`):** new "Physics" paragraph (bake, fixed step, CCD, friction and restitution for cubes, density for weight; Blender's simulation guides for realistic material close-ups). Pointers added in `REMOTION.md` and `first-setup.md`; NOTICE entry. `SKILL.md` untouched (at its byte budget).
+- Evidence: `npm install`, `tsc --noEmit` and six control frames (0, 30, 45, 60, 90, 149) rendered and looked at in the Claude cloud sandbox (software rendering). A full encoded film and a render on a Mac: `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.14.0 (2026-12-04)
 
 Owner request 2026-12-04 ("Zaadaptuj to do FrameMotion, ale znacznie ulepsz"): the working method of JamesDimachkie/make-the-film (Apache-2.0, commit `95450e8`), restated in our own words and woven into the existing reel workflow and seven layers instead of a second process, with its checks in code where they can be measured.
