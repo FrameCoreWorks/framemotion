@@ -3,7 +3,7 @@
 
 A Python port of the scene engine (../motion-scenes/motion-scenes.mjs): the same scene kinds,
 params, easings, holds, exits, captions and formats, drawn with Pillow and encoded by ffmpeg
-(H.264, yuv420p, no audio). Every visual value comes from the contract, so the same script and
+(H.264, yuv420p, BT.709, no audio). Every visual value comes from the contract, so the same script and
 the same fonts give the same frames for the same contract, and a revision changes only what its
 contract changes. Requires Python 3.8+, Pillow and an ffmpeg executable (on PATH or from the
 imageio-ffmpeg package); without ffmpeg it can still write stills.
@@ -14,7 +14,7 @@ imageio-ffmpeg package); without ffmpeg it can still write stills.
   python render.py video.motion.json video-9x16.mp4 --format 9x16 --font MyFont-Regular.ttf --font-bold MyFont-Bold.ttf
   python render.py video.motion.json video.mp4 --blur 8
   python render.py video.motion.json --check-dir phone-check --stills-width 360
-  python render.py video.motion.json video.mp4 --font-dir path/to/skills/framemotion/assets/fonts
+  python render.py video.motion.json video.mp4 --font-dir path/to/fonts
 
 Fonts: a contract may declare its faces in "fonts" ([{family, weight, file or data}]); the renderer then uses those
 files with the browser's weight matching, so the player and the MP4 set the same type. A "file" is looked up next to
@@ -1485,8 +1485,11 @@ def encode(renderer, out, crf, blur=1):
         raise RuntimeError('H.264 in yuv420p needs an even width and height')
     fps = score['fps']
     command = [ffmpeg, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f"{score['width']}x{score['height']}",
-               '-r', f"{fps['num']}/{fps['den']}", '-i', '-', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', str(crf),
-               '-preset', 'medium', '-movflags', '+faststart', out]
+               '-r', f"{fps['num']}/{fps['den']}", '-i', '-', '-an',
+               # RGB to BT.709 in limited range, tagged as such, so players and editors (FrameCut) read the colours right.
+               '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+               '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+               '-crf', str(crf), '-preset', 'medium', '-movflags', '+faststart', out]
     process = subprocess.Popen(command, stdin=subprocess.PIPE)
     try:
         for n in range(score['totalFrames']):

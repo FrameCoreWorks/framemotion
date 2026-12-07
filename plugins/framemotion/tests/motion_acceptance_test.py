@@ -294,6 +294,29 @@ class QualityGates(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn(json.loads(done.stdout.splitlines()[-1])['glyph_check'], ('fonttools', 'pillow'))
 
+    def test_export_is_tagged_and_converted_as_bt709(self):
+        # Open point since the 2026-11-17 collaboration test: the H.264 export carried no colour tags and used
+        # ffmpeg's default BT.601 matrix, so players and FrameCut guessed its colours. Now the pixels are converted
+        # with the BT.709 matrix in limited range and the stream says so.
+        scene = {'id': 's', 'kind': 'line-reveal', 'start': 0, 'end': 30, 'holds': [[10, 30]], 'params': {'lines': ['w']}}
+        with tempfile.TemporaryDirectory() as temp:
+            path, video = os.path.join(temp, 'c.json'), os.path.join(temp, 'c.mp4')
+            contract = small_contract([scene], 30, {'w': 'Kolor'})
+            contract['tokens']['background'] = '#E63A2E'
+            pathlib.Path(path).write_text(json.dumps(contract))
+            done = subprocess.run([sys.executable, '-B', str(PLUGIN / 'skills/framemotion/assets/motion-render/render.py'), path, video],
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            probe = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                               'stream=color_space,color_primaries,color_transfer,color_range', '-of', 'json', video],
+                                              capture_output=True, text=True, check=True).stdout)['streams'][0]
+            self.assertEqual((probe['color_space'], probe['color_primaries'], probe['color_transfer'], probe['color_range']),
+                             ('bt709', 'bt709', 'bt709', 'tv'))
+            raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', video, '-frames:v', '1', '-vf',
+                                  'crop=8:8:0:0,scale=in_color_matrix=bt709:in_range=tv:flags=neighbor,format=rgb24', '-f', 'rawvideo', '-'],
+                                 capture_output=True, check=True).stdout
+            self.assertTrue(all(abs(a - b) <= 4 for a, b in zip(raw[:3], (0xE6, 0x3A, 0x2E))), list(raw[:3]))
+
     def test_decomposed_polish_copy_is_drawn_composed(self):
         import unicodedata
         with tempfile.TemporaryDirectory() as temp:

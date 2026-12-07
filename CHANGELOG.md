@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-07
+
+- FrameMotion 0.16.1: orchestration fixes from the Studio, FrameMotion and FrameCut audit: the renderer's H.264 export is converted and tagged as BT.709, and the offers to add other FrameCore Works plugins install from the marketplace FrameMotion came from, so nothing is installed twice. See the [handover](docs/handover-2026-12-07.md).
+
 ## 2026-12-05
 
 - FrameMotion 0.16.0: physics for three.js shots: a Rapier impact starter (baked per frame, repeatable in Remotion) and a physics paragraph in the 3D workshop; pmndrs/react-three-rapier (MIT) named as the live-browser route. See the [handover](docs/handover-2026-12-05b.md).
