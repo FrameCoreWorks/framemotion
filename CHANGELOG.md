@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-07
 
+- FrameMotion 0.16.2: the skill description sends editing footage to FrameCut (found by a collaboration test in Claude).
 - FrameMotion 0.16.1: orchestration fixes from the Studio, FrameMotion and FrameCut audit: the renderer's H.264 export is converted and tagged as BT.709, and the offers to add other FrameCore Works plugins install from the marketplace FrameMotion came from, so nothing is installed twice. See the [handover](docs/handover-2026-12-07.md).
 
 ## 2026-12-05

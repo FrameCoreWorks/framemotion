@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.2 (2026-12-07)
+
+Same owner request as 0.16.1. A collaboration test in Claude (FrameMotion alone, `claude -p` with every other plugin turned off) asked to put a FrameMotion logo animation into an interview with captions: the answer did not read `SKILL.md`, searched a plugin directory and recommended a third-party cloud editor instead of FrameCut.
+
+- **Skill description:** "Not for prompts to video generators." becomes "Not for generator prompts or editing footage (FrameCut).", so the routing to FrameCut is visible before the skill is read (`SKILL.md` stays under its 52,000-byte budget: 51,966).
+- Evidence: the same prompt rerun after the change (see the handover). Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.16.1 (2026-12-07)
 
 Owner request 2026-12-07 ("stwórz prawidłową orkiestrację między głównym pluginem, FrameMotion i FrameCut"): an audit of the Studio, FrameMotion and FrameCut handoffs on main found two gaps on this side.

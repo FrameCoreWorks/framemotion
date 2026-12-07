@@ -1,6 +1,6 @@
 ---
 name: framemotion
-description: "FrameMotion: use for any logo or text animation to MP4. Make motion graphics from code, from idea and storyboard to a rendered MP4 with frame QA and designed sound when wanted: kinetic type, animated titles and logos, explainers, app or product films from screenshots or photos, data animation, HyperFrames, canvas and Remotion builds. Works standalone or as Creative Studio's motion companion. Not for prompts to video generators."
+description: "FrameMotion: use for any logo or text animation to MP4. Make motion graphics from code, from idea and storyboard to a rendered MP4 with frame QA and designed sound when wanted: kinetic type, animated titles and logos, explainers, app or product films from screenshots or photos, data animation, HyperFrames, canvas and Remotion builds. Works standalone or as Creative Studio's motion companion. Not for generator prompts or editing footage (FrameCut)."
 ---
 
 # FrameMotion
