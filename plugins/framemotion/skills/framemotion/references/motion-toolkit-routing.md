@@ -92,7 +92,7 @@ FrameMotion needs no other plugin; this works the same with or without Creative 
 
 When the right entry or Toolbox itself is missing, offer it once, say what will be written, and install only on the user's yes, through this host's route ([Toolbox installation](https://github.com/FrameCoreWorks/framecore-works-toolbox/blob/main/plugins/toolbox/skills/toolbox/references/installation.md)):
 
-- **Claude Code:** `claude plugin marketplace add FrameCoreWorks/framecore-works-toolbox` once, then `claude plugin install toolbox@framecore-works-toolbox` and, for an entry, `claude plugin install <entry>@framecore-works-toolbox`; a new conversation lists the skill.
+- **Claude Code:** Toolbox itself from the marketplace FrameMotion came from: `claude plugin install toolbox@framecore-works` when `claude plugin list` shows `framemotion@framecore-works` (with Creative Studio it is already there), otherwise `claude plugin marketplace add FrameCoreWorks/framecore-works-toolbox` once and `claude plugin install toolbox@framecore-works-toolbox`. A catalog entry always comes from Toolbox's marketplace: `claude plugin marketplace add FrameCoreWorks/framecore-works-toolbox` once, then `claude plugin install <entry>@framecore-works-toolbox`. A new conversation lists the skill.
 - **Claude apps:** the user adds the marketplace `FrameCoreWorks/framecore-works-toolbox` under Customize > Plugins and turns the plugin on.
 - **Codex:** `codex plugin marketplace add FrameCoreWorks/framecore-works-toolbox`, then `codex plugin add <name>@framecore-works-toolbox`.
 - **ChatGPT Work:** Plugin Creator saves the entry as a private plugin following Toolbox's Work route in that installation page, from files read as text, never a ZIP from the user.

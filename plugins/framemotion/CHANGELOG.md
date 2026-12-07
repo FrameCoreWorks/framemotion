@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.1 (2026-12-07)
+
+Owner request 2026-12-07 ("stwórz prawidłową orkiestrację między głównym pluginem, FrameMotion i FrameCut"): an audit of the Studio, FrameMotion and FrameCut handoffs on main found two gaps on this side.
+
+- **BT.709 export (`assets/motion-render/render.py`):** the H.264 export carried no colour tags and ffmpeg converted RGB with its default BT.601 matrix, so players and FrameCut had to guess the colours (open since the 2026-11-17 collaboration test). It now converts with the BT.709 matrix in limited range and tags primaries, transfer, matrix and range as BT.709. Before: no `color_space` in ffprobe; after: `bt709/bt709/bt709/tv`, and a saturated red decodes back within 4 levels. Test: `motion_acceptance_test.py` `test_export_is_tagged_and_converted_as_bt709`. FrameCut's copy of the renderer is refreshed to these bytes in its own release.
+- **One installation route for the other plugins (`references/first-setup.md`, `references/motion-toolkit-routing.md`):** the offer to add FrameCut, Open Assets, Toolbox or Creative Studio always named each plugin's own marketplace and said Studio needed three more marketplaces first, which, next to Studio's single `framecore-works` marketplace, installed a second copy of the same plugin. Now the offer installs from the marketplace FrameMotion came from (`framecore-works` or `framemotion`), Toolbox catalog entries from Toolbox's marketplace, as `INSTALL.md` already said.
+- `remotion/REMOTION.md` names FrameMotion instead of the old "Motion Graphics" owner name.
+- Evidence: `python3 tools/check.py` in the Claude cloud sandbox. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.16.0 (2026-12-05)
 
 Owner request 2026-12-05 ("wprowadź ten React Three Rapier", after the review of pmndrs/react-three-rapier, MIT, 2.2.0): physics for three.js shots.
