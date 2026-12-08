@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-08
 
+- FrameMotion 0.18.0: meme inserts, nine own reaction overlays drawn in code (slammed words, caption meme, time card, focus lines, pixel shades, doom vignette, pointer label, question marks, record scratch), and one rule for famous reaction clips through the Vlipsy MCP or the user's own clips. See the [handover](docs/handover-2026-12-08b.md).
 - FrameMotion 0.17.0: quality checks taken as patterns from fframes (MIT): the visible-text audit reports characters a web font lacks (`glyph-missing`) and pictures or clips that did not load (`media-missing`), and `film_gate.py sound` measures loudness, peaks, clipping and silence per scene. See the [handover](docs/handover-2026-12-08.md).
 
 ## 2026-12-07
