@@ -11,7 +11,7 @@ Owner rule (2026-11-17), mandatory for every reel, ad, film and repair. Build li
 | 3 | Base motion | Curves, stagger, weight (anticipation, overshoot by policy), camera; works with no effects at all | Contact sheet, at least three frames per scene, including mid-entrance and mid-exit |
 | 4 | Depth and polish | Parallax, shadows, motion blur, follow-through, secondary action, texture; effects never hide weak motion from layer 3 | Same frames with layer 4 on and off |
 | 5 | Colour and look | One conversion, correction, then one look; the finishing stack (grade, glow, vignette, grain) last | Frames against the style lock |
-| 6 | Sound | Music and effects on the frames, picture accent 1 to 2 frames before the peak, mix, about -14 LUFS, true peak below -1 dB | `film_gate.py deliver` on the encoded preview MP4, not the WAV |
+| 6 | Sound | Music and effects on the frames, picture accent 1 to 2 frames before the peak, mix, about -14 LUFS, true peak below -1 dB | `film_gate.py deliver` on the encoded preview MP4, not the WAV; `film_gate.py sound --scenes` for each scene's level, peaks and silences |
 | 7 | Detail control and file QC | Close-up frame checks, then the exported file itself: size, fps, flashes, first and last frame | Automated frame review, `film_gate.py deliver` on the delivered file, frames decoded from that file at the cuts, ends and fastest motion |
 
 ## Rules

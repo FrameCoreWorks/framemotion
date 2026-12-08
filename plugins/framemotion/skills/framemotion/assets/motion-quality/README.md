@@ -15,20 +15,24 @@ Example score is synthetic and not approved client content. Overlap layer/blend 
 
 ## Film gate
 
-[`film_gate.py`](film_gate.py) holds the three checks of a film's own clock (standard library plus an installed ffmpeg; it installs nothing). The working method behind it (a whole-film workprint early, kept as the baseline; the delivered file checked by measurement and by eye) is adapted in our own words from make-the-film by James Dimachkie (Apache-2.0); see [the reel workflow](../../references/reel-workflow.md).
+[`film_gate.py`](film_gate.py) holds the checks of a film's own clock (standard library plus an installed ffmpeg; it installs nothing). The working method behind it (a whole-film workprint early, kept as the baseline; the delivered file checked by measurement and by eye) is adapted in our own words from make-the-film by James Dimachkie (Apache-2.0); see [the reel workflow](../../references/reel-workflow.md).
 
 ```sh
 python3 film_gate.py workprint stills/ --audio music.mp3 --out workprint.mp4 [--size 540x960] [--fps 30]
 python3 film_gate.py compare workprint.mp4 preview.mp4 --out sheet.png [--times 0,1.5,3]
 python3 film_gate.py deliver film.mp4 --duration 15 --size 1080x1920 --fps 30 \
   [--source-audio master.wav] [--no-audio] [--json report.json]
+python3 film_gate.py sound film.mp4 --scenes hook=0-1.5,turn=1.5-6,end=6-9 \
+  [--waveform wave.png] [--json sound.json]
 ```
 
 - **`workprint`** cuts stills over the accepted music on one clock. A still's file name starts with its time in seconds (`003.50-hook.png`); it holds until the next still, on whole frames, and the film is exactly as long as the music (or `--duration`). Stills are letterboxed into the frame, never stretched. It refuses to overwrite a file: the workprint stays as it was.
 - **`compare`** decodes the same moments from two passes (left before, right after) into one sheet, every 2 s or at `--times`, to tell whether a pass helped.
 - **`deliver`** measures the delivered file itself and exits 1 when a check fails: it decodes from first frame to last without errors (`-xerror`), its length matches `--duration` to one frame, size and frame rate match, sound is present (or absent with `--no-audio`), sound and picture start and end together (tolerance one frame, at least 50 ms, `--av-tol`), integrated loudness is -14 ± 1 LUFS (`--lufs`, `--lufs-tol`) and the true peak after encoding is at or below -1 dBTP (`--true-peak-max`). `--source-audio` reports how far the encoding raised the true peak over the WAV it came from (a warning above 0.5 dB). The report always lists what it did not check: how the sound feels (measured, not heard) and the picture by eye, which comes from frames decoded from the same file (`critic.py packet`).
 
-`tests/film_gate_test.py` covers a clean film, wrong length, size and rate, one frame of tolerance, short and late sound, a hot mix, a silent track, a truncated file, a planned silent film, stills landing on their times, the workprint's length and alignment, the refusal to overwrite and the side-by-side sheet.
+- **`sound`** measures each scene's sound on its own (ranges in seconds, optionally named; the whole film when `--scenes` is left out): integrated loudness, true peak, sample-peak clipping (at or above -0.1 dBFS, exit 1), silent stretches longer than 0.3 s below -50 dB, and a warning when loudness changes by 8 LU or more between neighbouring scenes. A film-wide number hides a scene that is too quiet or one hit that clips; this finds them before the mix is called done. `--waveform` draws the whole track as one picture. The idea of a per-scene sound report comes from fframes by Dmitriy Kovalenko (MIT); no fframes code is used.
+
+`tests/film_gate_test.py` covers a clean film, wrong length, size and rate, one frame of tolerance, short and late sound, a hot mix, a silent track, a truncated file, a planned silent film, stills landing on their times, the workprint's length and alignment, the refusal to overwrite, the side-by-side sheet, and per-scene sound (numbers per scene, a silent scene, clipping, a loudness jump, the waveform, a film without sound, bad ranges).
 
 ## Motion activity
 

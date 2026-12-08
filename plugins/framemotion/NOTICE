@@ -82,6 +82,9 @@ a source-manifest.json with the pinned commit):
   film in two sentences, the smallest test of the biggest doubt, a workprint on one clock, the delivered file checked
   by measurement and by eye) restated in references/reel-workflow.md, layered-work.md and workshop/process-and-render.md
   and implemented in FrameMotion's own skills/framemotion/assets/motion-quality/film_gate.py; no text or code is copied.
+- dmtrKovalenko/fframes, commit 8309eb9c90d8fd38e21999422994394cc471cb1b, Copyright (c) 2025-2026 Dmitriy Kovalenko, MIT:
+  ideas from its inspect and audio analyze commands (missing glyphs and media, per-scene loudness) implemented in
+  FrameMotion's own text-audit.browser.js and film_gate.py; no code or text is copied.
 - LottieFiles/motion-design-skill, commit d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb, Copyright (c) 2025 LottieFiles, MIT:
   motion principles restated in references/motion-compendium.md section 9; no text is copied.
 - Tejashmakwana/motionmaxxing, commit 8c8ec0f2a6f6c9a0da15cd24f7b1298ab298368c, Copyright Tejas Makwana, Apache-2.0:

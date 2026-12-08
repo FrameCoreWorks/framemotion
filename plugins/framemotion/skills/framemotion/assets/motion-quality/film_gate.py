@@ -13,10 +13,16 @@
             frame rate) is what the plan says, picture and sound start together and end together, and
             the sound has headroom (integrated loudness and true peak, measured after encoding: AAC can
             peak higher than the WAV it came from). Exit 0 when every check passes, 1 when one fails.
+  sound     FILM [--scenes hook=0-1.5,turn=1.5-6,end=6-9] [--waveform wave.png] [--json REPORT.json]
+            The sound of each scene on its own: integrated loudness, true peak, clipping and silent
+            stretches, plus a warning where loudness jumps between neighbouring scenes. A film-wide
+            number hides a scene that is too quiet or a hit that clips. Exit 1 on clipping or no sound.
 
 Uses only the Python standard library and an installed ffmpeg/ffprobe. Installs nothing, reads no network.
 FrameCore's own code; the working method behind it is adapted in our own words from make-the-film by
-James Dimachkie (Apache-2.0, commit 95450e856f78e34f78905f3f156f1a5b7d5d7ed6).
+James Dimachkie (Apache-2.0, commit 95450e856f78e34f78905f3f156f1a5b7d5d7ed6). The per-scene sound
+report follows an idea from fframes by Dmitriy Kovalenko (MIT, commit 8309eb9c90d8fd38e21999422994394cc471cb1b);
+no fframes code is used.
 """
 import argparse
 import json
@@ -215,6 +221,113 @@ def report(args, film, checks, fps=None, vdur=None):
     sys.exit(1 if failed else 0)
 
 
+# ---------------------------------------------------------------- sound per scene
+
+SILENCE_DB = -50.0   # below this a stretch counts as silent
+SILENCE_MIN = 0.3    # seconds; shorter gaps are rhythm, not silence
+CLIP_DB = -0.1       # sample peak at or above this is clipping
+JUMP_LU = 8.0        # loudness change between neighbouring scenes worth a look
+
+
+def ranges(text, duration):
+    """'hook=0-1.5,1.5-3' -> [(name, start, end)]; the whole film when empty."""
+    if not text:
+        return [('film', 0.0, duration)]
+    out = []
+    for index, part in enumerate(text.split(',')):
+        name, _, span = part.rpartition('=')
+        match = re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*', span)
+        if not match:
+            fail(f'a scene range looks like name=0-1.5 or 0-1.5, got {part!r}')
+        start, end = float(match.group(1)), float(match.group(2))
+        if end <= start:
+            fail(f'scene {part!r} ends before it starts')
+        if end > duration + 0.05:
+            fail(f'scene {part!r} ends after the film ({duration:.2f} s)')
+        out.append((name.strip() or f'scene {index + 1}', start, min(end, duration)))
+    return out
+
+
+def scene_sound(film, start, end):
+    ffmpeg, _ = tools()
+    span = ['-ss', f'{start:.3f}', '-t', f'{end - start:.3f}', '-i', str(film), '-map', '0:a:0']
+    result = run([ffmpeg, '-hide_banner', '-nostats', *span,
+                  '-af', f'astats=measure_overall=Peak_level:measure_perchannel=none,ebur128=peak=true,'
+                         f'silencedetect=noise={SILENCE_DB}dB:d={SILENCE_MIN}', '-f', 'null', '-'])
+    text = result.stderr
+    summary = text[text.rfind('Summary:'):] if 'Summary:' in text else ''
+    lufs = re.search(r'I:\s*(-?inf|-?[\d.]+)\s*LUFS', summary)
+    peak = re.search(r'True peak:\s*Peak:\s*(-?inf|-?[\d.]+)\s*dBFS', summary)
+    sample = re.findall(r'Peak level dB:\s*(-?inf|-?[\d.]+)', text)
+    value = lambda m: None if not m or 'inf' in m else float(m)
+    loud = value(lufs.group(1) if lufs else None)
+    if loud is not None and loud <= -69.0:   # ebur128 reports -70 for gated silence
+        loud = None
+    sample_peak = value(sample[-1]) if sample else None
+    silence, opened = [], None
+    for kind, at in re.findall(r'silence_(start|end):\s*(-?[\d.]+)', text):
+        at = max(0.0, float(at))
+        if kind == 'start':
+            opened = at
+        elif opened is not None:
+            silence.append([round(start + opened, 2), round(start + at, 2)])
+            opened = None
+    if opened is not None:
+        silence.append([round(start + opened, 2), round(end, 2)])
+    return {'lufs': loud, 'true_peak': value(peak.group(1) if peak else None), 'sample_peak': sample_peak,
+            'clipping': sample_peak is not None and sample_peak >= CLIP_DB, 'silence': silence}
+
+
+def sound(args):
+    film = pathlib.Path(args.film)
+    if not film.is_file():
+        fail(f'no file at {film}')
+    info = probe(film)
+    if not info:
+        fail(f'ffprobe cannot read {film}')
+    if not any(s.get('codec_type') == 'audio' for s in info.get('streams', [])):
+        print(f'film_gate sound: {film.name} has no audio stream')
+        sys.exit(1)
+    duration = num(info.get('format', {}).get('duration')) or 0.0
+    scenes, warnings = [], []
+    for name, start, end in ranges(args.scenes, duration):
+        scenes.append({'name': name, 'start': round(start, 3), 'end': round(end, 3), **scene_sound(film, start, end)})
+    previous = None
+    for scene in scenes:
+        if scene['lufs'] is None:
+            continue
+        if previous and abs(scene['lufs'] - previous['lufs']) >= JUMP_LU:
+            warnings.append({'check': 'jump', 'scene': scene['name'],
+                             'text': f"{previous['name']} {previous['lufs']:.1f} LUFS -> {scene['name']} {scene['lufs']:.1f} LUFS: "
+                                     'a jump this large is either the point of the cut or a mixing mistake'})
+        previous = scene
+    for scene in scenes:
+        if scene['silence'] and scene['lufs'] is not None:
+            spans = ', '.join(f'{a:g}-{b:g} s' for a, b in scene['silence'])
+            warnings.append({'check': 'silence', 'scene': scene['name'], 'text': f'silent {spans}: intended?'})
+    clipped = [s['name'] for s in scenes if s['clipping']]
+    verdict = 'fail' if clipped else 'pass'
+    fmt = lambda v, unit: 'silent' if v is None else f'{v:.1f} {unit}'
+    for s in scenes:
+        print(f"{s['name']:>12} {s['start']:6.2f}-{s['end']:<6.2f} s  loudness {fmt(s['lufs'], 'LUFS'):>11}  "
+              f"true peak {fmt(s['true_peak'], 'dBTP'):>11}" + ('  CLIPPING' if s['clipping'] else ''))
+    for w in warnings:
+        print(f"[warn] {w['check']} {w['scene']}: {w['text']}")
+    if args.waveform:
+        ffmpeg, _ = tools()
+        made = run([ffmpeg, '-v', 'error', '-y', '-i', str(film), '-filter_complex',
+                    'showwavespic=s=1600x240:split_channels=0', '-frames:v', '1', str(args.waveform)])
+        if made.returncode != 0:
+            fail('could not draw the waveform: ' + made.stderr.strip()[-300:], code=1)
+        print(f'waveform: {args.waveform}')
+    print(f'verdict: {verdict.upper()}' + (f" (clipping in {', '.join(clipped)})" if clipped else ''))
+    print('not checked here: how it sounds (balance, masking, feel); measured, not heard')
+    if args.json:
+        pathlib.Path(args.json).write_text(json.dumps({'tool': 'film_gate sound', 'file': str(film), 'verdict': verdict,
+                                                       'scenes': scenes, 'warnings': warnings}, indent=2) + '\n')
+    sys.exit(1 if clipped else 0)
+
+
 # ---------------------------------------------------------------- workprint
 
 STILL = re.compile(r'^(\d+(?:\.\d+)?)')
@@ -370,8 +483,13 @@ def main(argv=None):
     c.add_argument('--times')
     c.add_argument('--every', type=float, default=2.0)
     c.add_argument('--height', type=int, default=360)
+    so = sub.add_parser('sound', help='loudness, peaks, clipping and silence of each scene')
+    so.add_argument('film')
+    so.add_argument('--scenes')
+    so.add_argument('--waveform')
+    so.add_argument('--json')
     args = parser.parse_args(argv)
-    {'deliver': deliver, 'workprint': workprint, 'compare': compare}[args.command](args)
+    {'deliver': deliver, 'sound': sound, 'workprint': workprint, 'compare': compare}[args.command](args)
 
 
 if __name__ == '__main__':

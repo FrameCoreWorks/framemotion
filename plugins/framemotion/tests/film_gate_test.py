@@ -200,5 +200,84 @@ class WorkprintTest(unittest.TestCase):
         self.assertGreaterEqual(info['height'], 3 * 120)
 
 
+def scene_film(path, expression, seconds=3.0):
+    """A film whose sound is an ffmpeg aevalsrc expression of t, so each scene's level is known."""
+    ff('-f', 'lavfi', '-i', f'testsrc2=size=180x320:rate=30:duration={seconds}',
+       '-f', 'lavfi', '-i', f"aevalsrc='{expression}':s=48000:d={seconds}",
+       '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', str(path))
+    return path
+
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'ffmpeg and ffprobe are needed')
+class SoundTest(unittest.TestCase):
+    """Per-scene sound: loudness, true peak, clipping and silence in each named range of the film."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.root = pathlib.Path(cls.tmp.name)
+        # 0-1.5 s a tone, 1.5-3 s silence
+        cls.half = scene_film(cls.root / 'half.mov', 'if(lt(t,1.5),0.3*sin(2*PI*440*t),0)')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def sound(self, path, *extra):
+        report = self.root / (path.stem + '-' + str(len(list(self.root.glob('*.json')))) + '.json')
+        result = gate('sound', path, '--json', report, *extra)
+        data = json.loads(report.read_text()) if report.exists() else None
+        return result, data
+
+    def test_each_scene_gets_its_own_numbers(self):
+        result, data = self.sound(self.half, '--scenes', 'tone=0-1.5,quiet=1.5-3')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tone, quiet = data['scenes']
+        self.assertEqual((tone['name'], quiet['name']), ('tone', 'quiet'))
+        self.assertGreater(tone['lufs'], -20)
+        self.assertLess(tone['true_peak'], 0)
+        self.assertFalse(tone['clipping'])
+        self.assertEqual(tone['silence'], [])
+        self.assertIsNone(quiet['lufs'], 'a silent scene has no loudness to report')
+        self.assertTrue(quiet['silence'], 'the silent half is reported')
+        self.assertIn('quiet', result.stdout)
+
+    def test_whole_film_is_one_scene_by_default(self):
+        result, data = self.sound(self.half)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(data['scenes']), 1)
+        self.assertAlmostEqual(data['scenes'][0]['end'], 3.0, places=1)
+
+    def test_clipping_fails(self):
+        hot = scene_film(self.root / 'hot.mov', 'if(lt(t,1),0.2*sin(2*PI*440*t),sin(2*PI*440*t))')
+        result, data = self.sound(hot, '--scenes', '0-1,1-3')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(data['verdict'], 'fail')
+        self.assertEqual([s['clipping'] for s in data['scenes']], [False, True])
+
+    def test_a_large_jump_between_scenes_is_a_warning(self):
+        jump = scene_film(self.root / 'jump.mov', 'if(lt(t,1.5),0.02*sin(2*PI*440*t),0.5*sin(2*PI*440*t))')
+        result, data = self.sound(jump, '--scenes', '0-1.5,1.5-3')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(any(w['check'] == 'jump' for w in data['warnings']))
+
+    def test_waveform_is_written(self):
+        picture = self.root / 'wave.png'
+        result, _ = self.sound(self.half, '--waveform', picture)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertGreater(picture.stat().st_size, 0)
+
+    def test_a_film_without_sound_fails(self):
+        mute = film(self.root / 'mute.mp4', audio=None)
+        result, _ = self.sound(mute)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('no audio', result.stdout + result.stderr)
+
+    def test_bad_ranges_are_refused(self):
+        for bad in ('2-1', 'a-b', '0-9'):
+            result, _ = self.sound(self.half, '--scenes', bad)
+            self.assertEqual(result.returncode, 2, bad)
+
+
 if __name__ == '__main__':
     unittest.main()
