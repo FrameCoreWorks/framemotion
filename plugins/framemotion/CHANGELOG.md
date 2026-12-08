@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 (2026-12-08)
+
+Owner request 2026-12-08 (Kamil: creators use meme reaction inserts in their edits, and FrameMotion had none; decision card "Vlipsy przez MCP + własne wstawki"). Before: FrameMotion had only the papercut "meme beat" freeze; a request for a reaction insert had no engine and no rule for famous reaction clips.
+
+- **Meme inserts engine** (`assets/engines/meme-inserts`, own code): nine reaction overlays drawn on a canvas, transparent over footage: `slam-text`, `impact-caption`, `time-card`, `focus-lines`, `pixel-shades`, `doom-vignette`, `pointer-label`, `question-marks`, `record-scratch`. Each has its own length (1.6 to 2.6 s, words held at least 1 s), keeps its words in the 9:16 safe area, lists its sound cues for the sound tools and draws Polish letters. Registered in `engines.json`; fonts from the pinned @fontsource packages.
+- **`references/meme-inserts.md`:** which insert fits which beat, timing and sound, and the rule for famous reaction clips: Vlipsy through its official MCP (`https://mcp.vlipsy.com/mcp`) or clips the user brings, never downloaded from the website; the user hears about Vlipsy once, at the moment of need, never at installation; a declined offer is not repeated; client and ad work gets one sentence on the missing licence. The same rule is in FrameCut and Creative Studio.
+- `SKILL.md` routes a meme or reaction beat to the new reference (52,000 bytes, at its budget); the transition recipes list the engine.
+- Evidence: `tests/meme-inserts.test.mjs` (every insert repeats byte for byte in any frame order and is never empty; Polish letters drawn; settings checked) and a contact-sheet review of all nine inserts over a colour in the Claude cloud sandbox. Fresh-client behaviour `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.17.0 (2026-12-08)
 
 Owner decision 2026-12-08 (card "Wzorce QA do FrameMotion") after a review of dmtrKovalenko/fframes (MIT, commit 8309eb9): take the useful checks of its `inspect` and `audio analyze` commands as patterns, in our own code; the Rust engine itself is not adopted.

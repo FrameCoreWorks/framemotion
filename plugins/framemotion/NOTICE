@@ -124,6 +124,9 @@ a source-manifest.json with the pinned commit):
   engine tests, is installed the same way under its own GreenSock licence and never bundled.
   gkjohnson/three-mesh-bvh (MIT, Copyright (c) 2018 Garrett Johnson), used by the light bake in Node, is installed
   from npm at exactly 0.9.18 (tag v0.9.18, commit 1d92383233482f12512ef0804748de45ad7f2f60) and never bundled.
+- Meme inserts engine (skills/framemotion/assets/engines/meme-inserts): FrameCore Works' own code and drawing, no
+  third-party code. Its fonts come from @fontsource 5.3.0 packages installed from npm and never bundled: Anton and
+  JetBrains Mono (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0).
 - Library engines (assets/engines/libraries/) install these npm packages at exact versions; none is bundled:
   paper-design/shaders (@paper-design/shaders 0.0.82, commit 14c06ef5c8c7863e8efec89f85243e118c747ca9,
   Apache-2.0, Copyright 2026 Paper). Powered by Paper Shaders: https://shaders.paper.design

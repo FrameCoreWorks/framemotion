@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meme inserts engine</title>
+<style>html, body { margin: 0; background: transparent; overflow: hidden; } canvas { display: block; }</style>
+<link rel="stylesheet" href="../node_modules/@fontsource/anton/index.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/permanent-marker/index.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/jetbrains-mono/index.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<script type="module">
+// Meme inserts (FrameCore Works' own engine): short reaction overlays drawn on a canvas from the
+// settings alone, so seek(t) gives the same picture in any order. Overlays keep their alpha
+// (background "transparent", the default) and go on top of footage in FrameCut or a composition;
+// time-card covers the frame. Settings (JSON in ?params): insert, text, text2, x, y, scale, accent,
+// ink, background, length, fps, seed, width, height. The page lists the insert's sound cues in
+// window.__framemotion.cues (seconds from the insert's start) for the sound tools.
+import {defineEngine} from '../kit/engine-kit.mjs';
+import {INSERTS, clamp} from './inserts.mjs';
+
+const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
+const name = params.insert ?? 'slam-text';
+const insert = INSERTS[name];
+if (!insert) throw new Error(`unknown insert "${name}" (known: ${Object.keys(INSERTS).join(', ')})`);
+const width = params.width ?? 1080, height = params.height ?? 1920;
+const fps = params.fps ?? 30;
+const duration = params.length > 0 ? params.length : insert.length;
+const vertical = height > width;
+const s = {
+  width, height, duration,
+  u: Math.min(width, height) / 1080,
+  text: params.text || insert.text || '',
+  text2: params.text2 ?? insert.text2 ?? '',
+  x: clamp(params.x ?? 0.5), y: clamp(params.y ?? 0.42),
+  scale: params.scale ?? 1,
+  accent: params.accent || '#ffd400',
+  ink: params.ink || '#000000',
+  lines: params.ink || '#ffffff',   // focus lines: white reads on most footage
+  cardLight: params.accent || '#ffd400', cardDark: '#ff6a00', cardInk: '#ffffff',
+  seed: params.seed ?? 7,
+  // Text stays inside the platform safe area: 9:16 keeps the top 14 % and the bottom 35 % free.
+  safeTop: vertical ? 0.14 : 0.1, safeBottom: vertical ? 0.65 : 0.86,
+  family: '"Anton"', marker: '"Permanent Marker"', mono: '"JetBrains Mono"',
+};
+// Permanent Marker has Latin letters only: other text (Polish too) is lettered in Anton.
+if (/[^\u0000-\u00ff\u2019]/.test(s.text)) s.marker = s.family;
+if (insert.cover) s.ink = params.ink || '#1a1a1a';
+
+const view = document.getElementById('view');
+view.width = width; view.height = height;
+const ctx = view.getContext('2d');
+const sample = 'AĄĆĘŁŃÓŚŹŻaąćęłńóśźż?!*';
+await Promise.all([`100px ${s.family}`, `100px ${s.marker}`, `100px ${s.mono}`].map((f) => document.fonts.load(f, sample)));
+
+function seek(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = 'transparent';
+  ctx.clearRect(0, 0, width, height);
+  const bg = params.background ?? 'transparent';
+  if (bg !== 'transparent') { ctx.fillStyle = bg; ctx.fillRect(0, 0, width, height); }
+  insert.draw(ctx, clamp(t, 0, duration), s);
+}
+seek(0);
+const engine = defineEngine({id: 'meme-inserts', width, height, fps, duration, seek});
+window.__framemotion = {engine, canvas: view, ready: true, cues: insert.cues, cover: insert.cover};
+</script>
+</body>
+</html>

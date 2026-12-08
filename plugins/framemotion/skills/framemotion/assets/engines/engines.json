@@ -968,6 +968,126 @@
       }
     },
     {
+      "id": "meme-inserts",
+      "title": "Meme inserts: reaction overlays and cards drawn in code (slammed words, caption meme, time card, focus lines, pixel shades, doom vignette, pointer label, question marks, record scratch)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Meme reactions over your video: slammed words, a caption meme, a \"3 hours later\" card, pixel sunglasses and more.",
+      "good_for": [
+        "effect",
+        "title"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "page": "meme-inserts/index.html",
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": 2,
+      "readme": "meme-inserts/README.md",
+      "sources": [],
+      "blocks": [
+        "meme-inserts/inserts.mjs"
+      ],
+      "params": {
+        "insert": {
+          "type": "string",
+          "default": "slam-text",
+          "enum": [
+            "slam-text",
+            "impact-caption",
+            "time-card",
+            "focus-lines",
+            "pixel-shades",
+            "doom-vignette",
+            "pointer-label",
+            "question-marks",
+            "record-scratch"
+          ],
+          "timing": true,
+          "about": "which insert; each has its own length, text and sound cues (README)"
+        },
+        "text": {
+          "type": "string",
+          "default": "",
+          "maxLength": 80,
+          "about": "the words; empty keeps the insert's own example"
+        },
+        "text2": {
+          "type": "string",
+          "default": "",
+          "maxLength": 80,
+          "about": "the second line of impact-caption and record-scratch"
+        },
+        "x": {
+          "type": "number",
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "about": "target point across the frame (0 left, 1 right): the face, the thing pointed at"
+        },
+        "y": {
+          "type": "number",
+          "default": 0.42,
+          "min": 0,
+          "max": 1,
+          "about": "target point down the frame (0 top, 1 bottom)"
+        },
+        "scale": {
+          "type": "number",
+          "default": 1,
+          "min": 0.3,
+          "max": 3,
+          "about": "size of the shades and question marks"
+        },
+        "accent": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb of the words and arrow; empty keeps yellow"
+        },
+        "ink": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb of outlines and lines; empty keeps black"
+        },
+        "background": {
+          "type": "string",
+          "default": "transparent",
+          "about": "\"transparent\" for an overlay with alpha, or a CSS colour for a preview"
+        },
+        "length": {
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 10,
+          "timing": true,
+          "about": "seconds; 0 keeps the insert's own length"
+        },
+        "fps": {
+          "type": "integer",
+          "default": 30,
+          "min": 12,
+          "max": 60,
+          "timing": true,
+          "about": "frames per second"
+        },
+        "seed": {
+          "type": "integer",
+          "default": 7,
+          "min": 0,
+          "max": 4294967295,
+          "about": "the flicker of the lines and the scatter of the question marks"
+        }
+      },
+      "flat_frames": [
+        0
+      ]
+    },
+    {
       "id": "quarks-3d-effects",
       "title": "three.quarks: layered fire, lit smoke, sparks and a magic swirl in a 3D scene",
       "group": "transitions-effects-backgrounds",
