@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-08
+
+- FrameMotion 0.17.0: quality checks taken as patterns from fframes (MIT): the visible-text audit reports characters a web font lacks (`glyph-missing`) and pictures or clips that did not load (`media-missing`), and `film_gate.py sound` measures loudness, peaks, clipping and silence per scene. See the [handover](docs/handover-2026-12-08.md).
+
 ## 2026-12-07
 
 - FrameMotion 0.16.2: the skill description sends editing footage to FrameCut (found by a collaboration test in Claude).

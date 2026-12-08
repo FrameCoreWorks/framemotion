@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>A web font without some characters</title>
+<style>
+@font-face{font-family:"Fixture Inter";src:url("../../fonts/inter/Inter-Bold.ttf") format("truetype");font-weight:700}
+html,body{margin:0;background:#111}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#f3efe7;font-family:"Fixture Inter",sans-serif;font-weight:700;color:#151515}
+.headline{position:absolute;left:90px;top:300px;width:900px;font-size:110px;line-height:1.05;margin:0}
+.tag{position:absolute;left:90px;top:900px;width:900px;font-size:90px;margin:0}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-width="1080" data-height="1920" data-duration="8">
+<h1 class="headline" data-copy>Zażółć gęślą jaźń</h1>
+<p class="tag" id="tag" data-copy>Nowość 漢字</p>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+window.__timelines.main = {seek(t) {}, pause() {}};
+</script>
+</body></html>

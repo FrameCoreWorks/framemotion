@@ -1310,6 +1310,16 @@ test('the visible-text audit catches every clipped word and passes complete text
     const declared = audit('declared-exception.html', held);
     assert.equal(declared.verdict, 'pass');
     assert.match(declared.samples[0].exceptions[0].reason, /by design/);
+    // Missing glyphs and missing media (idea from fframes' inspect, MIT; our own checks).
+    const glyphs = audit('glyph-missing.html', held);
+    assert.equal(glyphs.verdict, 'fail');
+    const glyph = issues(glyphs).filter(i => i.check === 'glyph-missing');
+    assert.equal(glyph.length, 1, 'only the line with the CJK word, not the Polish headline the font covers');
+    assert.match(glyph[0].detail, /"漢", "字"/);
+    assert.equal(issues(fitted).filter(i => i.check === 'glyph-missing').length, 0, 'a system font is never flagged');
+    const media = audit('media-missing.html', held);
+    assert.equal(media.verdict, 'fail');
+    assert.deepEqual(issues(media).filter(i => i.check === 'media-missing').map(i => i.element), ['#product'], 'a loaded image and a hidden one pass');
   } finally {
     fs.rmSync(tmp, {recursive: true, force: true});
   }

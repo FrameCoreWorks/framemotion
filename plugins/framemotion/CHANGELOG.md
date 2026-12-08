@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 (2026-12-08)
+
+Owner decision 2026-12-08 (card "Wzorce QA do FrameMotion") after a review of dmtrKovalenko/fframes (MIT, commit 8309eb9): take the useful checks of its `inspect` and `audio analyze` commands as patterns, in our own code; the Rust engine itself is not adopted.
+
+- **`glyph-missing` (visible-text audit, error):** a loaded web font that lacks a character of the visible text draws it in a fallback font, which a screenshot at phone size hides. Before: `glyph-missing.html` (Inter Bold, "Nowość 漢字") passed; after: one error naming 漢 and 字, while the Polish headline in the same font passes.
+- **`media-missing` (visible-text audit, error or warning):** a visible image or video that did not load. Before: `media-missing.html` passed with a broken product picture; after: one error for `#product`, none for a loaded or a hidden image.
+- **`film_gate.py sound`:** loudness, true peak, clipping and silent stretches per scene, a warning on a jump of 8 LU or more between neighbouring scenes, and an optional waveform picture. The film-wide `deliver` check stays as it was.
+- Evidence: `python3 tools/check.py` and the opt-in browser tests (`MOTION_REVIEW_BROWSER`, Chrome headless shell) in the Claude cloud sandbox; three upstream style compositions with web fonts gave no `glyph-missing` or `media-missing` finding. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.16.2 (2026-12-07)
 
 Same owner request as 0.16.1. A collaboration test in Claude (FrameMotion alone, `claude -p` with every other plugin turned off) asked to put a FrameMotion logo animation into an interview with captions: the answer did not read `SKILL.md`, searched a plugin directory and recommended a third-party cloud editor instead of FrameCut.

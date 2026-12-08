@@ -27,6 +27,8 @@ A contract with [`formats`](../motion-scenes/README.md#formats) is reviewed in e
 | `small-text` | warning | Vertical formats only: text below 1/48 of the frame height |
 | `text-cut`, `text-hidden` | error | From the [visible-text audit](#visible-text-audit): any visible text in the stage, not only contract copy, has a word cut or hidden by a mask, its own box or the frame (reported as `transitional` outside holds) |
 | `ignore-flag`, `font-not-loaded` | warning, error | A visible text carries an audit-exempting flag; a declared web font did not load |
+| `glyph-missing` | error | A loaded web font lacks a character of the visible text (a Polish letter, an arrow, a CJK word), so the browser draws it in a fallback font. Measured on a canvas: a character the font has keeps its width whichever generic fallback follows the family. Emoji are not checked; system fonts are not checked |
+| `media-missing` | error, warning | A visible image or video did not load (error), or an image was still loading at the sampled time (warning). Hidden elements are not checked |
 
 4. Writes `review.json`, a `review.html` contact sheet with every frame and its findings, the screenshots and the `preview.html` it used. It refuses an existing output directory. The exit code is 0 without errors, 1 with errors and 2 when setup fails, such as no browser.
 

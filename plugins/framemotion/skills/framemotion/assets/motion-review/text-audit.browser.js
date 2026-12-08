@@ -136,6 +136,48 @@
     return {family, state: faces.some(face => face.status === 'error') ? 'error' : 'not_loaded'};
   }
 
+  // Missing glyphs: a web font that is loaded but lacks a character (a Polish letter, an arrow, a CJK word)
+  // silently draws that character in a fallback font. Measured on a canvas: a character the font has keeps the
+  // same width whichever generic fallback follows the family; a missing one takes the fallback's own width.
+  // The idea comes from fframes' inspect command (MIT, Dmitriy Kovalenko); this is our own implementation.
+  const glyphCache = new Map();
+  let glyphCanvas = null;
+  const PICTOGRAPH = /\p{Extended_Pictographic}|[\u200d\ufe0f]/u;
+  function missingGlyphs(text, style, family) {
+    glyphCanvas = glyphCanvas || document.createElement('canvas').getContext('2d');
+    const base = `${style.fontStyle} ${style.fontWeight} 64px "${family}"`;
+    const width = font => { glyphCanvas.font = font; return ch => glyphCanvas.measureText(ch).width; };
+    const missing = [];
+    for (const ch of new Set([...text.replace(/\s/g, '')])) {
+      if (PICTOGRAPH.test(ch)) continue;
+      const key = base + '|' + ch;
+      if (!glyphCache.has(key)) {
+        const withMono = width(base + ', monospace')(ch), withSerif = width(base + ', serif')(ch);
+        const mono = width('64px monospace')(ch), serif = width('64px serif')(ch);
+        glyphCache.set(key, withMono === mono && withSerif === serif && (withMono !== withSerif || mono === serif));
+      }
+      if (glyphCache.get(key)) missing.push(ch);
+    }
+    return missing;
+  }
+
+  // Missing media: a picture or clip that failed to load leaves a hole (or a broken-image icon) in the frame.
+  function missingMedia(root) {
+    const found = [];
+    for (const element of root.querySelectorAll('img, video')) {
+      const style = getComputedStyle(element);
+      if (!element.getClientRects().length || style.visibility !== 'visible' || opacityOf(element, root) < 0.02) continue;
+      const source = element.currentSrc || element.getAttribute('src') || '';
+      const key = element.id ? '#' + element.id : element.tagName.toLowerCase() + (source ? '[' + source.split('/').pop().slice(0, 60) + ']' : '');
+      if (element.tagName === 'IMG') {
+        if (!source) found.push({severity: 'error', key, detail: 'image without a source'});
+        else if (element.complete && element.naturalWidth === 0) found.push({severity: 'error', key, detail: 'image did not load: ' + source});
+        else if (!element.complete) found.push({severity: 'warning', key, detail: 'image still loading at this time: ' + source});
+      } else if (element.error) found.push({severity: 'error', key, detail: 'video did not load: ' + (source || 'no source')});
+    }
+    return found;
+  }
+
   window.__studioTextAudit = function (options = {}) {
     const root = (options.root && document.querySelector(options.root)) || document.querySelector('[data-composition-id]') || document.body;
     const rootBox = root.getBoundingClientRect();
@@ -204,6 +246,10 @@
       }
       if (flags.length) add('warning', 'ignore-flag', flags.join(', ') + ' hides this visible text from other layout audits; Studio audits it anyway');
       if (font.state === 'not_loaded' || font.state === 'error') add('error', 'font-not-loaded', `font ${font.family} is ${font.state.replace('_', ' ')}`);
+      if (font.state === 'loaded') {
+        const missing = missingGlyphs(text, style, font.family);
+        if (missing.length) add('error', 'glyph-missing', `${font.family} has no ${missing.map(ch => '"' + ch + '"').join(', ')}; the browser draws ${missing.length > 1 ? 'them' : 'it'} in a fallback font (choose a font that covers the copy, or change the copy)`);
+      }
       if (notes.length) add('note', 'unmeasured-clip', notes.join('; ') + ': inspect the pixels');
       if (!chromeIntended && !isContent(element, root)) {
         const rule = chromeRule(entry, style, fw, fh, scale);
@@ -212,6 +258,8 @@
     }
     if (!chromeIntended) for (const bar of chromeBars(root, frame, fw, fh))
       issues.push({severity: 'warning', check: 'page-chrome', element: bar, text: '', detail: 'C6 thin header or footer bar across the frame: page furniture, not motion (mark with data-chrome-ok="<reason>" if intended)'});
+    for (const media of missingMedia(root))
+      issues.push({severity: media.severity, check: 'media-missing', element: media.key, text: '', detail: media.detail});
     return {width, height, fontsStatus: document.fonts.status, texts, issues, exceptions};
   };
 })();

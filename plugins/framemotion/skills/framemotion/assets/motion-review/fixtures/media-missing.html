@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A picture that did not load</title>
+<style>
+html,body{margin:0;background:#111}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#f3efe7;font-family:"DejaVu Sans",Arial,sans-serif;color:#151515}
+img{position:absolute;left:90px;width:400px;height:400px}
+#product{top:300px}#swatch{top:800px}#unused{top:1300px;display:none}
+.headline{position:absolute;left:90px;top:1400px;font-size:90px;margin:0}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-width="1080" data-height="1920" data-duration="8">
+<img id="product" src="product-photo-missing.png" alt="">
+<img id="swatch" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" alt="">
+<img id="unused" src="also-missing.png" alt="">
+<h1 class="headline">New in store</h1>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+window.__timelines.main = {seek(t) {}, pause() {}};
+</script>
+</body></html>
