@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-09
+
+- FrameMotion 0.19.0: the three.js cinematic scenes skill by Michael Heina (MIT) is bundled in the motion library with its 64-second reference trailer as source: volumetric clouds, atmosphere, a film post chain, camera language, test tools and a bug catalogue for outdoor scenes that look filmed. See the [handover](docs/handover-2026-12-09.md).
+
 ## 2026-12-08
 
 - FrameMotion 0.18.0: meme inserts, nine own reaction overlays drawn in code (slammed words, caption meme, time card, focus lines, pixel shades, doom vignette, pointer label, question marks, record scratch), and one rule for famous reaction clips through the Vlipsy MCP or the user's own clips. See the [handover](docs/handover-2026-12-08b.md).
