@@ -549,6 +549,24 @@
       ]
     },
     {
+      "name": "threejs-cinematic",
+      "repo": "michaelheina/threejs-cinematic-skill-for-agents",
+      "commit": "036ee2a878f27991a8a3116c3a365f62e2813811",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Michael Heina",
+      "kind": "knowledge",
+      "pack": "L1",
+      "status": "bundled",
+      "conditions": [
+        "full copy in skills/framemotion/assets/library/threejs-cinematic/ (README there overrides the upstream text)",
+        "example music (ElevenLabs) and Pixabay sounds not bundled or reused; three.js served locally at render time"
+      ],
+      "bundled_commit": "036ee2a878f27991a8a3116c3a365f62e2813811",
+      "references": [
+        "assets/library/threejs-cinematic/README.md"
+      ]
+    },
+    {
       "name": "manim-skill",
       "repo": "Yusuke710/manim-skill",
       "commit": "a0048d9e265499038f34a9aa58ff16d306b5034c",

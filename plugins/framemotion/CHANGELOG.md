@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 (2026-12-09)
+
+Owner decision 2026-12-09 (card "Kopia 1:1 + wywołanie + test") after a review of michaelheina/threejs-cinematic-skill-for-agents (MIT, commit 036ee2a). Before: FrameMotion had three.js API pages and indoor photoreal blocks, but nothing on outdoor scenes that look filmed (no volumetric clouds, sky or atmosphere model, no trailer-grade post chain or camera language for landscapes).
+
+- **threejs-cinematic in the motion library** (`assets/library/threejs-cinematic/`): the skill, its eleven references and the source of its 64-second reference trailer *Last Autumn on Earth* (three.js r187), byte for byte at the pinned commit (`SKILL.md` stored as `SKILL.source.md`; hashes in `integrations/threejs-cinematic/source-manifest.json`). Left out: the upstream agent instruction files, README screenshots, the built page and the example's ElevenLabs music. FrameMotion's README on top pins the packages, serves three.js locally at render time, keeps sound and delivery in FrameMotion and maps each topic to its page.
+- **Routing:** `SKILL.md` sends a filmed-looking outdoor three.js scene or trailer to it, and the description names three.js builds (51,957 bytes, under the 52,000 budget; the photoreal line lost its feature list, which stays in the photoreal README); the motion library table in `motion-toolkit-routing.md` and the library index list it.
+- Evidence: `python3 tools/check.py --fast` PASS in the Claude cloud sandbox (the full Node.js engine suites need the engines' packages installed and run in CI). The bundled example was built from `src/` with the pinned packages (`tools/build.mjs`) and rendered headless with its own `tools/cams.mjs` (Chromium with SwiftShader, 1280x720) at 4, 22, 37 and 60 s (about 105 s for four frames); the same four frames from the upstream's own prebuilt `dist/index.html` are pixel-identical (mean and maximum channel difference 0), so the copy is complete and works. Fresh-client behaviour `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.18.0 (2026-12-08)
 
 Owner request 2026-12-08 (Kamil: creators use meme reaction inserts in their edits, and FrameMotion had none; decision card "Vlipsy przez MCP + własne wstawki"). Before: FrameMotion had only the papercut "meme beat" freeze; a request for a reaction insert had no engine and no rule for famous reaction clips.

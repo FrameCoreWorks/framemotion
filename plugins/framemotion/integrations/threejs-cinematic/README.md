@@ -1,0 +1,5 @@
+# threejs-cinematic: knowledge source and reference scene
+
+Source: [michaelheina/threejs-cinematic-skill-for-agents](https://github.com/michaelheina/threejs-cinematic-skill-for-agents/tree/036ee2a878f27991a8a3116c3a365f62e2813811), commit `036ee2a878f27991a8a3116c3a365f62e2813811`, Copyright (c) 2026 Michael Heina, MIT ([licence](LICENSE), copied byte for byte from `LICENSE` at that commit). Reviewed at the source as data on 2026-12-08 (no hooks, installers, telemetry or network calls beyond the page's pinned three.js import map); owner decision 2026-12-09 (card "Kopia 1:1 + wywołanie + test").
+
+Since FrameMotion 0.19.0 the skill, its eleven references and the example scene's source are bundled in full in `skills/framemotion/assets/library/threejs-cinematic/upstream/` (byte for byte, `SKILL.md` stored as `SKILL.source.md`; file list, hashes, exclusions and third-party notes in `source-manifest.json` here). FrameMotion's README beside `upstream/` overrides the upstream text. Left out: the upstream repository's agent instruction files, README screenshots, and the example's built page and ElevenLabs music track.

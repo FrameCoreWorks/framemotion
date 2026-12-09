@@ -162,6 +162,11 @@ a source-manifest.json with the pinned commit):
   greensock/gsap-skills (commit aed9cfd3277740755f6bfc1155c7aa645403b760, Copyright (c) 2026 GreenSock; GSAP itself
   is a dependency under its own licence) and CloudAI-X/threejs-skills (commit 0e181866f095b5f06d005133876e926515390d95,
   Copyright (c) 2026 CloudAI-X): references/gsap-and-threejs-for-frames.md.
+- three.js cinematic scenes (skills/framemotion/assets/library/threejs-cinematic): michaelheina/threejs-cinematic-skill-for-agents
+  (commit 036ee2a878f27991a8a3116c3a365f62e2813811, MIT, Copyright (c) 2026 Michael Heina), bundled unchanged (SKILL.md
+  as SKILL.source.md; hashes in integrations/threejs-cinematic/source-manifest.json). Its example embeds Poly Haven
+  bark_brown_02 (CC0 1.0) and dgreenheck/ez-tree textures (MIT) and credits gokayfem/glsl-studies (MIT); its ElevenLabs
+  music track and Pixabay sounds are not bundled. three.js, ez-tree, webm-muxer, esbuild and sharp are installed from npm.
 - Cutaway engine (skills/framemotion/assets/cutaway-engine): Nyxera0x/cutaway (commit
   5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a, MIT, Copyright (c) 2026 Nyxera0x and Copyright (c) 2026 whaleyxbt), bundled
   unchanged (SKILL.md as docs/method.md; hashes in integrations/cutaway/source-manifest.json). Its kit, capture, sound
