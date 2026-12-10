@@ -165,6 +165,13 @@ export const BUILDERS = {
     fs.mkdirSync(path.join(film, 'src'), {recursive: true});
     if (fs.existsSync(path.join(source, 'assets'))) fs.cpSync(path.join(source, 'assets'), path.join(film, 'assets'), {recursive: true});
     let html = fs.readFileSync(path.join(source, 'film.html'), 'utf8');
+    // the registry may adjust a bundled film at build time, so the file stays as upstream ships it
+    // (its sha256 is pinned): each edit is an exact [from, to] that must occur once
+    for (const [from, to] of entry.build.edits ?? []) {
+      const at = html.indexOf(from);
+      if (at < 0 || html.indexOf(from, at + 1) >= 0) throw new Error(`${entry.id}: the build edit "${from}" must occur exactly once in ${path.join(source, 'film.html')}`);
+      html = html.slice(0, at) + to + html.slice(at + from.length);
+    }
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
     const extended = /[Ā-ɏḀ-ỿ]/.test(html);
     const fontsource = path.join(enginesRoot, 'node_modules', '@fontsource');

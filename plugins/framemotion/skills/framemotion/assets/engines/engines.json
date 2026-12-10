@@ -1519,7 +1519,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-launch-videos"
+        "style": "motion-launch-videos",
+        "edits": [
+          [
+            "{ id: 'SORTED', text: 'SORTED.', font: 'display', fit: true,",
+            "{ id: 'SORTED', text: 'SORTED.', font: 'display', fit: 864, anchor: 'C',"
+          ]
+        ]
       },
       "size": {
         "width": 1080,
@@ -1690,7 +1696,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-charts"
+        "style": "motion-charts",
+        "edits": [
+          [
+            "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 872,",
+            "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 864,"
+          ]
+        ]
       },
       "size": {
         "width": 1080,

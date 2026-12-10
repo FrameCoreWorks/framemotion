@@ -237,6 +237,25 @@ test('a launch film draws Polish letters and its frames do not depend on the fra
   assert.deepEqual(hash(back), hash(forward));
 });
 
+test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
+  // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
+  // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
+  const films = kit.registry().engines.filter((e) => e.build?.tool === 'launch');
+  assert.deepEqual(films.filter((e) => e.critique_allowed).map((e) => e.id), [], 'no launch film needs a critique allowance');
+  for (const id of ['launch-type', 'launch-charts']) {
+    const report = await kit.renderFrames(id, {frames: [0], once: true});
+    assert.deepEqual(report.critique.filter((c) => c.status === 'FAIL'), [], `${id}: the engine's own check passes`);
+  }
+});
+
+test('every launch build edit matches its bundled film exactly once', () => {
+  for (const entry of kit.registry().engines.filter((e) => e.build?.tool === 'launch' && e.build.edits)) {
+    const folder = entry.build.film ? path.resolve(ENGINES_ROOT, entry.build.film) : path.join(ENGINES_ROOT, '..', 'launch-engine', 'styles', entry.build.style, 'templates');
+    const html = fs.readFileSync(path.join(folder, 'film.html'), 'utf8');
+    for (const [from] of entry.build.edits) assert.equal(html.split(from).length, 2, `${entry.id}: "${from}" occurs once`);
+  }
+});
+
 test('a launch film\'s planned one-colour wipe is a listed flat frame, not a failed draw', {skip: browserSkip, timeout: 240000}, async () => {
   const report = await kit.renderFrames('launch-shapes', {frames: [300], once: true});
   assert.ok(report.frames[0].flat && report.frames[0].flatExpected);
