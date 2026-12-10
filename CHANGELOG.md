@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-10
+
+- FrameMotion 0.19.1: the launch demos stay inside their live area on Linux. FrameMotion's Polish sample steps its fitted lines down until the ink fits; the two upstream demos are built with their widest line 8 px inside the measure through a new `build.edits` registry field, so the bundled templates stay unchanged and no critique allowance is needed. See the [handover](docs/handover-2026-12-10.md).
+
 ## 2026-12-09
 
 - FrameMotion 0.19.0: the three.js cinematic scenes skill by Michael Heina (MIT) is bundled in the motion library with its 64-second reference trailer as source: volumetric clouds, atmosphere, a film post chain, camera language, test tools and a bug catalogue for outdoor scenes that look filmed. See the [handover](docs/handover-2026-12-09.md).

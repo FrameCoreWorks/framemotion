@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.1 (2026-12-10)
+
+Owner request 2026-12-10 (Kamil: fix the launch demos that fail their own live-area check on Linux; prefer a fix over an allowance). Before: on Linux Chromium (the GCP station) the engine gate gave 99 passes and 3 failures: `launch-type` (`SORTED`), `launch-type-pl` and `launch-charts` (`TOTAL`, left 102.8 < 104, right 977.3 > 976). Hinted ink comes out 1.5 to 2.5 px wider than a `fit` expects; macOS does not show it.
+
+- **`launch-type-pl`** (FrameMotion's own sample): after the fit converges, the size steps down until the ink fits the measure.
+- **`launch-type` and `launch-charts`** (upstream demos, byte-identical to the pinned source): the registry builds them with `SORTED` and `TOTAL` at `fit: 864`, 8 px inside the measure and centred, through a new `build.edits` field (exact `[from, to]` replacements at build time; an edit that does not match once stops the build). No `critique_allowed` entry is needed. A shift would not help: `TOTAL` is centred and crosses both edges.
+- Tests: no launch film carries a critique allowance, both demos pass their own check (`engine-runner.test.mjs`, renders in CI on Ubuntu), every build edit matches its film once. The launch README and `engine-contract.md` describe the field.
+- Evidence: `python3 tools/check.py` on macOS (browser tests cannot start Chromium in the local sandbox; they run in CI on Linux). Station gate on the branch with the earlier allowance: 102/102 (2026-12-10); the station gate for this version is `NOT_RUN` until the station is updated from `main`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.19.0 (2026-12-09)
 
 Owner decision 2026-12-09 (card "Kopia 1:1 + wywołanie + test") after a review of michaelheina/threejs-cinematic-skill-for-agents (MIT, commit 036ee2a). Before: FrameMotion had three.js API pages and indoor photoreal blocks, but nothing on outdoor scenes that look filmed (no volumetric clouds, sky or atmosphere model, no trailer-grade post chain or camera language for landscapes).

@@ -1519,7 +1519,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-launch-videos"
+        "style": "motion-launch-videos",
+        "edits": [
+          [
+            "{ id: 'SORTED', text: 'SORTED.', font: 'display', fit: true,",
+            "{ id: 'SORTED', text: 'SORTED.', font: 'display', fit: 864, anchor: 'C',"
+          ]
+        ]
       },
       "size": {
         "width": 1080,
@@ -1528,10 +1534,7 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique",
-      "critique_allowed": [
-        "live area: SORTED"
-      ]
+      "critique": "critique"
     },
     {
       "id": "launch-type-pl",
@@ -1693,7 +1696,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-charts"
+        "style": "motion-charts",
+        "edits": [
+          [
+            "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 872,",
+            "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 864,"
+          ]
+        ]
       },
       "size": {
         "width": 1080,
@@ -1703,9 +1712,6 @@
       "duration": "page",
       "readme": "../launch-engine/README.md",
       "critique": "critique",
-      "critique_allowed": [
-        "live area: TOTAL"
-      ],
       "flat_frames": [
         180,
         181,
