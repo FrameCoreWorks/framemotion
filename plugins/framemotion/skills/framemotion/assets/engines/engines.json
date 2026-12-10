@@ -1528,7 +1528,10 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "critique_allowed": [
+        "live area: SORTED"
+      ]
     },
     {
       "id": "launch-type-pl",
@@ -1700,6 +1703,9 @@
       "duration": "page",
       "readme": "../launch-engine/README.md",
       "critique": "critique",
+      "critique_allowed": [
+        "live area: TOTAL"
+      ],
       "flat_frames": [
         180,
         181,
