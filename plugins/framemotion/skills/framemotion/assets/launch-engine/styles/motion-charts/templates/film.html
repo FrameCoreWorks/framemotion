@@ -477,6 +477,11 @@ function layoutText(o) {
     const m = measureRun(o, size);
     size *= width / m.inkW(m.pens((o.track || 0) / 1000 * size));
   }
+  if (width) for (let k = 0; k < 6; k++) {   // hinted fonts (Linux) are not exactly linear: step inside until the ink fits
+    const m = measureRun(o, size), w = m.inkW(m.pens((o.track || 0) / 1000 * size));
+    if (w <= width) break;
+    size *= (width - 0.5) / w;
+  }
   const m = measureRun(o, size), { ch, n, met } = m;
   const T = o.justify != null && n > 1 ? (o.justify - m.inkW(m.pens(0))) / (n - 1) : (o.track || 0) / 1000 * size;
   const x = m.pens(T);

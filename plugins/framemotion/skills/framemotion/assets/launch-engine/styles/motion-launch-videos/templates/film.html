@@ -347,6 +347,11 @@ function layoutLine(o) {
     const m = measureLine(o, size), T = (o.track || 0) / 1000 * size;
     size *= width / m.inkW(m.pens(T));
   }
+  if (width) for (let k = 0; k < 6; k++) {   // hinted fonts (Linux) are not exactly linear: step inside until the ink fits
+    const m = measureLine(o, size), T = (o.track || 0) / 1000 * size, w = m.inkW(m.pens(T));
+    if (w <= width) break;
+    size *= (width - 0.5) / w;
+  }
   const m = measureLine(o, size);
   const { ch, n, met } = m;
   const T = o.justify != null && n > 1 ? (fmtSz(o.justify) - m.inkW(m.pens(0))) / (n - 1) : (o.track || 0) / 1000 * size;
