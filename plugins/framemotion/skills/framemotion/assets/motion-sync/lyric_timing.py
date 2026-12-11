@@ -14,6 +14,8 @@ Recognisers, first one found is used unless --words is given (none ships with St
   faster-whisper (pip install faster-whisper)  word timestamps, then the alignment below; verified on two songs
   stable-ts (pip install stable-ts)        aligns the lyrics to the audio directly (archived 2026-05-30, not verified here)
   whisperx (pip install whisperx)          transcription with phoneme-level word alignment (not verified here)
+--align-model DIR then moves every word onto its sung sound by CTC forced alignment (ctc_align.py next to this
+file, adapted from WhisperX; needs torch and transformers and a local wav2vec2 model folder for the language).
 A vocal stem helps on dense mixes; Demucs pretrained weights are for research use only, so use a stem
 the user supplies or a separator whose model licence allows the job. Beats come from beats.py next to
 this file (needs ffmpeg).
@@ -117,6 +119,30 @@ def place(lines, heard_words, threshold=0.6):
         flags = [w.pop('squeezed', False) | w.pop('stretched', False) for w in line['words']]
         line['needs_check'] = line['matched_share'] <= 0.5 or any(flags)
     return sum(w['matched'] for w in flat) / len(flat)
+
+
+def refine(lines, audio, model_dir, min_score=0.3, aligner=None):
+    """Move lyric words onto their sung sounds, line by line, by CTC forced alignment (ctc_align.py).
+
+    Each line is searched inside its placed span, padded into the gaps between lines. A word the alignment model
+    did not hear keeps its placed time; a line it did not hear at all is listed for a check by ear."""
+    sys.path.insert(0, str(HERE))
+    import ctc_align
+    aligner = aligner or ctc_align.Aligner(model_dir)
+    samples = ctc_align.load_audio(audio) if isinstance(audio, (str, Path)) else audio
+    segments = [{'start': l['start'], 'end': l['end'], 'words': [dict(w) for w in l['words']]} for l in lines]
+    done = ctc_align.align(aligner, samples, segments, pad=0.6, min_score=min_score)
+    count = 0
+    for line, seg in zip(lines, done):
+        for word, placed in zip(line['words'], seg['words']):
+            word.update(start=placed['start'], end=placed['end'], aligned=placed['aligned'])
+            if placed['aligned']:
+                word['conf'] = placed['score']
+                count += 1
+        line['start'], line['end'] = line['words'][0]['start'], line['words'][-1]['end']
+        line['aligned_share'] = round(sum(w['aligned'] for w in line['words']) / len(line['words']), 2)
+        line['needs_check'] = line['needs_check'] or not seg['heard']
+    return count / max(sum(len(l['words']) for l in lines), 1)
 
 
 def beat_grid(audio):
@@ -224,9 +250,13 @@ def main(argv=None):
     p.add_argument('--fps', type=Fraction, default=Fraction(30), help='frame rate, e.g. 25, 30 or 30000/1001')
     p.add_argument('--snap-ms', type=float, default=80)
     p.add_argument('--threshold', type=float, default=0.6, help='word similarity needed to count as the same word')
+    p.add_argument('--align-model', help='local wav2vec2 CTC model folder: move words onto their sung sounds (ctc_align.py)')
+    p.add_argument('--min-score', type=float, default=0.3, help='with --align-model: below this a word keeps its placed time')
     p.add_argument('--out'); p.add_argument('--lrc'); p.add_argument('--lrc-words'); p.add_argument('--srt')
     a = p.parse_args(argv)
     problem = next((f'file not found: {f}' for f in (a.audio, a.lyrics, a.words) if f and not Path(f).is_file()), None)
+    if not problem and a.align_model and not (Path(a.align_model) / 'config.json').is_file():
+        problem = f'alignment model folder not found (config.json and weights): {a.align_model}'
     problem = problem or next((f'output file already exists: {f}' for f in (a.out, a.lrc, a.lrc_words, a.srt) if f and Path(f).exists()), None)
     if problem:                                   # input problems exit 2
         print(problem, file=sys.stderr)
@@ -246,11 +276,19 @@ def main(argv=None):
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2
+    aligned = None
+    if a.align_model:
+        try:
+            aligned = refine(lines, a.audio, a.align_model, a.min_score)
+        except ImportError as error:
+            print(f'--align-model needs torch and transformers in this Python ({error})', file=sys.stderr)
+            return 2
+        engine += ' + ctc-align'
     bpm, beat0 = (a.bpm, a.offset) if a.bpm else beat_grid(a.audio)
     snap(lines, bpm, beat0, a.snap_ms, fps=float(a.fps))
     weak = [i + 1 for i, l in enumerate(lines) if l['needs_check']]
     report = {'audio': a.audio, 'engine': engine, 'fps': str(a.fps), 'bpm': round(bpm, 3), 'first_beat': round(beat0, 3),
-              'matched_words': round(share, 3), 'check_lines': weak, 'lines': lines}
+              'matched_words': round(share, 3), **({'aligned_words': round(aligned, 3)} if aligned is not None else {}), 'check_lines': weak, 'lines': lines}
     for path, body in ((a.out, json.dumps(report, ensure_ascii=False, indent=1) + '\n'), (a.lrc, to_lrc(lines) if a.lrc else None),
                        (a.lrc_words, to_lrc(lines, True) if a.lrc_words else None), (a.srt, to_srt(lines) if a.srt else None)):
         if path:

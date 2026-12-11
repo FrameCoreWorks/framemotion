@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 (2026-12-11)
+
+Owner decision 2026-12-11 (decision card "Tak, adaptacja + test" after the WhisperX and librosa review). Before: `lyric_timing.py` took word times from the recogniser, which started sung words about half a second off on test songs.
+
+- **`lyric_timing.py --align-model DIR`:** moves every lyric word onto its sung sound by CTC forced alignment, line by line, with a local wav2vec2 model (Polish or English, Apache-2.0, never bundled). Words keep their lyric spelling; aligned words get `aligned` and `conf`; words the model did not hear keep their placed times; an unheard line joins `check_lines`; the report adds `aligned_words`.
+- **`assets/motion-sync/ctc_align.py`:** a byte-identical copy of FrameCut 0.1.25's file, adapted from WhisperX (BSD-2-Clause) without its pyannote dependency, whose telemetry is on by default. `tools/check.py` compares it with the hash recorded in `motion-sync/README.md`.
+- **Test (2026-12-11, Claude cloud sandbox, CPU):** two synthetic songs with exact truth (Piper TTS words stretched and pitched over a generated band). Median start error 520 and 583 ms before, 97 and 43 ms with `--align-model`; mean end error 252 and 218 ms before, 174 and 104 ms with it; about 4 s per 40 s song. The smaller English model `facebook/wav2vec2-base-960h` heard nothing over the band, so the large English model is the one documented. Real singing `NOT_RUN`. Scripts and results: project files `framecut/ctc-test-2026-12-11/`.
+- **librosa** (reviewed the same day, ISC): not added. Earshot's runtime already installs it, and FrameMotion's own beat finders stay dependency-free.
+- Evidence: `python3 tools/check.py` in the Claude cloud sandbox. Fresh-client behaviour `NOT_RUN`. Codex and ChatGPT Work untested there by policy.
+
 ## 0.21.0 (2026-12-11)
 
 Owner decision 2026-12-11 (card "Tak, wideo + bot WWW") after a source review of Open Bot Avatar, and the owner's question the same day about Open Bot Kit. Before: FrameMotion had no character engine for an agent's face, a talking object or a site mascot.
