@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/finktheartist/sakuga-vfx",
+  "source_commit": "7528b254aad27dbb60273ad37961457139da6680",
+  "retrieved_on": "2026-12-11",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Justin Finkelman",
+  "activation": "bundled_core_played_frame_by_frame_by_the_framemotion_player_no_installer",
+  "own_files": [
+    "../../skills/framemotion/assets/sakuga-engine/README.md",
+    "../../skills/framemotion/assets/sakuga-engine/framemotion/player.html",
+    "../../skills/framemotion/assets/sakuga-engine/framemotion/player.js",
+    "../../skills/framemotion/assets/sakuga-engine/framemotion/cues.mjs",
+    "../../skills/framemotion/assets/sakuga-engine/framemotion/films/clash.json",
+    "../../skills/framemotion/assets/sakuga-engine/framemotion/films/reel-hits.json"
+  ],
+  "not_bundled": [
+    "the 31 web controls (agent-status/, checkbox/, dialog/ and the rest) and the gallery index.html: UI components for web pages, not film effects",
+    "skills/sakuga-vfx/look.mjs (starts its own Chrome over the DevTools port; the FrameMotion renderer replaces it)",
+    "the root core.js (byte-identical with skills/sakuga-vfx/core.js), README.md, making-of/ and tools/"
+  ],
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/sakuga-engine/LICENSE",
+      "sha256": "056e3d84530a1353df8ccad533823e2fd3a8cd94bec7dac2342b1d33eb60d624"
+    },
+    {
+      "source_path": "skills/sakuga-vfx/core.js",
+      "destination_path": "../../skills/framemotion/assets/sakuga-engine/core.js",
+      "sha256": "c27ef2384b90398fb6487e561ef00b270a8a54975125264f5d353b2e0d7e2889"
+    },
+    {
+      "source_path": "skills/sakuga-vfx/starter.html",
+      "destination_path": "../../skills/framemotion/assets/sakuga-engine/starter.html",
+      "sha256": "001435773ec70283703ad2613583c864fbf2d707d4f239c7dcea225489af4cfc"
+    },
+    {
+      "source_path": "skills/sakuga-vfx/SKILL.md",
+      "destination_path": "../../skills/framemotion/assets/sakuga-engine/docs/method.md",
+      "sha256": "b602b8a6dc7d0ca7ddfb16e294f41e4396a3f243953684e1aa8f3a6cc814e315"
+    }
+  ]
+}

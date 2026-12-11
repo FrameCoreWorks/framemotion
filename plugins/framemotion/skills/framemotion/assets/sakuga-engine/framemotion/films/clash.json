@@ -1,0 +1,23 @@
+{
+  "about": "A 4.5 s anime clash on paper: speed lines, a dash, the impact with its sound word, a lightning bolt, a Z slash, a ground slam and a closing star. Stage 432 x 432 at zoom 2.5 (1080 x 1080).",
+  "seconds": 4.5,
+  "cues": [
+    {"t": 0, "fx": "focusLines", "args": [216, 216], "opts": {"rx": 150, "ry": 150, "outer": 420, "n": 56, "life": 0.9}},
+    {"t": 0.3, "fx": "afterimageDash", "args": [40, 280, 228], "opts": {"w": 70, "h": 36, "r": 18, "life": 0.42}},
+    {"t": 0.3, "fx": "windSpear", "args": [70, 196], "opts": {"dir": 1, "len": 170, "thick": 9, "life": 0.36}},
+    {"t": 0.75, "fx": "impactFlash", "args": [252, 220], "opts": {"r": 120, "life": 0.4}},
+    {"t": 0.75, "fx": "burst", "args": [252, 220], "opts": {"r": 92, "spikes": 14, "life": 0.46}},
+    {"t": 0.8, "fx": "impactRays", "args": [252, 220], "opts": {"innerR": 80, "outerR": 260, "life": 0.5}},
+    {"t": 0.8, "fx": "sfx", "args": ["don", 300, 116], "opts": {"size": 150, "life": 1.1}},
+    {"t": 0.85, "fx": "shards", "args": [252, 220], "opts": {"n": 10, "speed": 260, "size": 8, "life": 0.9}},
+    {"t": 0.9, "fx": "smokePlume", "args": [252, 236], "opts": {"startR": 80, "len": 200, "headR": 50, "life": 1.0}},
+    {"t": 1.6, "fx": "kutsunaBolt", "args": [56, 60, 380, 380], "opts": {"width": 12, "jag": 30, "branches": 3, "life": 0.6}},
+    {"t": 1.7, "fx": "sfx", "args": ["bashi", 112, 318], "opts": {"size": 120, "life": 0.9, "style": "hollow"}},
+    {"t": 2.3, "fx": "zSlash", "args": [216, 216, 300, 84], "opts": {"life": 0.4}},
+    {"t": 2.35, "fx": "inkBurst", "args": [216, 216], "opts": {"r": 170, "spikes": 18, "life": 0.5}},
+    {"t": 2.4, "fx": "sfx", "args": ["zudon", 216, 104], "opts": {"size": 170, "life": 0.9}},
+    {"t": 3.0, "fx": "groundSlamSmoke", "args": [216, 360], "opts": {"halfW": 200, "height": 150, "life": 0.9}},
+    {"t": 3.6, "fx": "starNova", "args": [216, 196], "opts": {"r": 130, "life": 0.55}},
+    {"t": 3.65, "fx": "sfx", "args": ["kiraan", 216, 300], "opts": {"size": 130, "life": 0.85, "style": "dotted"}}
+  ]
+}

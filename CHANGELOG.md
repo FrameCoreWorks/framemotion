@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-11
+
+- FrameMotion 0.20.0: three new engines and cinetic 2. The Sakuga engine (sakuga-vfx, MIT) makes anime hits, slashes, speed lines and sound words from a cue film timed on seconds or beats, as a scene or a transparent overlay in any format; the Sprite-stack engine (sprite-stacking, MIT) turns a pixel object like 3D; the Fluid engine (adapted from WebGL Fluid Simulation, MIT, without its analytics) makes ink in water, smoke and neon swirls; cinetic 2.0.0 (MIT) is bundled next to version 1. See [the plugin changelog](plugins/framemotion/CHANGELOG.md#0200-2026-12-11).
+
 ## 2026-12-10
 
 - FrameMotion 0.19.1: the launch demos stay inside their live area on Linux. FrameMotion's Polish sample steps its fitted lines down until the ink fits; the two upstream demos are built with their widest line 8 px inside the measure through a new `build.edits` registry field, so the bundled templates stay unchanged and no critique allowance is needed. See the [handover](docs/handover-2026-12-10.md).

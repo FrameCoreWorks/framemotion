@@ -31,7 +31,7 @@ class EnginesRegistryTest(unittest.TestCase):
                     self.assertIn(e['adapter'], {'renderFrame', 'renderFrameAt', 'seek'})
                     self.assertTrue(e['fps'] > 0)
                     if e['duration'] == 'page':   # a Stickman film follows its voice lines, a teardown its spec, a launch film its FILM config, a reel its spec or film, an art film its segments or clip spec, a papercraft film its PAPERCRAFT_FILM, an Excalidraw sketch its drawing, a collage film its GSAP timeline, a lyric film its song timing
-                        self.assertIn(e['build']['tool'], {'stickman', 'cutaway', 'launch', 'reels', 'art', 'pixel', 'lemo', 'papercraft', 'excalidraw', 'collage', 'lyricsync'})
+                        self.assertIn(e['build']['tool'], {'stickman', 'cutaway', 'launch', 'reels', 'art', 'pixel', 'lemo', 'papercraft', 'excalidraw', 'collage', 'lyricsync', 'sakuga', 'spritestack', 'fluid'})
                     else:
                         self.assertTrue(e['duration'] > 0)
                     if 'piece' in e['build']:

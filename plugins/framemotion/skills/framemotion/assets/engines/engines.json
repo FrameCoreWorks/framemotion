@@ -4516,6 +4516,557 @@
           "about": "#rrggbb behind the drawing; empty takes the file's own background"
         }
       }
+    },
+    {
+      "id": "sakuga-fx",
+      "title": "Sakuga VFX: anime effects drawn frame by frame (impact stars, smoke, slashes, bolts, speed lines, katakana sound words), on paper or as an overlay (1:1)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Anime fight effects on a cue sheet: impacts, smoke, slashes, lightning, speed lines and brushed katakana sound words.",
+      "good_for": [
+        "effect",
+        "transition",
+        "title"
+      ],
+      "inputs": [
+        "none",
+        "text"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "sakuga-vfx"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "sakuga",
+        "film": "clash"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../sakuga-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "clash",
+          "timing": true,
+          "about": "a film in sakuga-engine/framemotion/films (clash, reel-hits) or the path to your own cue sheet of effects and ready-made moves (impact, slash, bolt, entrance, flash, slam, dash, aura), placed in seconds or on beats (see the README)"
+        },
+        "zoom": {
+          "type": "number",
+          "min": 1,
+          "max": 2.5,
+          "default": 2.5,
+          "about": "how much larger every effect is drawn; the stage is width / zoom by height / zoom stage pixels"
+        },
+        "background": {
+          "type": "string",
+          "default": "paper",
+          "about": "paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "Classic Paper",
+            "Manga Ink"
+          ],
+          "default": "Classic Paper",
+          "about": "the core's palette: lavender and ink, or black manga ink"
+        },
+        "accent": {
+          "type": "string",
+          "default": "#ff5fa8",
+          "about": "the accent colour of wedges, needles and sparks (#rrggbb)"
+        },
+        "seed": {
+          "type": "integer",
+          "min": 1,
+          "max": 2147483646,
+          "default": 7,
+          "about": "the random seed of shards, bolts and smoke (same seed, same film)"
+        },
+        "on_twos": {
+          "type": "boolean",
+          "default": true,
+          "about": "draw the stepped effects on twos, as hand-drawn anime does (false = every frame)"
+        },
+        "palette": {
+          "type": "object",
+          "default": {},
+          "about": "a brand's own colours over the theme: fill, shade, shadeDeep, line and ink as #rrggbb (accent is its own setting)"
+        }
+      },
+      "flat_frames": [
+        0
+      ]
+    },
+    {
+      "id": "sakuga-fx-reel",
+      "title": "Sakuga VFX reel: the ready-made anime moves (impact, slash, bolt, dash, slam, flash, aura) on a beat grid (9:16)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Anime effect moves on the beat of a 9:16 reel; works as a transparent overlay over footage.",
+      "good_for": [
+        "effect",
+        "transition",
+        "title"
+      ],
+      "inputs": [
+        "none",
+        "text"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "sakuga-vfx"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "sakuga",
+        "film": "reel-hits"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../sakuga-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "clash",
+          "timing": true,
+          "about": "a film in sakuga-engine/framemotion/films (clash, reel-hits) or the path to your own cue sheet of effects and ready-made moves (impact, slash, bolt, entrance, flash, slam, dash, aura), placed in seconds or on beats (see the README)"
+        },
+        "zoom": {
+          "type": "number",
+          "min": 1,
+          "max": 2.5,
+          "default": 2.5,
+          "about": "how much larger every effect is drawn; the stage is width / zoom by height / zoom stage pixels"
+        },
+        "background": {
+          "type": "string",
+          "default": "paper",
+          "about": "paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "Classic Paper",
+            "Manga Ink"
+          ],
+          "default": "Classic Paper",
+          "about": "the core's palette: lavender and ink, or black manga ink"
+        },
+        "accent": {
+          "type": "string",
+          "default": "#ff5fa8",
+          "about": "the accent colour of wedges, needles and sparks (#rrggbb)"
+        },
+        "seed": {
+          "type": "integer",
+          "min": 1,
+          "max": 2147483646,
+          "default": 7,
+          "about": "the random seed of shards, bolts and smoke (same seed, same film)"
+        },
+        "on_twos": {
+          "type": "boolean",
+          "default": true,
+          "about": "draw the stepped effects on twos, as hand-drawn anime does (false = every frame)"
+        },
+        "palette": {
+          "type": "object",
+          "default": {},
+          "about": "a brand's own colours over the theme: fill, shade, shadeDeep, line and ink as #rrggbb (accent is its own setting)"
+        }
+      }
+    },
+    {
+      "id": "sprite-stack",
+      "title": "Sprite stacking: pixel art that turns like 3D (a turntable or an exploded view) from four drawn views (1:1)",
+      "group": "old-game-look",
+      "about": "Fake-3D pixel art that spins: a car, prop, tree or building from four pixel views, or the built-in demo car.",
+      "good_for": [
+        "product",
+        "effect"
+      ],
+      "inputs": [
+        "none",
+        "image"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#fm",
+      "sources": [
+        "sprite-stacking"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "spritestack"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../sprite-stack-engine/README.md",
+      "params": {
+        "sheet": {
+          "type": "string",
+          "default": "",
+          "about": "your slice strip PNG (ground slice on the left), made from four views with scripts/views_to_slices.py; empty = the viewer's demo car"
+        },
+        "slices": {
+          "type": "integer",
+          "min": 0,
+          "max": 512,
+          "default": 0,
+          "about": "the strip's number of slices (0 = square slices, width / height)"
+        },
+        "seconds": {
+          "type": "number",
+          "min": 1,
+          "max": 60,
+          "default": 6,
+          "timing": true,
+          "about": "the film's length"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "turntable",
+            "exploded"
+          ],
+          "default": "turntable",
+          "about": "turntable (it spins) or exploded (the slices part and close as it turns)"
+        },
+        "turns": {
+          "type": "number",
+          "min": -8,
+          "max": 8,
+          "default": 1,
+          "about": "full turns over the film (negative = the other way; 1 loops seamlessly)"
+        },
+        "explodes": {
+          "type": "number",
+          "min": 0,
+          "max": 8,
+          "default": 1,
+          "about": "exploded mode: how many times the slices part and close"
+        },
+        "start_angle": {
+          "type": "number",
+          "min": 0,
+          "max": 360,
+          "default": 35,
+          "about": "the angle at the first frame, in degrees"
+        },
+        "squash": {
+          "type": "number",
+          "min": 0.45,
+          "max": 1,
+          "default": 0.75,
+          "about": "camera pitch: 1 looks straight down, 0.45 is low"
+        },
+        "time_of_day": {
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "default": 0,
+          "about": "light: 0 day, 50 sunset, 100 night (windows and lamps glow)"
+        },
+        "sun": {
+          "type": "number",
+          "min": 0,
+          "max": 360,
+          "default": 42,
+          "about": "the sun's direction in degrees"
+        },
+        "outline": {
+          "type": "boolean",
+          "default": true,
+          "about": "a dark pixel outline"
+        },
+        "shadow": {
+          "type": "boolean",
+          "default": true,
+          "about": "a cast shadow on the ground"
+        },
+        "background": {
+          "type": "string",
+          "default": "scene",
+          "about": "scene (the viewer's sky colour for the time of day), none (transparent) or a #rrggbb colour"
+        },
+        "scale": {
+          "type": "integer",
+          "min": 0,
+          "max": 64,
+          "default": 0,
+          "about": "whole-pixel scale (0 = the largest that fits fill)"
+        },
+        "fill": {
+          "type": "number",
+          "min": 0.2,
+          "max": 1,
+          "default": 0.8,
+          "about": "with scale 0: the part of the frame the sprite may fill"
+        }
+      }
+    },
+    {
+      "id": "fluid-ink",
+      "title": "Fluid: ink drops bloom in water, on paper (1:1)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Ink dropped into water spreads and curls on a paper ground.",
+      "good_for": [
+        "background",
+        "transition",
+        "effect"
+      ],
+      "inputs": [
+        "none"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "webgl-fluid"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "fluid",
+        "film": "ink-drop"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../fluid-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "ink-drop",
+          "timing": true,
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "ink",
+            "smoke",
+            "neon"
+          ],
+          "about": "ink (ink in water, on paper), smoke (grey smoke and light shafts on a dark ground) or neon (glowing colours with bloom); the default is this film's own look",
+          "default": "ink"
+        },
+        "background": {
+          "type": "string",
+          "default": "#08090c",
+          "about": "smoke and neon: the ground colour (#rrggbb)"
+        },
+        "paper": {
+          "type": "string",
+          "default": "#f4efe4",
+          "about": "ink: the paper colour (#rrggbb)"
+        },
+        "seed": {
+          "type": "integer",
+          "min": 1,
+          "max": 2147483646,
+          "default": 11,
+          "about": "the random seed of the bursts (same seed, same film)"
+        },
+        "sim": {
+          "type": "integer",
+          "min": 32,
+          "max": 512,
+          "default": 128,
+          "about": "the simulation grid (the short side): higher is finer swirls and slower"
+        },
+        "dye": {
+          "type": "integer",
+          "min": 256,
+          "max": 2048,
+          "default": 1024,
+          "about": "the dye resolution (the short side): higher is sharper ink and slower"
+        }
+      }
+    },
+    {
+      "id": "fluid-smoke",
+      "title": "Fluid: a column of smoke rises and curls, with light shafts (9:16)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Smoke rising and curling through light shafts on a dark ground.",
+      "good_for": [
+        "background",
+        "effect"
+      ],
+      "inputs": [
+        "none"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "webgl-fluid"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "fluid",
+        "film": "smoke-rise"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../fluid-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "smoke-rise",
+          "timing": true,
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "ink",
+            "smoke",
+            "neon"
+          ],
+          "about": "ink (ink in water, on paper), smoke (grey smoke and light shafts on a dark ground) or neon (glowing colours with bloom); the default is this film's own look",
+          "default": "smoke"
+        },
+        "background": {
+          "type": "string",
+          "default": "#08090c",
+          "about": "smoke and neon: the ground colour (#rrggbb)"
+        },
+        "paper": {
+          "type": "string",
+          "default": "#f4efe4",
+          "about": "ink: the paper colour (#rrggbb)"
+        },
+        "seed": {
+          "type": "integer",
+          "min": 1,
+          "max": 2147483646,
+          "default": 11,
+          "about": "the random seed of the bursts (same seed, same film)"
+        },
+        "sim": {
+          "type": "integer",
+          "min": 32,
+          "max": 512,
+          "default": 128,
+          "about": "the simulation grid (the short side): higher is finer swirls and slower"
+        },
+        "dye": {
+          "type": "integer",
+          "min": 256,
+          "max": 2048,
+          "default": 1024,
+          "about": "the dye resolution (the short side): higher is sharper ink and slower"
+        }
+      }
+    },
+    {
+      "id": "fluid-neon",
+      "title": "Fluid: glowing coloured streams and bursts on the beat (16:9)",
+      "group": "transitions-effects-backgrounds",
+      "about": "Glowing colour streams and bursts, a fluid background for titles.",
+      "good_for": [
+        "background",
+        "effect"
+      ],
+      "inputs": [
+        "none"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "webgl-fluid"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "fluid",
+        "film": "neon-swirl"
+      },
+      "size": {
+        "width": 1920,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../fluid-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "neon-swirl",
+          "timing": true,
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "ink",
+            "smoke",
+            "neon"
+          ],
+          "about": "ink (ink in water, on paper), smoke (grey smoke and light shafts on a dark ground) or neon (glowing colours with bloom); the default is this film's own look",
+          "default": "neon"
+        },
+        "background": {
+          "type": "string",
+          "default": "#08090c",
+          "about": "smoke and neon: the ground colour (#rrggbb)"
+        },
+        "paper": {
+          "type": "string",
+          "default": "#f4efe4",
+          "about": "ink: the paper colour (#rrggbb)"
+        },
+        "seed": {
+          "type": "integer",
+          "min": 1,
+          "max": 2147483646,
+          "default": 11,
+          "about": "the random seed of the bursts (same seed, same film)"
+        },
+        "sim": {
+          "type": "integer",
+          "min": 32,
+          "max": 512,
+          "default": 128,
+          "about": "the simulation grid (the short side): higher is finer swirls and slower"
+        },
+        "dye": {
+          "type": "integer",
+          "min": 256,
+          "max": 2048,
+          "default": 1024,
+          "about": "the dye resolution (the short side): higher is sharper ink and slower"
+        }
+      }
     }
   ]
 }

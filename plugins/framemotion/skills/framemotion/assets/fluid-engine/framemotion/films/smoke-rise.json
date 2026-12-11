@@ -1,0 +1,44 @@
+{
+  "about": "A column of smoke rises from the bottom of a 9:16 frame and curls as it climbs, with light shafts through it. 8 s.",
+  "look": "smoke",
+  "seconds": 8,
+  "emitters": [
+    {
+      "from": 0,
+      "to": 8,
+      "at": [
+        0.5,
+        0.97
+      ],
+      "angle": 90,
+      "force": 140,
+      "colour": "#d8dade",
+      "strength": 0.2,
+      "radius": 0.08,
+      "sway": 12,
+      "sway_hz": 0.3
+    },
+    {
+      "from": 1.2,
+      "to": 8,
+      "at": [
+        0.44,
+        0.98
+      ],
+      "angle": 95,
+      "force": 110,
+      "colour": "#b9bdc4",
+      "strength": 0.14,
+      "radius": 0.07,
+      "sway": 16,
+      "sway_hz": 0.2,
+      "phase": 1.7
+    }
+  ],
+  "config": {
+    "DENSITY_DISSIPATION": 1.4,
+    "VELOCITY_DISSIPATION": 0.8,
+    "CURL": 14,
+    "SUNRAYS": false
+  }
+}

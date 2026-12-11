@@ -1111,6 +1111,122 @@ ${code}
     fs.copyFileSync(path.join(sibling(enginesRoot, 'fonts'), fill), path.join(dir, 'fonts', 'fill', 'fill.ttf'));
     return {dir, page: 'index.html', query: {}};
   },
+  /**
+   * Sakuga VFX: a cue sheet of anime effects (a film in sakuga-engine/framemotion/films or a JSON file of your
+   * own) played on the unchanged core by FrameMotion's player, which reloads the core for every frame.
+   */
+  async sakuga(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'sakuga-engine');
+    const name = params.film ?? entry.build.film ?? entry.params?.film?.default;
+    const file = /^[a-z0-9-]+$/.test(name) ? path.join(engine, 'framemotion/films', name + '.json') : path.resolve(enginesRoot, name);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no film "${name}" (a name in sakuga-engine/framemotion/films or a path to a cue sheet)`);
+    if (fs.statSync(file).size > 1024 * 1024) throw new Error(`${entry.id}: "${file}" is over 1 MB; a cue sheet is a few KB`);
+    let film;
+    try { film = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON`); }
+    const get = (key) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
+    const zoom = get('zoom');
+    const background = get('background');
+    if (!/^(paper|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is paper, none or a #rrggbb colour (got ${background})`);
+    const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    const {resolveFilm} = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
+    let resolved;
+    try { resolved = resolveFilm(film, {w: Math.round(width / zoom), h: Math.round(height / zoom)}); } catch (e) { throw new Error(`${entry.id}: ${file}: ${e.message}`); }
+    const palette = get('palette') ?? {};
+    for (const [key, value] of Object.entries(palette)) {
+      if (!['fill', 'shade', 'shadeDeep', 'line', 'ink'].includes(key) || !/^#[0-9a-fA-F]{6}$/.test(value)) {
+        throw new Error(`${entry.id}: palette takes fill, shade, shadeDeep, line and ink as #rrggbb colours (got ${key}: ${value})`);
+      }
+    }
+    if (!/^#[0-9a-fA-F]{6}$/.test(get('accent'))) throw new Error(`${entry.id}: accent is a #rrggbb colour`);
+    const spec = {film: {cues: resolved.cues}, width, height, fps: entry.fps ?? 30, seconds: resolved.seconds, zoom, background,
+      theme: get('theme'), accent: get('accent'), palette, seed: get('seed'), onTwos: get('on_twos')};
+    const dir = temp(entry.id);
+    fs.cpSync(path.join(engine, 'framemotion/player.js'), path.join(dir, 'player.js'));
+    const core = fs.readFileSync(path.join(engine, 'core.js'), 'utf8');
+    if (/<\/script/i.test(core)) throw new Error(`${entry.id}: core.js holds a closing script tag`);
+    const html = fs.readFileSync(path.join(engine, 'framemotion/player.html'), 'utf8').replace('<script src="player.js"></script>', () =>
+      `<script>window.SAKUGA_SPEC = ${JSON.stringify(spec).replace(/</g, '\\u003c')};</script>\n` +
+      `<script type="text/plain" id="core-source">${core}</script>\n<script src="player.js"></script>`);
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+    return {dir, page: 'index.html', query: {}};
+  },
+  /**
+   * Sprite stacking: the unchanged viewer (sprite-stack-engine/scripts/viewer.html) with its built-in demo car, or
+   * your slice strip (made by views_to_slices.py) put into its embed marker, driven by FrameMotion's adapter.
+   */
+  async spritestack(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'sprite-stack-engine');
+    const get = (key) => params[key] ?? entry.params?.[key]?.default;
+    let html = fs.readFileSync(path.join(engine, 'scripts/viewer.html'), 'utf8');
+    const marker = '/*__EMBEDDED_STACK__*/null';
+    if (html.split(marker).length !== 2) throw new Error(`${entry.id}: the viewer's embed marker is missing`);
+    const sheet = get('sheet');
+    if (sheet) {
+      const file = path.resolve(enginesRoot, sheet);
+      if (!fs.existsSync(file) || path.extname(file).toLowerCase() !== '.png') throw new Error(`${entry.id}: no slice strip PNG "${sheet}" (make one with scripts/views_to_slices.py)`);
+      if (fs.statSync(file).size > 8 * 1024 * 1024) throw new Error(`${entry.id}: "${sheet}" is over 8 MB; a slice strip is a few KB`);
+      const png = fs.readFileSync(file);
+      const sliceW = png.readUInt32BE(16), sliceH = png.readUInt32BE(20);
+      const slices = get('slices') || Math.round(sliceW / sliceH);
+      if (!(slices >= 2 && sliceW % slices === 0)) throw new Error(`${entry.id}: the strip is ${sliceW} px wide; set slices to its number of slices (it must divide the width)`);
+      const payload = {title: path.basename(file, '.png'), slices, sliceWidth: sliceW / slices, sliceHeight: sliceH, sheet: 'data:image/png;base64,' + png.toString('base64')};
+      html = html.replace(marker, () => JSON.stringify(payload));
+    }
+    const background = get('background');
+    if (!/^(scene|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is scene, none or a #rrggbb colour (got ${background})`);
+    const spec = {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height, fps: entry.fps ?? 30};
+    for (const key of ['seconds', 'mode', 'turns', 'explodes', 'start_angle', 'squash', 'time_of_day', 'sun', 'outline', 'shadow', 'background', 'scale', 'fill']) spec[key] = get(key);
+    const adapter = fs.readFileSync(path.join(engine, 'framemotion/adapter.js'), 'utf8');
+    if (html.split('</body>').length !== 2) throw new Error(`${entry.id}: the viewer page has no single </body>`);
+    html = html.replace('</body>', () => `<script>window.STACK_SPEC = ${JSON.stringify(spec)};</script>\n<script>\n${adapter}</script>\n</body>`);
+    const dir = temp(entry.id);
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+    return {dir, page: 'index.html', query: {}};
+  },
+  /**
+   * Fluid: the adapted WebGL Fluid Simulation (fluid-engine/src) stepped by FrameMotion's driver through a film of
+   * emitters and bursts (fluid-engine/framemotion/films or a JSON file of your own).
+   */
+  async fluid(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'fluid-engine');
+    const get = (key, film = {}) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
+    const name = params.film ?? entry.build.film ?? entry.params?.film?.default;
+    const file = /^[a-z0-9-]+$/.test(name) ? path.join(engine, 'framemotion/films', name + '.json') : path.resolve(enginesRoot, name);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no film "${name}" (a name in fluid-engine/framemotion/films or a path to a film file)`);
+    if (fs.statSync(file).size > 1024 * 1024) throw new Error(`${entry.id}: "${file}" is over 1 MB; a fluid film is a few KB`);
+    let film;
+    try { film = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON`); }
+    if (!(Number(film.seconds) > 0 && film.seconds <= 120)) throw new Error(`${entry.id}: "${file}" needs "seconds" from 0 to 120`);
+    const emitters = film.emitters ?? [], bursts = film.bursts ?? [];
+    if (!Array.isArray(emitters) || !Array.isArray(bursts) || !(emitters.length + bursts.length)) throw new Error(`${entry.id}: "${file}" needs "emitters" or "bursts"`);
+    const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v) && v >= -0.5 && v <= 1.5);
+    const colour = (c) => c === undefined || /^#[0-9a-fA-F]{6}$/.test(c);
+    emitters.forEach((e, i) => {
+      if (!(e.from >= 0 && e.to > e.from) || !pt(e.at) || (e.to_at !== undefined && !pt(e.to_at)) || !colour(e.colour)) {
+        throw new Error(`${entry.id}: emitter ${i} needs "from" < "to" (seconds), "at" [x, y] in parts of the frame and a #rrggbb "colour"`);
+      }
+    });
+    bursts.forEach((b, i) => {
+      if (!(b.t >= 0) || !pt(b.at) || !colour(b.colour) || (b.colours !== undefined && !(Array.isArray(b.colours) && b.colours.every(colour)))) {
+        throw new Error(`${entry.id}: burst ${i} needs "t" (seconds), "at" [x, y] and #rrggbb colours`);
+      }
+    });
+    const look = get('look', film);
+    if (!['ink', 'smoke', 'neon'].includes(look)) throw new Error(`${entry.id}: look is ink, smoke or neon (got ${look})`);
+    const background = get('background', film), paper = get('paper', film);
+    if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(paper)) throw new Error(`${entry.id}: background and paper are #rrggbb colours`);
+    const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, sim: get('sim'), dye: get('dye')};
+    const dir = temp(entry.id);
+    fs.copyFileSync(path.join(engine, 'src/fluid.js'), path.join(dir, 'fluid.js'));
+    fs.copyFileSync(path.join(engine, 'src/LDR_LLL1_0.png'), path.join(dir, 'LDR_LLL1_0.png'));
+    fs.copyFileSync(path.join(engine, 'framemotion/driver.js'), path.join(dir, 'driver.js'));
+    const html = fs.readFileSync(path.join(engine, 'framemotion/player.html'), 'utf8')
+      .replace('<canvas id="fluid"></canvas>', () => `<canvas id="fluid" width="${width}" height="${height}" style="width:${width}px;height:${height}px"></canvas>`)
+      .replace('<script src="fluid.js"></script>', () => `<script>window.FLUID_SPEC = ${JSON.stringify(spec).replace(/</g, '\\u003c')};</script>\n<script src="fluid.js"></script>`);
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+    return {dir, page: 'index.html', query: {}};
+  },
 };
 
 /** The lyric-sync engine's fill fonts: one heavy face of each bundled family (assets/fonts, SIL OFL 1.1). */

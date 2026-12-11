@@ -1,0 +1,81 @@
+{
+  "about": "A 9:16 reel of the ready-made moves on a 120 BPM beat grid (first beat 0.25 s), one move every one or two beats: entrance, impact, slash, bolt, dash, slam, flash and aura. Positions are parts of the frame, so it also fits 1:1 and 16:9.",
+  "seconds": 7,
+  "bpm": 120,
+  "first_beat": 0.25,
+  "cues": [
+    {
+      "beat": 0,
+      "move": "entrance",
+      "at": [
+        "50%w",
+        "30%h"
+      ],
+      "word": "shu"
+    },
+    {
+      "beat": 2,
+      "move": "impact",
+      "at": [
+        "50%w",
+        "48%h"
+      ]
+    },
+    {
+      "beat": 4,
+      "move": "slash",
+      "at": [
+        "50%w",
+        "45%h"
+      ]
+    },
+    {
+      "beat": 6,
+      "move": "bolt",
+      "at": [
+        "12%w",
+        "18%h"
+      ],
+      "to": [
+        "82%w",
+        "62%h"
+      ]
+    },
+    {
+      "beat": 8,
+      "move": "dash",
+      "at": [
+        "10%w",
+        "70%h"
+      ],
+      "to": [
+        "88%w",
+        "70%h"
+      ]
+    },
+    {
+      "beat": 9,
+      "move": "slam",
+      "at": [
+        "50%w",
+        "88%h"
+      ]
+    },
+    {
+      "beat": 11,
+      "move": "flash",
+      "at": [
+        "50%w",
+        "38%h"
+      ]
+    },
+    {
+      "beat": 12,
+      "move": "aura",
+      "at": [
+        "50%w",
+        "58%h"
+      ]
+    }
+  ]
+}

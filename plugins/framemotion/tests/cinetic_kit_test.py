@@ -12,6 +12,13 @@ KIT = ROOT / 'skills/framemotion/assets/cinetic-kit'
 CHECK = ROOT / 'skills/framemotion/assets/launch-copy/copy_check.py'
 INTEGRATION = ROOT / 'integrations/cinetic'
 MANIFEST = json.loads((INTEGRATION / 'source-manifest.json').read_text())
+V2 = KIT / 'v2'   # cinetic 2.0.0 (owner decision 2026-12-11): its own manifest, Remotion kit allowed
+V2_INTEGRATION = ROOT / 'integrations/cinetic-2'
+V2_MANIFEST = json.loads((V2_INTEGRATION / 'source-manifest.json').read_text())
+
+
+def v1_files():
+    return [p for p in KIT.rglob('*') if V2 not in p.parents and p != V2]
 
 
 def run(text):
@@ -29,15 +36,34 @@ class CineticKitTest(unittest.TestCase):
             path = (INTEGRATION / f['destination_path']).resolve()
             listed.add(path)
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), f['sha256'], f['source_path'])
-        for path in KIT.rglob('*'):
+        for path in v1_files():
             if path.is_file():
                 self.assertIn(path.resolve(), listed, str(path.relative_to(KIT)))
 
+    def test_v2_files_are_listed_and_unchanged(self):
+        listed = {(V2_INTEGRATION / f).resolve() for f in V2_MANIFEST['own_files']}
+        for f in V2_MANIFEST['retained_files']:
+            path = (V2_INTEGRATION / f['destination_path']).resolve()
+            listed.add(path)
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), f['sha256'], f['source_path'])
+        for path in V2.rglob('*'):
+            if path.is_file():
+                self.assertIn(path.resolve(), listed, str(path.relative_to(KIT)))
+
+    def test_v2_left_out_parts_stay_out(self):
+        names = {p.name for p in V2.rglob('*')}
+        for name in ('logos.mjs', 'logo-brands.json', 'sfx.mjs', 'assets.mjs', 'sfx-catalogue.json',
+                     'music-shortlist.json', 'footage-recipes.json', 'SKILL.md'):
+            self.assertNotIn(name, names)
+        self.assertFalse((V2 / 'kit/public/logos').exists(), 'no third-party brand marks')
+        self.assertIn('MIT License', (V2 / 'LICENSE.txt').read_text())
+        self.assertIn('95252313ff821e8c450455e13bdf013acb557369', (ROOT / 'NOTICE').read_text())
+
     def test_left_out_parts_stay_out(self):
-        names = {p.name for p in KIT.rglob('*')}
+        names = {p.name for p in v1_files()}
         for name in ('logos.mjs', 'logo-brands.json', 'package.json', 'setup.mjs', 'gsap.min.js', 'SKILL.md', 'techniques.json'):
             self.assertNotIn(name, names)
-        self.assertFalse(any(KIT.rglob('*.ts')) or any(KIT.rglob('*.tsx')), 'no Remotion sources')
+        self.assertFalse(any(p.suffix in ('.ts', '.tsx') for p in v1_files()), 'no Remotion sources in version 1')
         for js in (KIT / 'upstream/hyperframes-starter').glob('*.js'):
             self.assertNotRegex(js.read_text(), r'\bfetch\(|https?://', js.name)
 
