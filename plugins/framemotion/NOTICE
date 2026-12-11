@@ -259,6 +259,11 @@ a source-manifest.json with the pinned commit):
   unchanged. Not bundled: the song, its lyrics and timing data, the plates, the film's scenes, the analysis tools and
   the Hershey fonts. Hashes in integrations/pdoom-video/source-manifest.json; film.mjs, the page, the demo lyric, the
   README and the builder (kit/builders.mjs, lyricsync) are FrameCore Works' own.
+- Precise lyric word times (skills/framemotion/assets/motion-sync/ctc_align.py): adapted from the forced alignment of
+  m-bain/whisperX (commit 8d8e43bf3698dd1df4b011c0f1a8dd1d468ae365, BSD-2-Clause, Copyright (c) 2024 Max Bain; the
+  licence text is in the file's header), its trellis following the PyTorch forced alignment tutorial. A byte-identical
+  copy of FrameCut's file. Not bundled: WhisperX itself, pyannote, PyTorch (BSD-3-Clause), Transformers (Apache-2.0)
+  and the wav2vec2 models (Apache-2.0), installed only with the user's consent.
 - Excalidraw way of the whiteboard engine (skills/framemotion/assets/excalidraw-engine): FrameMotion's own renderer of
   saved Excalidraw drawings, following excalidraw/excalidraw (commit a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6, MIT,
   Copyright (c) 2020 Excalidraw; LICENSE beside the engine) for its rough.js options, rounded corners, arrowheads and

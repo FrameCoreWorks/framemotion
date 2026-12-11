@@ -146,6 +146,39 @@ class LyricTimingTest(unittest.TestCase):
                 self.assertEqual(lt.main([str(root / 'song.wav'), *base, '--words', str(root / 'words.json'), '--out', str(root / 'out.json')]), 2)
             self.assertEqual((root / 'out.json').read_text(encoding='utf-8'), 'keep')
 
+    def test_a_missing_alignment_model_folder_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / 'lyrics.txt').write_text(LYRICS, encoding='utf-8')
+            (root / 'words.json').write_text(json.dumps(heard()), encoding='utf-8')
+            (root / 'song.wav').write_bytes(b'')
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                code = lt.main([str(root / 'song.wav'), str(root / 'lyrics.txt'), '--words', str(root / 'words.json'),
+                                '--align-model', str(root / 'no-model')])
+            self.assertEqual(code, 2)
+            self.assertIn('alignment model folder not found', err.getvalue())
+
+    def test_refine_moves_heard_lines_and_flags_unheard_ones(self):
+        class Aligner:                                  # scripted model: hears line 1 (+0.1 s), not line 3
+            def align_window(self, samples, offset, words):
+                heard_line = words[0] != 'Na'
+                return [{'text': w, 'start': None, 'end': None, 'score': 0.9 if heard_line else 0.05, 'aligned': heard_line}
+                        if not heard_line else {'text': w, 'start': round(offset + 0.7 + 0.3 * i, 3),
+                                                'end': round(offset + 0.9 + 0.3 * i, 3), 'score': 0.9, 'aligned': True}
+                        for i, w in enumerate(words)]
+        lines = lt.read_lyrics(LYRICS)
+        lt.place(lines, heard())
+        before = [w['start'] for w in lines[2]['words']]
+        share = lt.refine(lines, [0.0] * (16000 * 8), None, aligner=Aligner())
+        self.assertTrue(all(w['aligned'] and w['conf'] == 0.9 for w in lines[0]['words']))
+        self.assertEqual(lines[0]['start'], lines[0]['words'][0]['start'])
+        self.assertEqual([w['start'] for w in lines[2]['words']], before)   # unheard: placed times kept
+        self.assertFalse(any(w['aligned'] for w in lines[2]['words']))
+        self.assertTrue(lines[2]['needs_check'])
+        starts = [w['start'] for l in lines for w in l['words']]
+        self.assertEqual(starts, sorted(starts))
+        self.assertLess(share, 1)
+
     def test_no_match_is_an_error(self):
         with self.assertRaises(ValueError):
             lt.place(lt.read_lyrics('zupełnie inne słowa'), [{'text': 'xyz', 'start': 0, 'end': 1}])
