@@ -32,7 +32,7 @@ Before a style, write the script: by 3 s the viewer knows what the product is, t
 
 ## Make a film
 
-1. **Start from a style.** Copy `styles/<style>/templates/` (its `film.html`, plus `assets/` for the photo style) to a folder in the workspace. Read `styles/<style>/method.md` and the style's `reference/` for its rules. The shared rules are in `shared/reference/`: brief, springs, loops, fonts, audio and video types.
+1. **Start from a style.** Copy `styles/<style>/templates/` (its `film.html`, plus `assets/` for the photo style) and `shared/templates/BRIEF.md` to a folder in the workspace. Read `styles/<style>/method.md` and the style's `reference/` for its rules. The shared rules are in `shared/reference/`: brief, springs, loops, fonts, audio and video types.
 2. **Edit the `FILM` config** at the top of `film.html`. It holds the title, copy (at most four words a beat, every claim traced to the product's own pages), palette, beats and, for the photo style, the user's images as `__ASSET:assets/<file>__`. Keep the engine code below the config unchanged.
 3. **Register** the folder in `engines/engines.json`: `"build": {"tool": "launch", "style": "<style>", "film": "<folder, from the engines folder>"}`. Add `"format": "9:16"` (or `16:9`, `4:5`, `1:1`) for another aspect ratio, together with the matching `size`. Also set `"adapter": "renderFrameAt"`, `"capture": "#c"`, `"duration": "page"`, `"critique": "critique"` and the `fps` from `FILM`. A wipe that fills the frame with one colour makes a flat frame on purpose: list its frame numbers in `flat_frames` (the render names them when it stops on one).
 4. **Render** from the `engines` folder. Make a contact sheet first:
@@ -47,6 +47,8 @@ Before a style, write the script: by 3 s the viewer knows what the product is, t
    Then encode with sound as the [engine contract](../../references/engine-contract.md#from-frames-to-an-mp4-with-sound) says.
 
 The builder (`engines/kit/builders.mjs`, tool `launch`) copies the film into a temporary folder and takes every font the page names from the engines folder's `@fontsource` packages (installed by `npm ci` there, never bundled), each with its OFL text. Then it runs the engine's own `shared/scripts/build.mjs`. When the copy has letters beyond basic Latin (ą, ę, ł, ś, ż …), each face also gets its Latin Extended subset. The page opens in capture mode, and `renderFrameAt(t)` draws frame `round(t × fps)` through the film's own `renderFrame(n)`, with its motion blur (the film's own functions stay untouched, so its check sees the same frames).
+
+**One copy of the shared files.** Upstream syncs a copy of `shared/` (its scripts, its references and the `BRIEF.md` template) into every style folder. Those copies are byte-identical, so FrameMotion keeps only `shared/`: when a style's `method.md` names `reference/<file>`, `scripts/<file>` or `templates/BRIEF.md` and the style folder has no such file, read `shared/<same path>`. The source manifest lists every left-out copy with the `shared/` file it equals.
 
 Upstream's own tools are kept unchanged for reference: `shared/scripts/fonts.mjs`, which fetches fonts from the npm registry, and `render.mjs`, whose checks are doctor, stills, loopcheck, render and verify. In FrameMotion, the engines folder and `render-engine.mjs` replace both. `render.mjs` still works on its own when a project wants its loop and colour checks, and it needs `playwright-core` and ffmpeg.
 

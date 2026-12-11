@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-11
 
+- FrameMotion 0.20.1: the launch engine keeps one copy of its shared files instead of thirteen. 148 byte-identical synced copies left out (listed in the source manifest); the package drops from 4,996 to 4,848 files, under the 5,000-file limit with room for the next engine.
 - FrameMotion 0.20.0: three new engines and cinetic 2. The Sakuga engine (sakuga-vfx, MIT) makes anime hits, slashes, speed lines and sound words from a cue film timed on seconds or beats, as a scene or a transparent overlay in any format; the Sprite-stack engine (sprite-stacking, MIT) turns a pixel object like 3D; the Fluid engine (adapted from WebGL Fluid Simulation, MIT, without its analytics) makes ink in water, smoke and neon swirls; cinetic 2.0.0 (MIT) is bundled next to version 1. See [the plugin changelog](plugins/framemotion/CHANGELOG.md#0200-2026-12-11).
 
 ## 2026-12-10

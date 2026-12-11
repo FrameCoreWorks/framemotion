@@ -29,6 +29,16 @@ class LaunchEngineTest(unittest.TestCase):
             if path.is_file() and rel != 'README.md' and not rel.startswith('framemotion/'):
                 self.assertIn(path.resolve(), listed, f'{rel} is not in the source manifest')
 
+    def test_synced_copies_are_kept_once_in_shared(self):
+        left = MANIFEST['synced_copies_left_out']
+        self.assertEqual(len(left), 148)
+        for f in left:
+            with self.subTest(f['source_path']):
+                style, rel = f['source_path'].split('/skills/', 1)[1].split('/', 1)
+                self.assertEqual(f['same_as'], f'shared/{rel}')
+                self.assertEqual(sha(ENGINE / f['same_as']), f['sha256'])
+                self.assertFalse((ENGINE / 'styles' / style / rel).exists(), 'a synced copy of shared/ came back')
+
     def test_left_out_parts_stay_out(self):
         self.assertEqual(list(ENGINE.rglob('SKILL.md')), [])
         self.assertFalse((ENGINE / 'styles/motion-captions').exists(), 'captioned clips belong to FrameCut')
