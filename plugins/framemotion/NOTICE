@@ -330,6 +330,14 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
   a2d292931f19d9b3b9f564e23e6c32729d2121c3, MIT, Copyright (c) 2017 Pavel Dobryakov): script.js adapted as src/fluid.js
   (analytics, GUI, promo links, input and the self-running loop removed; licence header kept) and the dithering texture
   unchanged, with upstream's LICENSE. The frame driver, looks, films and builder (fluid) are FrameCore Works' own.
+- Bot Avatar engine (skills/framemotion/assets/bot-avatar-engine): DominikScholz/open-bot-avatar (commit
+  e10afe49d46da8ffcc6545f5d6e8ba1de4ea8c5d, MIT, Copyright (c) 2026 Dominik Scholz). The renderer is its npm package
+  open-bot-avatar 0.5.2, installed at that exact version and never bundled; upstream's LICENSE, the design prompt
+  (docs/generate.md) and the gallery definitions and colours (gathered in gallery.json, values unchanged) are copied.
+  Hashes in integrations/open-bot-avatar/source-manifest.json. The film player, the talking, listening and nodding
+  states, the mouth, the voice envelope, the builder (botavatar) and the web widget are FrameCore Works' own; the
+  syllable pulse of the estimated talking rhythm follows an idea of fredbergwitz/open-bot-kit (commit
+  cde8ecb65792d9bf2b320b1ffda9f1851fb21422, MIT, Copyright (c) 2026 Fred Bergwitz), written anew, no code copied.
 - cinetic 2 (skills/framemotion/assets/cinetic-kit/v2): Leonxlnx/cinetic, commit
   95252313ff821e8c450455e13bdf013acb557369, Copyright (c) 2026 Leonxlnx, MIT: the version 2.0.0 skill folder bundled
   unchanged (SKILL.md is method.md) without the brand logos and the media download scripts. Hashes in

@@ -1227,6 +1227,58 @@ ${code}
     fs.writeFileSync(path.join(dir, 'index.html'), html);
     return {dir, page: 'index.html', query: {}};
   },
+  /**
+   * Bot Avatar: an object character with eyes (open-bot-avatar from node_modules, unchanged) acted out on a film
+   * of cues (bot-avatar-engine/framemotion/films or a JSON file of your own) by FrameMotion's player, which
+   * esbuild bundles with the package into the page. A WAV voice drives the talking state; without one, talking
+   * cues that carry their words get an estimated envelope.
+   */
+  async botavatar(entry, enginesRoot, params = {}) {
+    const engine = sibling(enginesRoot, 'bot-avatar-engine');
+    const name = params.film ?? entry.build.film ?? entry.params?.film?.default;
+    const file = /^[a-z0-9-]+$/.test(name) ? path.join(engine, 'framemotion/films', name + '.json') : path.resolve(enginesRoot, name);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no film "${name}" (a name in bot-avatar-engine/framemotion/films or a path to a film)`);
+    if (fs.statSync(file).size > 1024 * 1024) throw new Error(`${entry.id}: "${file}" is over 1 MB; a film of cues is a few KB`);
+    let film;
+    try { film = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON`); }
+    const get = (key) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
+    const cues = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
+    const lib = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/open-bot-avatar/dist/index.js')).href);
+    let resolved, avatar, voice = null;
+    try { resolved = cues.resolveFilm(film); } catch (e) { throw new Error(`${entry.id}: ${file}: ${e.message}`); }
+    try { avatar = cues.readAvatar(get('avatar'), {engineDir: engine, enginesRoot, lib}); } catch (e) { throw new Error(`${entry.id}: ${e.message}`); }
+    const seconds = params.seconds || resolved.seconds;
+    if (get('voice')) {
+      try { voice = cues.readVoice(get('voice'), enginesRoot); } catch (e) { throw new Error(`${entry.id}: ${e.message}`); }
+    } else if (resolved.cues.some((c) => c.state === 'talking' && c.say)) {
+      voice = {rate: cues.ENVELOPE_RATE, values: cues.estimateEnvelope(resolved.cues, seconds), source: 'estimated from the words (not measured)'};
+    }
+    // no colour given: the avatar's own colour from the gallery's list (the built-in ones are there too), else the package's
+    const own = JSON.parse(fs.readFileSync(path.join(engine, 'gallery.json'), 'utf8')).colors?.[avatar.id];
+    const colour = get('color') || own || '#ff6a1a';
+    if (!/^#[0-9a-fA-F]{6}$/.test(colour)) throw new Error(`${entry.id}: color is a #rrggbb colour`);
+    if (!/^#[0-9a-fA-F]{6}$/.test(get('eye_color'))) throw new Error(`${entry.id}: eye_color is a #rrggbb colour`);
+    if (!['flat', 'glass', 'fluffy'].includes(get('material'))) throw new Error(`${entry.id}: material is flat, glass or fluffy`);
+    const background = get('background');
+    if (!/^(none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is none (transparent) or a #rrggbb colour (got ${background})`);
+    const place = {x: 0.5, y: 0.5, size: 0.6, ...(get('place') ?? {})};
+    const spec = {avatar, film: {cues: resolved.cues}, width: params.width ?? entry.size.width, height: params.height ?? entry.size.height,
+      fps: entry.fps ?? 30, seconds, background, color: colour, eyeColor: get('eye_color'), depth: get('depth'),
+      mouth: get('mouth'), material: get('material'), blend: get('blend'), place, voice: voice && {rate: voice.rate, values: voice.values}, voiceSource: voice?.source ?? null};
+    const {build} = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/esbuild/lib/main.js')).href);
+    // The package's canvas painter is not a public entry point; the player names it and this points it at the pinned file.
+    const paint = path.join(enginesRoot, 'node_modules/open-bot-avatar/dist/dom/paint.js');
+    const internal = {name: 'open-bot-avatar-internal', setup(b) { b.onResolve({filter: /^open-bot-avatar-internal-paint$/}, () => ({path: paint})); }};
+    const out = await build({entryPoints: [path.join(engine, 'framemotion/player.js')], bundle: true, write: false, format: 'iife',
+      target: 'es2022', logLevel: 'silent', nodePaths: [path.join(enginesRoot, 'node_modules')], plugins: [internal]});
+    const js = out.outputFiles[0].text;
+    if (/<\/script/i.test(js)) throw new Error(`${entry.id}: the bundled player holds a closing script tag`);
+    const dir = temp(entry.id);
+    const html = fs.readFileSync(path.join(engine, 'framemotion/player.html'), 'utf8').replace('<script src="player.js"></script>', () =>
+      `<script>window.BOT_SPEC = ${JSON.stringify(spec).replace(/</g, '\\u003c')};</script>\n<script>${js}</script>`);
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+    return {dir, page: 'index.html', query: {}};
+  },
 };
 
 /** The lyric-sync engine's fill fonts: one heavy face of each bundled family (assets/fonts, SIL OFL 1.1). */

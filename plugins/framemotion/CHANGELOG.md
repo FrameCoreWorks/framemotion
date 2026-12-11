@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0 (2026-12-11)
+
+Owner decision 2026-12-11 (card "Tak, wideo + bot WWW") after a source review of Open Bot Avatar, and the owner's question the same day about Open Bot Kit. Before: FrameMotion had no character engine for an agent's face, a talking object or a site mascot.
+
+- **Bot Avatar engine** (`assets/bot-avatar-engine/`): Dominik Scholz's open-bot-avatar 0.5.2 (MIT, commit e10afe4) renders the faces. It is an exact npm pin in `assets/engines/package.json`, installed with `npm ci --ignore-scripts` and bundled into the page at build time, so no upstream code is copied. FrameMotion's own player renders it frame by frame from a cue film: the six upstream states plus `talking`, `listening` and `nodding`, moods, gaze, head turns, placement and size, colour changes, cues in seconds or on beats, a mouth that follows a WAV voice track or an estimated syllable rhythm (not phoneme lip sync), flat, glass or fluffy material, and a transparent background. Registered as `bot-avatar` (1:1) and `bot-avatar-reel` (9:16).
+- **Web bot:** `avatar.mjs widget` writes one self-contained `bot-avatar.js` (MIT banner) and an example page with a corner bot whose state the site sets; `avatar.mjs check` validates an own avatar definition. The 16 upstream gallery avatars and their colours are in `gallery.json`; the upstream prompt for describing a new avatar is `docs/generate.md`.
+- **Open Bot Kit** (fredbergwitz/open-bot-kit, MIT, commit cde8ecb): ideas only (syllable rhythm for speech, nodding, listening), written as our own code and credited in NOTICE; no code copied.
+- **Routing:** `SKILL.md` sends mascots with eyes to the new engine (51,999 bytes, under the 52,000 budget after small tightenings that drop no rule).
+- Tests: `tests/bot_avatar_engine_test.py` (manifest and hashes, exact pin, nothing copied, licence and NOTICE, no network in our code, registry and routing) and `tests/bot-avatar-engine.test.mjs` (film validation, WAV and estimated envelopes, builder errors, frames repeat in any order for the reel, the overlay with a voice and the glass material, the check and widget commands).
+- Evidence: `python3 tools/check.py` and contact sheets every 0.5 s of both films (flat and glass) in the Claude cloud sandbox (Chromium with SwiftShader); the widget page in Playwright with no external requests. GPU render, fresh-client behaviour `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.20.1 (2026-12-11)
 
 Owner request 2026-12-11 (Kamil: clean up the duplicates, the archive was at 4,996 of Claude's 5,000-file limit). Before: 280 files in the package were byte-identical copies of another package file; 148 of them were the launch engine's synced copies of `shared/`.

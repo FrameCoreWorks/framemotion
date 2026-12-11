@@ -1081,6 +1081,38 @@
         "the version 2.0.0 skill folder copied unchanged into skills/framemotion/assets/cinetic-kit/v2/ (SKILL.md renamed method.md); version 1 material stays at its old pin; hashes in integrations/cinetic-2/source-manifest.json",
         "left out: kit/public/logos, logos.mjs and logo-brands.json (third-party brand marks), the sound, music and footage download scripts and lists; Remotion is installed by the user's project from npm under Remotion's own licence (paid for companies over three people)"
       ]
+    },
+    {
+      "name": "open-bot-avatar",
+      "repo": "DominikScholz/open-bot-avatar",
+      "commit": "e10afe49d46da8ffcc6545f5d6e8ba1de4ea8c5d",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Dominik Scholz",
+      "kind": "engine",
+      "pack": "P18",
+      "status": "adapted",
+      "bundled_commit": "e10afe49d46da8ffcc6545f5d6e8ba1de4ea8c5d",
+      "conditions": [
+        "the renderer is the npm package open-bot-avatar 0.5.2 (gitHead e10afe4), pinned exactly in assets/engines/package.json and installed by npm ci --ignore-scripts, never copied into the plugin (owner decision 2026-12-11, card \"Tak, wideo + bot WWW\")",
+        "copied unchanged into skills/framemotion/assets/bot-avatar-engine/: LICENSE and the design prompt (docs/generate.md); the 16 gallery definitions and their colours gathered in gallery.json, values unchanged; hashes in integrations/open-bot-avatar/source-manifest.json",
+        "the film player, talking/listening/nodding states, mouth, voice envelope, builder (botavatar) and web widget are FrameCore Works' own; the glass and fluffy film path imports the package's non-public dist/dom/paint.js, guarded by the exact pin and the engine test"
+      ],
+      "package": "open-bot-avatar",
+      "version": "0.5.2"
+    },
+    {
+      "name": "open-bot-kit",
+      "repo": "fredbergwitz/open-bot-kit",
+      "commit": "cde8ecb65792d9bf2b320b1ffda9f1851fb21422",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Fred Bergwitz",
+      "kind": "technique",
+      "pack": "P18",
+      "status": "patterns",
+      "conditions": [
+        "ideas only, written anew in the Bot Avatar engine: a syllable pulse (quick rise, slower fall) for the estimated talking rhythm, and listening and nodding as states",
+        "no upstream code copied or run; its hosted bot API (forgedaughter.com) is not used"
+      ]
     }
   ]
 }
