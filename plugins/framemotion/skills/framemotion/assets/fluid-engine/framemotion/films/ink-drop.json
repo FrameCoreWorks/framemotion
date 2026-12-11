@@ -1,0 +1,76 @@
+{
+  "about": "Three drops of ink fall into still water and bloom: deep blue, then red, then blue again, with a slow current that curls them. 6 s.",
+  "look": "ink",
+  "seconds": 6,
+  "emitters": [
+    {
+      "from": 0,
+      "to": 6,
+      "at": [
+        0.15,
+        0.85
+      ],
+      "angle": 15,
+      "force": 25,
+      "strength": 0,
+      "radius": 0.9,
+      "sway": 40,
+      "sway_hz": 0.15
+    },
+    {
+      "from": 0.2,
+      "to": 0.5,
+      "at": [
+        0.42,
+        0.05
+      ],
+      "to_at": [
+        0.44,
+        0.38
+      ],
+      "angle": -90,
+      "force": 300,
+      "colour": "#16244a",
+      "strength": 0.5,
+      "radius": 0.1
+    },
+    {
+      "from": 1.5,
+      "to": 1.75,
+      "at": [
+        0.62,
+        0.05
+      ],
+      "to_at": [
+        0.6,
+        0.45
+      ],
+      "angle": -95,
+      "force": 320,
+      "colour": "#b0222b",
+      "strength": 0.5,
+      "radius": 0.1
+    },
+    {
+      "from": 2.9,
+      "to": 3.15,
+      "at": [
+        0.3,
+        0.05
+      ],
+      "to_at": [
+        0.33,
+        0.55
+      ],
+      "angle": -85,
+      "force": 340,
+      "colour": "#1d3d7a",
+      "strength": 0.5,
+      "radius": 0.1
+    }
+  ],
+  "config": {
+    "VELOCITY_DISSIPATION": 2.2,
+    "CURL": 12
+  }
+}

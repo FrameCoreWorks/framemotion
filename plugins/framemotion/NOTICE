@@ -317,3 +317,20 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
 - Physics impact example (skills/framemotion/remotion/assets/physics-impact-example): depends on @dimforge/rapier3d-compat 0.19.2
   (Apache-2.0, Copyright Dimforge), installed from npm, not bundled. pmndrs/react-three-rapier 2.2.0 (MIT, Copyright (c) 2022
   Poimandres) is named in its README as the live-browser alternative; none of its code is copied.
+- Sakuga engine (skills/framemotion/assets/sakuga-engine): finktheartist/sakuga-vfx (commit
+  7528b254aad27dbb60273ad37961457139da6680, MIT, Copyright (c) 2026 Justin Finkelman): core.js, starter.html and the
+  method (SKILL.md is docs/method.md) bundled unchanged with upstream's LICENSE. Hashes in
+  integrations/sakuga-vfx/source-manifest.json; the frame player, cue films and builder (kit/builders.mjs, sakuga) are
+  FrameCore Works' own.
+- Sprite-stack engine (skills/framemotion/assets/sprite-stack-engine): danielwh2/sprite-stacking (commit
+  9cdad390731c235c1fab6f743f5e1c0d6647e23d, MIT, Copyright (c) 2026 Daniel White): the viewers, the slicing and
+  articulation tools, the engine notes and the method bundled unchanged with upstream's LICENSE. Hashes in
+  integrations/sprite-stacking/source-manifest.json; the frame adapter and builder (spritestack) are FrameCore Works' own.
+- Fluid engine (skills/framemotion/assets/fluid-engine): PavelDoGreat/WebGL-Fluid-Simulation (commit
+  a2d292931f19d9b3b9f564e23e6c32729d2121c3, MIT, Copyright (c) 2017 Pavel Dobryakov): script.js adapted as src/fluid.js
+  (analytics, GUI, promo links, input and the self-running loop removed; licence header kept) and the dithering texture
+  unchanged, with upstream's LICENSE. The frame driver, looks, films and builder (fluid) are FrameCore Works' own.
+- cinetic 2 (skills/framemotion/assets/cinetic-kit/v2): Leonxlnx/cinetic, commit
+  95252313ff821e8c450455e13bdf013acb557369, Copyright (c) 2026 Leonxlnx, MIT: the version 2.0.0 skill folder bundled
+  unchanged (SKILL.md is method.md) without the brand logos and the media download scripts. Hashes in
+  integrations/cinetic-2/source-manifest.json.

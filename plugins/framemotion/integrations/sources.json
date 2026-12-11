@@ -1021,6 +1021,66 @@
         "the five EMS single-line fonts (SIL OFL 1.1) bundled unchanged with their licence; the Hershey fonts left out (their use restriction is outside the closed licence list)",
         "the song, its lyrics and timing data, the plates, the film's scenes and the analysis tools left out; three.js from the engines folder (three 0.187.0)"
       ]
+    },
+    {
+      "name": "sakuga-vfx",
+      "repo": "finktheartist/sakuga-vfx",
+      "commit": "7528b254aad27dbb60273ad37961457139da6680",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Justin Finkelman",
+      "kind": "engine",
+      "pack": "P17",
+      "status": "bundled",
+      "bundled_commit": "7528b254aad27dbb60273ad37961457139da6680",
+      "conditions": [
+        "core.js, starter.html and the method (SKILL.md renamed docs/method.md) copied unchanged into skills/framemotion/assets/sakuga-engine/ on 2026-12-11 (owner decision 2026-12-11, card \"Wszystkie 4 (z WebGL Fluid)\"); hashes in integrations/sakuga-vfx/source-manifest.json",
+        "the frame player, the cue films with beat timing and named moves, the transparent overlay and the palette settings are FrameCore Works' own (sakuga-engine/framemotion/, builder sakuga); upstream's page wiring is not used"
+      ]
+    },
+    {
+      "name": "sprite-stacking",
+      "repo": "danielwh2/sprite-stacking",
+      "commit": "9cdad390731c235c1fab6f743f5e1c0d6647e23d",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Daniel White",
+      "kind": "engine",
+      "pack": "P17",
+      "status": "bundled",
+      "bundled_commit": "9cdad390731c235c1fab6f743f5e1c0d6647e23d",
+      "conditions": [
+        "the two viewers, the slicing and articulation tools, the engine notes and the method copied unchanged into skills/framemotion/assets/sprite-stack-engine/; hashes in integrations/sprite-stacking/source-manifest.json",
+        "the frame adapter and the builder (spritestack) are FrameCore Works' own; the Python tools run only when the user asks, never at install"
+      ]
+    },
+    {
+      "name": "webgl-fluid",
+      "repo": "PavelDoGreat/WebGL-Fluid-Simulation",
+      "commit": "a2d292931f19d9b3b9f564e23e6c32729d2121c3",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2017 Pavel Dobryakov",
+      "kind": "engine",
+      "pack": "P17",
+      "status": "adapted",
+      "bundled_commit": "a2d292931f19d9b3b9f564e23e6c32729d2121c3",
+      "conditions": [
+        "script.js adapted as skills/framemotion/assets/fluid-engine/src/fluid.js with its licence header: the Google Analytics call, the dat.GUI panel, the promo links, the input listeners and the self-running loop removed (owner decision 2026-12-11); the dithering texture unchanged",
+        "the frame driver, the looks (ink, smoke, neon) and the films are FrameCore Works' own; dat.gui and the page's other files not bundled"
+      ]
+    },
+    {
+      "name": "cinetic-2",
+      "repo": "Leonxlnx/cinetic",
+      "commit": "95252313ff821e8c450455e13bdf013acb557369",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Leonxlnx",
+      "kind": "knowledge",
+      "pack": "P17",
+      "status": "bundled",
+      "bundled_commit": "95252313ff821e8c450455e13bdf013acb557369",
+      "conditions": [
+        "the version 2.0.0 skill folder copied unchanged into skills/framemotion/assets/cinetic-kit/v2/ (SKILL.md renamed method.md); version 1 material stays at its old pin; hashes in integrations/cinetic-2/source-manifest.json",
+        "left out: kit/public/logos, logos.mjs and logo-brands.json (third-party brand marks), the sound, music and footage download scripts and lists; Remotion is installed by the user's project from npm under Remotion's own licence (paid for companies over three people)"
+      ]
     }
   ]
 }

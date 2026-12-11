@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/danielwh2/sprite-stacking",
+  "source_commit": "9cdad390731c235c1fab6f743f5e1c0d6647e23d",
+  "retrieved_on": "2026-12-11",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Daniel White",
+  "activation": "bundled_viewer_driven_by_the_framemotion_adapter_python_tools_run_by_the_user_no_installer",
+  "own_files": [
+    "../../skills/framemotion/assets/sprite-stack-engine/README.md",
+    "../../skills/framemotion/assets/sprite-stack-engine/framemotion/adapter.js"
+  ],
+  "not_bundled": [
+    "media/ (3.3 MB showcase GIF and pipeline picture)",
+    "README.md (the upstream landing page)",
+    "tests/check.py (it imports the scripts from the upstream layout)"
+  ],
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/LICENSE",
+      "sha256": "f18804c99164e7b8d7210d5e2f0f86028be21dfdf861d9a3a763c54722e41893"
+    },
+    {
+      "source_path": "skills/sprite-stacking/SKILL.md",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/docs/method.md",
+      "sha256": "5a81ec1a44347ed98d1f0ffddb0d8e63991c838228df6e99ebf4866049c31835"
+    },
+    {
+      "source_path": "skills/sprite-stacking/references/engines.md",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/references/engines.md",
+      "sha256": "b6d20f8ff0921142a6ba32c263c5e28500cbb49da16e1677f5add7a2fda35e9c"
+    },
+    {
+      "source_path": "skills/sprite-stacking/scripts/viewer.html",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/scripts/viewer.html",
+      "sha256": "67dae4e75034be56c0ecaa876d5716057705de297f09a868b582fce9c0c941ba"
+    },
+    {
+      "source_path": "skills/sprite-stacking/scripts/rig_viewer.html",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/scripts/rig_viewer.html",
+      "sha256": "228bdfe33d845d69c162dc4e4c9afee4596293f6069cd6dd540126d45f1039c3"
+    },
+    {
+      "source_path": "skills/sprite-stacking/scripts/views_to_slices.py",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/scripts/views_to_slices.py",
+      "sha256": "6b18286018df7c9b13030d11643855b34f47046b6014822017b31ca340bbddfd"
+    },
+    {
+      "source_path": "skills/sprite-stacking/scripts/articulate.py",
+      "destination_path": "../../skills/framemotion/assets/sprite-stack-engine/scripts/articulate.py",
+      "sha256": "f8730f278baf28d10369fedad30155d27468bf4e625005c699abcded7dd48571"
+    }
+  ]
+}

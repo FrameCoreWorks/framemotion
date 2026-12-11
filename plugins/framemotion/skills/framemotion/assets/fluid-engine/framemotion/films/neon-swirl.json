@@ -1,0 +1,94 @@
+{
+  "about": "Upstream's glowing look as a 16:9 background: two coloured streams circle each other and three bursts of colour on the beat (1, 2.5, 4 s). 6 s.",
+  "look": "neon",
+  "seconds": 6,
+  "emitters": [
+    {
+      "from": 0,
+      "to": 6,
+      "at": [
+        0.2,
+        0.7
+      ],
+      "to_at": [
+        0.8,
+        0.3
+      ],
+      "angle": 20,
+      "force": 700,
+      "colour": "#00a8ff",
+      "strength": 0.05,
+      "radius": 0.18,
+      "sway": 60,
+      "sway_hz": 0.5
+    },
+    {
+      "from": 0,
+      "to": 6,
+      "at": [
+        0.8,
+        0.7
+      ],
+      "to_at": [
+        0.2,
+        0.3
+      ],
+      "angle": 160,
+      "force": 700,
+      "colour": "#ff2bd6",
+      "strength": 0.05,
+      "radius": 0.18,
+      "sway": 60,
+      "sway_hz": 0.5,
+      "phase": 3.14
+    }
+  ],
+  "bursts": [
+    {
+      "t": 1,
+      "at": [
+        0.5,
+        0.5
+      ],
+      "count": 10,
+      "force": 2200,
+      "colours": [
+        "#ffb300",
+        "#00e5a0",
+        "#7a5cff"
+      ],
+      "strength": 0.5,
+      "radius": 0.2
+    },
+    {
+      "t": 2.5,
+      "at": [
+        0.3,
+        0.4
+      ],
+      "count": 8,
+      "force": 1800,
+      "colours": [
+        "#ff4d4d",
+        "#00a8ff"
+      ],
+      "strength": 0.5,
+      "radius": 0.2
+    },
+    {
+      "t": 4,
+      "at": [
+        0.7,
+        0.6
+      ],
+      "count": 8,
+      "force": 1800,
+      "colours": [
+        "#00e5a0",
+        "#ff2bd6"
+      ],
+      "strength": 0.5,
+      "radius": 0.2
+    }
+  ]
+}

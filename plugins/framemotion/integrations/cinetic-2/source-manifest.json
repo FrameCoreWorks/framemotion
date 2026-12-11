@@ -1,0 +1,1530 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/Leonxlnx/cinetic",
+  "source_commit": "95252313ff821e8c450455e13bdf013acb557369",
+  "retrieved_on": "2026-12-11",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Leonxlnx",
+  "activation": "reference_text_and_remotion_kit_copied_unchanged_installed_by_the_user_with_npm_ci_no_upstream_scripts_run",
+  "own_files": [
+    "../../skills/framemotion/assets/cinetic-kit/README.md"
+  ],
+  "not_bundled": [
+    "skills/cinetic/SKILL.md (bundled as v2/method.md so no host loads it as a skill)",
+    "kit/public/logos/ and kit/scripts/logos.mjs, logo-brands.json (third-party brand marks fetched from the web; FrameMotion makes inspired versions, never a real logo 1:1)",
+    "kit/scripts/sfx.mjs, assets.mjs, sfx-catalogue.json, music-shortlist.json, footage-recipes.json (download third-party sounds, music and footage; FrameMotion designs its own sound and Open Assets fetches licensed media)",
+    "docs/, evals/, .claude-plugin/ and the repository README and CHANGELOG"
+  ],
+  "retained_files": [
+    {
+      "source_path": "skills/cinetic/LICENSE.txt",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/LICENSE.txt",
+      "sha256": "4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df"
+    },
+    {
+      "source_path": "skills/cinetic/SKILL.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/method.md",
+      "sha256": "3e85a8e6454dd1f08cf98d0d1f9edba403cddb29037795b61582388b44e355d6"
+    },
+    {
+      "source_path": "skills/cinetic/kit/.gitignore",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/.gitignore",
+      "sha256": "c1282adbefd8c60cf84ebae07a73e9df8565605b6cc214b8ef5a7047544b8bb7"
+    },
+    {
+      "source_path": "skills/cinetic/kit/package-lock.json",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/package-lock.json",
+      "sha256": "15fb6e7760858be734314b5733088f45a5d4a9b52006f88b2aaaee8751977460"
+    },
+    {
+      "source_path": "skills/cinetic/kit/package.json",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/package.json",
+      "sha256": "5a202f4bb7f6806361f28ef28f2e7bddbbdbc75216895687c0e7dd8be1e3aa30"
+    },
+    {
+      "source_path": "skills/cinetic/kit/remotion.config.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/remotion.config.ts",
+      "sha256": "31978eb52d1c8000e1ece23798ac11e0abb592573183d5be10c84ff9a4d40c1f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/frames.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/frames.mjs",
+      "sha256": "5a9ac79825e7a922726e75fffc8800cd5b3eddf8c7995778dceaa4d20d40efc1"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/kit-version.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/kit-version.mjs",
+      "sha256": "7a5b0216de5e81adecb7f221e9b2718a99d38731e4549185267f311da717989d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/library-catalog.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/library-catalog.mjs",
+      "sha256": "81aac1e4797fecf8d7697a2d32ca7f482ba5398d9fe3b67a3384f216cffb2f4b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/library-docs.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/library-docs.mjs",
+      "sha256": "33d11eded0af1fbc84cb2c58d0f853bb52a2361dd6d61452430cf004dadd49a4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/library-props.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/library-props.mjs",
+      "sha256": "f8f58b0ab60bbffdad9dc1c1799ee19416206472686a8379a9c3da86242ca0da"
+    },
+    {
+      "source_path": "skills/cinetic/kit/scripts/new-film.mjs",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/scripts/new-film.mjs",
+      "sha256": "b5c02bd6014884309384cae14de178f28b1d62a3c3e5cca2dd208380660ddfde"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/Root.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/Root.tsx",
+      "sha256": "749a231a5faa0ac151c33466a8cccb0159fd74431c2b57f34b0c3c943341f246"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/Sheet.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/Sheet.tsx",
+      "sha256": "04c016796a3657e3ed80515246024b5ed4e11834967a3428d3fafa5bca19349b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/README.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/README.md",
+      "sha256": "c560a601b3abd346b868fdf9547a698e135842b292f4494d4257613906e6d1df"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/brief/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/brief/Film.tsx",
+      "sha256": "d838fd7f62d9337b1822d0595d95ca60315cfcb364968f72eb792da48693193e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/fieldnote/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/fieldnote/Film.tsx",
+      "sha256": "4fd24254260df71a639922fe5340ed1544b3b4dc3214680a664c5f2b3a35a854"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/fieldnote/sandbank.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/fieldnote/sandbank.ts",
+      "sha256": "aaeac0f2f07404113e93c8267701661d30d85325b02ad9423293a1efb026c86c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/fieldnote/wordmark.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/fieldnote/wordmark.ts",
+      "sha256": "b40481ff7cc95b32d05315ed7c3a40b499964aef76c0511b5fa3b33983ac1501"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/forge/BEATS.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/forge/BEATS.md",
+      "sha256": "9d5ac4985c13d57d7df3c2c8eefe78d9389416b16b7f9850886d2f2d457bf6ca"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/forge/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/forge/Film.tsx",
+      "sha256": "0052ee967059624d8e02dff9a1a3bd12de1df875f00cf3d0e5ab418210d57ed2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/inkwell/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/inkwell/Film.tsx",
+      "sha256": "726343c841d3eceb2804c88380530a113ec2860bbbc075051498dc5048025bf8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelCamera.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelCamera.tsx",
+      "sha256": "d7a721753d9649ebd0b963919267d1abce5406c3e2d47e82d2c5fb5f63e79e77"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelDesigns.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelDesigns.tsx",
+      "sha256": "e6b1a98c9c643bef7f730684b0edb947b0044d25b5558da813457f42c3d22ad4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelFx.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelFx.tsx",
+      "sha256": "2298fba7a5fa27d570edf5436bcdced8ad1304e9c1a16b1676b54e523ff09a5e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelGrounds.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelGrounds.tsx",
+      "sha256": "5543ea9e0e357cd5a08685e13157a56f23c6205f289f6a0973d9449b6a8496c4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelHosts.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelHosts.tsx",
+      "sha256": "8d483ddb8d9796ca331e077afd04f6873ddee452200cf8140e0c41918db1a6f7"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelObjects.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelObjects.tsx",
+      "sha256": "ee98ddb372159aa905c930616db0af3dbcde8bc6b9db5cf2f951de400ecff7b1"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelTurns.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelTurns.tsx",
+      "sha256": "5f6a64df105b97986aa1511cc4078a1323eb553d3c716bd1bc341e6a24d441c5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelType.tsx",
+      "sha256": "9574f42a06396ce6e0987d870b90890c19a8203676799261ad10cc541875337e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/ReelUi.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/ReelUi.tsx",
+      "sha256": "455c5310d12bca282679a926e233c50f8a8be52cb64d17ff40abe95e437be1e4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/reel.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/reel.tsx",
+      "sha256": "8228f373813c7ecbb1e238f54241e0aedce838ccb5ae0e7e78fa1b8e8916e811"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/library/scenes.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/library/scenes.tsx",
+      "sha256": "2992801d6b91f46d86576a105f6eb7715024bcde14e607a63eed392b2663b4e7"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/lumen/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/lumen/Film.tsx",
+      "sha256": "c6be0bd23699b8bd274ff5b92d1da0088f46fb99542d4e9654d3a04f74d2cdd8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films/lumen/fit.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films/lumen/fit.ts",
+      "sha256": "d2e2d1b3bafdaaf3c9ce6418e92368cb402be065425aa979f4752b901fca97df"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/films.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/films.ts",
+      "sha256": "c8bdcc33d4dc0c6c7b8636e84aca82eadb9018fbf0dc39b3501a67a4fca326d6"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/index.ts",
+      "sha256": "98b03b1da7aa397e0fc89cb4600c418d3572b389cb1831b1e72e9b4400a5a34e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/camera.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/camera.tsx",
+      "sha256": "9fcc5a6cacb0518f8d993f0646d8790ffc7baf46ae6b04ef18dae51c50870660"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/fonts.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/fonts.ts",
+      "sha256": "437b9b35c95312c13824d84d4a5af885ed83fc858296f0bb4429d46c1c702b1c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/gl.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/gl.tsx",
+      "sha256": "d3bc50f9be840c53e1651b14b7b4a836055542703a2c7f77cfd738e364c09cff"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/icons.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/icons.tsx",
+      "sha256": "28095d463b9c3a679cf4fca66aa0d587e16e6a1703445a416bdf3aa967f195a8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/imagery.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/imagery.tsx",
+      "sha256": "69bafc3651256a400a420c421225a10c5d214037abc4b742bd69bcffe9cd6b3e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/index.ts",
+      "sha256": "3d0bcf623fe00bcc1400d87ecc9c2a179c23c110dadbd78e67029b3778dd1703"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/_shared.tsx",
+      "sha256": "afd1e0fc739ab700de18a4cea29cb02d66ec534a6fd62c969dea8c2cadd92902"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/CaretCam.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/CaretCam.tsx",
+      "sha256": "f193c6d7f0bf570f3b8984d92722564c586acb8803667899fa328c1c44b0c6af"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/DepthField.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/DepthField.tsx",
+      "sha256": "472fef3924b0164df4476ba32a9fdc557d1782b9c3ef39fcbb38af5ef7f22c57"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/ExposureRamp.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/ExposureRamp.tsx",
+      "sha256": "08ecfb8486691c25f969cd21dada874808b582c0af3ce4f778b8b5039fa80e03"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/FloorTilt.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/FloorTilt.tsx",
+      "sha256": "9a2af19fde63e6d553453dc44faa09d4b6eb33572670b20086393ccb26ea6c83"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/FractalPull.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/FractalPull.tsx",
+      "sha256": "c55f4de8d4781b425fc7f4915aa32ef426789bdc8d6fb7d574bffaf3d53ae5ce"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/PlanetPull.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/PlanetPull.tsx",
+      "sha256": "7b75fd6bd642084974514b3173eb0c01c2065e252f60eecbb75333e12144d1a0"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/PullReveal.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/PullReveal.tsx",
+      "sha256": "61ce96f11fd96274aac9858709995b77c4620c31b340ab7a554ece46aad9c9ca"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/PullTilt.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/PullTilt.tsx",
+      "sha256": "560fe0da62728ee7aff9e9e9b17bafc44bd94d3c4b883a1d131f2b89f1543084"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/RackFocus.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/RackFocus.tsx",
+      "sha256": "61b3ed0b0024e8a056c638fe7ab4197b243a34ddad3de738648cb70017fc6653"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/RowTrack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/RowTrack.tsx",
+      "sha256": "98e611109cf5d28ff98a9d337a764d65da4a747f4f059f3903efad8bde38a863"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/TiltScroll.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/TiltScroll.tsx",
+      "sha256": "d44bcc200abc42b3c17745b27ea11873487209e2b113d63c0d2b05b0860b5d17"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/camera/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/camera/index.ts",
+      "sha256": "3b818a97f7a290966e3360afb3f11ce210d1e60f119e6f6d5565fe510a7104c5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/camera.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/camera.ts",
+      "sha256": "d66deb7bb2ba296c429755f071ea6b40168b6a551b9c8466f06d4af607914041"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/design.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/design.ts",
+      "sha256": "51d56d64eab83f8224c20687c06eb9cf0e35473329ba94a7cede9a2ad936b436"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/fx.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/fx.ts",
+      "sha256": "9ccd1cd31ab4c979e644ed8726ce89c3c1d85b5a2b2be8f4aaceb91bc8fe9486"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/ground.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/ground.ts",
+      "sha256": "abb4bc9e527cdcd47539bc99a6b73064c0b18123b1ebbcb9b414e414dd3f43b8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/host.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/host.ts",
+      "sha256": "06080ce951ba9e979f176fc8676bcaa1c219ef8e880466d09fc44cd5c7b2f392"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/index.ts",
+      "sha256": "276c66ebd9fd11e5ac3702df82c8800955092e68438db169cfc6e554d145df5b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/object.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/object.ts",
+      "sha256": "0a8566855d906c0c698ca9b659874eb3e5cfeed8639d5bac305370c050d7608a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/turn.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/turn.ts",
+      "sha256": "946f47ee6a40511b7f88eef9c9a12d4deaf94167eafd603a892eb2b6401173de"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/type.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/type.ts",
+      "sha256": "86ea3cae93dda2fa2e007eee62ec24788d9b88834074b8f5e0926fb600b78400"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/types.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/types.ts",
+      "sha256": "a5f898b05c6de657b3cfe9cf7e19cd74e3f150fea54ad2eaa057a41752408abe"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/catalog/ui.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/catalog/ui.ts",
+      "sha256": "c46ef078f97a13af0c8659df59a0bd816367e056d0defb57fd29a3128ec4a78d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Blockprint.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Blockprint.ts",
+      "sha256": "248ce54b1fefba48012a90b954cacd71ce97546f9b353c72229705ef2727ee55"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Cobalt.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Cobalt.ts",
+      "sha256": "3e7de5bfe7c3f5bc8aaee8d6ca925c493b4dcd89c3fe3f82c895e91768ac934d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Cream.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Cream.ts",
+      "sha256": "f36d93dec5bb051cef4e7ac61df698fde42528b7965f19c9de5132213dd22939"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Drafting.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Drafting.ts",
+      "sha256": "33c3c1c7fbe988091df5d2d6555339ea746f47c8d5db3f54512acebb849d7e08"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Ember.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Ember.ts",
+      "sha256": "ec22c99866ea6406ad39636a33ba187269ebd24da105b7fe7b8bc0ef9c7e1b79"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Folio.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Folio.ts",
+      "sha256": "cc6afb7b1a41f1f79990198ece33664d0e8ac139197b5f07adb5e606915dcfee"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Frost.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Frost.ts",
+      "sha256": "d6bed675827030a380fedad0f730227def11f461097d3b2c9490cd19cf36a040"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Gallery.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Gallery.ts",
+      "sha256": "a6b4533e347a9ffc965bd6393365379a36757098655044fb12601c1838893e66"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Nightdesk.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Nightdesk.ts",
+      "sha256": "d3e26f00819f6c644480bc2c667b2f84bf8e592ed9c09f49da55d1e1bebd07d4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Pixel.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Pixel.ts",
+      "sha256": "eaf2f9f918d4b0399c0f00b1d231c3215cee6a82220a36ddaabfa33957b4a1cf"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Quiet.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Quiet.ts",
+      "sha256": "31fc17a7a544a9c0934b43c02bf6f6d00a9860898ceaee46f3c46f1c1d88c1df"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Shout.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Shout.ts",
+      "sha256": "6d66e60d4201249aae0479a52fc84caa846f091868f00806128da4b380012ec8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Sketchbook.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Sketchbook.ts",
+      "sha256": "1f0087e0fff69b83261937de4ad7b8e4de6ce79c5ddf0605afa2282600f2aa52"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/Tray.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/Tray.ts",
+      "sha256": "724691e90119030c9fc767b5ab61b150c91ab164ce0494925bb7697055be71e2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/_shared.tsx",
+      "sha256": "a2221e03648daeefc71eb44c70641f75388283ae04fb908848c48f0219a7e631"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/designs/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/designs/index.ts",
+      "sha256": "93a29ab9dde284153d78db78d1afbca9da77d5107a1614c39b5e7ace80d83c48"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/BackdropFocus.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/BackdropFocus.tsx",
+      "sha256": "694b2f30c25d7f13102730164c653aaad3049f340302d3d2c092342041437446"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/BlobKnock.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/BlobKnock.tsx",
+      "sha256": "9df7dbf4828f605bdfe6626674db14a71a5943367343b2cceefbc027b5b45eef"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/Bloom.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/Bloom.tsx",
+      "sha256": "376b56088f1849aedc0ac38e67474fdd37687df23d48644a69d82780daaf252f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/ChromaHit.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/ChromaHit.tsx",
+      "sha256": "74ee9c2f317d093ffcd2cc5959b5121ba8746eecd810c7567d9e8ddf3aa8b5db"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/CornerHunt.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/CornerHunt.tsx",
+      "sha256": "d1265399c882b98840e8f4b4696ed4ad0da1eec9711eda2289c8eb4b58dc3c2d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/DotScreen.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/DotScreen.tsx",
+      "sha256": "33b3fed96d82df5d417266af7703a14353e2fa1d0fb58cc2612828f0cfe1f1c5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/DriftField.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/DriftField.tsx",
+      "sha256": "2bf797a5ffe96213ab749abc4d312420e856af86507ba316c0f4641bee971c80"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/FrostEdge.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/FrostEdge.tsx",
+      "sha256": "922fe4dab3fcb6cb4f5f42d45745338783a2a8b4a288dbd331e926d98bb59454"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/GlowBars.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/GlowBars.tsx",
+      "sha256": "98cbd6021cfffe0790be82efadb735f3d6863960d52dc4be5002f182feb5ad85"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/GlyphSheen.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/GlyphSheen.tsx",
+      "sha256": "5e0035075f55d3b296b917c58984a11c514c8a34ae9c22fbef9f16dce2ead4a0"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/GradeResolve.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/GradeResolve.tsx",
+      "sha256": "e3f2370fecbe84f80519aa7e2ba0bf5a543bab746858e73c2d3ea247cf736483"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/LensBulge.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/LensBulge.tsx",
+      "sha256": "d8b50d0566e1f7b78cf77a74284035a5cc4e241261d171afa5a63dad3ff22bab"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/LightSweep.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/LightSweep.tsx",
+      "sha256": "0bdcc5a61e7c91c8a6b850f4dfd220de678bbdc94a8dc71ad20b1a8892a21228"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/MorphBox.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/MorphBox.tsx",
+      "sha256": "e3cb2a7f8ab04ac5f51e3534786e8a76deebec0c621b5541f2f7a1de4f614c1e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/PenMarks.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/PenMarks.tsx",
+      "sha256": "e1386b26dc305128d0c1a23cb0db3bae39f29b4fd9dba41dd92dbc82c28de28c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/RingBurst.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/RingBurst.tsx",
+      "sha256": "45157b65b23d2fbc24739761025b166589cf3e417d39da75f49e3e28448e8db5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/ShimmerText.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/ShimmerText.tsx",
+      "sha256": "da3ca1ff3c881758f078ccb52245af68879e843c8d5d22e94ca874186cf4aac5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/SliceShift.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/SliceShift.tsx",
+      "sha256": "ea1e8cfa8a9914469cee9d50d9f49c6d77b80d534e8e7f2c4c5a9d00f02cb5c9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/StepScan.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/StepScan.tsx",
+      "sha256": "f2ece162710597e88e7b323fb26e7b1ce87421d57394277ea4b884d2de9001d6"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/Stepped.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/Stepped.tsx",
+      "sha256": "31856bfdbfbaa729a7f588da058994734229929f69b59131f68b7455308829d1"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/TrackOverlay.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/TrackOverlay.tsx",
+      "sha256": "f523660c64cf06ba8dd87f89ae91cac77751d91956f17ff03deaab6f71431913"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/fx/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/fx/index.ts",
+      "sha256": "d0e7f32e3fae12e07886d4be5b71aaee366a2beca0a95342695bfedb2fdb6883"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/CobaltArcs.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/CobaltArcs.tsx",
+      "sha256": "a541a6817f656a39a694cf36255698acb7852c83a66d6796d90e987f4e3eb31a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/CuttingMat.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/CuttingMat.tsx",
+      "sha256": "f38691d6044d14d32bd5ac9b7be363062f259754401256154de789c774244431"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/DotLattice.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/DotLattice.tsx",
+      "sha256": "5bbab8a4798219f276e141e50abd2614fa6b52a00b8f579db4e88b746ac71be0"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/FourUp.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/FourUp.tsx",
+      "sha256": "dd5b01197ddc5d365b58419bdc742dd2127a21e8d921e3eaf73e4f96e0dca075"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/GhostWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/GhostWord.tsx",
+      "sha256": "4b8a108f87c65771f8c342b029c541ef85a56242294f7387a5a94ed82944b109"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/HairlineGrid.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/HairlineGrid.tsx",
+      "sha256": "8018624080ae2ec37b81d93846f879603926c258321e21be8f3517537b0c8a7c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/HalftoneField.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/HalftoneField.tsx",
+      "sha256": "e7a40e81dca0bf717eaf3664d1c19f818927006ba9c89f4680dc8580f48183e2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/IsoFloor.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/IsoFloor.tsx",
+      "sha256": "0ceea369dba5835a03239fc9f3a46c5fcb69cbe95f17430ad2a750d5c4174d69"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/OrbitLines.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/OrbitLines.tsx",
+      "sha256": "d6dde15dd2eded0d9ee006d67ba5cb179cdb8e81f5d998b97258a20d49bf6e1d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/PhotoPlate.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/PhotoPlate.tsx",
+      "sha256": "ab67dcf61f9304071a616e517dea476ef24e4d89d6da8c218add56cc0b19ea2d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/PlanetRim.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/PlanetRim.tsx",
+      "sha256": "5ef35395c999845cf4910e11bdfbde8b54c19d9bec750ca838af83c9edc45cbc"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/TechGrid.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/TechGrid.tsx",
+      "sha256": "376d04c88a538e8090de7324b7c1f92466c1c8b54dd2177d380e46fa5f569772"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/_shared.tsx",
+      "sha256": "f6cbead3912277abbdf0a03495b5ce1ef8f5842a59e74028ddbfa39f9dd4fb4c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/grounds/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/grounds/index.ts",
+      "sha256": "5f28446dcdfcf07cbdde1b189f6e3c7f036db04b317dbc04f4d5be11fdbbfc6e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/CanvasChrome.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/CanvasChrome.tsx",
+      "sha256": "31e96054013a2d9178ec2ce86ec8f9322651f63d12f41d1cffe159aa7721dd65"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/DotCanvas.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/DotCanvas.tsx",
+      "sha256": "794f4365dd488b84a8333d29b66a44d115d5c8116fbbab701b396324734daedf"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/GitHubIssueCard.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/GitHubIssueCard.tsx",
+      "sha256": "14160a370ab0c52a959399f18da230c832cfa5940b8f86331373c6dfe7e6d32d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/GitHubIssueColumn.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/GitHubIssueColumn.tsx",
+      "sha256": "1ac5085a1ee3109eea99c23311dd584c5b0f59751ef682f8181bee60db535554"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/GitHubPullRequest.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/GitHubPullRequest.tsx",
+      "sha256": "f8ed358c6c48acf8a5763ec7a58e41aa66a9a106fec4a7bed9504d8bce28f753"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/VSCodeNotice.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/VSCodeNotice.tsx",
+      "sha256": "ea9f993468e30fa5be13915a54246c8e0ff62e2092759fabeaf09a469611bca2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/VSCodeWindow.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/VSCodeWindow.tsx",
+      "sha256": "635308eeae7a3759d0d9679611653bd174852b86d603b00abd9801156496ad7c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/_shared.tsx",
+      "sha256": "76baf1d97cdbc5639e46e7085778fbe4cb42c57312727d5afdd7a123e3622264"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/hosts/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/hosts/index.ts",
+      "sha256": "b469a495da7fc70efa1a772f8a29558729557b53195777ec22510b96b1b50afc"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/index.ts",
+      "sha256": "2631d7038a2b409c89d43a868feb9b788226e30ba78cfdac8f238505cc5247f8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/BlobMerge.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/BlobMerge.tsx",
+      "sha256": "e41f68e43431179531a404d1300d77de9b7e96fb2fb780fa7aeaffce6e3d4385"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/BlockPrint.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/BlockPrint.tsx",
+      "sha256": "5adf82667f763d84a54823897680f8da4859d8442f0aa5822f24c69dc2ad30cb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/CardDrift.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/CardDrift.tsx",
+      "sha256": "dff614fa9e9b8b45af8cc44e6b7ddc5589179a068da48d7f9b7189a9c3d6f9a8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/CellStack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/CellStack.tsx",
+      "sha256": "d69fda43b8795ef47154b5ce7f862bec4bff625c2d721328b5df1675273b5a96"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/ConstructType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/ConstructType.tsx",
+      "sha256": "808da33c8ce7ae3b36ad0b5a2934568c754dd0e3f4d44b6c1d04787500444a50"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/CubeSplit.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/CubeSplit.tsx",
+      "sha256": "0ccef929973741636f453b16d7582f0e1bdb0c00c0a96b872b540cd5f0b23389"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/CurlRing.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/CurlRing.tsx",
+      "sha256": "5a10e0ef4db74ea1b356deacdf276721d41b48d02e347222d494ed420b997c36"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/DealtStack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/DealtStack.tsx",
+      "sha256": "d3aa34eabfc7e562d96c498263c8f08fcf6978d3f7fb223b8af714c369f44dcb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/DiagonalStream.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/DiagonalStream.tsx",
+      "sha256": "afa1d237f4397a69c94a11d7272aa04c0eb48912a999393378574e44bfe56b27"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/DotRing.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/DotRing.tsx",
+      "sha256": "761995a0c01218d3568780496aeda2a703280eda105ce2455a16aaa66080a402"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/DotWave.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/DotWave.tsx",
+      "sha256": "a1972aed753be1fdfd097355f1a4a7354047bde21382501c69a14322789664ff"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/LockupType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/LockupType.tsx",
+      "sha256": "69558bc605b9914436b2f98c3136cee6bf389118f39d7a9777f7cc51a4b883d9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/MarkCondense.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/MarkCondense.tsx",
+      "sha256": "00b931ea60ac47e2759fb4136db95a5efbc3b1a3c77bca7749513554df0c5e12"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/MarkDolly.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/MarkDolly.tsx",
+      "sha256": "68af75db7232119606a8e0d581e8ebf5de6f82dae8d57fca4cb6e08fbac09e61"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/OrbitRing.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/OrbitRing.tsx",
+      "sha256": "bef77be5fc46f0c6505eafbb202ec478ee5897078f318dec2cb2a1c41a358856"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/PillBurst.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/PillBurst.tsx",
+      "sha256": "a3c0db373991939db973d8e6528525b080585c11ad85f12fa6f764a25be82893"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/PixelIris.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/PixelIris.tsx",
+      "sha256": "2cbafba0381183f067adc4f6caabecdc22415446620865e7a8f8642fac64ec90"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/PixelMark.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/PixelMark.tsx",
+      "sha256": "3e02f90ade969d36ce15e342712e7ed78bba1be902538b3ab99fa2313b2545a3"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/PixelatePortrait.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/PixelatePortrait.tsx",
+      "sha256": "2cb970f0d8b2ef378cac48a3483a4e81bfee9bad9e461ba0a8bfe8d45c1db55b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/PlateSqueeze.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/PlateSqueeze.tsx",
+      "sha256": "25eb289797e5725226b01e2e840a475aef36acebaa1d02a97ec9465d51b2c5cc"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/SlotSwap.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/SlotSwap.tsx",
+      "sha256": "549892e4f2b5c209f944b3a2911e4bf3fc1ea7a671ce18aba2682352d08eed64"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/SpiralFan.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/SpiralFan.tsx",
+      "sha256": "a9192dc5d69817bf5267928685d7c190895b5fff1a843fe1828a0c9f02917159"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/SquareTunnel.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/SquareTunnel.tsx",
+      "sha256": "e62ff86b6d4afc06ba47885b917dbf097d1e7e6cd8fbf6ec2881c2ede957f2ff"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/TilePop.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/TilePop.tsx",
+      "sha256": "445b10123b70e1d8c9733fe62f245d0e66f9d335ec1eb905f94d2d276b49bd22"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/TumbleLockup.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/TumbleLockup.tsx",
+      "sha256": "b3019f4012f1bd25e27802d1bae4e2b3b7f0b1edcf3e4105c353229c94f6139e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/WireTetra.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/WireTetra.tsx",
+      "sha256": "637e6715c1fc1ef9662287e7c04e1e03d56043dd1133543a54a6bb326c03907f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/_shared.tsx",
+      "sha256": "16e9997ed47273f453cd60230cd1d0c7259ff35b06257a906ffd0868940d988c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/objects/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/objects/index.ts",
+      "sha256": "cbea8a865832b8f4216ac164b9addc03ba4fc26047ac5a7262be1702d25bce3b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/BlockBurst.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/BlockBurst.tsx",
+      "sha256": "6ee1b1d33d01a12206194242366fb806ab6883daf6d6952c092ced8f271a2bdb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/ChipBloom.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/ChipBloom.tsx",
+      "sha256": "dc4a72ae351ac34e69f110575668a6cab8b5b6b2942599fea9d2eaa0c349839f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/CollapsePill.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/CollapsePill.tsx",
+      "sha256": "ecc03493a26d07148d089de06628cba37f7354259112e8ec48dfc5fa19f51858"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/CrossFall.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/CrossFall.tsx",
+      "sha256": "79a9c151269bb42a73b83eea0eaff21612c6e89dd41fb8d8c81c09bf018df190"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/DiveInto.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/DiveInto.tsx",
+      "sha256": "f7062827d1652e8d073e45024b568bfd9f7168d0ae33e4fd22b3f50f433a1f6c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/DotIris.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/DotIris.tsx",
+      "sha256": "2197dade1e56c32f406e3d018ac99d488379cbd91c29cc4cdea168f281c097c5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/DotReveal.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/DotReveal.tsx",
+      "sha256": "5707e7d0fb78ec60df5c47eaad625fb30eb15558dea8224bb7633630c30ea2df"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/FaceDive.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/FaceDive.tsx",
+      "sha256": "305169b2fe1a22f3f91d1585ae7cb5647fea8f22a62a780d7d187acb0ff6e7f4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/FrameCollapse.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/FrameCollapse.tsx",
+      "sha256": "174efc3db9ca61679611f948b087145229bcdc6458296aaea8e69fb2ce0417ff"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/GlitchCut.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/GlitchCut.tsx",
+      "sha256": "dc0bbc725c74000ef8e2d7dfc619869b0ada62fb04a95cdb1aa9d23b3c6cc2b5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/GrowIris.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/GrowIris.tsx",
+      "sha256": "e588b929cebaee1b97fb36e5927a98d787fa8956734188435b0026ce89e42605"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/Interleave.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/Interleave.tsx",
+      "sha256": "0d6c28d5ac78b5a394ebb6296d074aa78f4843530086711dd1725124bb596536"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/LensIris.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/LensIris.tsx",
+      "sha256": "ff4252d21062100bb7e056b604d9344e7d60390be220bd901dfd2ca9072d7b9c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/PixelStair.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/PixelStair.tsx",
+      "sha256": "5143780f37708ff089285967f8244244c11c815b08c55b13568545c1cf58c81a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/ShapeMatch.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/ShapeMatch.tsx",
+      "sha256": "4e8ea2c0ea15f428aa463a64d2291141c9a5d0535bf64e40b9f36f7898d3dea9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/Shove.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/Shove.tsx",
+      "sha256": "7716ef47dad716ae038f10e6eb2fca4d3a58a79fece6dc88692950bc3feb1e08"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/StampHop.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/StampHop.tsx",
+      "sha256": "472636dd4c753af8d7bace84ec6f0d0095ba262a02117c4e55ebd78ce48b129e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/StepTear.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/StepTear.tsx",
+      "sha256": "d110aaed2272c53f046d3923d37fbdb8dd390435d06fa0f2f1dd5d4dcd88449b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/TileFlood.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/TileFlood.tsx",
+      "sha256": "87b99e4a3469c6fe1320be4c681f55e070805e917665872a7679978e7d520e78"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/TiltLift.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/TiltLift.tsx",
+      "sha256": "675aeb8ce5d0703a2973fb80674d237dbdc042759e2e6254c25e7773833b0870"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/VelocityCut.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/VelocityCut.tsx",
+      "sha256": "a67dd49b5f13da1bfc6bf34c5f1cffcddb6854f84b4c297ed189b66c1fac40fb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/WhipGate.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/WhipGate.tsx",
+      "sha256": "fa38df4f815cedbce4e6fef140b2777ef882c2f8b26412d88147a6ab5eea84b2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/WindowOpen.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/WindowOpen.tsx",
+      "sha256": "952ec6f7d73da61fefe2ec05b10dac7da3234b293e72664513e05892989d007e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/_shared.tsx",
+      "sha256": "1500ec024a8a8c827609fe0862acccc6bec163cef4a04f6ffe42e5949e47a9ba"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/turns/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/turns/index.ts",
+      "sha256": "e38c12c474030ceaf08e46b4b0a5c19ed3f1e8b211f4091842b1fedcec2e2f36"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/ArcToss.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/ArcToss.tsx",
+      "sha256": "0e371ff0822880b2295ba39063b3dda11ec32fbb3ddd27e5a320b6e6a6ec1bd4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/BarStack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/BarStack.tsx",
+      "sha256": "0e9787bc31a47be1cf621c6491413b2a13a1b85112a556ce4e23aa9328fb852c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/BlockOut.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/BlockOut.tsx",
+      "sha256": "00da3fe15f8f035ff893e6f56327ff752f7bf724d02aeb5c09235483984763ea"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/BlurSweep.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/BlurSweep.tsx",
+      "sha256": "5a4d3222f0809387560636a0bc89a40211528e814a000f2c9a1f665fe6c4f345"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/CaretFollow.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/CaretFollow.tsx",
+      "sha256": "6a53b5a7504857228aa484b7c80ee81841202fefcf8c5805c8a884453d1ee001"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/ClipExit.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/ClipExit.tsx",
+      "sha256": "43fd8bc152ae5911488bd6b552fd6c0fa255f8d44f0a440391edc765666037c2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/CornerLine.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/CornerLine.tsx",
+      "sha256": "255e77caaa52757ef938e50189dbe34f19f02bb22ceb882ba96dee6b3d85dc70"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/CutAway.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/CutAway.tsx",
+      "sha256": "cad958d0e9c349a678c7ae70337d482d59ad67b432d4ab49f9d4d4a33e0c17bb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/DotDive.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/DotDive.tsx",
+      "sha256": "5a6674f5c5098ac730d7074703801cd225437e277b4b3e2aa00e740b1e23d90c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/DotWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/DotWord.tsx",
+      "sha256": "024d484c3e29f2bc9baff575b5f417dfbd5a5e7dbc7e1e25fbde7fed8a575c89"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/DropWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/DropWord.tsx",
+      "sha256": "18d09fb0ec33829ed4e56bc00dd794f83289c88644cc2db50bfb3badf632fb28"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/EatSquares.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/EatSquares.tsx",
+      "sha256": "1fb7ab88b25a7010eeb638d68341fdae953dbc2f9c4b7ada95e12d7b1862c9f9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/EchoStack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/EchoStack.tsx",
+      "sha256": "857f418a6cecfef7ec6b974a17138505179a2af19306dec6e975b01917bb0578"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/FaceCycle.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/FaceCycle.tsx",
+      "sha256": "f609eb0426ea5dd7413e04d21163a373b6fa319c2a5a7bcb7f8682c5ef8a7986"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/GatherLine.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/GatherLine.tsx",
+      "sha256": "b416f051fcec541c1f2c841d87b732025509b5fab112ae5756b3c8700c353047"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/GiantTruck.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/GiantTruck.tsx",
+      "sha256": "eb56569400977ddae53c138f7c9f9916817219a0ec8c39fdc10ba4d49b737880"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/GradientPass.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/GradientPass.tsx",
+      "sha256": "60503913a099894f6fcf22a0768d45596d998420acfe416737b43f95011142b2"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/HingeWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/HingeWord.tsx",
+      "sha256": "9e53c9158bf7d7509005ca67858488b048ca2981e2e3d845106bf680efdb0ed0"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/HostType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/HostType.tsx",
+      "sha256": "4a5f2ee6aec96cc2677edccf28fe75b3d43828cffc99bbe4f7c0070c96ca0bd4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/InkLine.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/InkLine.tsx",
+      "sha256": "a2da359177c338cd9e4ae2e19841fa0be5dfe15d1d1239602ba68704bbefeba9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/InlineChip.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/InlineChip.tsx",
+      "sha256": "82df2848f9bf5ae9df81e30a0e6a35a4eb146e81ddd2f0c51d5834408e242f90"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/LetterRewrite.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/LetterRewrite.tsx",
+      "sha256": "ee7d918ae2262973280f9bfd180b44cc5d201a7dacde20a5fc0c12acd7ef5873"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/LightStreak.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/LightStreak.tsx",
+      "sha256": "94d0ded9ea803550c69d5522863a0cd583db32ab6479e408bd43b6d0c1bf61a9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/LightWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/LightWord.tsx",
+      "sha256": "85c8aa8b1612c5f64876851e732ed1644db74171a4f0f525b71fc3d3eaf83524"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/MarkPhrase.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/MarkPhrase.tsx",
+      "sha256": "31a4cf86627b9bd3dba50ab68f85d2c92df79d5dec21b3bce9d01fb62b057efa"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/OutlineFill.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/OutlineFill.tsx",
+      "sha256": "80b5a894ed8c4d8d0ed9cf3ddb95895e2914f41844352aad41f15e45fa7bf302"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/PartStack.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/PartStack.tsx",
+      "sha256": "157c54c9c2e056700467b88df838577058347e8b5b3c4a2bdf67b77fa72fe11a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/PushApart.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/PushApart.tsx",
+      "sha256": "bc22ae93a332d1d3d9e3fc6d9011904cbbe7f928674d6bd6ef0c76d9fd516c7b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/RandomFill.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/RandomFill.tsx",
+      "sha256": "b046062b2a40765e103d36e21850363e86e9fc2e8988bf4080f810baefe150de"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/RiseLine.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/RiseLine.tsx",
+      "sha256": "e7e5b09a532591d0d55abd6dcdfe07661e363af2538bef688426fa391d9f5eb9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/RollType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/RollType.tsx",
+      "sha256": "75e54726b27ff2fff28e8f431b00c70fb5cf46fd3b7c81a753fcf6b8a7233bd5"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/ScaleJump.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/ScaleJump.tsx",
+      "sha256": "fe7a42afcdbcaadc5bcaa6585268242abdab9c4eceb2e1203a081095121dfd3a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/ScrambleType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/ScrambleType.tsx",
+      "sha256": "68e964fafa41280fb6c9bb7647ab6b2ed1ed79cfcbead6950b34d14dc7ae4fc3"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/SlideOff.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/SlideOff.tsx",
+      "sha256": "7dbe5b029bbb638b26f8534d2cdbd1ddbb77016e06a1103f653d328134a1800e"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/SplitWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/SplitWord.tsx",
+      "sha256": "bb8e4a51c180738ba58ecd3c9385be7227d57eb23720e68cff7a5995a3e98913"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/StepWhip.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/StepWhip.tsx",
+      "sha256": "9f7a415eda0cbfd687cfbce2e8dc71ae8615889ee0d35e57a7e6805febcc47e8"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/TagSlap.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/TagSlap.tsx",
+      "sha256": "2ec688596ac1453eda9643028307a758c1ba53978ad33fb596109ce0aaf74465"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/TileWord.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/TileWord.tsx",
+      "sha256": "fb380dd814a27fefbb7dfc62f320dd21527d79154b0d2d6de46826c9da098b96"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/TokenBlocks.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/TokenBlocks.tsx",
+      "sha256": "9af336d6bc5bcff0690239743655e59d0709be6efb3e679c587e4e413b30aa24"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/TrackedType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/TrackedType.tsx",
+      "sha256": "eefafc32bcb2894e1d3e2db7f9a31263b80901d9c292a202976faad5bf8965b4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/TypeHead.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/TypeHead.tsx",
+      "sha256": "3dfb3de811409c91465b540ecee197c0012dcdae4b9c2cd2d0dded51669dfee3"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/WeightLine.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/WeightLine.tsx",
+      "sha256": "4a139340b72ea44ff29edc0d4f76cf7774f53883496c38f4f39450ab5ebafbbb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/WordTicker.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/WordTicker.tsx",
+      "sha256": "b53f513f9ccddb8af5141b4c8d5959ca1779e24cad3c4001d22f310202ead322"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/_shared.tsx",
+      "sha256": "6a70d0ef3f13da93b4692dd5868cdb280adc16c5fc13b795e3f8aa326151c801"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/type/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/type/index.ts",
+      "sha256": "d3b4c6a586f0f9d195bcf6f5d7bf356ac41b4e57327773f41eb9af6e606db578"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/ActionMorph.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/ActionMorph.tsx",
+      "sha256": "cb66b1183d6c2b8b5ebe282273c859b4ae21bb5350d2dbcfcd6173a4da5eff76"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/BackdropSwap.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/BackdropSwap.tsx",
+      "sha256": "dbb29a2fc1758e29d23fdc9cf7281c7384a30a4177cf89149366bd80a8fd7244"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/BannerPop.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/BannerPop.tsx",
+      "sha256": "64e81acd5c269b09bd4d7c231cace3c22326e0c6e81ae916d81f348174eadc42"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/BentoFly.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/BentoFly.tsx",
+      "sha256": "4806dc4566bba5a54736c0313f0654e9ed0ef97ec21f5ad5342e842b91afd02f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/BoardDrag.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/BoardDrag.tsx",
+      "sha256": "eac4653f95963619546020b10e9db731bd9316ba77a73d07877bb377c31700a4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/CalendarWave.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/CalendarWave.tsx",
+      "sha256": "db54acae71c3e7377a0527e9a23fc764d1745efdb069c119827e0512be811b67"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/CardFan.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/CardFan.tsx",
+      "sha256": "88d456d01d85d5d7b6834851afef77d3b523263a837a44fa3d96594a1c107cda"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/ChatThread.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/ChatThread.tsx",
+      "sha256": "782542538af72f3541b46d9bbab86c487efc804a0ea5fe60c3ba826bd4524011"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/ChipRoll.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/ChipRoll.tsx",
+      "sha256": "5aae91f7147026ab3c460074c3574eacce8bad58f3f25403bb2e17088fce728f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/Cursor3D.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/Cursor3D.tsx",
+      "sha256": "45a8be3bbd082d1177d86f982d0b692d86d622ad51a7a02f5733fab12e7d9255"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/DotCaret.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/DotCaret.tsx",
+      "sha256": "f294872a4129a702fa8c586dcfb62f97d9519581765a1ac730525706200b79be"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/FeedRush.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/FeedRush.tsx",
+      "sha256": "25ca6b14b48a01a5370990591dc210e4d9876f9291b38973b79d32d6d5759aa0"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/FileDrop.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/FileDrop.tsx",
+      "sha256": "e171fa9f1f5338f64f4499664f3e563f8d2cb170341533e52353e81b505550d9"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/FloodAway.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/FloodAway.tsx",
+      "sha256": "7e27e791258f17c46130f3a5dc5761273657b6370bc5ab59ea8c39fa1842108f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/GhostFill.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/GhostFill.tsx",
+      "sha256": "f7d3c02dc2612ba29c0386b3695c15e5ec11dc3cc89a49e9544a851755aef635"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/HandleGather.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/HandleGather.tsx",
+      "sha256": "ff9c3d9e07384fe115758f3b6c354b4d8168461ae9787ce5104bb5841c8d06d3"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/HubPill.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/HubPill.tsx",
+      "sha256": "1a6fa3ba9fa696883048b882ab0094275afd49f276539f1dc2e77a927f4f6ec6"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/LinkPanel.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/LinkPanel.tsx",
+      "sha256": "48bd5aa30462378cd7dad269ac4d7515466e1bc10512e1d8eb1c7e9b85422187"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/NoticePile.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/NoticePile.tsx",
+      "sha256": "436d107b832211d739d991efbcdef476e8453ff7f240c5897ce37fcf9bfeeb1d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/PhoneDrop.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/PhoneDrop.tsx",
+      "sha256": "a5da2163ccf11056fb3c47473e1499c79b4fcdf86f2abb7e307710bd14deb41c"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/PickList.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/PickList.tsx",
+      "sha256": "d3007d8dc27042850c4f66ab5faca5880bb8c8a0d378b8b5f4cc1a0c0ea8987b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/Pointer.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/Pointer.tsx",
+      "sha256": "d4ec24f9bfaed1469d7618b67519b2c4d02c2e9536dd7ae1c2b24663061e3b6f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/PromptAnswer.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/PromptAnswer.tsx",
+      "sha256": "c427f1b860d83f7e4c858f710338d8f4c316926bafbbfa733b9d6a61d1848723"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/RowCool.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/RowCool.tsx",
+      "sha256": "b49afd2793104523553d3d51d036e5d0615cec9031f069ab4157467f2c2d3371"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/RowExpand.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/RowExpand.tsx",
+      "sha256": "929f08365b3b46a6aea8ae9878007b677f7b78779a4d56e23288dca6447c9dd4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/SelectFrame.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/SelectFrame.tsx",
+      "sha256": "50df4d823e9ee6022fd163a81dc8bb58d2a899bcc9ecdf3c763d42127f33fcbd"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/SendLaunch.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/SendLaunch.tsx",
+      "sha256": "6b947f1f0adfa7189d1a86f7504b7d2fb37a305652bcb1766d6ddc2c9328bcb4"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/SettingsCard.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/SettingsCard.tsx",
+      "sha256": "89ae9d784c78a351ca98ca07c4fdd2a116c143423a3dc2e6db5c0cc798460561"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/SkeletonSweep.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/SkeletonSweep.tsx",
+      "sha256": "3c58c2842cd854f6ae8478b346031aa7dce4ce7049efc4813ba51e05871b393b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/StatCount.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/StatCount.tsx",
+      "sha256": "c1c8b2ca3e9289220b0675a9a938db4d913610d99d1d93e3783f01d4b52587ba"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/StepList.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/StepList.tsx",
+      "sha256": "bc755e74d88f6dbf1fa17dab67749523d1f010c7116921c66fabb0d528f9453a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/StickyType.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/StickyType.tsx",
+      "sha256": "9294067b389d5ea23b1e7673c2170d3f48870ec8e7af6db718a93f9d79646e93"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/TaskRun.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/TaskRun.tsx",
+      "sha256": "d83e9ada5e3213daab03a4fc7d363616a413ef409a66d453d958acc55073f412"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/ToggleSwitch.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/ToggleSwitch.tsx",
+      "sha256": "ba1f66e7fa0fc5440a4b470a503db6f0efc92f58efc2c13fa3ffd28790c819bc"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/ValueSlider.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/ValueSlider.tsx",
+      "sha256": "09f052463ab464296050a0da4a79eea32e69d547bfe078d3b2b77dd18c609ac3"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/_shared.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/_shared.tsx",
+      "sha256": "948282cd024b332b6b9a72b4ce59b005199a8b37787248de5faf9f79b89f5d9f"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/library/ui/index.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/library/ui/index.ts",
+      "sha256": "ebfeabcaa61e720c7f8ac6407f3f55ffb0afd5b35c0a865bf3c1a7fc02593728"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/motion.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/motion.ts",
+      "sha256": "c6a06d7dd3611dda849c6dba7752dfba62e67b7efc4e01da8938627ddd89998d"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/sound.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/sound.tsx",
+      "sha256": "a5edd406da17005c5d0a3bffcf30f5dc06ecc241e445a69db2d4a37ff05d8acb"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/turns.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/turns.tsx",
+      "sha256": "2eec90301827ea0ea622009a1b9c3689deb5a58c9d0ea3117750c3cc09a38cf7"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/type.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/type.tsx",
+      "sha256": "3ec916f9134d37461c674235dcc4c9f7c718aac566836829681c005d3ef1f06a"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/ui.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/ui.tsx",
+      "sha256": "a17e0347bb10adf9e0da75ac6037c4592fcf301f621cec30c0a7ef586afdea59"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/kit/world.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/kit/world.tsx",
+      "sha256": "6450ac56bfb2679f1434789398b516586e01ff44b6ac261b4c577db2ceefd016"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/logos.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/logos.ts",
+      "sha256": "811b79ec7ddc82e473710b5b8c921ab03c8f069454b4c717e1729bccc7f68f50"
+    },
+    {
+      "source_path": "skills/cinetic/kit/src/sfx.ts",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/src/sfx.ts",
+      "sha256": "44b6bda65e7fef59853a00e6734bfd9498a42cb66f4c77841bd91d39dfac21a7"
+    },
+    {
+      "source_path": "skills/cinetic/kit/starter/Film.tsx",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/starter/Film.tsx",
+      "sha256": "4f03f60e88641e490f0cccdcb4dfeade9655c9a22619328edc29ae40d583ac9b"
+    },
+    {
+      "source_path": "skills/cinetic/kit/tsconfig.json",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/kit/tsconfig.json",
+      "sha256": "0149478e5a7bfd08121653d2cd666aa4559640c924e4324f99b7ba878945db37"
+    },
+    {
+      "source_path": "skills/cinetic/references/INDEX.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/INDEX.md",
+      "sha256": "ee83069257f9ccd547ffb018fa2ee686aef08652632bf790ac034e205684195c"
+    },
+    {
+      "source_path": "skills/cinetic/references/assets.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/assets.md",
+      "sha256": "5a39997c0750ecdc3c0a19224c115a830fbb51674e5cf63c6b8810497ec466cf"
+    },
+    {
+      "source_path": "skills/cinetic/references/film-grammar.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/film-grammar.md",
+      "sha256": "08255f884e569328a8a1c02c0d91e34aa4b7dc70e99fede0c77cff62ff483535"
+    },
+    {
+      "source_path": "skills/cinetic/references/formats.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/formats.md",
+      "sha256": "f41f8fd4d0ae1fd0e2ec92355c2b0e4984b8a3576d30167818d91f52cadbc34e"
+    },
+    {
+      "source_path": "skills/cinetic/references/kit.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/kit.md",
+      "sha256": "3442dec5fe14208bbba833071fc58206c3a896479c6f2b26ed33ec9cf7fd1411"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-camera.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-camera.md",
+      "sha256": "10ec877216a3f805c4bbf82ad837846c35c889127b5226fc6c950a154ad83c38"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-designs.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-designs.md",
+      "sha256": "46b938e063214518a2f6723464db0cbc1da84ddea3f00020bd296cecc6ec28d0"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-fx.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-fx.md",
+      "sha256": "ad47645e6de7459394ca126fea6f75a0316cdd70dacbe2eae5b34f4f504d498d"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-grounds.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-grounds.md",
+      "sha256": "a20fc5f22250475be9fdf6aee5d659c00e6c58f7265bf01efef7d5f61d18550c"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-hosts.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-hosts.md",
+      "sha256": "1feb7e62e3f3553a43c45647d84250de0f4d64251582dfbb533f1371f42dff03"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-objects.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-objects.md",
+      "sha256": "4c02c7b0c68ca8b75b39274aa2c6ce7ce81ad103086625666a4efd7f73c90850"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-turns.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-turns.md",
+      "sha256": "84926beec95f4525da786cb9e719fc2026f453ea531c3a31665ef4cffefde1b5"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-type.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-type.md",
+      "sha256": "c080da95fd3de73c36d5c830376c6aeb4f445cfb6c06c5bae944ea0f1cec6051"
+    },
+    {
+      "source_path": "skills/cinetic/references/library-ui.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library-ui.md",
+      "sha256": "da347eab0d7c5d0c93142328cb0ab7816f5c7ee23275cf6c5a473baba438cdeb"
+    },
+    {
+      "source_path": "skills/cinetic/references/library.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/library.md",
+      "sha256": "a6fc9a968e52621f38ccb315076c0de42e5dc965cc9b7dbf53d28d9d81e0bb83"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/camera.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/camera.md",
+      "sha256": "0b0728acf8bb4f8ac9c5550194acb693b79b6ca293c3999e21d761075a4b4b19"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/cards-ui.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/cards-ui.md",
+      "sha256": "78a1354c446f4c455d7ef97a41b0acb4f8a62ded7e4c902ef91f135709e8a33f"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/effects.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/effects.md",
+      "sha256": "baf5e298b547514760b81872e2ad7c4987d1c157f67340a33810410a41eae8c4"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/entrances.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/entrances.md",
+      "sha256": "758b3e9a72f74dc7fca05761f6948c14dfa72ba3fd98e12b034da985b7bdacb2"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/exits.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/exits.md",
+      "sha256": "4ced4ff213affe83228cbae0ef92bc0f3c6fa3f74649801cc5cb4f17ede26fff"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/imagery.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/imagery.md",
+      "sha256": "5d0f8b04fb4069519815887e130e317f391f19d09e9d059aa072e75ef5762f10"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/text.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/text.md",
+      "sha256": "98c0ffc0192641fe9cfd405f37a66307a93e3e05c4947780f805e8a26bbd8995"
+    },
+    {
+      "source_path": "skills/cinetic/references/motion/turns.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/motion/turns.md",
+      "sha256": "dcfda42013ab8cc000bb57f150770293682d265cff5db072dfbb6b7eabad715a"
+    },
+    {
+      "source_path": "skills/cinetic/references/rendering.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/rendering.md",
+      "sha256": "d267bedcc943f691d79bf179a8150a1341b7cd536fd4cc1888d2f6a3312c9324"
+    },
+    {
+      "source_path": "skills/cinetic/references/sound-design.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/sound-design.md",
+      "sha256": "56bbc054f3cfff62c72bc1b47b910edaa6aef1c7ff1e2412e2747d6a6e795505"
+    },
+    {
+      "source_path": "skills/cinetic/references/taste.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/taste.md",
+      "sha256": "926fc5e1c12896aba6ae3b5598fff76c6e74c190c027e01ab5095438afe23682"
+    },
+    {
+      "source_path": "skills/cinetic/references/type.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/type.md",
+      "sha256": "e12567627e3bc4dc278c443779a3092053e8f837d93a60aeecfcf02f1a9f1d64"
+    },
+    {
+      "source_path": "skills/cinetic/references/worlds.md",
+      "destination_path": "../../skills/framemotion/assets/cinetic-kit/v2/references/worlds.md",
+      "sha256": "f66e3cae650d7cf3d0280656bbe673325f9d4e419957e0d0ffca3d7ef8a1d765"
+    }
+  ]
+}
