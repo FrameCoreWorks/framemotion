@@ -1,0 +1,15 @@
+{
+  "about": "A talking bot for a 9:16 reel: it rises into frame, says its line, listens, nods and ends happy. Talking follows the voice (the setting voice); here the words give an estimated rhythm.",
+  "avatar": "chat",
+  "seconds": 9,
+  "place": {"x": 0.5, "y": 0.44, "size": 0.62},
+  "cues": [
+    {"at": 0, "state": "idle", "place": {"x": 0.5, "y": 1.1, "size": 0.62}, "ease": 0},
+    {"at": 0.1, "place": {"x": 0.5, "y": 0.44}, "ease": 0.9},
+    {"at": 1.0, "look": [0, 0.1]},
+    {"at": 1.2, "state": "talking", "say": "Hi! I turn your ideas into motion, frame by frame."},
+    {"at": 4.6, "state": "listening", "look": [0.55, -0.1]},
+    {"at": 6.2, "state": "nodding", "look": [0, 0.1]},
+    {"at": 7.4, "state": "idle", "mood": "happy", "place": {"size": 0.68}, "ease": 0.6}
+  ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot avatar on a web page (FrameMotion template)</title>
+<style>
+  /* The template's own page: replace everything but the .fm-bot block with the site's page. */
+  body { margin: 0; min-height: 100vh; font: 16px/1.5 system-ui, sans-serif; background: #ffffff; color: #151515; }
+  main { max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; }
+  .states { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .states button { font: inherit; padding: .4rem .8rem; border: 1px solid #d0d0d0; border-radius: 999px; background: #fff; cursor: pointer; }
+  /* The bot: a square box; it fills it. Corner placement as a chat or help mascot. */
+  .fm-bot { position: fixed; right: 1.5rem; bottom: 1.5rem; width: 120px; height: 120px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your bot</h1>
+  <p>It follows the pointer. The buttons set its state, as your site's own events would (a reply loading, an error, a finished task).</p>
+  <div class="states" id="states"></div>
+</main>
+
+<div class="fm-bot" id="bot" role="img"></div>
+
+<!-- bot-avatar.js: open-bot-avatar (MIT, Dominik Scholz) and FrameMotion's helper in one file, made by
+     `node avatar.mjs widget`. It sends nothing over the network and loads no other file. -->
+<script src="bot-avatar.js"></script>
+<script>
+  // Written by `node avatar.mjs widget` from your choices; edit freely.
+  const BOT = /*__BOT_CONFIG__*/{"avatar": null, "color": "#ff6a1a", "eyeColor": "#151515", "material": "flat", "followPointer": true}/*__END__*/;
+  const bot = FrameMotionBot.mount(document.getElementById('bot'), BOT);
+
+  // Wire the states to your site: bot.state('thinking') while a reply loads, bot.state('done', 'happy') when it lands,
+  // bot.state('blocked') on an error, bot.state('waiting') when it waits for the visitor.
+  const box = document.getElementById('states');
+  for (const s of FrameMotionBot.STATES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = s;
+    b.onclick = () => bot.state(s, s === 'done' ? 'happy' : 'neutral');
+    box.append(b);
+  }
+</script>
+</body>
+</html>

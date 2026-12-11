@@ -5067,6 +5067,236 @@
           "about": "the dye resolution (the short side): higher is sharper ink and slower"
         }
       }
+    },
+    {
+      "id": "bot-avatar",
+      "title": "Bot Avatar: an object character with eyes (a lightbulb, a mug, your logo's shape) that idles, thinks, works, waits, gets blocked and celebrates on a timeline (1:1)",
+      "group": "characters-stories",
+      "about": "A small 3D-looking object with eyes acting out an agent's states, moods and looks; on a colour or as a transparent overlay.",
+      "good_for": [
+        "story",
+        "logo",
+        "explainer"
+      ],
+      "inputs": [
+        "none",
+        "text",
+        "logo"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "open-bot-avatar"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "botavatar",
+        "film": "agent-status"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1080
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../bot-avatar-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "agent-status",
+          "timing": true,
+          "about": "a film in bot-avatar-engine/framemotion/films (agent-status, talk-reel) or the path to your own film of cues: state, mood, look, turn, place and colours, in seconds or on beats (see the README)"
+        },
+        "avatar": {
+          "type": "string",
+          "default": "lightbulb",
+          "about": "the character: a built-in one (controller, barbell, mug, lightbulb, chat, sprout, watering-can), a gallery one (book, brain, bull, bunny, camera, cat, cloud, egg, ghost, magnifier, paint-brush, palette, rocket, shield, star, witch-hat) or the path to your own definition JSON (one SVG path and the eyes; see the README to make one from a description or a logo)"
+        },
+        "color": {
+          "type": "string",
+          "default": "",
+          "about": "the body colour (#rrggbb), from the brand kit; empty = the avatar's own colour"
+        },
+        "eye_color": {
+          "type": "string",
+          "default": "#151515",
+          "about": "the eyes' and mouth's colour (#rrggbb)"
+        },
+        "background": {
+          "type": "string",
+          "default": "#ffffff",
+          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+        },
+        "voice": {
+          "type": "string",
+          "default": "",
+          "about": "the voice-over WAV (or an envelope JSON {rate, values}) the talking state follows; empty = talking cues that carry their words (say) get an estimated rhythm"
+        },
+        "mouth": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "none"
+          ],
+          "default": "auto",
+          "about": "the mouth FrameMotion draws under the eyes: auto (only while talking), always, or none"
+        },
+        "material": {
+          "type": "string",
+          "enum": [
+            "flat",
+            "glass",
+            "fluffy"
+          ],
+          "default": "flat",
+          "about": "the body's finish: flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
+        },
+        "depth": {
+          "type": "number",
+          "min": 0,
+          "max": 14,
+          "default": 6,
+          "about": "how much volume the outline is given, 0 (flat) to 14"
+        },
+        "blend": {
+          "type": "number",
+          "min": 0,
+          "max": 3,
+          "default": 0.35,
+          "about": "seconds a change of state or mood eases in"
+        },
+        "place": {
+          "type": "object",
+          "default": {},
+          "about": "where the bot stands before any place cue: x and y as parts of the frame (its centre) and size as a part of the shorter side"
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0,
+          "max": 3600,
+          "default": 0,
+          "timing": true,
+          "about": "the film's length in seconds; 0 = the film's own seconds, or 2 s after its last cue"
+        }
+      }
+    },
+    {
+      "id": "bot-avatar-reel",
+      "title": "Bot Avatar reel: a mascot that talks to a voice-over, listens and nods (9:16)",
+      "group": "characters-stories",
+      "about": "A talking mascot for a vertical reel: body and mouth follow the voice, then it listens, nods and ends happy.",
+      "good_for": [
+        "story",
+        "logo",
+        "explainer"
+      ],
+      "inputs": [
+        "none",
+        "text",
+        "logo"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrameAt",
+      "capture": "#c",
+      "sources": [
+        "open-bot-avatar"
+      ],
+      "blocks": [],
+      "build": {
+        "tool": "botavatar",
+        "film": "talk-reel"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../bot-avatar-engine/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "talk-reel",
+          "timing": true,
+          "about": "a film in bot-avatar-engine/framemotion/films (agent-status, talk-reel) or the path to your own film of cues: state, mood, look, turn, place and colours, in seconds or on beats (see the README)"
+        },
+        "avatar": {
+          "type": "string",
+          "default": "chat",
+          "about": "the character: a built-in one (controller, barbell, mug, lightbulb, chat, sprout, watering-can), a gallery one (book, brain, bull, bunny, camera, cat, cloud, egg, ghost, magnifier, paint-brush, palette, rocket, shield, star, witch-hat) or the path to your own definition JSON (one SVG path and the eyes; see the README to make one from a description or a logo)"
+        },
+        "color": {
+          "type": "string",
+          "default": "",
+          "about": "the body colour (#rrggbb), from the brand kit; empty = the avatar's own colour"
+        },
+        "eye_color": {
+          "type": "string",
+          "default": "#151515",
+          "about": "the eyes' and mouth's colour (#rrggbb)"
+        },
+        "background": {
+          "type": "string",
+          "default": "#ffffff",
+          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+        },
+        "voice": {
+          "type": "string",
+          "default": "",
+          "about": "the voice-over WAV (or an envelope JSON {rate, values}) the talking state follows; empty = talking cues that carry their words (say) get an estimated rhythm"
+        },
+        "mouth": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "none"
+          ],
+          "default": "auto",
+          "about": "the mouth FrameMotion draws under the eyes: auto (only while talking), always, or none"
+        },
+        "material": {
+          "type": "string",
+          "enum": [
+            "flat",
+            "glass",
+            "fluffy"
+          ],
+          "default": "flat",
+          "about": "the body's finish: flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
+        },
+        "depth": {
+          "type": "number",
+          "min": 0,
+          "max": 14,
+          "default": 6,
+          "about": "how much volume the outline is given, 0 (flat) to 14"
+        },
+        "blend": {
+          "type": "number",
+          "min": 0,
+          "max": 3,
+          "default": 0.35,
+          "about": "seconds a change of state or mood eases in"
+        },
+        "place": {
+          "type": "object",
+          "default": {},
+          "about": "where the bot stands before any place cue: x and y as parts of the frame (its centre) and size as a part of the shorter side"
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0,
+          "max": 3600,
+          "default": 0,
+          "timing": true,
+          "about": "the film's length in seconds; 0 = the film's own seconds, or 2 s after its last cue"
+        }
+      }
     }
   ]
 }

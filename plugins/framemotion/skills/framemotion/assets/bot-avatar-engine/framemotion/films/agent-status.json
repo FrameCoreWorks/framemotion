@@ -1,0 +1,14 @@
+{
+  "about": "An agent's working day in ten seconds: it looks up, thinks, works, waits, hits a blocker and celebrates. 1:1, white ground.",
+  "avatar": "lightbulb",
+  "seconds": 10,
+  "cues": [
+    {"at": 0, "state": "idle", "place": {"x": 0.5, "y": 0.52, "size": 0.5}},
+    {"at": 0.6, "look": [0, 0.15]},
+    {"at": 1.4, "state": "thinking", "look": null},
+    {"at": 3.0, "state": "working", "place": {"size": 0.56}, "ease": 1.2},
+    {"at": 5.0, "state": "waiting", "look": [-0.6, -0.2]},
+    {"at": 6.4, "state": "blocked", "look": null},
+    {"at": 7.6, "state": "done", "mood": "happy", "place": {"size": 0.6}, "ease": 0.8}
+  ]
+}
