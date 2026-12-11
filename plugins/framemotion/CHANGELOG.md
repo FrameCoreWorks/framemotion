@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.1 (2026-12-11)
+
+Owner request 2026-12-11 (Kamil: clean up the duplicates, the archive was at 4,996 of Claude's 5,000-file limit). Before: 280 files in the package were byte-identical copies of another package file; 148 of them were the launch engine's synced copies of `shared/`.
+
+- **Launch engine:** upstream syncs a copy of `shared/` (four scripts, eight references and the `BRIEF.md` template) into each of its twelve style folders. Those 148 copies were byte-identical to `shared/` and are left out; `shared/` stays. The source manifest lists each one under `synced_copies_left_out` with its upstream path, its hash and the `shared/` file it equals, and the engine README says to read `shared/<path>` when a style's `method.md` names a file its folder lacks. The renderer already built every launch film with `shared/scripts/build.mjs`, so no film changes. Package: 4,996 to 4,848 files.
+- **Kept on purpose (132 duplicates):** licence and NOTICE texts next to each upstream copy and in `integrations/` (attribution, rule 6); files an upstream copy loads from its own folder (Blender `_bpyx.py`, claude-video `studio.js`, kaventro `device.js`, demo fonts and their OFL texts); upstream demo assets; and test fixtures.
+- Tests: `tests/launch_engine_test.py` checks that every left-out copy equals its `shared/` file and has not come back.
+- Evidence: `python3 tools/check.py` in the Claude cloud sandbox. Fresh-client behaviour `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.20.0 (2026-12-11)
 
 Owner decision 2026-12-11 (card "Wszystkie 4 (z WebGL Fluid)") after a source review of the 14 repositories in an X post about motion tools, and the owner's follow-up the same day: make Sakuga a general effects engine for motion graphics and reels, not only web interactions. Before: FrameMotion had no anime hit effects (impact stars, slashes, speed lines, sound words), no fluid ink or smoke simulation, no sprite-stacked pixel objects, and its cinetic kit stopped at version 1.

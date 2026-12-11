@@ -81,6 +81,7 @@ def main():
     # Motion library: full upstream copies must stay byte-identical and never register a second skill.
     LIBRARY = PLUGIN / 'skills/framemotion/assets/library'
     require(not any(LIBRARY.rglob('SKILL.md')), 'A SKILL.md inside the motion library would register a second skill')
+    LAUNCH_STYLES = PLUGIN / 'skills/framemotion/assets/launch-engine/styles'
     for manifest_path in sorted((PLUGIN / 'integrations').glob('*/source-manifest.json')):
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         if manifest.get('integration_type') != 'vendored_library':
@@ -105,7 +106,13 @@ def main():
         for link in re.findall(r'\]\(([^)\s]+)\)', text):
             if '://' in link or link.startswith(('#', 'mailto:')):
                 continue
-            require((path.parent / link.split('#')[0]).exists(), f'Broken local link: {path.relative_to(ROOT)}: {link}')
+            target = path.parent / link.split('#')[0]
+            if not target.exists() and LAUNCH_STYLES in path.parents:
+                # the launch engine keeps one copy of the files upstream syncs into every style folder: shared/
+                style = LAUNCH_STYLES / path.relative_to(LAUNCH_STYLES).parts[0]
+                rel = target.resolve().relative_to(style.resolve()) if style.resolve() in target.resolve().parents else None
+                target = LAUNCH_STYLES.parent / 'shared' / rel if rel else target
+            require(target.exists(), f'Broken local link: {path.relative_to(ROOT)}: {link}')
     for name, content in files.items():
         if name.endswith(('.md', '.py', '.mjs', '.js', '.json', '.yaml')) and '/node_modules/' not in name:
             text = content.decode('utf-8', 'replace')
