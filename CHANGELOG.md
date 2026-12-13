@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-13
 
+- FrameMotion 0.24.0: iart motion skills. Four iart packs bundled byte for byte (lower thirds with real alpha, b-roll plans over a talking head, text-message videos, audiograms; MIT), the explainer pack refreshed with `repo-launch-video`, and our own `sync_check.py` that checks cuts against audio onsets and loudness jumps. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.23.0: Takumi plates. One still (cover, title card, poster) from a JSON spec with no browser, drawn by `@takumi-rs/core` 2.23.2 (MIT OR Apache-2.0, exact npm pin, not copied). About 17 ms per 1080x1920 plate against 92 ms for a Chromium screenshot in one Linux run; macOS and Windows `NOT_RUN`.
 
 ## 2026-12-11

@@ -158,8 +158,8 @@ Shipfast automates the whole pipeline.
 
 ```
 TYPE     : Display = Inter 700 / 56px ; Body caption = Inter 500 / 28px
-COLOR    : bg #0B0F14 · primary #0A84FF · success #30D158 · warn #FF9F0A · text #F5F7FA
-           (color = meaning; never reassign mid-video)
+COLOR    : from the subject, e.g. a fintech explainer: paper #F1EDE4 · ink #1C1B19 · card red #E5482D
+           (light or dark is a choice per subject; color = meaning; never reassign mid-video)
 EASING   : enter cubic-bezier(.22,1,.36,1) · exit cubic-bezier(.4,0,1,1)
 TIMING    : standard enter 0.4s · scene hold ≥1.0s · transition 0.25–0.4s
 TRANSITION: default = hard cut on stressed word; match-cut for related scenes
@@ -170,4 +170,4 @@ SAFE      : keep text inside 90% center safe area for multi-platform crops
 Consistency is what makes a string of scenes feel like a single film. Reuse the same enter/exit transitions and the same curve everywhere; vary content, not grammar.
 
 ---
-Lock the script and the VO timing first, and the scenes assemble cleanly. Built by **[iart.ai](https://iart.ai/?utm_source=github&utm_medium=readme&utm_campaign=explainer-video-skills&utm_content=skill_footer&utm_term=explainer-video)** — the AI motion agent for editable, on-brand motion graphics.
+Lock the script and the VO timing first, and the scenes assemble cleanly.

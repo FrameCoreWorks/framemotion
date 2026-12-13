@@ -57,3 +57,15 @@ Paper Shaders 0.0.81: use the installed package's real ShaderMount setup and ver
 Tone.js 15.1.22: MIT. Inject an already authorized installation. Offline returns a ToneAudioBuffer; use its actual channel data with the project's existing WAV/container writer and muxer. This helper supplies sound accents for sync tests, not a composed score, and its tones are never delivered as a project's sound. Check clipping from overlapping voices and listen to the actual mix.
 
 No Paper/Tone installation or live runtime test is implied by helper unit tests. Mocks verify unit conversion/scheduling, not GPU drawing or audio quality. Record current API/version, initialization, direct/backward seeks and encoded sync in the existing QA record.
+
+## Sync check
+
+[`sync_check.py`](sync_check.py) checks the encoded film against its own sound: for every cut it reports the offset to the nearest strong audio onset and the loudness jump into the cut, and fails a cut that is more than 100 ms (about 3 frames) off an onset (OFF-BEAT) or more than 6 dB louder than the second before (STARTLE). A cut into silence counts as on the beat; the first and last second are skipped. Standard library plus numpy and an installed ffmpeg; it installs nothing.
+
+```sh
+python3 sync_check.py film.mp4 --cuts 1.5,3.0,4.5     # declared cuts (preferred)
+python3 sync_check.py film.mp4 --cues-file cues.json   # [1.5, 3.0] or {"cuts": [1.5, 3.0]}
+python3 sync_check.py film.mp4                         # cuts detected in the picture (scene > 0.4)
+```
+
+Onsets are an energy estimate, not frame-exact: listen around every cut that fails. The idea comes from the soundtrack skill of iart-ai/javascript-animation-skills (MIT); the code is our own. `tests/sync_check_test.py` covers cuts on hits, a cut between hits, a late hit, a jump scare, skipped edges, a cues file and an unreadable file on synthetic audio. Not yet run on real music or a real FrameMotion film (`NOT_RUN`).

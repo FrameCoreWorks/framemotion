@@ -9,13 +9,13 @@ inside the copies that say `SKILL.md` mean that file). `SHA256SUMS` lists every 
 - Upstream: https://github.com/iart-ai/explainer-video-skills
 - Author: iart.ai
 - Licence: MIT (`upstream/LICENSE`; keep it with any copy)
-- Commit: 3c13a1bc360c08503f24f9c9a99fda6d3d35de56 (2026-11-11, plugin 0.1.0)
+- Commit: 9daaea4699611882d85b250ac75a9ae28ffc399e (2026-12-08; refreshed 2026-12-13, was 3c13a1bc at 2026-11-11). The refresh adds `repo-launch-video` and the "film, not slides" look rules, and drops iart.ai promotion footers from the references.
 - Copied on: 2026-11-12, owner request in the Toolbox thread ("wgraj do toolboxa ... dodatkowe asety"); moved to FrameMotion 2026-11-17 ("przeniósł wszystkie skille ... 1 do 1")
 - Review: `reviews/iart-explainer-styles.md` in FrameCoreWorks/framecore-works-toolbox
 
 ## Copied
 
-Everything at the commit: `LICENSE`, `README.md`, `showcase.html`, `scripts/` (the seek-shot, contact-sheet and MP4 probe helpers) and `skills/` (`explainer-video`, `whiteboard-animation`, `isometric-animation`, `diagram-animation`, `wrapped-video` with their references), completed on 2026-11-17.
+Everything at the commit: `LICENSE`, `README.md`, `showcase.html`, `scripts/` (the seek-shot, contact-sheet and MP4 probe helpers) and `skills/` (`explainer-video`, `whiteboard-animation`, `isometric-animation`, `diagram-animation`, `wrapped-video`, `repo-launch-video` with their references), completed on 2026-11-17.
 
 ## Left out
 

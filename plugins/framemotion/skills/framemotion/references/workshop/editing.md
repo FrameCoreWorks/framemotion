@@ -8,7 +8,7 @@ Read this for films with voice-over, footage, music cut to length, captions or 1
 
 **Stages.** Selection, assembly, rough cut, fine cut, picture lock, then sound, colour and captions, then export.
 
-**Voice-over and talking head.** Choose by content (transcript) and never change the meaning by joining sentences. Silence margins of about 6 frames after and 3 frames before a word at 30 fps. Keep the breath before a new thought, loud breaths at -6 to -12 dB. Room tone only in gaps. Cover a cut with B-roll, a punch-in between 100% and 115-125% on the eyes, or an open jump cut. J and L cuts in conversation and B-roll. A micro-fade on every audio cut.
+**Voice-over and talking head.** Choose by content (transcript) and never change the meaning by joining sentences. Silence margins of about 6 frames after and 3 frames before a word at 30 fps. Keep the breath before a new thought, loud breaths at -6 to -12 dB. Room tone only in gaps. B-roll graphics over a talking head, planned line by line from a word-timed transcript (speaker, overlay, full-frame cover) and checked so no overlay enters the face: [iart talking-head-b-roll](../../assets/library/iart-motion-skills/README.md). Cover a cut with B-roll, a punch-in between 100% and 115-125% on the eyes, or an open jump cut. J and L cuts in conversation and B-roll. A micro-fade on every audio cut.
 
 **Short form.** The first frame is the strongest picture or sentence (never a logo or a fade-in); reset attention every 1-5 s; every claim has proof in the picture; an ending that returns to the start (replay). For 15/30/60-second versions make the 15-second cut first; longer ones add context and proof.
 

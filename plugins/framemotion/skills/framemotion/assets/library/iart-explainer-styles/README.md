@@ -1,10 +1,10 @@
 # iart explainer styles in FrameMotion
 
-The complete explainer-video-skills repository by iart-ai (MIT), bundled in [`upstream/`](upstream/): five methods, [explainer-video](upstream/skills/explainer-video/SKILL.source.md), [whiteboard-animation](upstream/skills/whiteboard-animation/SKILL.source.md), [isometric-animation](upstream/skills/isometric-animation/SKILL.source.md), [diagram-animation](upstream/skills/diagram-animation/SKILL.source.md) and [wrapped-video](upstream/skills/wrapped-video/SKILL.source.md) (year-in-review recaps), with their references, plus the verify scripts in [`scripts/`](upstream/scripts/README.md) (`seek-shot.sh`, `contact-sheet.sh`, `probe-mp4.sh`). Provenance and hashes: [UPSTREAM.md](UPSTREAM.md), [SHA256SUMS](SHA256SUMS).
+The complete explainer-video-skills repository by iart-ai (MIT), bundled in [`upstream/`](upstream/): six methods, [explainer-video](upstream/skills/explainer-video/SKILL.source.md), [whiteboard-animation](upstream/skills/whiteboard-animation/SKILL.source.md), [isometric-animation](upstream/skills/isometric-animation/SKILL.source.md), [diagram-animation](upstream/skills/diagram-animation/SKILL.source.md) and [wrapped-video](upstream/skills/wrapped-video/SKILL.source.md) (year-in-review recaps) and [repo-launch-video](upstream/skills/repo-launch-video/SKILL.source.md) (a launch film made from a repository, every on-screen fact traced to a file), with their references, plus the verify scripts in [`scripts/`](upstream/scripts/README.md) (`seek-shot.sh`, `contact-sheet.sh`, `probe-mp4.sh`). Provenance and hashes: [UPSTREAM.md](UPSTREAM.md), [SHA256SUMS](SHA256SUMS).
 
 ## When FrameMotion uses it
 
-Whiteboard draw-on, isometric 2.5D, animated diagrams, recaps and narrated explainers. FrameMotion's [explainer method and recipes](../../../references/explainer-method-recipes.md) and [art-style and explainer direction](../../../references/art-and-explainer-motion-direction.md) summarise them; the Art engine renders the painted looks. Open the method here for its full steps and references.
+Whiteboard draw-on, isometric 2.5D, animated diagrams, recaps, narrated explainers and launch films made from a repository. FrameMotion's [explainer method and recipes](../../../references/explainer-method-recipes.md) and [art-style and explainer direction](../../../references/art-and-explainer-motion-direction.md) summarise them; the Art engine renders the painted looks. Open the method here for its full steps and references.
 
 ## What FrameMotion changes
 

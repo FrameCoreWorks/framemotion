@@ -478,7 +478,7 @@
     {
       "name": "iart-explainer",
       "repo": "iart-ai/explainer-video-skills",
-      "commit": "3c13a1bc360c08503f24f9c9a99fda6d3d35de56",
+      "commit": "9daaea4699611882d85b250ac75a9ae28ffc399e",
       "licence": "MIT",
       "copyright": "Copyright (c) 2026 iart.ai",
       "kind": "knowledge",
@@ -489,10 +489,70 @@
         "rewritten for FrameMotion, no file copied; short technical phrases and all values follow the source",
         "full copy since 0.4.0 in skills/framemotion/assets/library/iart-explainer-styles/ (README there overrides the upstream text)"
       ],
-      "bundled_commit": "3c13a1bc360c08503f24f9c9a99fda6d3d35de56",
+      "bundled_commit": "9daaea4699611882d85b250ac75a9ae28ffc399e",
       "references": [
         "references/explainer-method-recipes.md"
       ]
+    },
+    {
+      "name": "iart-lower-thirds",
+      "repo": "iart-ai/lower-thirds-skills",
+      "commit": "58d3623da95a2c97a4890a2d3f6d9d67e040b3d7",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 iart.ai",
+      "kind": "library",
+      "pack": "L1",
+      "status": "bundled",
+      "conditions": [
+        "full copy in skills/framemotion/assets/library/iart-motion-skills/ (README there overrides the upstream text)",
+        "showcase gif, example contact sheets and plugin manifests not copied; no key, account or iart.ai service used; Playwright pinned to 1.56.1"
+      ],
+      "bundled_commit": "58d3623da95a2c97a4890a2d3f6d9d67e040b3d7"
+    },
+    {
+      "name": "iart-b-roll",
+      "repo": "iart-ai/b-roll-skills",
+      "commit": "bcd56742a8a99edaa699a6f7bc5a45922a8ec567",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 iart.ai",
+      "kind": "library",
+      "pack": "L1",
+      "status": "bundled",
+      "conditions": [
+        "full copy in skills/framemotion/assets/library/iart-motion-skills/ (README there overrides the upstream text)",
+        "showcase gif, example contact sheets and plugin manifests not copied; no key, account or iart.ai service used; Playwright pinned to 1.56.1"
+      ],
+      "bundled_commit": "bcd56742a8a99edaa699a6f7bc5a45922a8ec567"
+    },
+    {
+      "name": "iart-text-message",
+      "repo": "iart-ai/text-message-video-skills",
+      "commit": "f19d6d8d0ed470e5e8a32764389f0784563fa319",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 iart.ai",
+      "kind": "library",
+      "pack": "L1",
+      "status": "bundled",
+      "conditions": [
+        "full copy in skills/framemotion/assets/library/iart-motion-skills/ (README there overrides the upstream text)",
+        "showcase gif, example contact sheets and plugin manifests not copied; no key, account or iart.ai service used; Playwright pinned to 1.56.1"
+      ],
+      "bundled_commit": "f19d6d8d0ed470e5e8a32764389f0784563fa319"
+    },
+    {
+      "name": "iart-youtube",
+      "repo": "iart-ai/youtube-video-skills",
+      "commit": "56115b5b31972e8cd63d9682ec90d7e06d991b86",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 iart.ai",
+      "kind": "library",
+      "pack": "L1",
+      "status": "bundled",
+      "conditions": [
+        "full copy in skills/framemotion/assets/library/iart-motion-skills/ (README there overrides the upstream text)",
+        "showcase gif, example contact sheets and plugin manifests not copied; no key, account or iart.ai service used; Playwright pinned to 1.56.1"
+      ],
+      "bundled_commit": "56115b5b31972e8cd63d9682ec90d7e06d991b86"
     },
     {
       "name": "iart-javascript-animation",

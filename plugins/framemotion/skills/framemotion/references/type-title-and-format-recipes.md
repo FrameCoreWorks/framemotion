@@ -138,6 +138,7 @@ Shared numbers for these titles: [title-craft-basics](../assets/library/varg-mot
 - A dark plate is at least 60% opaque (default 75 to 85%).
 - A light plate is at least 85% opaque, with #111 text.
 - Lower thirds use the names, roles and places the user gives; never invent a credential.
+- A lower third or corner bug that must be a transparent file for OBS, Premiere, Resolve or Final Cut: [iart lower-thirds](../assets/library/iart-motion-skills/README.md) has a page template and `render.mjs --check` (real alpha in the file, empty first and last frame, title-safe). Hand FrameCut ProRes 4444, not WebM.
 
 | Title | What it is | Key numbers | Most common mistake |
 | --- | --- | --- | --- |
