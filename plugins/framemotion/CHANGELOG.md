@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.25.0 (2026-12-13)
+
+Owner decision 2026-12-13 (option A after the source review of petergpt/cpp-3d-styles). Before: a user who described a look had to pick an engine from the menu, and FrameMotion had no 3D route without Blender or a GPU.
+
+- **Style finder** (`assets/style-finder/`): `style_finder.py find "<words>"` turns one sentence (translated to English) into three directions from two sources, the 630 C++ 3D styles of cpp-3d-styles and every engine in `engines.json` (read live); when both fit, at least one of each. Offline BM25 search over titles, tags, recipe facets and one-line looks.
+- **Control frames:** `frame <style or engine>`: a style's reference frame from the pinned commit (about 40 KB, kept only when its SHA-256 matches), or three frames of an engine (30, 60 and 90% of its film) side by side.
+- **Watch instead of build:** `clip <style>` downloads its finished six-second film (0.4 to 27 MB, about 6 MB on average) from the author's viewer, checked against the hash in the upstream recipe; `films` and `film <id>` for the 13 Night Shift films (27 to 201 MB, to watch only). Each download states its size and waits for `--yes`.
+- **Render on the user's computer:** `doctor` (C++20 compiler, FFmpeg with libx264, ffprobe, git), `fetch` (sparse git checkout of the pinned `skills/code-to-video-cpp`, about 55 MB, no films), `extract` (upstream's own `styles.py extract`, unchanged), then `run.sh --preview` and `run.sh` in the scene folder. Never as a cloud workaround.
+- **Index:** `cpp-styles.json` (570 KB, one file) holds descriptions, poster frames, hashes and sizes; built by `tools/build_style_index.py` (repository only, no network) from the pinned checkout. Parkour (Apple keynote material, outside the MIT grant) and Twelve Steps from the Sea (no published film) are not listed. `sources.json` entry `cpp-3d-styles` (data, adapted, pack P20), NOTICE, `integrations/cpp-3d-styles/LICENSE`.
+- **Routing:** a section in `engine-routing.md` (no `SKILL.md` change; it stays at 51,988 of 52,000 bytes).
+- **Evidence (Claude cloud sandbox, Linux x64, four threads):** `tests/style_finder_test.py`; eight sample queries by hand (style 503 first for a wet neon street, the pixel and glass engines first for theirs); `frame` for style 503 and `launch-particles`; `clip 616` (hash matched); `fetch`, `extract 616` and `run.sh --preview 114` (1.6 s, the frame matches the upstream still); 630 clip sizes by HEAD. `NOT_RUN`: a full `run.sh` of an adapted style (the 2026-12-13 review measured 147 s for style 503 at 1024x576), macOS and Windows, the Night Shift downloads. Codex and ChatGPT Work untested there by policy.
+
 ## 0.24.0 (2026-12-13)
 
 Owner decision 2026-12-13 ("wdrażaj, co najlepsze") after the source review of iart-ai/motion-skills (hub, MIT) and its 19 packs: 57 skills, no hooks, no MCP, no telemetry; most topics FrameMotion already covers. Before: no ready tool for transparent lower thirds, no method for b-roll over a talking head, no chat-video or audiogram format, no check of cuts against sound.

@@ -1190,6 +1190,23 @@
       ],
       "package": "@takumi-rs/core",
       "version": "2.23.2"
+    },
+    {
+      "name": "cpp-3d-styles",
+      "repo": "petergpt/cpp-3d-styles",
+      "commit": "839fc738a85513fc7bd14fb36076029e3d6ac89f",
+      "bundled_commit": "839fc738a85513fc7bd14fb36076029e3d6ac89f",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 petergpt and contributors",
+      "kind": "data",
+      "pack": "P20",
+      "status": "adapted",
+      "conditions": [
+        "only a description index is in the package (assets/style-finder/cpp-styles.json: titles, tags, recipe facets, one-line looks, poster frame, SHA-256 of each still and film, film sizes), built by tools/build_style_index.py from the recipes and viewer metadata at the pinned commit (owner decision 2026-12-13, option A)",
+        "C++ code, stills and films are never copied: style_finder.py downloads a still or a 6 s film on request and keeps it only when its SHA-256 matches the index; the C++ library (skills/code-to-video-cpp, about 55 MB) is a sparse git checkout of the pinned commit, after the user agrees to the size",
+        "compiling and rendering run on the user's own computer; the 13 Night Shift films are listed to watch only (rebuilding them needs Apple Silicon); Parkour (Apple keynote material, excluded from the MIT grant) is left out",
+        "the upstream review step that sends a film to an outside model service is not used"
+      ]
     }
   ]
 }
