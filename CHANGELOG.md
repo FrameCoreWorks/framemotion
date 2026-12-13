@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-13
+
+- FrameMotion 0.23.0: Takumi plates. One still (cover, title card, poster) from a JSON spec with no browser, drawn by `@takumi-rs/core` 2.23.2 (MIT OR Apache-2.0, exact npm pin, not copied). About 17 ms per 1080x1920 plate against 92 ms for a Chromium screenshot in one Linux run; macOS and Windows `NOT_RUN`.
+
 ## 2026-12-11
 
 - FrameMotion 0.22.0: precise lyric word times. `lyric_timing.py --align-model` moves sung words onto their sounds by CTC forced alignment (adapted from WhisperX, BSD-2-Clause, without its telemetry-sending dependency), shared byte for byte with FrameCut 0.1.25. See [the plugin changelog](plugins/framemotion/CHANGELOG.md#0220-2026-12-11).

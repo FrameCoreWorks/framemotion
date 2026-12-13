@@ -1113,6 +1113,23 @@
         "ideas only, written anew in the Bot Avatar engine: a syllable pulse (quick rise, slower fall) for the estimated talking rhythm, and listening and nodding as states",
         "no upstream code copied or run; its hosted bot API (forgedaughter.com) is not used"
       ]
+    },
+    {
+      "name": "takumi",
+      "repo": "kane50613/takumi",
+      "commit": "d199b24b5c20d381ed13567669ace27f1812f70b",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2025 Kane Wang",
+      "kind": "library",
+      "pack": "P19",
+      "status": "dependency",
+      "conditions": [
+        "the renderer is the npm package @takumi-rs/core 2.23.2 (tag takumi@2.23.2, licensed MIT OR Apache-2.0; we take it under MIT), pinned exactly in assets/engines/package.json and installed by npm ci --ignore-scripts, never copied into the plugin (owner decision 2026-12-13, \"ok. dodaj\" after the Rust research and the sandbox test)",
+        "its prebuilt native binaries for macOS, Linux and Windows arrive as the package's own optional dependencies; its bundled third-party notices are upstream's THIRD-PARTY-NOTICES.md (not reviewed line by line: NOT_RUN)",
+        "plate.mjs, the example spec and the README in assets/takumi-plates are FrameCore Works' own; plates are drawn offline, a spec naming a web address is refused"
+      ],
+      "package": "@takumi-rs/core",
+      "version": "2.23.2"
     }
   ]
 }
