@@ -353,3 +353,9 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
   under MIT; upstream's MIT text is in integrations/takumi/LICENSE). The renderer is its npm package @takumi-rs/core
   2.23.2, installed at that exact version and never bundled. plate.mjs, the example spec and the README are FrameCore
   Works' own.
+- Style finder (skills/framemotion/assets/style-finder): petergpt/cpp-3d-styles, commit
+  839fc738a85513fc7bd14fb36076029e3d6ac89f, Copyright (c) 2026 petergpt and contributors, MIT (upstream's text is in
+  integrations/cpp-3d-styles/LICENSE). cpp-styles.json is an index adapted from its 630 style recipes and viewer
+  metadata (titles, tags, facets, one-line looks, hashes and sizes of its stills and films); no C++ code, still or film
+  is bundled. The MIT grant also covers the style films, the Night Shift films and their scores; Apple's keynote
+  material (Parkour) is excluded upstream and is not used. style_finder.py and the README are FrameCore Works' own.
