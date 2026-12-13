@@ -10,6 +10,7 @@ One folder for every engine FrameMotion renders frame by frame: our own engines 
 | `photoreal/` | [Photoreal three.js blocks](photoreal/README.md): accumulation camera, film grade, baked window light, procedural materials and props, with demo, room and studio scenes |
 | `gl-transitions/` | [gl-transitions engine](gl-transitions/README.md): 236 transitions between two pictures (unchanged shaders, our wrapper) |
 | `libraries/` | [Library engines](libraries/README.md): Paper Shaders, PixiJS filters, css-doodle, torph, tsParticles and p5.brush on our clock (npm packages, not copied) |
+| `../takumi-plates/` | [Takumi plates](../takumi-plates/README.md): one still (cover, title card, poster) from a JSON spec, no browser; uses `@takumi-rs/core` from this folder's `node_modules` |
 
 Registered engines:
 
