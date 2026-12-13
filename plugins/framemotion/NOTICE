@@ -348,3 +348,8 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
   95252313ff821e8c450455e13bdf013acb557369, Copyright (c) 2026 Leonxlnx, MIT: the version 2.0.0 skill folder bundled
   unchanged (SKILL.md is method.md) without the brand logos and the media download scripts. Hashes in
   integrations/cinetic-2/source-manifest.json.
+- Takumi plates (skills/framemotion/assets/takumi-plates): kane50613/takumi, commit
+  d199b24b5c20d381ed13567669ace27f1812f70b (tag takumi@2.23.2), Copyright (c) 2025 Kane Wang, MIT OR Apache-2.0 (taken
+  under MIT; upstream's MIT text is in integrations/takumi/LICENSE). The renderer is its npm package @takumi-rs/core
+  2.23.2, installed at that exact version and never bundled. plate.mjs, the example spec and the README are FrameCore
+  Works' own.

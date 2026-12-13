@@ -11,6 +11,15 @@ Owner decision 2026-12-13 ("wdrażaj, co najlepsze") after the source review of 
 - **Not taken:** iart-ai/talking-head-skills (fal and ElevenLabs keys, voice cloning), `npx iart-motion`, the iart.ai MCP server, web-animation, freelance, motion-design, webgl, ecommerce, ad, tiktok and the rest (covered). Review: `/mnt/project-files/ocena-zrodel/2026-12-13-iart-motion-skills.md` in the project.
 - **Evidence:** `python3 tools/check.py --fast` (all Python suites, manifests, links, archive) in the Claude cloud sandbox. No iart script was run (`NOT_RUN`); `sync_check.py` was tested on synthetic audio only, not on real music. The package is 4,926 files of the 5,000-file upload limit: the next change must remove files before adding any. Codex and ChatGPT Work untested there by policy.
 
+## 0.23.0 (2026-12-13)
+
+Owner decision 2026-12-13 ("ok. dodaj" after a Rust-tools research and a sandbox test of Takumi and resvg). Before: a still cover or title plate was a browser screenshot of an HTML scene.
+
+- **Takumi plates** (`assets/takumi-plates/`): `plate.mjs render <spec.json> --out cover.png` draws one still (PNG, WebP or JPEG) from a JSON node tree with fonts and local images, with no browser; `check` validates a spec. The renderer is `@takumi-rs/core` 2.23.2 (Takumi, kane50613, MIT OR Apache-2.0, tag takumi@2.23.2 = d199b24), an exact npm pin in `assets/engines/package.json` (lock adds its nine packages, all from the npm registry), installed with `npm ci --ignore-scripts` and never copied. A spec naming a web address is refused, so nothing is fetched. One example spec (9:16 cover with Polish text).
+- **Test (2026-12-13, Claude cloud sandbox, Linux x64, one run):** a 1080x1920 gradient and two lines took 16.6 ms per plate after the first, against 92 ms for a warmed-up Chromium screenshot of the same plate. resvg-js 2.6.2 (npm wrapper MPL-2.0) took 161 ms for an SVG with a large blur and was not added.
+- **Routing:** `SKILL.md` sends still plates to the new folder (51,988 bytes, under the 52,000 budget after two small tightenings that drop no rule).
+- Evidence: `python3 tools/check.py`. `NOT_RUN`: macOS arm64 and Windows, CSS beyond gradients, text, shadows and images, long runs. Codex and ChatGPT Work untested there by policy.
+
 ## 0.22.0 (2026-12-11)
 
 Owner decision 2026-12-11 (decision card "Tak, adaptacja + test" after the WhisperX and librosa review). Before: `lyric_timing.py` took word times from the recogniser, which started sung words about half a second off on test songs.
