@@ -2,6 +2,8 @@
 
 Read this when a creator asks for a YouTube intro, a cold-open title, a logo sting or bumper, a stinger transition, a lower third for a channel, an outro or end-screen background, or a Shorts opener and loop ending. It holds the platform facts with their sources, ready beat-by-beat recipes, five example concepts and the way these pieces enter [layered work](layered-work.md). Where the piece sits in the finished edit (cold open, chapter marks, the last 20 seconds) is FrameCut's side: FrameCut `skills/framecut/references/youtube-intro-outro-edit.md`.
 
+A podcast or audio clip as a waveform video: [iart audiogram](../assets/library/iart-motion-skills/README.md). A lower third as a transparent file: [iart lower-thirds](../assets/library/iart-motion-skills/README.md).
+
 The numbers below were checked on 2026-11-18. Each row says whether it is an official YouTube rule, a measurement by a third party, a broadcast standard or our inference. Platform interfaces change: re-check a row that decides a deliverable when it is more than six months old, and say which date you relied on.
 
 ## What the evidence says

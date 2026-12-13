@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-13
+
+- FrameMotion 0.24.0: iart motion skills. Four iart packs bundled byte for byte (lower thirds with real alpha, b-roll plans over a talking head, text-message videos, audiograms; MIT), the explainer pack refreshed with `repo-launch-video`, and our own `sync_check.py` that checks cuts against audio onsets and loudness jumps. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+
 ## 2026-12-11
 
 - FrameMotion 0.22.0: precise lyric word times. `lyric_timing.py --align-model` moves sung words onto their sounds by CTC forced alignment (adapted from WhisperX, BSD-2-Clause, without its telemetry-sending dependency), shared byte for byte with FrameCut 0.1.25. See [the plugin changelog](plugins/framemotion/CHANGELOG.md#0220-2026-12-11).

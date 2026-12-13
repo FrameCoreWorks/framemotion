@@ -154,7 +154,7 @@ a source-manifest.json with the pinned commit):
   Sunwood AI Labs) and charlie947/motion-graphics-skills (commit 229022ebca76972e119e36ada23a1648d51665ab, Copyright
   (c) 2026 Charlie Hills): references/type-title-and-format-recipes.md and, for charlie947,
   references/transition-effect-and-data-recipes.md.
-  iart-ai/explainer-video-skills (commit 3c13a1bc360c08503f24f9c9a99fda6d3d35de56, Copyright (c) 2026 iart.ai),
+  iart-ai/explainer-video-skills (commit 9daaea4699611882d85b250ac75a9ae28ffc399e, Copyright (c) 2026 iart.ai),
   iart-ai/javascript-animation-skills (commit 060f7467a6e5ae5b57c90c9cb1b3508c13b88e49, Copyright (c) 2026 iart.ai),
   0xS4N4TG/papercut-explainer (commit ff8223abc8136cc09e8d7e9b62ecb5d080c389e1, Copyright (c) 2026 sanat; method only)
   and Yusuke710/manim-skill (commit a0048d9e265499038f34a9aa58ff16d306b5034c, Copyright (c) 2025 Yusuke Miyashita):
@@ -318,7 +318,8 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
 - vargHQ/skills, commit ff940b67bc03a85d03f0fe33591ac59239eb8b84, Copyright (c) 2026 vargai Inc. (seven folders).
 - ItsssssJack/claude-video-2, commit 18891e4996abb7ccc0085f2d43cef2fd7eff1dc8, Copyright (c) 2026 Claude Video Studio
   contributors (gallery and the Higgsfield client left out).
-- iart-ai/explainer-video-skills, commit 3c13a1bc360c08503f24f9c9a99fda6d3d35de56, Copyright (c) 2026 iart.ai.
+- iart-ai/explainer-video-skills, commit 9daaea4699611882d85b250ac75a9ae28ffc399e, Copyright (c) 2026 iart.ai.
+- iart-ai/lower-thirds-skills (commit 58d3623da95a2c97a4890a2d3f6d9d67e040b3d7), iart-ai/b-roll-skills (commit bcd56742a8a99edaa699a6f7bc5a45922a8ec567), iart-ai/text-message-video-skills (commit f19d6d8d0ed470e5e8a32764389f0784563fa319) and iart-ai/youtube-video-skills (commit 56115b5b31972e8cd63d9682ec90d7e06d991b86), Copyright (c) 2026 iart.ai, bundled byte for byte in skills/framemotion/assets/library/iart-motion-skills/ (showcase gifs, example sheets and manifests left out). The idea of the sync check (assets/motion-quality/sync_check.py) comes from iart-ai/javascript-animation-skills; the code is our own.
 - Physics impact example (skills/framemotion/remotion/assets/physics-impact-example): depends on @dimforge/rapier3d-compat 0.19.2
   (Apache-2.0, Copyright Dimforge), installed from npm, not bundled. pmndrs/react-three-rapier 2.2.0 (MIT, Copyright (c) 2022
   Poimandres) is named in its README as the live-browser alternative; none of its code is copied.

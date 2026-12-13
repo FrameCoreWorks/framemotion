@@ -18,6 +18,7 @@ Each folder has the same shape:
 | [varg-motion-styles](varg-motion-styles/README.md) | 56 reel styles with exact presets from vargHQ/skills (MIT) | the full style pages and presets behind the [type, title and format recipes](../../references/type-title-and-format-recipes.md) | motion styles |
 | [claude-video-styles](claude-video-styles/README.md) | 21 film looks from claude-video-2 (MIT) | the full look pages behind the [coded look library](../../references/coded-look-library.md) | motion styles |
 | [iart-explainer-styles](iart-explainer-styles/README.md) | explainer methods (whiteboard, isometric, diagram, recap) from iart (MIT) | the full source pages behind the [explainer method and recipes](../../references/explainer-method-recipes.md) | Art engine |
+| [iart-motion-skills](iart-motion-skills/README.md) | lower thirds with alpha, b-roll over a talking head, chat videos, audiograms (four iart packs, MIT) | transparent overlays with a file check, b-roll plans on a transcript, text-message videos, podcast audiograms | the [engine contract](../../references/engine-contract.md) alpha handoff |
 
 ## Rules for every folder
 

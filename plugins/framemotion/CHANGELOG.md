@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.0 (2026-12-13)
+
+Owner decision 2026-12-13 ("wdrażaj, co najlepsze") after the source review of iart-ai/motion-skills (hub, MIT) and its 19 packs: 57 skills, no hooks, no MCP, no telemetry; most topics FrameMotion already covers. Before: no ready tool for transparent lower thirds, no method for b-roll over a talking head, no chat-video or audiogram format, no check of cuts against sound.
+
+- **`assets/library/iart-motion-skills/`:** four iart packs bundled byte for byte (MIT, commits in UPSTREAM.md): lower-thirds (page template and `render.mjs --check`, WebM alpha or ProRes 4444), talking-head-b-roll (line-by-line plan of speaker, overlay and cover on a word-timed transcript), text-message-animation (a messages array as the script) and the YouTube pack (audiogram, intro and outro). The README replaces the upstream steps that do not fit: Playwright pinned to 1.56.1, no ElevenLabs key (whisper.cpp or our `ctc_align.py`), bundled fonts instead of Google Fonts at render time, ProRes 4444 for FrameCut.
+- **`iart-explainer-styles` refreshed** from `3c13a1b` to `9daaea4`: adds `repo-launch-video` (facts only from the repo, each string traced to a file) and the "film, not slides" look rules; promotion footers are gone upstream. Pins in `explainer-method-recipes.md`, `sources.json`, NOTICE and `integrations/iart-explainer` follow.
+- **`assets/motion-quality/sync_check.py`:** our own check of an encoded film: for every cut, the offset to the nearest audio onset and the loudness jump; fails OFF-BEAT above 100 ms and STARTLE above +6 dB, skips the first and last second, accepts a cut into silence. The idea comes from iart's soundtrack skill; no code copied. `tests/sync_check_test.py` uses synthetic audio.
+- **Routing** (no `SKILL.md` change, it stays at its byte budget): pointers in `type-title-and-format-recipes.md`, `youtube-intro-outro.md`, `workshop/editing.md` and `explainer-method-recipes.md`; a row in the library README.
+- **Not taken:** iart-ai/talking-head-skills (fal and ElevenLabs keys, voice cloning), `npx iart-motion`, the iart.ai MCP server, web-animation, freelance, motion-design, webgl, ecommerce, ad, tiktok and the rest (covered). Review: `/mnt/project-files/ocena-zrodel/2026-12-13-iart-motion-skills.md` in the project.
+- **Evidence:** `python3 tools/check.py --fast` (all Python suites, manifests, links, archive) in the Claude cloud sandbox. No iart script was run (`NOT_RUN`); `sync_check.py` was tested on synthetic audio only, not on real music. The package is 4,926 files of the 5,000-file upload limit: the next change must remove files before adding any. Codex and ChatGPT Work untested there by policy.
+
 ## 0.22.0 (2026-12-11)
 
 Owner decision 2026-12-11 (decision card "Tak, adaptacja + test" after the WhisperX and librosa review). Before: `lyric_timing.py` took word times from the recogniser, which started sung words about half a second off on test songs.
