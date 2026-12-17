@@ -1207,6 +1207,21 @@
         "compiling and rendering run on the user's own computer; the 13 Night Shift films are listed to watch only (rebuilding them needs Apple Silicon); Parkour (Apple keynote material, excluded from the MIT grant) is left out",
         "the upstream review step that sends a film to an outside model service is not used"
       ]
+    },
+    {
+      "name": "rust-motion",
+      "repo": "sjkim1127/rust-motion",
+      "commit": "7277aabc44d51789ba3c1f5607fce4894dbb4668",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Rust Motion Contributors",
+      "kind": "library",
+      "pack": "P21",
+      "status": "patterns",
+      "conditions": [
+        "the program is the prebuilt rust-motion-cli 1.3.0 release (tag v1.3.0, licensed MIT OR Apache-2.0; we take it under MIT); it is never bundled: assets/rust-motion/rust_motion.py downloads the asset for the platform only after the user's yes and refuses a file whose size and SHA-256 differ from its table",
+        "upstream's install one-liner (curl | bash from main, latest release, no checksum) is not used; the program renders on the CPU (native backend) and sends nothing anywhere",
+        "rust_motion.py, examples/guilloche.rhai and the README in assets/rust-motion are FrameCore Works' own"
+      ]
     }
   ]
 }

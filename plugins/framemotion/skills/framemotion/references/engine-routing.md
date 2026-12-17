@@ -14,6 +14,10 @@ When the user wants to choose a kind of film:
 
 When the user describes the look or effect in a sentence and has not picked an engine, or asks what is possible, run the [style finder](../assets/style-finder/README.md) first: `python3 assets/style-finder/style_finder.py find "<English words>" --json` searches the 630 C++ 3D styles of cpp-3d-styles and every engine here, and returns three directions. Show each with its control frame (`frame`), wait for the pick, and only then plan and render. A chosen engine continues below; a chosen C++ style follows the finder's README (code fetched on request, compiled and rendered on the user's own computer, never in a cloud sandbox). Every download states its size and needs the user's yes.
 
+## Fast 2D renderer (Rust Motion)
+
+For flat 2D scenes made of vectors, text, gradients and many repeated shapes (generative line art, data cards, typographic films, endless variants of one template, repeatable pipeline renders) the [Rust Motion launcher](../assets/rust-motion/README.md) draws on the CPU without a browser: a 10 s 1080x1920 film took about 24 s on four cores. It is not for HTML or CSS layout, web fonts, GSAP, React or three.js scenes; those stay on the HyperFrames, Remotion and engine routes. Run `python3 assets/rust-motion/rust_motion.py check` first; when it is not installed, say once that first setup offers it (about 12 MB, the user's yes), never download it without that yes.
+
 ## Engine choice from materials or a description
 
 When the user brings material (screenshots, photos, a logo, a clip, data) or describes the effect:
