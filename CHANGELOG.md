@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-17
+
+- FrameMotion 0.26.0: the fast native 2D renderer (Rust Motion 1.3.0, pinned release, downloaded only on the user's yes) is part of first setup as a pre-selected question. Launcher, example scene, routing section and source entry; details in [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+
 ## 2026-12-13
 
 - FrameMotion 0.25.0: style finder. One sentence in, three directions out, from the 630 C++ 3D styles of petergpt/cpp-3d-styles (MIT, pinned 839fc73, index only: no code, stills or films in the plugin) and FrameMotion's own engines, each with a control frame; the C++ code, a style's 6-second film or a Night Shift film is downloaded only on request, size first and hash-checked, and compiled and rendered on the user's own computer. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

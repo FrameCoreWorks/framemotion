@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.26.0 (2026-12-17)
+
+Owner decision 2026-12-17 (after the source review of rust-motion and a ten-second test render): the fast native 2D renderer is part of the installation, offered in first setup as a pre-selected question, not a hidden extra. Before: FrameMotion drew every film through a browser (HyperFrames, Remotion, canvas) or a coded engine.
+
+- **Rust Motion launcher** (`assets/rust-motion/`): `rust_motion.py check | install --yes | decline | reset | render | frame`. The program (rust-motion-cli 1.3.0, MIT OR Apache-2.0, tag v1.3.0, commit 7277aab) is never bundled; the launcher downloads the release asset for Linux x64, macOS arm64 or x64 or Windows x64 (10 to 14 MB) only after the user's yes and deletes a file whose size and SHA-256 differ from its table. Upstream's `curl | bash` installer is not used. Renders run on the CPU (native backend), 1080x1920 at 30 fps by default, `--crf 20`.
+- **Example** `examples/guilloche.rhai` (own work): 180 stroked ellipses that breathe, then a title; props `font`, `line1`, `line2`, `tagline`. Measured here (Claude cloud sandbox, Linux x64, four threads): 300 frames of 1080x1920 in 22 to 24 s (about 12.5 frames per second); the 10 s film was checked on a contact sheet every 0.5 s (text inside the 9:16 safe area, ring centred).
+- **First setup step 2a** (`references/first-setup.md`): one plain question, "Install it? Yes is the recommended answer", skipped when installed or declined. **Routing:** a section in `engine-routing.md` says when to choose it (flat 2D, repeated shapes, variants, repeatable renders) and when not (HTML and CSS, web fonts, GSAP, React, three.js). `SKILL.md` unchanged (51,988 of 52,000 bytes).
+- **Pitfalls recorded in the README** (found by rendering): functions cannot see top-level variables, `group()` scales its translation and rotates about the origin, long `+` expressions hit Rhai's complexity limit, `circle_stroke` needs a fill, `shader()` needs the GPU.
+- `integrations/sources.json` entry `rust-motion` (library, dependency, P21), `tests/rust_motion_test.py` (offline).
+- Evidence: `python3 tools/check.py`. `NOT_RUN`: macOS and Windows binaries (hashes pinned from the release, not executed), a same-scene Remotion timing (the 13x figure is upstream's), the GPU backend, Polish text in the example, Codex and ChatGPT Work (untested there by policy).
+
 ## 0.25.0 (2026-12-13)
 
 Owner decision 2026-12-13 (option A after the source review of petergpt/cpp-3d-styles). Before: a user who described a look had to pick an engine from the menu, and FrameMotion had no 3D route without Blender or a GPU.
