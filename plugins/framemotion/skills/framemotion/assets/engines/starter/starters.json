@@ -1,0 +1,30 @@
+{
+  "2d": {"file": "scene-2d.mjs", "kind": "canvas", "seconds": 4, "about": "Flat: type, shapes, charts, particles on a 2D canvas",
+    "params": {
+      "title": {"type": "string", "default": "ONE IDEA LANDS", "maxLength": 60, "about": "the words"},
+      "accent": {"type": "string", "default": "#ff5a1f", "about": "accent colour"},
+      "ink": {"type": "string", "default": "#f4efe6", "about": "text colour"},
+      "background": {"type": "string", "default": "#14110f", "about": "ground colour"},
+      "hits": {"type": "array", "items": "number", "default": [], "about": "seconds at which the words land, such as beats"},
+      "samples": {"type": "integer", "default": 8, "min": 1, "max": 64, "about": "moments averaged for motion blur"},
+      "layers_off": {"type": "array", "items": "string", "default": [], "about": "layers to leave out: background, type, sparks, motion, look"}}},
+  "3d": {"file": "scene-3d.mjs", "kind": "three", "seconds": 5, "about": "Solid objects in three.js: studio light, materials, depth of field",
+    "params": {
+      "title": {"type": "string", "default": "Built to fit", "maxLength": 60, "about": "the words"},
+      "accent": {"type": "string", "default": "#ff5a1f", "about": "colour of the lacquered part"},
+      "ink": {"type": "string", "default": "#1b1a18", "about": "text colour"},
+      "background": {"type": "string", "default": "#d9d4ca", "about": "studio sweep colour"},
+      "hits": {"type": "array", "items": "number", "default": [], "about": "seconds at which the parts land, such as beats"},
+      "samples": {"type": "integer", "default": 16, "min": 1, "max": 256, "about": "sub-frames averaged: edges, depth of field, motion blur"},
+      "layers_off": {"type": "array", "items": "string", "default": [], "about": "layers to leave out: material, light, motion, look, type"}}},
+  "shader": {"file": "scene-shader.mjs", "kind": "canvas", "seconds": 5, "about": "Per pixel: water, fog, glow, light, abstract matter",
+    "params": {
+      "title": {"type": "string", "default": "The harbour wakes", "maxLength": 60, "about": "the words"},
+      "warm": {"type": "string", "default": "#ffb066", "about": "most lamps"},
+      "cool": {"type": "string", "default": "#7fb4ff", "about": "the other lamps"},
+      "fog": {"type": "number", "default": 1, "min": 0, "max": 3, "about": "thickness of the air"},
+      "waves": {"type": "number", "default": 1, "min": 0, "max": 3, "about": "roughness of the water"},
+      "hits": {"type": "array", "items": "number", "default": [], "about": "seconds at which the lamps light, nearest first"},
+      "samples": {"type": "integer", "default": 12, "min": 1, "max": 256, "about": "rays per pixel"},
+      "layers_off": {"type": "array", "items": "string", "default": [], "about": "layers to leave out: light, fog, motion, look, type"}}}
+}

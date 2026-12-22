@@ -8,6 +8,7 @@
 //   --frames all renders every frame (for an MP4); --once skips the repeat check.
 //   A registry "critique" names a page function that checks the film itself (the launch films);
 //   its FAILs stop the command (exit 5) unless --allow-critique.
+//   A page with checks.brokenPixels (NaN or infinity in its float picture) is asked after every frame: exit 6.
 //
 // The engine page must set window.__framemotion = {engine, canvas, ready: true, checks?}
 // where engine comes from defineEngine() and canvas is what it draws on. A frame is
@@ -342,7 +343,7 @@ const COMPOSE = `window.__fmCompose = (source, w, h) => {
 
 /**
  * Draw a frame and measure it in the page: a hash of every pixel (FNV-1a over RGBA), and the mean,
- * min and max brightness. The PNG travels to Node only when it is saved (PNG encoding is slow).
+ * min and max brightness, and the share of pure white. The PNG travels to Node only when it is saved (PNG encoding is slow).
  * Pages without a canvas are captured as a screenshot of their element.
  */
 const warmed = new WeakSet();
@@ -360,14 +361,14 @@ async function capture(page, frame, {png = false} = {}) {
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
     ctx.canvas.width = c.width; ctx.canvas.height = c.height; ctx.drawImage(c, 0, 0);
     const px = ctx.getImageData(0, 0, c.width, c.height).data;
-    let h = 0x811c9dc5, sum = 0, min = 255, max = 0;
+    let h = 0x811c9dc5, sum = 0, min = 255, max = 0, white = 0;
     const words = new Uint32Array(px.buffer, px.byteOffset, px.byteLength >> 2);
     for (let i = 0; i < words.length; i++) {
       h = Math.imul(h ^ words[i], 16777619) >>> 0;
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
-      sum += l; if (l < min) min = l; if (l > max) max = l;
+      sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, png: png ? c.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), broken: fm.checks?.brokenPixels?.() ?? undefined, png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png});
   if (result) return result;
   const selector = await page.evaluate(() => window.__framemotion.element || 'body');
@@ -381,9 +382,9 @@ async function capture(page, frame, {png = false} = {}) {
     const pic = window.__fmCompose(img, img.width, img.height);
     ctx.canvas.width = pic.width; ctx.canvas.height = pic.height; ctx.drawImage(pic, 0, 0);
     const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
-    let sum = 0, min = 255, max = 0;
-    for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, fitted: pic === img ? null : pic.toDataURL('image/png')};
+    let sum = 0, min = 255, max = 0, white = 0;
+    for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), fitted: pic === img ? null : pic.toDataURL('image/png')};
   }, `data:image/png;base64,${buffer.toString('base64')}`);
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
@@ -412,6 +413,21 @@ async function capture(page, frame, {png = false} = {}) {
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
   const {fitted, ...stats} = await measure(shot);
   return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
+}
+
+/**
+ * Frames whose share of pure white stands out from the rest (over 2 % of the picture more than the middle frame):
+ * a flash or a white card is fine, a NaN blot in a shader looks the same in the numbers. The list says where to look.
+ */
+export function whiteJumps(frames) {
+  if (frames.length < 3) return [];
+  const usual = frames.map((f) => f.white).sort((a, b) => a - b)[Math.floor((frames.length - 1) / 2)];
+  return frames.filter((f) => f.white > usual + 0.02).map((f) => f.frame);
+}
+
+/** `--hit TIME:SOUND:label` arguments of motion-sound/footage.py for an engine's events. */
+export function soundHits(events) {
+  return events.map(({t, sound, label}) => `--hit "${+t.toFixed(3)}:${sound}${label ? `:${String(label).replace(/["\\\\`$]/g, '')}` : ''}"`).join(' ');
 }
 
 /** Spread of a frame below this (0..255 brightness) counts as flat: nothing was drawn. */
@@ -465,6 +481,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
     if (outside.length) throw new Error(`${entry.id} has ${info.totalFrames} frames (0 to ${info.totalFrames - 1}); not a frame: ${outside.join(', ')}`);
     const report = {engine: info, frames: []};
+    // Moments the engine names for the sound, ready to paste after `footage.py contract film.mp4 --out sound.json`.
+    const events = await page.evaluate(() => (window.__framemotion.engine.events ?? []).map(({t, sound, label}) => ({t, sound, label})));
+    if (events.length) report.sound = {events, hits: soundHits(events)};
     // An engine with its own quality check (the launch films' critique: letter gaps, margins, contrast,
     // the loop) runs it once; its failures go into the report, and the command line stops on them.
     if (entry.critique) {
@@ -537,6 +556,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   console.log(JSON.stringify(report, null, 2));
   if (report.frames.some((f) => f.deterministic === false)) process.exit(3);
+  const broken = report.frames.filter((f) => f.broken);
+  if (broken.length) {
+    console.error(`Broken numbers (NaN or infinity) in ${broken.map((f) => `frame ${f.frame}: ${f.broken} pixels`).join(', ')}. Look for a square root or a power of a negative number, a division by zero, or normalize() of a zero vector.`);
+    process.exit(6);
+  }
+  const jumps = whiteJumps(report.frames);
+  if (jumps.length) console.error(`Much more pure white than in the other frames: ${jumps.join(', ')}. Look at them: a flash or a white card is fine, a white blot is a mistake.`);
   // Registry "flat_frames" lists frames that are one colour by design (a drawing that starts on blank paper).
   const failed = (report.critique ?? []).filter((c) => c.status === 'FAIL' && !c.allowed);
   if (failed.length && !o.allowCritique) {

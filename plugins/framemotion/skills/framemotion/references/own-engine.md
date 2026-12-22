@@ -29,9 +29,11 @@ An ordinary scene of the user's own copy, logo and layout needs none of the thre
 
 The engine is made for one film: no editor, no plug-in system, no options nobody asked for.
 
+**The know-how is in two pages; read both before writing.** [Building an engine](engine-building.md): a working starter in one command (2D, 3D, shader, path tracing), time and repeatability, motion, simulation, text, music and sound, speed, checking, mistakes and their signs, licences. [The picture of an engine](engine-picture.md): light, materials, fog, water, particles, camera, colour. A rebuild of a ready engine uses the same pages.
+
 ## Make it render like the others
 
-A browser engine goes into the workspace copy of `assets/engines` as `<name>/index.html`, ends with `window.__framemotion = {engine, canvas, ready: true}` (`defineEngine` and `createRng` from `kit/engine-kit.mjs`) and gets an entry in that copy's `engines.json`:
+`node kit/new-engine.mjs night-harbour --from 2d|3d|shader`, run in the workspace copy of `assets/engines`, makes a working engine with everything below in place. By hand: a browser engine goes into the workspace copy of `assets/engines` as `<name>/index.html`, ends with `window.__framemotion = {engine, canvas, ready: true}` (`defineEngine` and `createRng` from `kit/engine-kit.mjs`) and gets an entry in that copy's `engines.json`:
 
 ```json
 {"id": "night-harbour", "page": "night-harbour/index.html", "kind": "canvas", "size": {"width": 1080, "height": 1920},
@@ -40,7 +42,7 @@ A browser engine goes into the workspace copy of `assets/engines` as `<name>/ind
 
 `node kit/render-engine.mjs --engine night-harbour --frames 0,45,90 --out frames` then checks that every frame repeats, is not blank and reaches no network, and `kit/compose.mjs` can cut it together with other engines.
 
-An engine outside the browser (C++, Rust, Python, Blender) writes numbered PNG frames from `(frame, seed)`. Check the same things by hand: draw three frames twice, the second time in another order, and compare them byte for byte; look at a contact sheet. A renderer that samples light at random takes its seed from the frame number, never from the clock. A denoiser works on one frame at a time, so look at ten frames in a row for shimmer and raise the samples if it shows. Compile and run a full render on the user's computer; in a cloud sandbox make control frames only.
+An engine outside the browser (C++, Rust, Python, Blender) writes numbered PNG frames from `(frame, seed)`. `python3 kit/check_external.py --cmd "... {frames} ... {out}" --frames 0,60,119` checks the same things: it draws the frames twice, the second time in the opposite order, and compares every pixel; then look at a contact sheet. A renderer that samples light at random takes its seed from the frame number, never from the clock. A denoiser works on one frame at a time, so look at ten frames in a row for shimmer and raise the samples if it shows. Compile and run a full render on the user's computer; in a cloud sandbox make control frames only.
 
 ## Keep it, or let it go
 
