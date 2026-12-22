@@ -42,3 +42,54 @@ Owner request 2026-12-22: look at every engine's picture and code, improve the w
 | Takumi plates | stays | Not re-run in this review | `NOT_RUN` | `NOT_RUN` |
 
 Read: the graph and hairline code in full; the other builders only where a frame looked wrong.
+
+## Group C: art, lemo, paper, ink
+
+| Engine | Verdict | What was wrong, what changed | Time | Repeats |
+| --- | --- | --- | --- | --- |
+| `art-keynote-ui` | improved | One lonely card and a caption about code. Now a title, three cards with counting numbers and one big number | 0.14 | yes |
+| `art-flat-science` | improved | Few points, long empty moments. Now four points come in one by one and one is singled out | 0.05 | yes |
+| `lineart-walker` | bug fixed | The paper colour belonged to the page, not the drawing: every frame was transparent and an MP4 came out black. The paper is now in the frame, for any scene built with this tool | 0.15 | yes |
+| `excalidraw-sketch` | improved | Sample drawing with small notes; type about 40% larger | 0.07 | yes |
+| `art-gallery`, `-speedrun`, `-style-studies`, `-kinetic-type-pl`, `-finance-chart-pl` | stay | Strong; the chart is plain on purpose | 0.25–3.9 | yes |
+| `lemo-*` (22 films) | stay | The best-looking family: each film holds one style from the first frame to the last | 0.2–25 | yes |
+| `collage`, papercraft, `anidoodle`, `lineart-village`, `lyric-sync` | stay | Strong | 0.4–8.8 | yes (papercraft: covered by the suite) |
+
+## Group D: characters and drawn effects
+
+| Engine | Verdict | What was wrong, what changed | Time | Repeats |
+| --- | --- | --- | --- | --- |
+| `stickman-vertical` | bug fixed | The running scene lost its speed lines when a render began inside it, as a render split between browsers does. Fixed in the shared renderer | 0.2–0.4 | yes |
+| `stickman-hello`, `stickman-reel` | stay | Clear stories. In `-hello` the day names stand alone for two seconds before the chart grows; upstream's sample, left as it is | 0.4–1.3 | yes |
+| `animate-starter` | stays | A starter piece, tidy | 0.65 | yes |
+| `sakuga-fx`, `sakuga-fx-reel` | stay | Crisp drawn hits; made to sit over other pictures | 0.2 | yes |
+| `sprite-stack` | stays | Clean | 0.15 | yes |
+
+## Group E: old-game look and flat motion
+
+| Engine | Verdict | What was wrong, what changed | Time | Repeats |
+| --- | --- | --- | --- | --- |
+| `pixel-torch`, `pixel-big-explosion`, `pixel-level-up` | improved | Small in the frame, lost on a phone. Samples now start at scale 8, 4 and 8; `scale` still changes it | 0.05–0.2 | yes |
+| `pixel-slash-wipe` | stays | Fills the frame | 0.2 | yes |
+| `mg-*` | stay | Strong, each a full piece with its own idea; `mg-isometric` is the slowest at 14 s a frame | 0.3–14 | yes |
+| Cinetic kit | stays | Not re-run in this review | `NOT_RUN` | `NOT_RUN` |
+
+## Group F: library pages
+
+| Engine | Verdict | What was wrong, what changed | Time | Repeats |
+| --- | --- | --- | --- | --- |
+| `pixi-filter` | rebuilt | Promised effects on a picture and had no way to give it one; the sample was coloured bars. Now `picture`, `title` and `color`, and a night city drawn in code when no picture is given | 0.05–0.2 | yes |
+| `gl-transition` | improved | Circles and bars as sample pictures. Now a sunrise over a lake and a city at night | 0.1 | yes |
+| `torph-text` | improved | The system's font, one colour, small. Now eight packaged faces with Polish letters, colours, and a size that fits the longest text | 0.2 | yes |
+| `p5-brush` | rebuilt | One rectangle and one circle. Now a cup and pears, a mountain lake, and three helpers for a new drawing | 0.7–2.5 | yes (not on GitHub's runner, known) |
+| `tsparticles` | improved | Confetti all of one small size; now near and far pieces | 0.2 | yes |
+| `paper-shader`, `css-doodle`, `meme-inserts` | stay | Do their one job | 0.1–0.3 | yes |
+| `reanimate` | stays | A faithful port of Reanimate's examples: a source of methods, not of finished looks | 0.3–5 | yes |
+| Library folders, Rust Motion, Style finder, atlas, scenes, starters | stay | Not engines with a sample film; not re-run in this review | `NOT_RUN` | `NOT_RUN` |
+
+### Code, groups C to F
+
+- Shared renderer: the step that forces a full repaint hid the frame's element, and a scene that sets its own visibility stayed painted. It now fades the element as well.
+- Every engine in these groups was drawn at two frames in the order later, earlier, then again: all repeat, `stickman-vertical` after its fix. Papercraft was left to the suite.
+- Read in full: the library pages, the gl-transitions page, the line-art and pixel builders, the Stickman seek. The rest only where a frame looked wrong.
+- `NOT_RUN`: a graphics card, macOS, whole films watched at speed.

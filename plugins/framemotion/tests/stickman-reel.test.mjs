@@ -47,3 +47,11 @@ test('a stickman frame does not depend on the frames drawn before it', {skip: br
   const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
   for (const f of [0, 30, 400]) assert.equal(hash(first, f), hash(back, f), `frame ${f}`);
 });
+
+// Chromium left the running speed lines out of a scene drawn first in a fresh browser, so a render split between
+// browsers lost them mid-film (found by the repeat sweep of 2026-12-22).
+test('stickman-vertical: a frame inside a scene is the same drawn first or after another scene', {skip: browserSkip, timeout: 300000}, async () => {
+  const first = await kit.renderFrames('stickman-vertical', {frames: [535], once: true});
+  const after = await kit.renderFrames('stickman-vertical', {frames: [229, 535], once: true});
+  assert.equal(first.frames[0].hash, after.frames[1].hash);
+});

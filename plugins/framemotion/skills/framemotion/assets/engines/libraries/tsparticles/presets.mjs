@@ -7,10 +7,10 @@ export const PRESETS = {
   /** Confetti falling and spinning across the frame. */
   confetti: (k, a) => ({
     particles: {
-      number: {value: Math.round(140 * a)},
+      number: {value: Math.round(170 * a)},
       paint: {color: {value: ['#f97316', '#3b82f6', '#22c55e', '#e11d48', '#f8fafc']}},
       shape: {type: ['square', 'circle', 'triangle']},
-      size: {value: {min: 4 * k, max: 9 * k}},
+      size: {value: {min: 4 * k, max: 17 * k}},   // small pieces far away, large ones close to the lens
       rotate: {value: {min: 0, max: 360}, direction: 'random', animation: {enable: true, speed: 30}},
       move: {enable: true, gravity: {enable: true, acceleration: 4 * k, maxSpeed: 12 * k}, speed: {min: 2 * k, max: 6 * k},
         direction: 'bottom', outModes: {default: 'out'}, random: true},

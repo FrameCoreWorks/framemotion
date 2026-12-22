@@ -9,18 +9,19 @@
 <body>
 <script type="module">
 // PixiJS filters (MIT) on the FrameMotion clock, used unchanged from node_modules; this page is ours.
-// Settings (JSON in ?params): effect, seed, title. Pixi's own ticker never runs: seek(t) sets every
+// Settings (JSON in ?params): effect, picture, title, color, seed. Pixi's own ticker never runs: seek(t) sets every
 // time-driven setting from t and renders once. The glitch's random slices and the CRT noise come
 // from the seed and change 12 and 24 times a second, counted from the frame number, so a frame
 // always shows the same picture. Pixel sizes scale with the frame (shorter side / 540).
 import * as PIXI from 'pixi.js';
 import * as F from 'pixi-filters';
 import {defineEngine} from '../../kit/engine-kit.mjs';
-import {readParams, withSeededRandom} from '../library-kit.mjs';
+import {readParams, withSeededRandom, loadFont} from '../library-kit.mjs';
+import {drawDefaultPicture, drawPictureFile} from '../../gl-transitions/transition.mjs';
 import {EFFECTS} from './effects.mjs';
 
 const params = readParams();
-const {width = 540, height = 960, effect = 'shockwave', seed = 7, title = 'FrameMotion'} = params;
+const {width = 540, height = 960, effect = 'shockwave', seed = 7, title = '', color = '#ffffff', picture = ''} = params;
 const make = EFFECTS[effect];
 if (!make) throw new Error(`unknown effect "${effect}" (known: ${Object.keys(EFFECTS).join(', ')})`);
 
@@ -30,19 +31,20 @@ await app.init({width, height, preference: 'webgl', autoStart: false, sharedTick
 app.ticker.stop();
 document.body.appendChild(app.canvas);
 
-// The picture the filters work on: a few shapes and a title, drawn once.
+// The picture the filters work on: yours (it covers the frame), or a night city drawn once in code.
+const sheet = Object.assign(document.createElement('canvas'), {width, height});
+if (picture) await drawPictureFile(sheet, new URL(`../../${picture}`, import.meta.url));
+else drawDefaultPicture(sheet, 'to');
 const scene = new PIXI.Container();
-const shapes = new PIXI.Graphics();
-shapes.rect(0, 0, width, height).fill(0x0d0f14);   // full frame, so filters cover all of it
-for (let i = 0; i < 7; i++) {
-  const y = height * (0.12 + i * 0.12);
-  shapes.rect(0, y, width, height * 0.05).fill({color: [0x3b82f6, 0xf97316, 0x22c55e, 0xe11d48][i % 4], alpha: 0.55});
+scene.addChild(new PIXI.Sprite(PIXI.Texture.from(sheet)));
+if (title) {
+  await loadFont('Inter');
+  const label = new PIXI.Text({text: title, style: {fontFamily: 'Inter', fontWeight: '800', fontSize: Math.round(width * 0.14),
+    fill: color, letterSpacing: -width * 0.004, align: 'center'}});
+  label.scale.set(Math.min(1, width * 0.84 / label.width));
+  label.anchor.set(0.5); label.position.set(width * 0.5, height * 0.4);
+  scene.addChild(label);
 }
-shapes.circle(width * 0.5, height * 0.5, Math.min(width, height) * 0.28).fill({color: 0xf8fafc, alpha: 0.9});
-const label = new PIXI.Text({text: title, style: {fontFamily: 'DejaVu Sans, Arial, sans-serif', fontWeight: '700',
-  fontSize: Math.round(width * 0.11), fill: 0x0d0f14}});
-label.anchor.set(0.5); label.position.set(width * 0.5, height * 0.5);
-scene.addChild(shapes, label);
 app.stage.addChild(scene);
 
 const fps = params.fps ?? 30, k = Math.min(width, height) / 540;

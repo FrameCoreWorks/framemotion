@@ -49,3 +49,11 @@ for (const [id, orders] of [['lineart-walker', [[40, 300, 150], [150, 300, 40], 
     }
   });
 }
+
+test('lineart-walker stands on its paper: the page colour is in the frame, not a clear (black) background', {skip: browserSkip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('lineart-walker', {});
+  try {
+    const px = await page.evaluate(async () => { await window.__framemotion.engine.seekFrame(60); return [...document.getElementById('fm-canvas').getContext('2d').getImageData(4, 4, 1, 1).data]; });
+    assert.deepEqual(px, [253, 252, 248, 255]);
+  } finally { await close(); }
+});
