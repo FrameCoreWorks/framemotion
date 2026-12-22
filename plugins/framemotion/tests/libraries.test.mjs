@@ -73,6 +73,9 @@ const CASES = [
   ['tsparticles', {preset: 'links'}, [30, 90, 30]],
   ['tsparticles', {preset: 'drift', options: {particles: {number: {value: 40}}}}, [30, 90, 30]],
   ['p5-brush', {}, [50, 119, 50]],
+  ['p5-brush', {drawing: 'landscape'}, [60, 119, 60]],
+  ['pixi-filter', {effect: 'godrays', picture: 'reanimate/data/earth-ne2-1280.jpg', title: 'Łódź'}, [10, 60, 10]],
+  ['torph-text', {words: ['Źdźbło', 'Żółć'], font: 'Playfair Display', color: '#222222', background: '#ffffff'}, [20, 34, 20]],
   ['quarks-3d-effects', {preset: 'fire'}, [10, 60, 10]],
   ['quarks-3d-effects', {preset: 'sparks'}, [10, 60, 10]],
   ['quarks-3d-effects', {preset: 'smoke'}, [10, 60, 10]],
@@ -106,7 +109,7 @@ test('a full-size reel frame draws for every library engine', {skip, timeout: 30
   }
 });
 
-/** Pixels of the engine canvas at a frame: the corner pixel and the number of clearly different colours. */
+/** Pixels of the engine canvas at a frame: the corner pixel, the commonest colour and the number of clearly different colours. */
 async function canvasAt(id, params, frame) {
   const {page, close} = await kit.openEngine(id, {params});
   try {
@@ -116,16 +119,18 @@ async function canvasAt(id, params, frame) {
       const ctx = document.createElement('canvas').getContext('2d');
       ctx.canvas.width = fm.canvas.width; ctx.canvas.height = fm.canvas.height; ctx.drawImage(fm.canvas, 0, 0);
       const px = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
-      const colours = new Set();
+      const colours = new Set(), count = new Map();
+      for (let i = 0; i < px.length; i += 4 * 97) { const c = [...px.slice(i, i + 4)].join(); count.set(c, (count.get(c) ?? 0) + 1); }
       for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) colours.add(`${px[i] >> 5},${px[i + 1] >> 5},${px[i + 2] >> 5}`);
-      return {corner: [...px.slice(0, 4)], colours: colours.size};
+      const most = [...count].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+      return {corner: [...px.slice(0, 4)], most, colours: colours.size};
     }, frame);
   } finally { await close(); }
 }
 
 test('tsParticles keeps its colours and paints its background, or leaves it clear for an overlay', {skip, timeout: 120000}, async () => {
   const confetti = await canvasAt('tsparticles', {preset: 'confetti'}, 60);
-  assert.deepEqual(confetti.corner, [13, 15, 20, 255], 'the background is in the pixels');
+  assert.deepEqual(confetti.most, [13, 15, 20, 255], 'the background is in the pixels');
   assert.ok(confetti.colours >= 5, `confetti has its colours (saw ${confetti.colours})`);
   const overlay = await canvasAt('tsparticles', {preset: 'drift', background: 'transparent'}, 60);
   assert.equal(overlay.corner[3], 0, 'an overlay leaves the background clear');

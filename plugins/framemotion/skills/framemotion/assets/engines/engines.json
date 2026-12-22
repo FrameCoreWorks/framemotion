@@ -1098,7 +1098,7 @@
       "inputs": [
         "image"
       ],
-      "status": "experimental",
+      "status": "ready",
       "kind": "canvas",
       "page": "libraries/pixi-filters/index.html",
       "size": {
@@ -1114,7 +1114,8 @@
       ],
       "blocks": [
         "libraries/pixi-filters/effects.mjs",
-        "libraries/library-kit.mjs"
+        "libraries/library-kit.mjs",
+        "gl-transitions/transition.mjs"
       ],
       "params": {
         "effect": {
@@ -1128,17 +1129,27 @@
             "glitch"
           ]
         },
+        "picture": {
+          "type": "string",
+          "default": "",
+          "about": "picture path inside the engines folder; empty draws a built-in night city"
+        },
+        "title": {
+          "type": "string",
+          "default": "",
+          "about": "text over the picture, moved by the effect with it; empty for none"
+        },
+        "color": {
+          "type": "string",
+          "default": "#ffffff",
+          "about": "colour of the title"
+        },
         "seed": {
           "type": "integer",
           "default": 7,
           "min": 0,
           "max": 4294967295,
           "about": "glitch slices and CRT noise"
-        },
-        "title": {
-          "type": "string",
-          "default": "FrameMotion",
-          "about": "text in the test picture"
         },
         "fps": {
           "type": "integer",
@@ -1294,10 +1305,35 @@
         },
         "size": {
           "type": "integer",
-          "default": 86,
-          "min": 8,
+          "default": 0,
+          "min": 0,
           "max": 1000,
-          "about": "text size in px (default 16% of the width)"
+          "about": "text size in px; 0 lets the longest text fill 80% of the width, up to 24% of the width per line"
+        },
+        "font": {
+          "type": "string",
+          "default": "Inter",
+          "enum": [
+            "Inter",
+            "Sora",
+            "Unbounded",
+            "Fredoka",
+            "Playfair Display",
+            "Bodoni Moda",
+            "JetBrains Mono",
+            "Anton"
+          ],
+          "about": "a packaged face, Polish letters included"
+        },
+        "color": {
+          "type": "string",
+          "default": "#f8fafc",
+          "about": "colour of the words"
+        },
+        "background": {
+          "type": "string",
+          "default": "#0d0f14",
+          "about": "colour behind the words"
         },
         "fps": {
           "type": "integer",
@@ -1653,7 +1689,7 @@
         "background"
       ],
       "inputs": [
-        "text"
+        "none"
       ],
       "status": "experimental",
       "kind": "canvas",
@@ -1676,9 +1712,10 @@
         "drawing": {
           "type": "string",
           "default": "still-life",
-          "about": "still-life",
+          "about": "still-life (a cup and pears) or landscape (mountains over a lake)",
           "enum": [
-            "still-life"
+            "still-life",
+            "landscape"
           ]
         },
         "seed": {
@@ -3325,9 +3362,9 @@
     },
     {
       "id": "art-keynote-ui",
-      "title": "Art clip, keynote interface: a counting number and an icon card in a presentation look (16:9)",
+      "title": "Art clip, keynote interface: a title, three cards with counting numbers and one big number (16:9)",
       "group": "numbers-charts-maps",
-      "about": "A number and an icon card in the look of a conference keynote.",
+      "about": "A title, three cards with counting numbers and one big number, in the look of a conference keynote.",
       "good_for": [
         "data",
         "title"
@@ -3377,7 +3414,8 @@
       "blocks": [],
       "build": {
         "tool": "pixel",
-        "fx": "fire/torch"
+        "fx": "fire/torch",
+        "scale": 8
       },
       "size": {
         "width": 1080,
@@ -3410,7 +3448,7 @@
         "tool": "pixel",
         "fx": "explosions/big-explosion",
         "bg": "ground",
-        "scale": 3
+        "scale": 4
       },
       "size": {
         "width": 1920,
@@ -3442,7 +3480,8 @@
       "blocks": [],
       "build": {
         "tool": "pixel",
-        "fx": "ui/level-up"
+        "fx": "ui/level-up",
+        "scale": 8
       },
       "size": {
         "width": 1080,
