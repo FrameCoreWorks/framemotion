@@ -1729,6 +1729,7 @@
       ],
       "status": "ready",
       "kind": "svg",
+      "raster": "cpu",
       "build": {
         "tool": "stickman",
         "film": "../stickman-engine/samples/hello-stickman"
@@ -1776,6 +1777,7 @@
       ],
       "status": "ready",
       "kind": "svg",
+      "raster": "cpu",
       "build": {
         "tool": "stickman",
         "film": "../stickman-engine/samples/two-minute-rule"
@@ -1826,6 +1828,7 @@
       ],
       "status": "ready",
       "kind": "svg",
+      "raster": "cpu",
       "build": {
         "tool": "stickman",
         "film": "../stickman-engine/framemotion/reel-sample"
