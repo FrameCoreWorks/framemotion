@@ -95,7 +95,10 @@
     {
       "source_path": "kit/package.json",
       "destination_path": "../../skills/framemotion/assets/reels-engine/kit/package.json",
-      "sha256": "8026d2375799b135e87453f6b4e61564b389f9b9cca1cb5d33ec64cf2fb620c6"
+      "sha256": "8026d2375799b135e87453f6b4e61564b389f9b9cca1cb5d33ec64cf2fb620c6",
+      "changed": true,
+      "current_sha256": "c0d8a784ec542b214e3d1859488f7e746be231d672730fa9ed18600ba10005bf",
+      "change": "playwright 1.49.1 to 1.55.1 (older installer downloaded browsers without checking the certificate)"
     },
     {
       "source_path": "kit/words.py",
