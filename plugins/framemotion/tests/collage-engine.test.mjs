@@ -28,7 +28,7 @@ test('the build stops on an unknown film or a wrong size, and the page loads not
       assert.ok(fs.existsSync(path.join(ENGINES, 'node_modules', css[1])), css[1]);
     }
     assert.match(html, /@fontsource\/bodoni-moda\/800-italic\.css/);
-    assert.match(html, /window\.renderFrame = \(t\) => \{ tl\.seek\(t, false\); \}/);
+    assert.match(html, /window\.renderFrame = \(t\) => \{ if \(t === 0\) tl\.seek\(1e-3, false\); tl\.seek\(t, false\); \}/);
     assert.match(html, /force3D: false/);
     assert.doesNotMatch(html, /force3D\s*:\s*true/);
     assert.ok(fs.existsSync(path.join(built.dir, 'film/sfx.json')));

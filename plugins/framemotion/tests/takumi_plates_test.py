@@ -76,7 +76,7 @@ class TakumiPlatesTest(unittest.TestCase):
     def test_routing(self):
         skill = (ROOT / 'skills/framemotion/SKILL.md').read_text()
         self.assertIn('assets/takumi-plates/README.md', skill)
-        self.assertLessEqual(len(skill.encode('utf-8')), 52000)
+        self.assertLessEqual(len(skill.encode('utf-8')), 40000)
         self.assertIn('takumi-plates', (ENGINES / 'README.md').read_text())
 
 

@@ -71,7 +71,7 @@ test('mg-synthwave: replace swaps a sample text, and an unknown one stops the bu
     assert.doesNotMatch(html, /'NEON DRIVE'/);
     assert.match(html, /renderer\.clear\(\); renderer\.render\(new THREE\.Scene\(\), ocam\);/);
   } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
-  await assert.rejects(BUILDERS.mgstyles(synth, ENGINES, {replace: {'NO SUCH TEXT': 'x'}}), /no sample text "NO SUCH TEXT"/);
+  await assert.rejects(BUILDERS.mgstyles(synth, ENGINES, {replace: {'NO SUCH TEXT': 'x'}}), /no sample text or colour "NO SUCH TEXT"/);
 });
 
 test('every default replacement in the registry still matches its film', async () => {

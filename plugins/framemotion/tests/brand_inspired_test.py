@@ -14,7 +14,7 @@ class BrandInspiredTest(unittest.TestCase):
     def test_skill_links_the_rule(self):
         skill = (SKILL / 'SKILL.md').read_text(encoding='utf-8')
         self.assertIn('references/brand-inspired-requests.md', skill)
-        self.assertLessEqual(len(skill.encode('utf-8')), 52000)
+        self.assertLessEqual(len(skill.encode('utf-8')), 40000)
 
     def test_cases_have_inspired_reply(self):
         for name in ('Minecraft', 'Clawd', 'Pok', 'Mario'):

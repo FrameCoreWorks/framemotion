@@ -11,3 +11,14 @@ export function fromRenderFrame({id, renderFrame, width, height, fps, duration})
   if (typeof renderFrame !== 'function') throw new TypeError('renderFrame(seconds) is required.');
   return defineEngine({id, width, height, fps, duration, seek: (t) => renderFrame(t)});
 }
+
+/**
+ * The same film at another pace: `speed` 2 plays it in half the time, `length` fits the whole film into that many
+ * seconds (0 = its own length). The picture at every moment stays the engine's own; only the clock changes, so a
+ * film slowed far down repeats frames where its own steps are coarser than the new clock.
+ */
+export function retime(engine, {speed = 1, length = 0} = {}) {
+  const duration = Math.max(1, Math.round((length > 0 ? length : engine.duration / speed) * engine.fps)) / engine.fps;
+  const rate = engine.duration / duration, end = Math.max(0, engine.duration - 1 / engine.fps);
+  return defineEngine({...engine, duration, seek: (t) => engine.seek(Math.min(end, t * rate))});
+}
