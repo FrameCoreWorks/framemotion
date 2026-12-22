@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Studio's caption-path fix for the pinned Animate exporter. The upstream files stay byte-identical.
+// Studio's caption-path and colour fixes for the pinned Animate exporter. The upstream files stay byte-identical.
 // Run a guarded temporary copy so format recursion, rendering and audio retain upstream behavior.
 // Usage: node export.mjs pieces/<name> --engine <installed-animate-engine> [upstream export options]
 import fs from 'node:fs';
@@ -33,6 +33,9 @@ export function adaptedExporter(engine) {
   const out = path.join(RENDERS, named || \`final\${SUFFIX}.mp4\`);
   fs.mkdirSync(path.dirname(out), {recursive: true});
   const captionOut = path.join(path.dirname(out), path.parse(out).name + '-captions.mp4');`);
+  // RGB frames become BT.709 and are tagged so: FFmpeg would use BT.601 and HD players would show other colours.
+  replace("'-crf', '14', '-pix_fmt', 'yuv420p',", "'-crf', '14', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv', "
+    + "'-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',");
   replace("'-i', 'final.mp4',", "'-i', out,");
   replace("'-c:a', 'copy', 'final-captions.mp4'", "'-c:a', 'copy', captionOut");
   replace("path.join(RENDERS, 'final-captions.mp4'), '(narration preview)'", "captionOut, '(narration preview)'");

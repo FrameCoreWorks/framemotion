@@ -17,7 +17,7 @@ The user supplies the track and the lyrics and confirms the right to use both.
    node kit/render-engine.mjs --engine lyric-sync --params '{"timing": "/path/song.timing.json", "look": "plotter"}' --frames all --out frames --once
    ```
 
-4. **Sound.** Frame 0 is song second `from`, so cut the same part of the song: `ffmpeg -framerate 30 -i frames/lyric-sync-%05d.png -ss <from> -t <length> -i song.mp3 -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -b:a 192k -shortest lyric.mp4`. Check sync on the encoded file at the first sung word and at a line late in the song.
+4. **Sound.** Frame 0 is song second `from`, so cut the same part of the song: `ffmpeg -framerate 30 -i frames/lyric-sync-%05d.png -ss <from> -t <length> -i song.mp3 -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv -c:v libx264 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -crf 16 -c:a aac -b:a 192k -shortest lyric.mp4`. Check sync on the encoded file at the first sung word and at a line late in the song.
 5. **Check.** Review frames from the MP4 every 0.5 s: every word readable long enough, nothing outside the safe area, pages turning on the beat, the highlight on the word actually sung.
 
 ## Looks

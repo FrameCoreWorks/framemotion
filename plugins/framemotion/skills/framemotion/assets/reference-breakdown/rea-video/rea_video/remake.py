@@ -39,7 +39,11 @@ def render_still_motion(image: Path, out: Path, duration: float, size: tuple[int
     vy = math.sin(math.radians(pan_dir_deg)) * pan_px_per_s * px_scale
     out.parent.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", f"{fps}",
-                             "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", str(out)], stdin=subprocess.PIPE)
+                             "-i", "-",
+                             # FrameMotion: changed. RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
+                             "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
+                             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                             "-crf", "18", str(out)], stdin=subprocess.PIPE)
     assert proc.stdin is not None
     # the measured motion maps frame t -> t+1; start slightly zoomed in when zooming out so edges never show
     base = 1.0 + max(0.0, -zoom_per_s * duration) + 0.02 + (abs(vx) + abs(vy)) * duration / max(w, h)

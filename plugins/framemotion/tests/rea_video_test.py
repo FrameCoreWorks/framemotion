@@ -1,4 +1,4 @@
-"""The bundled rea-video package: upstream files with their hashes, six marked changes, no capsule-cinema or eval route."""
+"""The bundled rea-video package: upstream files with their hashes, marked changes, no capsule-cinema or eval route."""
 import ast
 import hashlib
 import json
@@ -15,7 +15,7 @@ PACKAGE = ROOT / 'skills/framemotion/assets/reference-breakdown/rea-video'
 INTEGRATION = ROOT / 'integrations/rea-video'
 MANIFEST = json.loads((INTEGRATION / 'source-manifest.json').read_text())
 CHANGED = {'rea_video/cli.py', 'rea_video/memory.py', 'rea_video/util.py', 'rea_video/audio.py', 'rea_video/pipeline.py',
-           'rea_video/playbook.py', 'rea_video/sound_source.py'}
+           'rea_video/playbook.py', 'rea_video/redraw.py', 'rea_video/remake.py', 'rea_video/sound_source.py'}
 
 
 def sha(path):

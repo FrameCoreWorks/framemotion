@@ -55,7 +55,7 @@ Upstream's tools are bundled and need only Node (ffmpeg for GIF and MP4): run th
 | `method.md` | The upstream `SKILL.md`, renamed so no host loads it as a skill | unchanged except step 1, marked by a FrameMotion comment |
 | `docs/AUTHORING.md`, `docs/CATALOG.md` | How to make an effect, and the list of all 244 | unchanged |
 | `src/` | The core (frames, painter, particles, simulation, actor, act, rig, fonts) and the effects in 21 categories | unchanged |
-| `tools/` | Render, check, list, sheets, montage, compare and act tools | unchanged |
+| `tools/` | Render, check, list, sheets, montage, compare and act tools | unchanged except the BT.709 encode in `tools/lib/fxlib.mjs`, marked by a FrameMotion comment |
 | `package.json` | Marks the folder as ES modules for Node | unchanged |
 | `framemotion/` | FrameMotion's player (`player.html`, `player.js`) | ours, adapted from upstream's `tools/lib/fxlib.mjs` with credit |
 | `README.md` (this file) | These notes | ours |

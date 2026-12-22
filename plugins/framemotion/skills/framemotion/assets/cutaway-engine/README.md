@@ -3,7 +3,7 @@
 Objects that take themselves apart in three.js, rendered frame by frame. Two ways in, one kit:
 
 - **Teardown** (ours, fast): a labelled exploded view of a flat, layered object (a phone, a watch, a tablet, a card reader, a remote) from a JSON spec. The object turns, the layers lift apart top first, numbered leader labels draw in and hold long enough to read, chosen layers slide out under their own camera, and everything closes again. About 0.6 to 1.3 s a frame in software; no GPU needed.
-- **Cutaway films** (bundled, heavy): [Nyxera0x/cutaway](https://github.com/Nyxera0x/cutaway) at `5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a` (MIT), unchanged: a robotic tarantula, piranha and wasp rebuilt in code from one picture each, with a page of buttons, cards and labels around them, a 60 fps film per object, a 10-second version, and a synthesised score on the same timeline. A frame takes from about 30 s to 2 min in software, depending on the machine; render these on a machine with a graphics card (`--gpu`).
+- **Cutaway films** (bundled, heavy): [Nyxera0x/cutaway](https://github.com/Nyxera0x/cutaway) at `5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a` (MIT), unchanged except two marked encoder settings in `sims/capture.mjs`: a robotic tarantula, piranha and wasp rebuilt in code from one picture each, with a page of buttons, cards and labels around them, a 60 fps film per object, a 10-second version, and a synthesised score on the same timeline. A frame takes from about 30 s to 2 min in software, depending on the machine; render these on a machine with a graphics card (`--gpu`).
 
 ## What is here
 
@@ -12,7 +12,7 @@ Objects that take themselves apart in three.js, rendered frame by frame. Two way
 | `sims/kit/` | The runtime (`runSim`, a pure `render(t)` with capture mode), the 3D stage with bloom, shader warm-up and helpers (`rng`, `keyed`, eases) | unchanged |
 | `sims/<object>-shared/`, `-film/`, `-demo/` | The three objects, their full films and short versions; `timeline.json` holds each film's beats | unchanged |
 | `sims/green/` | The page around every object and the green look, plus review tools | unchanged |
-| `sims/build.mjs`, `sims/capture.mjs` | Bundles a sim folder into one offline page; the upstream frame capture to MP4 | unchanged |
+| `sims/build.mjs`, `sims/capture.mjs` | Bundles a sim folder into one offline page; the upstream frame capture to MP4 | unchanged except the BT.709 encode in `capture.mjs`, marked by a FrameMotion comment |
 | `sfx/`, `run_sfx.py`, `wave.mjs`, `sheet.mjs` | The sound engine (pure Python, 48 kHz, −14 LUFS) that scores a film from its timeline, 12 CC0 samples, and review helpers | unchanged |
 | `docs/method.md`, `docs/*.md` | The upstream method: brief, checklist, prompts, lessons (`method.md` is its `SKILL.md`, renamed so no host loads it as a skill) | unchanged |
 | `LICENSE`, `package.json`, `paths.mjs` | Upstream licence, package list and paths | unchanged |

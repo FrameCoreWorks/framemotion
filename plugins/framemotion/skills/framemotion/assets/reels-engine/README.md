@@ -61,7 +61,7 @@ In FrameMotion, skip these steps of `method.md`: `setup.sh`, `npm install` and `
 | `kit/anim.py`, `kit/words.py`, `kit/package.json` | Upstream's shared builder helpers (spec loading and checks, sheets), word timing and its package list, kept for reference and for `spec.py` | unchanged |
 | `kit/fonts/` | Inter, Inter Tight, JetBrains Mono and Poppins subsets with their OFL texts | unchanged |
 | `styles/graph/`, `styles/map-route/`, `styles/minimal-line-art/`, `styles/hairline-tree/` (was `dan-koe`), `styles/voxel-build/` (was `minecraft`), `styles/ps1-low-poly/` (was `low-poly`) | Each style's `method.md` (its `SKILL.md`, renamed so no host loads it as a skill), `build.py` and `template.html`; `minimal-line-art` was `minimalistic-graphics` | unchanged |
-| `styles/what-if-3d/` | The 3D explainer style, renamed from a creator's name to what it makes: `method.md`, `engine/` (the example film, `render.mjs`, `captions.py`) | unchanged except `engine/src/shots.js`, one line in shot 7, marked by a FrameMotion comment |
+| `styles/what-if-3d/` | The 3D explainer style, renamed from a creator's name to what it makes: `method.md`, `engine/` (the example film, `render.mjs`, `captions.py`) | unchanged except `engine/src/shots.js` (one line in shot 7) and `engine/render.mjs` (the BT.709 encode), each marked by a FrameMotion comment |
 | `framemotion/spec.py` | Fills and checks a spec with the style's own `build.py` and prints it with its length | ours |
 | `framemotion/samples/` | Specs for the registry's samples, English and Polish | ours |
 | `README.md` (this file) | These notes | ours |

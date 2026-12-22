@@ -1478,7 +1478,10 @@
     {
       "source_path": "tools/lib/fxlib.mjs",
       "destination_path": "../../skills/framemotion/assets/pixel-engine/tools/lib/fxlib.mjs",
-      "sha256": "4667773a1b83c9c64498006caa7349f65c9f19ddc61be94e72ba94554faa6431"
+      "sha256": "4667773a1b83c9c64498006caa7349f65c9f19ddc61be94e72ba94554faa6431",
+      "changed": true,
+      "current_sha256": "65e3ab69de03d37e8cd4d9ff1abf365a25a617f8204fdbc6e1bea2a8392a3ee4",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "tools/lib/png.mjs",

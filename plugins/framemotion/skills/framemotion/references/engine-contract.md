@@ -32,8 +32,12 @@ Every engine in FrameMotion, whether a bundled copy or our own code, follows thi
 
    ```bash
    ffmpeg -framerate 30 -i frames/<id>-%05d.png -i sound.wav \
-     -c:v libx264 -pix_fmt yuv420p -crf 16 -c:a aac -b:a 192k -shortest out.mp4
+     -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" \
+     -c:v libx264 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
+     -crf 16 -c:a aac -b:a 192k -shortest out.mp4
    ```
+
+   Keep the `-vf` line in every encode of PNG or canvas frames: without it FFmpeg uses BT.601, players read HD as BT.709, and the film shows other colours than the page (a green of 200 becomes 168).
 
 3. Review the encoded MP4, not the PNGs: the usual frame QA, and loudness measured on the encoded file as [the sound reference](motion-sound-design.md) says (−14 LUFS for social, true peak at most −1 dBTP).
 
@@ -44,14 +48,14 @@ An engine renders at its own frame rate and size (the launch films at 60 FPS, 19
 ```bash
 # alpha "straight": ProRes 4444 in a .mov (keeps the PNG alpha)
 ffmpeg -framerate <engine fps> -i frames/<id>-%05d.png \
-  -vf "fps=<num>/<den>,scale=<width>:<height>,tpad=stop_mode=clone:stop=-1" \
+  -vf "fps=<num>/<den>,scale=<width>:<height>,tpad=stop_mode=clone:stop=-1,scale=out_color_matrix=bt709:out_range=tv" \
   -frames:v <duration_frames> -r <num>/<den> \
   -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 lower.mov
 
 # alpha "opaque": H.264 in an .mp4
 ffmpeg -framerate <engine fps> -i frames/<id>-%05d.png \
-  -vf "fps=<num>/<den>,scale=<width>:<height>,tpad=stop_mode=clone:stop=-1,format=yuv420p" \
+  -vf "fps=<num>/<den>,scale=<width>:<height>,tpad=stop_mode=clone:stop=-1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" \
   -frames:v <duration_frames> -r <num>/<den> -c:v libx264 -crf 16 \
   -color_primaries bt709 -color_trc bt709 -colorspace bt709 title.mp4
 ```
