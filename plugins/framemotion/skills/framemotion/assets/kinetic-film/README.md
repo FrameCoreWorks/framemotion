@@ -12,7 +12,7 @@ Assets for [kinetic launch films](../../references/kinetic-launch-films.md): tea
 
 1. Copy the closest template into the project as `beat-sheet.json`, rename its `id`, then adjust blocks and beats to the brief. Fill the words with the copy owner; numbers come from the user.
 2. `python3 beat_sheet.py beat-sheet.json` until it prints no errors; show the table for approval with the copy.
-3. Measure the track with [`beats.py`](../motion-sync/README.md#analysing-a-supplied-track), then `python3 beat_sheet.py beat-sheet.json --bpm <measured> --drop-seconds <drop>`: start the music at the printed offset (or cut it with `music_edit.py` so the drop lands on the planned beat). A negative offset means the track drops too early for this sheet.
+3. Measure the track with [`music_map.py`](../motion-sync/README.md#analysing-a-supplied-track), then `python3 beat_sheet.py beat-sheet.json --bpm <measured> --drop-seconds <drop>`: start the music at the printed offset (or cut it with `music_edit.py` so the drop lands on the planned beat). A negative offset means the track drops too early for this sheet.
 4. Build each block in the contract (`motion-score.json`) with the named scene kind, or a custom scene for the move. Cue each sound from `sound-kit.json` on its block's first beat and on every cut or typed character inside it.
 
 ## From phrase to scene

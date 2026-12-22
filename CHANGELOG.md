@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-22
 
+- FrameMotion 0.28.0: the music map shared with FrameCut (beats, bars, tempo changes, sections, stated doubt) and a bar grid for cutting made from it. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.27.0: one command from a task to three engines with their settings (`menu.py pick`), words, colours, pace and frame format as settings of every engine, a repeat check that draws other frames in between (it found five films whose frames depended on what came before; all fixed), and a guide for the three ways to an engine: use one, rebuild one, write one for the film. `SKILL.md` is 40% shorter and says each rule once. See [the plugin changelog](plugins/framemotion/CHANGELOG.md) and the [handover](docs/handover-2026-12-22.md).
 
 ## 2026-12-17
