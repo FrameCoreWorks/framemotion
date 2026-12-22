@@ -25,7 +25,7 @@
  * enough to read, each focus part sliding out and back, a second read, the levels closing, a hold.
  */
 import * as THREE from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {runSim} from 'cutaway-kit/runtime.js';
 import {createStage} from 'cutaway-kit/stage3d.js';
 import {clamp01, lerp, prog, keyed, rng, smooth, easeInOutCubic} from 'cutaway-kit/util.js';
@@ -109,7 +109,9 @@ function roundedRect(width, length, radius, rim = 0) {
     path.lineTo(x - rd, -z);
     for (const [cx, cz, ex, ez, nx, nz] of [[x, -z, x, -z + rd, x, z - rd], [x, z, x - rd, z, -x + rd, z],
       [-x, z, -x, z - rd, -x, -z + rd], [-x, -z, -x + rd, -z, null, null]]) {
-      path.quadraticCurveTo(cx, cz, ex, ez);
+      // a quarter circle as one cubic curve (a quadratic one sags into the corner)
+      const at = path.currentPoint, c = 0.5523;
+      path.bezierCurveTo(lerp(at.x, cx, c), lerp(at.y, cz, c), lerp(ex, cx, c), lerp(ez, cz, c), ex, ez);
       if (nx !== null) path.lineTo(nx, nz);
     }
   };
@@ -129,9 +131,9 @@ function roundedRect(width, length, radius, rim = 0) {
  * own uvs (the outline's coordinates); a face texture spans them through repeat and offset (spanCaps).
  */
 function slab(w, l, r, h, hole = 0) {
-  const edge = Math.min(0.03, h * 0.2);
+  const edge = Math.min(0.09, h * 0.36);   // wide enough for its round to catch a line of light
   const geo = new THREE.ExtrudeGeometry(roundedRect(w, l, r, hole),
-    {depth: h - 2 * edge, bevelEnabled: true, bevelSize: edge, bevelThickness: edge, bevelSegments: 2, curveSegments: 16});
+    {depth: h - 2 * edge, bevelEnabled: true, bevelSize: edge, bevelThickness: edge, bevelSegments: 4, curveSegments: 20});
   return geo.rotateX(-Math.PI / 2).translate(0, edge, 0);
 }
 
@@ -155,22 +157,49 @@ function painted(size, draw) {
 
 function material(finish, color, map = null) {
   const base = {color: new THREE.Color(map ? '#FFFFFF' : color), map};
-  if (finish === 'glass') return new THREE.MeshPhysicalMaterial({...base, roughness: 0.05, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.15, depthWrite: false, envMapIntensity: 0.9});
-  if (finish === 'gloss') return new THREE.MeshPhysicalMaterial({...base, roughness: 0.22, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.2});
-  if (finish === 'metal') return new THREE.MeshStandardMaterial({...base, roughness: 0.3, metalness: 1});
-  return new THREE.MeshStandardMaterial({...base, roughness: 0.62, metalness: 0.05});
+  // glass is see-through head on and shows the lamps at a low angle, so its reflections stay while its body goes
+  if (finish === 'glass') return new THREE.MeshPhysicalMaterial({...base, color: base.color.multiplyScalar(0.3), roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 0.8});
+  if (finish === 'gloss') return new THREE.MeshPhysicalMaterial({...base, roughness: 0.34, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08});
+  if (finish === 'metal') return new THREE.MeshPhysicalMaterial({...base, roughness: 0.27, metalness: 1, anisotropy: 0.5});
+  return new THREE.MeshStandardMaterial({...base, roughness: 0.68, metalness: 0});
+}
+
+/**
+ * The room the parts reflect: large soft lamps in a dark (or, for the light theme, pale) studio. Metal and glass
+ * show the lamps, so the lamps' shapes draw their edges.
+ */
+function studio(light) {
+  const room = new THREE.Scene(), wall = light ? 0.62 : 0.05;
+  room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), new THREE.MeshBasicMaterial({color: new THREE.Color(wall, wall, wall * 1.04), side: THREE.BackSide})));
+  const lamp = (w, h, power, at, tint) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(tint).multiplyScalar(power), side: THREE.DoubleSide}));
+    m.position.set(...at); m.lookAt(0, 0, 0); room.add(m);
+  };
+  const k = light ? 0.75 : 1;
+  lamp(8, 4, 2.4 * k, [-2, 6.8, -3], '#FFFFFF');       // a softbox above and behind: the sheen on every top face
+  lamp(1.4, 9, 9 * k, [-9, 2, 3], '#FFEBD6');          // a tall warm strip on the left
+  lamp(1, 9, 9 * k, [9, 2.5, -5], '#D6E6FF');          // a cool strip behind on the right: the rim
+  lamp(9, 0.8, 2.6 * k, [0, 1.2, 9.4], '#FFFFFF');     // a low bar in front: the line along the near edges
+  return room;
 }
 
 const px = (w, l) => [Math.round(1024 * Math.min(1, w / l)), Math.round(1024 * Math.min(1, l / w))];
 
 function screenTexture(s, L) {
   return spanCaps(painted(px(L.w, L.l), (x, cw, ch) => {
-    const g = x.createLinearGradient(0, 0, cw, ch);
-    g.addColorStop(0, L.color); g.addColorStop(1, '#05060A');
-    x.fillStyle = g; x.fillRect(0, 0, cw, ch);
-    const glow = x.createRadialGradient(cw * 0.3, ch * 0.7, 0, cw * 0.3, ch * 0.7, cw * 1.1);
-    glow.addColorStop(0, s.accent + 'DD'); glow.addColorStop(1, s.accent + '00');
-    x.fillStyle = glow; x.fillRect(0, 0, cw, ch);
+    x.fillStyle = '#05060A'; x.fillRect(0, 0, cw, ch);
+    // a wallpaper of soft folds in the accent colour and its neighbours on the colour wheel
+    const hsl = {}; new THREE.Color(s.accent).getHSL(hsl, THREE.SRGBColorSpace);
+    const tone = (turn, sat, li) => `#${new THREE.Color().setHSL((hsl.h + turn + 1) % 1, clamp01(hsl.s * sat), li, THREE.SRGBColorSpace).getHexString()}`;
+    x.filter = `blur(${Math.round(Math.min(cw, ch) * 0.012)}px)`;
+    [[0.62, tone(0.1, 0.9, 0.2)], [0.5, tone(0.05, 1, 0.36)], [0.36, tone(0, 1, 0.5)], [0.2, tone(-0.05, 1, 0.62)], [0.05, tone(-0.1, 0.9, 0.78)]].forEach(([level, colour], i) => {
+      const base = ch * (1.02 - level), fold = x.createLinearGradient(0, base - ch * 0.12, cw * 0.4, base + ch * 0.45);
+      fold.addColorStop(0, colour); fold.addColorStop(1, tone(0.12, 0.9, 0.08));
+      x.fillStyle = fold; x.beginPath(); x.moveTo(-20, ch + 20);
+      for (let c = 0; c <= 40; c++) x.lineTo(-20 + (cw + 40) * c / 40, base + Math.sin(c / 40 * 4.2 + i * 1.3) * ch * 0.07 - c / 40 * ch * 0.1);
+      x.lineTo(cw + 20, ch + 20); x.fill();
+    });
+    x.filter = 'none';
     const k = Math.min(cw, ch);
     if (L.details.includes('island')) {   // the camera pill at the top of the screen
       x.fillStyle = '#000000';
@@ -186,13 +215,14 @@ function screenTexture(s, L) {
 function boardTexture(s, L, rnd) {
   return spanCaps(painted(px(L.w, L.l), (x, cw, ch) => {
     x.fillStyle = L.color; x.fillRect(0, 0, cw, ch);
-    x.strokeStyle = 'rgba(222,184,105,0.5)'; x.lineWidth = 2;
-    for (let i = 0; i < 70; i++) {   // traces: right-angled runs with one 45 degree bend
+    x.strokeStyle = 'rgba(214,190,130,0.34)'; x.lineWidth = 2;
+    for (let i = 0; i < 150; i++) {   // traces: right-angled runs with one 45 degree bend
       const x0 = rnd() * cw, y0 = rnd() * ch, run = 40 + rnd() * 220, d = (rnd() < 0.5 ? -1 : 1) * 30;
       x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + run, y0); x.lineTo(x0 + run + Math.abs(d), y0 + d); x.lineTo(x0 + run * 1.6, y0 + d); x.stroke();
     }
-    x.fillStyle = 'rgba(222,184,105,0.85)';
-    for (let i = 0; i < 90; i++) x.fillRect(rnd() * cw, rnd() * ch, 6, 6);
+    x.fillStyle = 'rgba(226,196,124,0.9)';
+    for (let i = 0; i < 160; i++) { x.beginPath(); x.arc(rnd() * cw, rnd() * ch, 2.5 + rnd() * 2, 0, 7); x.fill(); }
+    x.strokeStyle = 'rgba(226,196,124,0.8)'; x.lineWidth = 5; x.strokeRect(8, 8, cw - 16, ch - 16);   // the gold edge
   }), L.w, L.l);
 }
 
@@ -236,18 +266,37 @@ function buildLayer(s, L, env, rnd) {
   const chipMat = new THREE.MeshStandardMaterial({color: '#15171A', roughness: 0.4, metalness: 0.4});
   const shieldMat = new THREE.MeshStandardMaterial({color: '#B9BDC3', roughness: 0.3, metalness: 1});
   const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); g.add(mesh); return mesh; };
-  if (L.face === 'board') {   // chips and shields on a grid of free cells, so none overlap
-    const cols = 4, rows = Math.max(2, Math.round(4 * l / w)), cw = (w * 0.8) / cols, ch = (l * 0.8) / rows;
+  if (L.face === 'board') {   // chips, shields and rows of small parts on a grid of free cells, so none overlap
+    const cols = w < l * 0.7 ? 3 : 4, rows = Math.max(2, Math.round(cols * l / w)), cw = (w * 0.88) / cols, ch = (l * 0.88) / rows;
+    const tiny = new THREE.MeshStandardMaterial({color: '#A48B62', roughness: 0.5}), tips = new THREE.MeshStandardMaterial({color: '#D9D9DC', roughness: 0.3, metalness: 1});
     for (let c = 0; c < cols; c++) for (let rI = 0; rI < rows; rI++) {
-      if (rnd() < 0.45) continue;
-      const shield = rnd() < 0.35, sx = cw * (0.45 + rnd() * 0.4), sz = ch * (0.45 + rnd() * 0.4), sy = shield ? 0.07 : 0.04;
-      add(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), shield ? shieldMat : chipMat), -w * 0.4 + cw * (c + 0.5), h + lift + sy / 2, -l * 0.4 + ch * (rI + 0.5));
+      const kind = rnd(), sx = cw * (0.62 + rnd() * 0.24), sz = ch * (0.62 + rnd() * 0.24), cx = -w * 0.44 + cw * (c + 0.5), cz = -l * 0.44 + ch * (rI + 0.5);
+      if (kind < 0.7) {
+        const shield = kind < 0.28, sy = shield ? 0.13 : 0.09;
+        const chip = add(new THREE.Mesh(new RoundedBoxGeometry(sx, sy, sz, 3, Math.min(0.03, sy / 3)), shield ? shieldMat : chipMat), cx, h + lift + sy / 2, cz);
+        if (!shield) {   // the print on the chip and its corner dot
+          const print = painted([128, 128], (x) => { x.fillStyle = 'rgba(205,210,216,0.75)'; x.font = '600 19px "JetBrains Mono"'; x.fillText('FM' + (10 + Math.floor(rnd() * 89)), 18, 54); x.fillRect(18, 70, 60, 4); x.fillRect(18, 82, 38, 4); x.beginPath(); x.arc(24, 24, 6, 0, 7); x.fill(); });
+          const face = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(sx, sz) * 0.9, Math.min(sx, sz) * 0.9), new THREE.MeshStandardMaterial({map: print, transparent: true, roughness: 0.6}));
+          face.rotation.x = -Math.PI / 2; face.position.y = sy / 2 + 0.002; face.userData.flat = true; chip.add(face);
+        }
+      } else {
+        const across = 3, down = Math.max(2, Math.floor(ch * 0.8 / 0.24)), body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.05, 0.09), tiny, across * down), ends = new THREE.InstancedMesh(new THREE.BoxGeometry(0.21, 0.044, 0.085), tips, across * down), at = new THREE.Matrix4();
+        for (let i = 0; i < across * down; i++) {
+          at.setPosition(cx + ((i % across) - (across - 1) / 2) * cw * 0.28, h + lift + 0.026, cz + (Math.floor(i / across) - (down - 1) / 2) * 0.24);
+          body.setMatrixAt(i, at); ends.setMatrixAt(i, at);
+        }
+        g.add(body, ends);
+      }
     }
   }
   if (L.details.includes('ring')) {   // a charging coil and its magnet ring on the inner side
-    const coil = new THREE.Mesh(new THREE.CylinderGeometry(k * 0.19, k * 0.19, 0.03, 64), new THREE.MeshStandardMaterial({color: '#B5794A', roughness: 0.4, metalness: 0.9}));
-    add(coil, 0, h + lift + 0.015, l * 0.06);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(k * 0.24, k * 0.014, 12, 72), shieldMat);
+    const wire = new THREE.MeshStandardMaterial({color: '#D08A55', roughness: 0.32, metalness: 1}), turns = 11;
+    for (let i = 0; i < turns; i++) {   // the wound wire, turn by turn
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(k * lerp(0.075, 0.195, i / (turns - 1)), k * 0.0052, 8, 72), wire);
+      loop.rotation.x = Math.PI / 2;
+      add(loop, 0, h + lift + k * 0.005, l * 0.06);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(k * 0.24, k * 0.011, 12, 96), shieldMat);
     ring.rotation.x = Math.PI / 2;
     add(ring, 0, h + lift + 0.014, l * 0.06);
   }
@@ -270,7 +319,11 @@ function buildLayer(s, L, env, rnd) {
     const band = new THREE.MeshStandardMaterial({color: '#2A2C30', roughness: 0.6});
     for (const z of [-l * 0.38, l * 0.38]) for (const sgn of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(0.03, h * 1.002, 0.06), band), sgn * (w / 2 - 0.005), h / 2, z);
   }
-  g.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.envMap = env; });
+  g.traverse((o) => {
+    if (!o.material) return;
+    for (const m of [].concat(o.material)) m.envMap = env;
+    if (o.isMesh) { o.receiveShadow = true; o.castShadow = L.finish !== 'glass' && !o.userData.flat; }   // clear glass throws no dark shadow
+  });
   return {group: g, w, l, h, side, L};
 }
 
@@ -280,7 +333,7 @@ function overlay(app, s, wide) {
   const light = s.theme === 'light';
   css.textContent = `
     .td { position: absolute; inset: 0; pointer-events: none; font-family: Inter, sans-serif; color: ${light ? '#16171A' : '#F2F1EE'}; }
-    .td-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 42% 48%, rgba(0,0,0,0) 45%, ${light ? 'rgba(40,36,30,0.16)' : 'rgba(0,0,0,0.55)'} 100%); }
+    .td-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 42% 48%, rgba(0,0,0,0) 50%, ${light ? 'rgba(40,36,30,0.12)' : 'rgba(0,0,0,0.4)'} 100%); }
     .td-head { position: absolute; left: 6%; top: ${wide ? 6 : 10}%; }
     .td-title { font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
     .td-sub { font-family: 'JetBrains Mono', monospace; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.7; margin-top: 0.5em; }
@@ -319,13 +372,19 @@ export function runTeardown(spec) {
     st.bloomPass.enabled = false;
     const {renderer, scene, camera} = st;
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const light = s.theme === 'light', env = pmrem.fromScene(studio(light), 0.03).texture;
     scene.environment = env;
-    const key = new THREE.DirectionalLight('#FFFFFF', 1.6);
-    key.position.set(-6, 12, 9);
-    const rim = new THREE.DirectionalLight('#FFFFFF', 1.3);   // a counter light from behind picks out the edges
+    scene.background = painted([540, 960], (x, cw, ch) => {   // a pool of light behind the object, not an even wall
+      const g = x.createRadialGradient(cw * 0.42, ch * 0.5, 0, cw * 0.42, ch * 0.5, ch * 0.7);
+      const tint = (k, li) => `#${new THREE.Color(li).lerp(new THREE.Color(s.accent), k).getHexString()}`;
+      if (light) { g.addColorStop(0, '#FBFAF7'); g.addColorStop(1, tint(0.05, '#CFCCC5')); } else { g.addColorStop(0, tint(0.045, '#24272D')); g.addColorStop(0.55, tint(0.015, '#121419')); g.addColorStop(1, '#08090B'); }
+      x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+    });
+    const key = new THREE.DirectionalLight('#FFF3E4', light ? 1.7 : 2.1);
+    key.position.set(-7, 16, 5);
+    const rim = new THREE.DirectionalLight('#DCE9FF', 0.9);   // a counter light from behind picks out the edges
     rim.position.set(8, 6, -12);
-    scene.add(key, rim, new THREE.AmbientLight('#FFFFFF', 0.25));
+    scene.add(key, rim);
 
     const rnd = rng(s.seed);
     const model = new THREE.Group();
@@ -338,9 +397,16 @@ export function runTeardown(spec) {
     let y = 0;
     for (let j = n - 1; j >= 0; j--) { rest[j] = y; y += levelH[j]; }
     // a tall frame has room for a taller stack, so its levels spread further apart and overlap less
-    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.2 : 0.13);
+    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.27 : 0.17);
     const spread = [...Array(n)].map((_, j) => stackH / 2 + ((n - 1) / 2 - j) * gap);
     for (const Lr of layers) model.add(Lr.group);
+    // Parts throw soft shadows on the parts below, which is what tells how far apart they hang.
+    const reach = Math.hypot(s.shape.w, s.shape.l) / 2 + s.shape.w * 0.95, tallest = spread[0] + 2;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+    key.position.normalize().multiplyScalar(reach * 3);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, {left: -reach, right: reach, top: reach + tallest / 2, bottom: -reach - tallest / 2, near: reach * 0.5, far: reach * 6});
+    key.shadow.radius = 7; key.shadow.blurSamples = 16; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(s.shape.w * 1.8, s.shape.l * 1.5), new THREE.MeshBasicMaterial({
       map: painted([256, 256], (x) => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
       transparent: true, depthWrite: false}));
@@ -381,7 +447,7 @@ export function runTeardown(spec) {
     };
     const slide = s.shape.w * 0.9;
     const pose = (t) => {
-      model.rotation.y = rad(-26 + 30 * t / B.duration);
+      model.rotation.y = rad(-8 + 24 * t / B.duration);
       layers.forEach((Lr, i) => {
         const j = Lr.L.level;
         const e = prog(t, ...B.explode[j]) * (1 - prog(t, ...B.close[j]));
@@ -401,8 +467,8 @@ export function runTeardown(spec) {
     // The object's frame keeps clear of the header, the bottom fifth of a tall film and the label column.
     // With labels it is the left part of the frame; the closed object at the start and end sits in the middle,
     // a little looser, so opening the stack does not pull the camera far back.
-    const LABELLED = wide ? {x0: 0.06, x1: 0.58, y0: 0.25, y1: 0.92} : {x0: 0.05, x1: 0.58, y0: 0.22, y1: 0.8};
-    const HERO = wide ? {x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.86} : {x0: 0.2, x1: 0.8, y0: 0.3, y1: 0.76};
+    const LABELLED = wide ? {x0: 0.06, x1: 0.58, y0: 0.25, y1: 0.92} : {x0: 0.03, x1: 0.53, y0: 0.21, y1: 0.8};
+    const HERO = wide ? {x0: 0.22, x1: 0.78, y0: 0.24, y1: 0.92} : {x0: 0.1, x1: 0.9, y0: 0.24, y1: 0.82};
     let area = LABELLED;
     const place = (o) => {
       const [az, el, dist, tx, ty, tz, cx, cy] = o;
@@ -441,7 +507,7 @@ export function runTeardown(spec) {
     const all = layers.map((Lr) => Lr.group);
     const centreOf = (i) => [layers[i].L.x, spread[layers[i].L.level] + layers[i].h / 2, layers[i].L.z];
     const middle = [0, stackH / 2, 0];
-    const hero = fit(0, 32, 30, middle, all, HERO);
+    const hero = fit(0, 32, 40, middle, all, HERO);
     const opened = fit(B.exploded, 22, 32, middle, all);
     const keys = [[0, hero], [B.explode[0][0], hero], [B.exploded, opened], [B.drawn + B.read, [...opened.slice(0, 2), opened[2] * 0.97, ...opened.slice(3)]]];
     // A focus part slides out and the camera turns towards it, with the whole stack kept inside the frame, so
@@ -454,7 +520,7 @@ export function runTeardown(spec) {
       keys.push([f.out[0] + 0.05, keys[keys.length - 1][1]], [f.out[1] + 0.1, close], [f.back[0], pushed], [f.back[1] + 0.1, opened]);
     });
     // the closed object at the end has turned further: fit it there, at the larger of the two distances
-    const endA = fit(B.closed, 32, 30, middle, all, HERO), endB = fit(B.duration, 32, 30, middle, all, HERO);
+    const endA = fit(B.closed, 32, 40, middle, all, HERO), endB = fit(B.duration, 32, 40, middle, all, HERO);
     const end = endA[2] > endB[2] ? endA : endB;
     keys.push([B.close[n - 1][0], keys[keys.length - 1][1]], [B.closed, end], [B.duration, end]);
     keys.sort((a, b) => a[0] - b[0]);

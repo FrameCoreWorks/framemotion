@@ -112,3 +112,16 @@ test('local browser renders all routes, repeats identical frames and exposes a m
     ], ['--no-webgl', '--width', '390', '--height', '844', '--reduced']);
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
+
+test('the explainer film file is checked in words a person can act on', async () => {
+  const { checkFilm } = await import('../skills/framemotion/assets/anatomy-engine/framemotion/check.mjs');
+  const film = () => JSON.parse(readFileSync(join(engine, 'framemotion/key-switch.json'), 'utf8'));
+  assert.equal(checkFilm(film()).parts.length, film().parts.length);
+  const wrong = [
+    [(f) => { f.parts[0].shapes[0].material = 'gold-leaf'; }, /is not in materials/],
+    [(f) => { f.parts[1].name = f.parts[0].name; }, /needs a name of its own/],
+    [(f) => { f.close = [f.apart[0], f.apart[1]]; }, /times must follow each other/],
+    [(f) => { f.press.parts = ['nothing']; }, /not a part/],
+  ];
+  for (const [change, message] of wrong) { const f = film(); change(f); assert.throws(() => checkFilm(f), message); }
+});

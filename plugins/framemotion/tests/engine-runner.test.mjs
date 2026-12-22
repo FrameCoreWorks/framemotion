@@ -209,6 +209,7 @@ test('bundled engines render from a workspace copy when their folders sit next t
   t.after(() => fs.rmSync(workspace, {recursive: true, force: true}));
   const engines = path.join(workspace, 'engines');
   fs.cpSync(ENGINES_ROOT, engines, {recursive: true, filter: (src) => !src.split(path.sep).includes('node_modules')});
+  fs.symlinkSync(path.join(ENGINES_ROOT, 'node_modules'), path.join(engines, 'node_modules'));   // a workspace has run npm ci
   for (const name of ['kaventro-engine', 'hairline', 'anatomy-engine']) fs.cpSync(path.join(assets, name), path.join(workspace, name), {recursive: true});
   for (const [id, frame] of [['kaventro-blank', 360], ['hairline-spice-rack', 120], ['anatomy-svg', 119]]) {
     const report = await kit.renderFrames(id, {root: engines, frames: [frame], once: true});

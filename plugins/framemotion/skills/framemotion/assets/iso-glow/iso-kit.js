@@ -64,6 +64,7 @@
 
   // Parallel hairlines on a face plane (window grids, ribs, grilles): from a0 to a1 every step, each spanning b0 to b1.
   function slits(parent, a0, a1, step, b0, b1, vertical = true, cls = 'iso-detail') {
+    if (!(step > 0)) throw new RangeError('slits: step must be above 0.');
     for (let a = a0; a <= a1 + 1e-6; a += step)
       el('line', vertical ? { class: cls, x1: a, y1: b0, x2: a, y2: b1 } : { class: cls, x1: b0, y1: a, x2: b1, y2: a }, parent);
   }
@@ -80,6 +81,7 @@
   function drive(timeline, duration, update) {
     const proxy = { p: 0 };
     timeline.to(proxy, { p: 1, duration, ease: 'none', onUpdate: () => update(timeline.time()) }, 0);
+    update(0);   // seeking a fresh timeline to 0 changes nothing, so GSAP would not call onUpdate for the first frame
     return timeline;
   }
 

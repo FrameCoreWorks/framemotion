@@ -15,10 +15,10 @@
         0.3
       ],
       "angle": 20,
-      "force": 700,
+      "force": 620,
       "colour": "#00a8ff",
-      "strength": 0.05,
-      "radius": 0.18,
+      "strength": 0.075,
+      "radius": 0.3,
       "sway": 60,
       "sway_hz": 0.5
     },
@@ -34,10 +34,10 @@
         0.3
       ],
       "angle": 160,
-      "force": 700,
+      "force": 620,
       "colour": "#ff2bd6",
-      "strength": 0.05,
-      "radius": 0.18,
+      "strength": 0.075,
+      "radius": 0.3,
       "sway": 60,
       "sway_hz": 0.5,
       "phase": 3.14
@@ -57,8 +57,8 @@
         "#00e5a0",
         "#7a5cff"
       ],
-      "strength": 0.5,
-      "radius": 0.2
+      "strength": 0.42,
+      "radius": 0.3
     },
     {
       "t": 2.5,
@@ -72,8 +72,8 @@
         "#ff4d4d",
         "#00a8ff"
       ],
-      "strength": 0.5,
-      "radius": 0.2
+      "strength": 0.42,
+      "radius": 0.3
     },
     {
       "t": 4,
@@ -87,8 +87,13 @@
         "#00e5a0",
         "#ff2bd6"
       ],
-      "strength": 0.5,
-      "radius": 0.2
+      "strength": 0.42,
+      "radius": 0.3
     }
-  ]
+  ],
+  "config": {
+    "DENSITY_DISSIPATION": 0.85,
+    "VELOCITY_DISSIPATION": 0.4,
+    "CURL": 22
+  }
 }

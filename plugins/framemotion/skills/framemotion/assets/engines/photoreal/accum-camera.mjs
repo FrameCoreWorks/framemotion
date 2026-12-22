@@ -6,9 +6,11 @@ import {subframePlan, shearProjection} from './lens.mjs';
 
 const QUAD_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // Each sub-frame is clamped before it is summed (as the film grade does), so one firefly in one
-// sub-frame cannot dominate the average.
+// sub-frame cannot dominate the average. A broken pixel (NaN, from a division by zero in some
+// material) is dropped here: summed, it would stay, and the bloom would spread it over the frame.
 const ADD_FS = 'precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform float uWeight;'
-  + ' void main(){ gl_FragColor = vec4(min(texture2D(tSrc, vUv).rgb, vec3(60.0)) * uWeight, 1.0); }';
+  + ' void main(){ vec3 c = texture2D(tSrc, vUv).rgb; if (any(isnan(c))) c = vec3(0.0);'
+  + ' gl_FragColor = vec4(min(c, vec3(60.0)) * uWeight, 1.0); }';
 
 /** A full-screen pass helper shared with the film grade. */
 export function createQuad(THREE, material) {

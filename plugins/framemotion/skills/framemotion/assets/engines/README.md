@@ -22,7 +22,7 @@ Registered engines:
 | `photoreal-studio` | Procedural materials and props in the baked room (test scene) | own page |
 | `gl-transition` | [gl-transitions](gl-transitions/README.md), any of 236 shaders | own page, unchanged shaders |
 | `animate-starter` | The bundled [Animate engine](../animate-engine/ENGINE.md), its starter piece | builder `animate`, adapter `renderFrame` |
-| `anatomy-svg` | The bundled [Anatomy engine](../anatomy-engine/README.md), its SVG fixture | builder `anatomy`, adapter `renderFrame` |
+| `anatomy-svg` | The bundled [Anatomy engine](../anatomy-engine/README.md): an explainer film from one JSON file (a key switch comes apart, is named, closes and is pressed) | builder `anatomy` with `spec` |
 | `kaventro-blank`, `-overlay`, `-mobile`, `-desktop`, `-story` | The bundled [kaventro film templates](../kaventro-engine/README.md) | builder `kaventro`, adapter `seek` |
 | `hairline-spice-rack` | The [Hairline](../hairline/README.md) example | builder `folder`, adapter `renderFrame` |
 | `paper-shader`, `pixi-filter`, `css-doodle`, `torph-text`, `tsparticles`, `p5-brush` | [Library engines](libraries/README.md) | own page, library from `node_modules` |

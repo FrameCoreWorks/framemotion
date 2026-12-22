@@ -25,6 +25,12 @@ node studio.mjs build --mode 3d --out turn-check.html
 
 All outputs are standalone HTML with inline scripts and styles, an accessible native frame slider and `window.renderFrame(seconds)`. Files are created exclusively; a previous result is never overwritten. Open locally in the user's browser or inspect with the helpers below. `?export=1` hides the fixture controls for capture. A fixture's successful rendering verifies the integration, not the finished project's visual quality.
 
+## An explainer film from one JSON file
+
+`framemotion/` draws a finished film from a description: an isometric object comes apart upwards, each part gets its name and note, everything closes, and (optionally) one part is pressed and another lights up. It is registered as `anatomy-svg`, so it renders like any other engine, at 16:9 and 9:16, about 0.15 s a frame.
+
+Copy [`framemotion/key-switch.json`](framemotion/key-switch.json), change the object and register the copy with `"build": {"tool": "anatomy", "spec": "..."}`. `parts` run from the bottom up; each has a `name`, a `note`, a `lift` and `shapes` (`block`, `cylinder`, `coil`, `line`, `text`) placed in table units, coloured by a name from `materials`. `turn`, `apart` and `close` are times in seconds. [`framemotion/check.mjs`](framemotion/check.mjs) refuses a wrong file and says what to change. For a drawing these shapes cannot make, use the kit below.
+
 ## Complete component map
 
 | Need | Bundled implementation | Usage reference |

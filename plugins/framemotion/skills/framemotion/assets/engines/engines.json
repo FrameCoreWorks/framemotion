@@ -392,9 +392,9 @@
   "engines": [
     {
       "id": "photoreal-demo",
-      "title": "Photoreal three.js blocks (demo scene)",
+      "title": "Photoreal still life: a spinning brass top in window light",
       "group": "3d-scenes",
-      "about": "A simple showcase of realistic light and materials.",
+      "about": "A brass top spins on a walnut table in evening window light, a steel ball rolls past: a small photographic still life.",
       "good_for": [
         "product",
         "background"
@@ -432,7 +432,7 @@
         },
         "aperture": {
           "type": "number",
-          "default": 0.012,
+          "default": 0.006,
           "min": 0,
           "max": 0.1,
           "about": "lens radius in metres (0 = no depth of field)"
@@ -586,9 +586,9 @@
     },
     {
       "id": "anatomy-svg",
-      "title": "Anatomy engine (bundled, SVG fixture)",
+      "title": "Anatomy: an isometric object comes apart and names its parts (16:9 and 9:16)",
       "group": "explainers",
-      "about": "An illustration whose labelled parts appear one by one.",
+      "about": "A clean isometric drawing of an object comes apart, each part gets its name and what it does, then it closes and works.",
       "good_for": [
         "explainer",
         "product"
@@ -597,30 +597,24 @@
         "text"
       ],
       "status": "ready",
-      "kind": "svg",
+      "kind": "canvas",
       "build": {
         "tool": "anatomy",
-        "options": {
-          "mode": "svg",
-          "width": 640,
-          "height": 480,
-          "fps": 30,
-          "seconds": 4
-        }
+        "spec": "../anatomy-engine/framemotion/key-switch.json"
       },
-      "adapter": "renderFrame",
-      "screenshot": "svg.iso-svg",
       "size": {
-        "width": 640,
-        "height": 480
+        "width": 1920,
+        "height": 1080
       },
       "fps": 30,
-      "duration": 4,
+      "duration": "page",
       "readme": "../anatomy-engine/README.md",
       "sources": [
         "anatomy"
       ],
-      "blocks": []
+      "blocks": [
+        "../anatomy-engine/framemotion/explainer.mjs"
+      ]
     },
     {
       "id": "kaventro-blank",
