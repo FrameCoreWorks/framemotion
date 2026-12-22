@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.3 (2026-12-22)
+
+Dependency updates for GitHub's security alerts.
+
+- **Remotion examples** (four): Remotion 4.0.530 to 4.0.551 with refreshed lockfiles; `npm audit` reports no findings.
+- **Reels kit:** Playwright 1.49.1 to 1.55.1 (the older installer downloaded browsers without checking the certificate).
+- **Reference breakdown:** Pillow 12.3.0 to 13.0.0.
+- **Earshot, optional full engine:** `filelock` 4.2.4 to 4.7.0 (copy of Toolbox 1.22.1).
+- Not changed: byte-pinned copies of other people's projects, and `torch` and `transformers` of the full engine.
+
 ## 0.33.2 (2026-12-22)
 
 Found while checking the final trial films of the Opus 5.6 evaluation: a film captured with `capture-html.mjs` carried no colour tags. FFmpeg turns RGB frames into YUV with BT.601 unless told otherwise, and players read HD video as BT.709, so a green of 200 was shown as 168 and a pure red as (255, 23, 0).

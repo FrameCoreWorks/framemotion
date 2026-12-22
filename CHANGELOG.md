@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-22
 
+- FrameMotion 0.33.3: dependency updates for the security alerts (examples, reels kit, reference breakdown, Earshot).
 - FrameMotion 0.33.2: films show the colours of the page; eleven encoders wrote HD video with the BT.601 matrix.
 - FrameMotion 0.33.1: colour tags survive FFmpeg 8 and later (seen on macOS); macOS smoke test.
 - FrameMotion 0.33.0: a film's sound written by hand: scores in Python played by 51 recorded CC0 instruments, and effects worked out from the picture's own motion, with a guide. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

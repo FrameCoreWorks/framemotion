@@ -10,7 +10,7 @@ Package manifests and lockfiles in the examples are the execution pins. An exist
 | --- | --- | --- |
 | Three.js | Example `0.186.0` / upstream r186 | [Three.js](https://github.com/mrdoob/three.js/tree/r186), MIT |
 | React Three Fiber | Example `9.8.1` | [React Three Fiber](https://github.com/pmndrs/react-three-fiber), MIT; verify React peer compatibility |
-| Remotion and `@remotion/three` | Example `4.0.530`, matching Remotion packages | [Official Three integration](https://www.remotion.dev/docs/three), [Remotion license](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md); separate terms from Three.js |
+| Remotion and `@remotion/three` | Example `4.0.551`, matching Remotion packages | [Official Three integration](https://www.remotion.dev/docs/three), [Remotion license](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md); separate terms from Three.js |
 | PixiJS | Example `8.22.0` | [PixiJS](https://github.com/pixijs/pixijs/tree/v8.22.0), MIT |
 | D3 scale module | Example `d3-scale` `4.0.2`; broader D3 research baseline `7.9.0` | [d3-scale](https://github.com/d3/d3-scale/tree/v4.0.2), ISC; [D3 integration](https://d3js.org/getting-started) |
 | Mediabunny | Example `1.61.1` | [Mediabunny](https://github.com/Vanilagy/mediabunny), MPL-2.0; [Canvas source](https://mediabunny.dev/guide/media-sources), [codec checks](https://mediabunny.dev/guide/supported-formats-and-codecs) |
