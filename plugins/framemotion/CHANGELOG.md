@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.0 (2026-12-22)
+
+Owner request 2026-12-22 (full evaluation, package 3: one music map for editing and motion). Before: `beats.py` put one tempo on every song, also on a song whose tempo moves, and did not say so.
+
+- **Music map** (`assets/motion-sync/music_map.py`): beats, bars of 3 or 4, tempo steps or a moving tempo, sections with energy and lifts, and warnings where the song gives no evidence. A byte-identical copy of FrameCut 0.2.0's file; a test pins its hash.
+- **`music_grid.py`**: the map as the bar grid `music_edit.py` cuts by, plus the options for `sync.mjs`. It asks for `--part` when the tempo changes in steps and refuses a song whose tempo moves all the time.
+- The skill and its references start from the map; `beats.py` stays for how full and busy a bar is. `lyric_timing.py` is unchanged (shared with FrameCut).
+- `NOT_RUN`: macOS, a listening test, a full film cut to a real song with the new map.
+
 ## 0.27.0 (2026-12-22)
 
 Owner request 2026-12-22 (full evaluation, packages 7 and 8). Before: the model chose engines by reading a long list and often built a logo or a chart by hand; most engines had no settings beyond their own film; a different frame format was refused by half of them; the repeat check drew the same frame twice in a row and missed films that remember the frame before.

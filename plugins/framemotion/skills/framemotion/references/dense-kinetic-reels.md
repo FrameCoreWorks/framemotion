@@ -63,7 +63,7 @@ A thin top rule with the brand name on the left and "01 · VERB" on the right is
 
 ## Measure and sound
 
-- Before building, break the references down with [reference breakdown](../assets/reference-breakdown/README.md) (cuts, transitions, still share) and [`beats.py`](../assets/motion-sync/README.md#analysing-a-supplied-track); after rendering, run [motion activity](../assets/motion-quality/README.md#motion-activity) and the breakdown on your own reel and compare the cut rate and still share.
+- Before building, break the references down with [reference breakdown](../assets/reference-breakdown/README.md) (cuts, transitions, still share) and [`music_map.py`](../assets/motion-sync/README.md#analysing-a-supplied-track); after rendering, run [motion activity](../assets/motion-quality/README.md#motion-activity) and the breakdown on your own reel and compare the cut rate and still share.
 - Sound: [sound for supplied footage](../assets/motion-sound/README.md#sound-for-supplied-footage) with the board cuts and one `--hit` per action (message pops, typing ticks, the send, each hit, saw strokes, the drill, each whoosh, the logo landing) and `--reveal` on the end card. Choose the key from the brand's mood (`--set key="F major"` for a light, family brand) rather than accepting a minor key the analysis picked from dark boards.
 
 ## Evidence

@@ -39,14 +39,26 @@ After muxing, check the encoded file: one audio stream, the expected duration, a
 
 ## Analysing a supplied track
 
-Two unchanged scripts from [kaventro/motion-designer](../../../../integrations/kaventro-motion-designer/README.md) (MIT) read and cut a track the user supplied. They need Python 3 and ffmpeg (`beats.py` uses ffmpeg's `aspectralstats`, available from ffmpeg 5.1), with no Python packages, so they also run in a code-execution sandbox.
+Start with the music map. It finds the beats, bars of 3 or 4, sections and every tempo change, and says where it is unsure; FFmpeg and Python only, no packages.
 
 ```sh
-python3 beats.py track.mp3 --json grid.json
+python3 music_map.py track.mp3 --json map.json
+python3 music_grid.py map.json --out grid.json
 python3 music_edit.py track.mp3 grid.json --from-bar 5 --bars 8 --fps 30 --out cut
 ```
 
-- **`beats.py`** prints the tempo (fitted through the attack of every beat), the beat and bar length, where bar 1 starts and whether that downbeat is clear, then one row per bar: loudness with `drop` and `breakdown` marks, attacks per beat (how busy), brightness, how much of the spectrum is filled, and crest (room for hits). Its last line says whether the track can be a bed under words. `--json` saves the grid; `--sheet sheet.png` draws a spectrogram with bar lines.
+- **`music_map.py`** is FrameCut's, copied byte for byte, so a film cut there and animated here follows one map. Read its warnings before using a number: `tempo_varies` means one BPM would drift, so place each cut or hit on the nearest time in `beats`; `downbeat_uncertain` means finding beat one by ear and passing `--downbeat`; `weak_pulse` means checking by ear before cutting to it. `sections` give the energy, whether a part comes in as a `lift` or a `drop_out`, and whether it builds; which one is the chorus is for the lyrics or a person to say.
+- **`music_grid.py`** turns the map into the bar grid `music_edit.py` cuts by and prints the options for `sync.mjs`. A song with tempo steps needs `--part`; a song whose tempo moves all the time is refused, because a fixed grid would be wrong.
+
+**Can the track lie under words?** That is what `beats.py` below still adds: how full and how busy each bar is. When its tempo disagrees with the map, go by the map: in FrameCut's test on 26 public-domain songs it was right on 18, and it warns when it is unsure. [`lyric_timing.py`](#lyric-timing) still reads its grid from `beats.py`; for a steady song give it the map's numbers with `--bpm` and `--offset`.
+
+Two unchanged scripts from [kaventro/motion-designer](../../../../integrations/kaventro-motion-designer/README.md) (MIT) read and cut a track the user supplied. They need Python 3 and ffmpeg (`beats.py` uses ffmpeg's `aspectralstats`, available from ffmpeg 5.1), with no Python packages, so they also run in a code-execution sandbox.
+
+```sh
+python3 beats.py track.mp3
+```
+
+- **`beats.py`** prints the tempo (fitted through the attack of every beat), the beat and bar length, where bar 1 starts and whether that downbeat is clear, then one row per bar: loudness with `drop` and `breakdown` marks, attacks per beat (how busy), brightness, how much of the spectrum is filled, and crest (room for hits). Its last line says whether the track can be a bed under words. `--sheet sheet.png` draws a spectrogram with bar lines.
 - **`music_edit.py`** cuts whole bars from the grid, exact to the frame at `--fps` (pass the contract's frame rate), with 6 ms and 12 ms edge fades, and writes WAV and AAC. It prints which film beat each drop lands on.
 - **Into the contract:** use the printed BPM unrounded with `--offset-ms` 0 for a cut that starts on a bar (or bar 1's start in milliseconds for an uncut track): `node sync.mjs motion-score.json --bpm 120.002 --offset-ms 0 --music cut.wav --out synced.motion-score.json`.
 
