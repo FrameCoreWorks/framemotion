@@ -400,14 +400,15 @@ async function capture(page, frame, {png = false} = {}) {
   // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
   // 285 pixels, at most 26 of 255). Hiding the element for one painted frame invalidates its whole area, so every
   // screenshot is a full raster whatever was drawn before it (visibility, unlike display, keeps CSS animations).
-  // Opacity goes with it: a scene that sets its own `visibility: visible` stays painted under a hidden parent, and
-  // Chromium then left out lines that had moved into view (stickman-vertical drawn from frame 535: no speed lines).
+  // The rule reaches the children too: a scene that sets its own `visibility: visible` stays painted under a hidden
+  // parent, and Chromium then left out lines that had moved into view (stickman-vertical drawn from frame 535: no
+  // speed lines). Not with opacity: it puts the page on a layer of its own and CI drew edges a level apart.
   await page.evaluate((sel) => new Promise((resolve) => {
-    const el = document.querySelector(sel);
-    const was = [el.style.visibility, el.style.opacity];
-    el.style.visibility = 'hidden'; el.style.opacity = '0';
+    const rule = document.createElement('style');
+    rule.textContent = `${sel}, ${sel} * { visibility: hidden !important; }`;
+    document.head.append(rule);
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      [el.style.visibility, el.style.opacity] = was;
+      rule.remove();
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
   }), selector);
