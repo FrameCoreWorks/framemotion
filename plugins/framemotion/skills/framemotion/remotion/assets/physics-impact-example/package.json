@@ -12,7 +12,7 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.2",
     "@react-three/fiber": "9.8.1",
-    "@remotion/cli": "4.0.530",
+    "@remotion/cli": "4.0.551",
     "@remotion/three": "4.0.530",
     "react": "19.2.0",
     "react-dom": "19.2.0",
