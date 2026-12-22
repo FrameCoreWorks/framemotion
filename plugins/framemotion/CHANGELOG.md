@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.0 (2026-12-22)
+
+Owner request 2026-12-22: go through every engine, check and refine its code, improve the weakest, leave the good ones alone. Part one: group A (3D) and group B (launch films, reels, app films, line figures, bots). Each engine has a card in `docs/engine-review-2026-12.md` of the repository.
+
+- **3D pictures:** `teardown-phone` and `teardown-watch` show a real screen, board, battery and coil with lit edges instead of grey plates; `photoreal-demo` is a brass top, a steel ball and a bowl on wood; `photoreal-studio` has a landscape in the window instead of a burnt patch, daylight on the masonry that was a black strip, satin copper and a green that reads as green (light baked again); `quarks-3d-effects` is a camp fire among standing stones; `fluid-neon` keeps its colours.
+- **`anatomy-svg` makes an explainer from one JSON file:** an object comes apart, names its parts, closes and works, in 16:9, 1:1 and 9:16. The file is checked first and says in words what to change (`assets/anatomy-engine/framemotion/key-switch.json` is the sample).
+- **`reels-graph` and `reels-graph-pl` have FrameMotion's own template:** words twice the size, one accent colour, a dot at each value, a line of text at the end, numbers in the language's format. `hairline-spice-rack`: stronger lines and a name inside the safe area.
+- **Two code faults:** one broken pixel (NaN) in a sub-frame of the accumulation camera could spread over the picture; the Iso Glow kit drew its first frame before it knew the time, and a zero step in `slits` never ended.
+- `NOT_RUN`: a graphics card, macOS, Blender, whole films watched in motion (frames were checked).
+
 ## 0.30.0 (2026-12-22)
 
 Owner request 2026-12-22 (full evaluation, package 4: Earshot hears more, one sound map for editing and motion). Before: without the Earshot engine nothing said where a recording holds a voice, whether it is clipped or humming, or how far a finished film's sounds land from the picture.
