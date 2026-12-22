@@ -42,7 +42,7 @@ test('Polish copy gets Latin Extended faces, English copy does not', {skip: font
     const built = await BUILDERS.reels(entries.find((e) => e.id === id), ENGINES);
     const html = fs.readFileSync(path.join(built.dir, 'index.html'), 'utf8');
     assert.equal(/latin-ext-\d+-normal\.woff2\) format\('woff2'\);unicode-range/.test(html), ext, id);
-    if (ext) assert.ok(fs.existsSync(path.join(built.dir, 'fonts/inter-tight-latin-ext-700-normal.woff2')));
+    if (ext) assert.ok(fs.existsSync(path.join(built.dir, 'fonts/inter-tight-latin-ext-800-normal.woff2')));
     fs.rmSync(built.dir, {recursive: true, force: true});
   }
 });

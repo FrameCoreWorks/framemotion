@@ -2,7 +2,7 @@
 
 Objects that take themselves apart in three.js, rendered frame by frame. Two ways in, one kit:
 
-- **Teardown** (ours, fast): a labelled exploded view of a flat, layered object (a phone, a watch, a tablet, a card reader, a remote) from a JSON spec. The object turns, the layers lift apart top first, numbered leader labels draw in and hold long enough to read, chosen layers slide out under their own camera, and everything closes again. About 0.6 s a frame in software; no GPU needed.
+- **Teardown** (ours, fast): a labelled exploded view of a flat, layered object (a phone, a watch, a tablet, a card reader, a remote) from a JSON spec. The object turns, the layers lift apart top first, numbered leader labels draw in and hold long enough to read, chosen layers slide out under their own camera, and everything closes again. About 0.6 to 1.3 s a frame in software; no GPU needed.
 - **Cutaway films** (bundled, heavy): [Nyxera0x/cutaway](https://github.com/Nyxera0x/cutaway) at `5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a` (MIT), unchanged: a robotic tarantula, piranha and wasp rebuilt in code from one picture each, with a page of buttons, cards and labels around them, a 60 fps film per object, a 10-second version, and a synthesised score on the same timeline. A frame takes from about 30 s to 2 min in software, depending on the machine; render these on a machine with a graphics card (`--gpu`).
 
 ## What is here

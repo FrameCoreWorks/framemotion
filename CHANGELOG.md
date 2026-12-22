@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-22
 
+- FrameMotion 0.31.0: the review of all 110 engines, part one. Every 3D engine, launch film, reel, app film and line figure was looked at; the weak ones got a new picture (phone and watch taken apart, the brass top, the studio, fire, neon fluid, the graph reels, the spice rack) and the anatomy engine now makes a whole explainer from one file. See [the plugin changelog](plugins/framemotion/CHANGELOG.md) and [the review](docs/engine-review-2026-12.md).
 - FrameMotion 0.30.0: a sound map of any recording with FFmpeg alone (voice, music, faults, hits, sync against the picture), shared with Toolbox and FrameCut; `music_grid.py` reads it. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.29.0: know-how and foundations for engines of one's own: a two-page guide, four starters, tested building blocks, and checks for broken frames and for engines in any language. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.28.0: the music map shared with FrameCut (beats, bars, tempo changes, sections, stated doubt) and a bar grid for cutting made from it. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

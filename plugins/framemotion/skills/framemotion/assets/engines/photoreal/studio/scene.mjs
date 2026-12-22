@@ -1,16 +1,17 @@
 // Test scene for the procedural materials and props: the room test scene's shell (same window, sun
 // and sky) dressed with them. Painted woodchip walls, an oak plank floor, a window unit with glazing
 // bars that throw their shadow into the room, a light walnut table with satin steel legs, a cloth-bound book,
-// a green lacquered box and a polished steel canister, and a brushed steel plaque with a mark on the
+// a green lacquered box and a satin copper canister, and a brushed steel plaque with a mark on the
 // back wall; a slow 16:9 push-in from the corner towards the window and the table. Sky and bounces are baked (studio.gi.bin).
 // Original FrameCore Works teaching asset (Apache-2.0). Everything is a function of time.
 import * as THREE from 'three';
+import {createRng} from '../../kit/engine-kit.mjs';
 import {createBakedDemo} from '../baked-demo.mjs';
 import {createMaterials, metricUV} from '../proc-materials.mjs';
 import {tableTop, windowUnit, logoPlaque, portalOf} from '../props.mjs';
 import {buildRoom, ROOM, WINDOW, LIGHTS as ROOM_LIGHTS} from '../room/scene.mjs';
 
-export const LOOK = Object.freeze({exposure: 2.2, vignette: 0.26, bloom: 0.2});
+export const LOOK = Object.freeze({exposure: 2.1, vignette: 0.2, bloom: 0.09});
 const FURNITURE = ['table', 'plate', 'sphere', 'cube'];
 
 /** The studio's meshes. Same names and vertex counts in the bake and on the page; `logo` only on the page. */
@@ -57,9 +58,9 @@ export function buildStudio(T = THREE, {logo = null} = {}) {
     const mesh = new T.Mesh(metricUV(new T.BoxGeometry(...size, 6, 1, 4)), m); mesh.name = name; mesh.position.set(...at); book.add(mesh);
   }
   book.position.set(-0.55, 0.767, -0.5); book.rotation.y = 0.25;
-  const lid = new T.Mesh(metricUV(new T.BoxGeometry(0.16, 0.1, 0.16, 4, 3, 4)), M.lacquer({color: [0.05, 0.24, 0.17], roughness: 0.4}));
+  const lid = new T.Mesh(metricUV(new T.BoxGeometry(0.16, 0.1, 0.16, 4, 3, 4)), M.lacquer({color: [0.1, 0.46, 0.34], roughness: 0.4}));
   lid.name = 'box'; lid.position.set(0.28, 0.8, -0.82); lid.rotation.y = -0.4; root.add(lid);
-  const can = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.2, 48, 4), M.steel({finish: 'polished'}));
+  const can = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.2, 48, 4), M.steel({finish: 'satin', tone: [0.93, 0.62, 0.44]}));
   can.name = 'canister'; can.position.set(0.12, 0.85, -0.3); root.add(can);
   // UVs in metres: around the side by height, across on the caps
   { const p = can.geometry.attributes.position, n = can.geometry.attributes.normal, uv = can.geometry.attributes.uv;
@@ -104,8 +105,40 @@ export function markTexture(T, size = 256) {
   return t;
 }
 
+/**
+ * What the window shows: a hazy morning with a hill and trees, far enough to go soft. It is dimmer than the light
+ * that comes in (the bake keeps the true sky), as a photographer would balance it, or the window burns to white paper.
+ */
+export function outside(T) {
+  const W = 1024, H = 640, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
+  const rng = createRng(21), sky = g.createLinearGradient(0, 0, 0, H * 0.75);
+  sky.addColorStop(0, '#a9c3d6'); sky.addColorStop(0.55, '#e6e2d3'); sky.addColorStop(1, '#fff0cf');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H); g.filter = 'blur(9px)';
+  for (const [y, rise, colour, size] of [[0.62, 40, '#b9c2b4', 26], [0.70, 26, '#93a28e', 40], [0.82, 14, '#6d7d63', 62]]) {
+    g.fillStyle = colour; g.beginPath(); g.moveTo(-20, H + 20);
+    for (let x = -20; x <= W + 20; x += 12) g.lineTo(x, H * y - rise * Math.sin(x / 170 + y * 20));
+    g.lineTo(W + 20, H + 20); g.fill();
+    for (let i = 0; i < 90; i++) { const x = rng.range(-20, W + 20), r = size * rng.range(0.25, 0.75); g.beginPath(); g.ellipse(x, H * y - rise * Math.sin(x / 170 + y * 20) - r * 0.7, r * 0.85, r, 0, 0, 7); g.fill(); }
+  }
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
+  const view = new T.Mesh(new T.PlaneGeometry(9, 5.6), new T.MeshBasicMaterial({map, color: new T.Color(0.5, 0.5, 0.5)}));
+  view.name = 'outside'; view.userData.gi = false; view.userData.occluder = false;
+  view.position.set(ROOM.min[0] - 3.2, 1.75, -1.6); view.rotation.y = Math.PI / 2;
+  // The masonry beyond the frame lies behind the bake's sky portal, so no light was gathered there and it showed as a
+  // black strip. Two plain daylit faces, flush with the frame, stand in for it.
+  const out = new T.Group(), x = ROOM.min[0] - 0.125, dep = 0.3, [y0, y1] = WINDOW.y, z0 = WINDOW.z[0] + 0.055;
+  const side = new T.Mesh(new T.PlaneGeometry(dep, y1 - y0), new T.MeshBasicMaterial({color: new T.Color(0.3, 0.285, 0.26)}));
+  side.position.set(x - dep / 2, (y0 + y1) / 2, z0);
+  const top = new T.Mesh(new T.PlaneGeometry(dep, WINDOW.z[1] - WINDOW.z[0]), new T.MeshBasicMaterial({color: new T.Color(0.2, 0.19, 0.175)}));
+  top.rotation.set(Math.PI / 2, 0, 0); top.position.set(x - dep / 2, y1 - 0.055, 0);
+  for (const m of [side, top]) { m.userData.gi = false; m.userData.occluder = false; m.castShadow = false; }
+  out.add(view, side, top);
+  return out;
+}
+
 export async function createStudioDemo({canvas, width = 960, height = 540, fps = 30, duration = 4, samples = 16, aperture = 0.004, bake = 'studio.gi.bin'}) {
   const root = buildStudio(THREE, {logo: markTexture(THREE)});
+  root.add(outside(THREE));
   const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
   return createBakedDemo({
     canvas, width, height, fps, duration, samples, aperture, id: 'photoreal-studio', root, lights: studioLights(THREE, root), look: LOOK,

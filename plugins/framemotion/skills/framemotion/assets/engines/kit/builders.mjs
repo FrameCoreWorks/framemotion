@@ -183,6 +183,31 @@ export const BUILDERS = {
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
   async anatomy(entry, enginesRoot, params = {}) {
+    if (entry.build.spec) {
+      // FrameMotion's explainer: an object from a film file comes apart and names its parts (anatomy-engine/framemotion)
+      const engine = sibling(enginesRoot, 'anatomy-engine'), {spec: film} = readSpec(entry, enginesRoot, entry.build.spec, params), dir = temp(entry.id);
+      try { (await import(pathToFileURL(path.join(engine, 'framemotion/check.mjs')).href)).checkFilm(film); } catch (e) { throw new RangeError(`${entry.id}: ${e.message}`); }
+      const faces = [500, 700].flatMap((weight) => ['latin', 'latin-ext'].map((set) => {
+        const file = `archivo-narrow-${set}-${weight}-normal.woff2`;
+        fs.copyFileSync(path.join(enginesRoot, 'node_modules/@fontsource/archivo-narrow/files', file), path.join(dir, file));
+        const range = set === 'latin' ? 'U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212' : 'U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF';
+        return `@font-face{font-family:"Archivo Narrow";font-weight:${weight};src:url(${file}) format("woff2");unicode-range:${range}}`;
+      })).join('\n');
+      const size = {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height, fps: entry.fps ?? 30};
+      const {build} = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/esbuild/lib/main.js')).href);
+      const source = `import {createExplainer} from ${JSON.stringify(path.join(engine, 'framemotion/explainer.mjs'))};
+import {defineEngine} from ${JSON.stringify(path.join(enginesRoot, 'kit/engine-kit.mjs'))};
+const canvas = document.getElementById('c');
+createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).then((made) => {
+  window.__framemotion = {engine: defineEngine({id: ${JSON.stringify(entry.id)}, ...made}), canvas, ready: true};
+});`;
+      const out = await build({stdin: {contents: source, resolveDir: dir, loader: 'js'}, bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'silent',
+        plugins: [{name: 'engines-kit', setup(b) { b.onResolve({filter: /engines\/kit\/[a-z-]+\.mjs$/}, ({path: name}) => ({path: path.join(enginesRoot, 'kit', path.basename(name))})); }}]});
+      fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><style>${faces}\nhtml,body{margin:0}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script>window.EXPLAINER = ${JSON.stringify(film).replace(/</g, '\\u003c')};</script>
+<script>${out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script></body></html>`);
+      return {dir, page: 'index.html', query: {}};
+    }
     const studio = await import(pathToFileURL(path.join(sibling(enginesRoot, 'anatomy-engine'), 'studio.mjs')).href);
     const dir = temp(entry.id);
     fs.writeFileSync(path.join(dir, 'index.html'), studio.buildPage({...entry.build.options, width: params.width ?? entry.size.width, height: params.height ?? entry.size.height}));

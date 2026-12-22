@@ -1,1 +1,1 @@
-{"label": "Wzrost sprzedaży w półroczu", "values": [4, 9, 7, 15, 22, 31], "labels": ["sty", "lut", "mar", "kwi", "maj", "cze"], "suffix": "%", "decimals": 0}
+{"label": "Wzrost sprzedaży w półroczu", "values": [4, 9, 7, 15, 22, 31], "labels": ["sty", "lut", "mar", "kwi", "maj", "cze"], "suffix": "%", "decimals": 0, "change": "+27 pkt proc. od stycznia", "accent": "#1f6feb", "locale": "pl-PL", "dark": true, "template": "../templates/graph.html"}
