@@ -99,7 +99,7 @@ import json, os, pathlib, sys
 args = sys.argv[1:]
 with open(os.environ['STUDIO_TEST_FFMPEG_LOG'], 'a') as out:
     out.write(json.dumps({'args': args, 'cwd': os.getcwd()}) + '\\n')
-if '-vf' in args and not pathlib.Path(args[args.index('-i') + 1]).is_file():
+if any('subtitles' in a for a in args) and not pathlib.Path(args[args.index('-i') + 1]).is_file():
     sys.exit(7)
 pathlib.Path(args[-1]).write_text('stand-in export')
 """)
@@ -122,7 +122,7 @@ pathlib.Path(args[-1]).write_text('stand-in export')
 
     def captions(self, calls):
         return [(pathlib.Path(call['args'][call['args'].index('-i') + 1]), pathlib.Path(call['args'][-1]))
-                for call in calls if '-vf' in call['args']]
+                for call in calls if any('subtitles' in a for a in call['args'])]
 
     def test_upstream_reproduces_the_wrong_input_for_an_alternate_format(self):
         done, calls = self.run_export('--format', '1:1', upstream=True)

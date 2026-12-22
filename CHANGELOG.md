@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-22
 
+- FrameMotion 0.33.2: films show the colours of the page; eleven encoders wrote HD video with the BT.601 matrix.
 - FrameMotion 0.33.1: colour tags survive FFmpeg 8 and later (seen on macOS); macOS smoke test.
 - FrameMotion 0.33.0: a film's sound written by hand: scores in Python played by 51 recorded CC0 instruments, and effects worked out from the picture's own motion, with a guide. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.32.0: the review of all 110 engines, part two (art, paper, ink, pixel, stickman, library pages). Transitions, filters, brush drawings and confetti start from pictures worth showing; two rendering faults are gone (line drawings came out black in MP4, a stickman film lost its speed lines when a late frame was drawn first). Also discovery, a third start for a user who does not know yet what they want: a few short questions with ready answers, three ideas in pictures, and an engine written for that one use when no ready one draws it. Three quality levels (sketch, client film, showpiece) say how much is built and which frames are repaired. See [the plugin changelog](plugins/framemotion/CHANGELOG.md) and [the review](docs/engine-review-2026-12.md).

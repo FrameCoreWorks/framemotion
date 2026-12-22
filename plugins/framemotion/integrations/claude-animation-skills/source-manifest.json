@@ -160,7 +160,10 @@
     {
       "source_path": "skills/zach-d-films/engine/render.mjs",
       "destination_path": "../../skills/framemotion/assets/reels-engine/styles/what-if-3d/engine/render.mjs",
-      "sha256": "8bcf3fd82e0a0b4648aa8ac2885b9bad9fdc63fdb943ab1fcb0d019aa686de48"
+      "sha256": "8bcf3fd82e0a0b4648aa8ac2885b9bad9fdc63fdb943ab1fcb0d019aa686de48",
+      "changed": true,
+      "current_sha256": "e8ba734d279516461064f889803d20cc267afcb49225d33f641951618c213c0f",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "skills/zach-d-films/engine/src/anim.js",

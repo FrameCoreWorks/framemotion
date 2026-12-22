@@ -202,15 +202,18 @@ def render(spec_path: Path, out: Path, start: float = 0.0, end: float | None = N
     rd = Redraw(spec_path)
     fps = float(rd.spec.get("fps", 25))
     end = float(rd.spec["duration"]) if end is None else end
-    vf = []
+    # FrameMotion: changed. RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
+    bt709 = ("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv")
+    vf = ["-vf", bt709]
     ass = rd.spec.get("text")
     if text and ass and (rd.base / ass).exists():
         if _has_ass():
-            vf = ["-vf", f"setpts=PTS+{start}/TB,ass={ass},setpts=PTS-STARTPTS"]
+            vf = ["-vf", f"setpts=PTS+{start}/TB,ass={ass},setpts=PTS-STARTPTS,{bt709}"]
         else:
             print("ffmpeg has no ass filter (libass): text left out", file=sys.stderr)
     cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{rd.W}x{rd.H}",
-           "-r", f"{fps:g}", "-i", "-", *vf, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", str(Path(out).resolve())]
+           "-r", f"{fps:g}", "-i", "-", *vf, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-crf", "18", str(Path(out).resolve())]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=rd.base)
     n = int(round((end - start) * fps))
     for k in range(n):

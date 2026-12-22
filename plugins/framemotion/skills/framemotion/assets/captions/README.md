@@ -6,9 +6,9 @@ The script is maintained in FrameCut (FrameCut: `skills/framecut/assets/captions
 
 | Field | Value |
 | --- | --- |
-| Source | `plugins/framecut/skills/framecut/assets/captions/captions.py`, FrameCut main `67b2e6c0` |
-| Source SHA-256 | `57109f4778af68935054ed6537213fcdaf9ec05b2b63af6dfc2a37259dc45910` |
+| Source | `plugins/framecut/skills/framecut/assets/captions/captions.py`, FrameCut main `59188f9c94a03ea2aeb902f41b0a5eb5b32dff5d` |
+| Source SHA-256 | `9a565beb3ef2d32256df29d67e42ef189ac70b844a401ddc83c5f2a18b991ede` |
 | Change | the render path candidates are FrameMotion's `../motion-render/render.py`, then a `render.py` next to the file; the docstring names FrameCut's readability defaults |
-| This copy SHA-256 | `feb3deb66bae599bf929835a334ee80a81b7b17cb842a63b75c1678b63cfad78` |
+| This copy SHA-256 | `819c726eb9c5beac896561d465da1f716094d13defe12c69e50033db1788cda6` |
 
 A test compares this file with the recorded hash. When the owner's script changes, copy it again, re-apply the one change and update both hashes.

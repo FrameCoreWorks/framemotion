@@ -22,8 +22,11 @@ class CutawayEngineTest(unittest.TestCase):
             path = (ROOT / 'integrations/cutaway' / f['destination_path']).resolve()
             listed.add(path)
             with self.subTest(f['source_path']):
-                self.assertFalse(f.get('changed'), 'the cutaway files are bundled unchanged')
-                self.assertEqual(sha(path), f['sha256'])
+                # One marked change: the capture tool writes BT.709.
+                self.assertEqual(bool(f.get('changed')), f['source_path'] == 'sims/capture.mjs')
+                self.assertEqual(sha(path), f.get('current_sha256', f['sha256']))
+                if f.get('changed'):
+                    self.assertEqual(path.read_text(encoding='utf-8').count('FrameMotion:'), 1)
         for path in ENGINE.rglob('*'):
             rel = path.relative_to(ENGINE).as_posix()
             if path.is_file() and rel != 'README.md' and not rel.startswith('framemotion/'):

@@ -42,13 +42,17 @@ export function encodedFrames(file) {
   return Number.isFinite(frames) ? frames : null;
 }
 
+// RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
+const BT709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv';
+const BT709_TAGS = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
 /** The FFmpeg arguments for the frame pipe and optional audio. The picture sets the length: shorter audio is padded
  * with silence and longer audio is cut at the last frame (-shortest would end the film with a short voice-over). */
 export function encoderArgs({out, rate, total, audio, crf = 16}) {
   const args = ['-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', `${rate.num}/${rate.den}`, '-i', '-'];
   const length = (total * rate.den / rate.num).toFixed(6);
   if (audio) args.push('-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-t', length);
-  args.push('-c:v', 'libx264', '-crf', String(crf), '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out);
+  args.push('-vf', BT709, '-c:v', 'libx264', '-crf', String(crf), '-preset', 'medium', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-movflags', '+faststart', out);
   return args;
 }
 

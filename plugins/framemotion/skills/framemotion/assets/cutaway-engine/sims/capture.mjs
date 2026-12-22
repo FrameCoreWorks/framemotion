@@ -181,7 +181,9 @@ const silent = music ? out.replace(/\.mp4$/, '-silent.mp4') : out;
 const ff = spawn(
   FFMPEG,
   ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(opt('crf', 16)), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent],
+    // FrameMotion: changed. RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(opt('crf', 16)), '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-movflags', '+faststart', silent],
   {stdio: ['pipe', 'inherit', 'inherit']},
 );
 const t0 = Date.now();

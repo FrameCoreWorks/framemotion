@@ -301,12 +301,18 @@
     {
       "source_path": "rea_video/redraw.py",
       "destination_path": "../../skills/framemotion/assets/reference-breakdown/rea-video/rea_video/redraw.py",
-      "sha256": "1c75e0f4a9d0b9787df7a34c3bc9f90d7be213bf5e61c235d7f2d272c65006bd"
+      "sha256": "1c75e0f4a9d0b9787df7a34c3bc9f90d7be213bf5e61c235d7f2d272c65006bd",
+      "changed": true,
+      "current_sha256": "a0a930e16604cdf0cae63ded95511bbc15ffdd2357a5e81bb1f5ba8bdf993f1c",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "rea_video/remake.py",
       "destination_path": "../../skills/framemotion/assets/reference-breakdown/rea-video/rea_video/remake.py",
-      "sha256": "d35bd83a94977cd9b04ba640fb76319585e16092280ae6d661c72a0a731ec82a"
+      "sha256": "d35bd83a94977cd9b04ba640fb76319585e16092280ae6d661c72a0a731ec82a",
+      "changed": true,
+      "current_sha256": "6f7d11ed9362e80ec21a906c4f3ca651210efe6f14b3a88eaa1f2da1ca09cd1c",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "rea_video/report.py",

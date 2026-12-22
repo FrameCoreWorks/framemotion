@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.2 (2026-12-22)
+
+Found while checking the final trial films of the Opus 5.6 evaluation: a film captured with `capture-html.mjs` carried no colour tags. FFmpeg turns RGB frames into YUV with BT.601 unless told otherwise, and players read HD video as BT.709, so a green of 200 was shown as 168 and a pure red as (255, 23, 0).
+
+- **Encoders:** page capture, engine films (`kit/compose.mjs`), the animate, art, cutaway, pixel and what-if-3d engines, the film gate, the reel breakdown's redraw and remake now convert with BT.709 and tag the file. In bundled upstream files the change is marked and recorded in their source manifest; the animate exporter stays byte-identical and gets it through `animate-export`. `motion-render` and the launch engines already did.
+- **Captions:** `captions.py burn` keeps the colours and tags of a BT.709 film (copy of FrameCut 0.4.3).
+- **Documented commands** that turn PNG frames into H.264 or ProRes carry the same filter.
+- **Test:** `tests/colour_encode_test.py` compares the colours a player shows with the page's and checks every encoder and documented command.
+- Films made before this version keep their file; render again to correct the colours. The vendored library copies are unchanged.
+
 ## 0.33.1 (2026-12-22)
 
 Found by the macOS smoke test: with FFmpeg 9.1 the MP4 from `motion-render/render.py` carried no `color_primaries`. The frames now carry the BT.709 tags (`setparams`), not only the output options. A macOS smoke test runs on every pull request. Other exporters were not checked on FFmpeg 9.

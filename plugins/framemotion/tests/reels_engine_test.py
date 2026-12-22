@@ -1,4 +1,4 @@
-"""The bundled Reels engine matches its upstream files, with one marked change, and FrameMotion's parts stay apart."""
+"""The bundled Reels engine matches its upstream files, with two marked changes, and FrameMotion's parts stay apart."""
 import hashlib
 import json
 from pathlib import Path
@@ -29,10 +29,12 @@ class ReelsEngineTest(unittest.TestCase):
             if path.is_file() and rel != 'README.md' and not rel.startswith('framemotion/'):
                 self.assertIn(path.resolve(), listed, f'{rel} is not in the source manifest')
 
-    def test_only_shot_7_is_changed_and_marked(self):
+    def test_only_shot_7_and_the_encoder_are_changed_and_marked(self):
         changed = [f for f in MANIFEST['retained_files'] if f.get('changed')]
-        self.assertEqual([f['source_path'] for f in changed], ['skills/zach-d-films/engine/src/shots.js'])
-        self.assertNotEqual(changed[0]['sha256'], changed[0]['current_sha256'])
+        self.assertEqual(sorted(f['source_path'] for f in changed), ['skills/zach-d-films/engine/render.mjs', 'skills/zach-d-films/engine/src/shots.js'])
+        for f in changed:
+            self.assertNotEqual(f['sha256'], f['current_sha256'])
+        self.assertEqual((ENGINE / 'styles/what-if-3d/engine/render.mjs').read_text().count('FrameMotion:'), 1)
         text = (ENGINE / 'styles/what-if-3d/engine/src/shots.js').read_text()
         self.assertEqual(text.count('FrameMotion:'), 1)
 

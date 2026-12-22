@@ -23,8 +23,11 @@ class LineArtEngineTest(unittest.TestCase):
             path = (INTEGRATION / f['destination_path']).resolve()
             listed.add(path)
             with self.subTest(f['source_path']):
-                self.assertFalse(f.get('changed'))
-                self.assertEqual(sha(path), f['sha256'])
+                # One marked change: the documented encode command writes BT.709.
+                self.assertEqual(bool(f.get('changed')), f['source_path'].endswith('references/video.md'))
+                self.assertEqual(sha(path), f.get('current_sha256', f['sha256']))
+                if f.get('changed'):
+                    self.assertEqual(path.read_text(encoding='utf-8').count('FrameMotion:'), 1)
         for path in ENGINE.rglob('*'):
             rel = path.relative_to(ENGINE).as_posix()
             if path.is_file() and rel != 'README.md':
