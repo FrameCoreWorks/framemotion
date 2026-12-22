@@ -7,11 +7,11 @@
   "private": true,
   "dependencies": {
     "@remotion/captions": "4.0.530",
-    "@remotion/cli": "4.0.530",
+    "@remotion/cli": "4.0.551",
     "@remotion/google-fonts": "4.0.530",
     "@remotion/layout-utils": "4.0.530",
     "@remotion/media": "4.0.530",
-    "@remotion/tailwind-v4": "4.0.530",
+    "@remotion/tailwind-v4": "4.0.551",
     "@remotion/transitions": "4.0.530",
     "react": "19.2.3",
     "react-dom": "19.2.3",
