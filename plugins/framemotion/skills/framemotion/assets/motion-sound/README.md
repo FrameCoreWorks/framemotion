@@ -58,6 +58,17 @@ python samples.py verify piano               # measure the cached notes' pitch a
 
 Each note is the recording nearest in pitch, shifted by resampling, started on its attack so it lands on its grid step, and released with a short fade. When a recording cannot be fetched (offline, a blocked network), the part is played by the nearest synthesized family on the same notes and grid, and `mix` says so on stderr. Some folders of the source name their files an octave below the sounding pitch; the manifest stores the measured sounding pitch.
 
+## A score written by hand
+
+[`score.py`](score.py) plays a score you write in Python for one film: notes, performance, arrangement and mix, with a report to judge it by. It uses [`orchestra.py`](orchestra.py) (51 recorded CC0 instruments, one note fetched at a time, pinned in [`orchestra.json`](orchestra.json)) and [`matter.py`](matter.py) (strikes, rolls, slides, air and grains worked out from speed, size and material). Method: [your own sound for one film](../../references/own-sound.md); a whole piece: [`score_example.py`](score_example.py).
+
+```sh
+python orchestra.py list strings             # instruments with that word, with their ranges
+python score_example.py my-track             # 18 s; downloads the notes it uses the first time
+```
+
+The recordings come from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE), both CC0-1.0, each pinned to one commit and checked by git blob hash. Needs numpy and ffmpeg, like the rest of this folder.
+
 ## Tone and phones
 
 The master stage applies a balanced tone by default: about 1.5 dB less low-mid around 300 Hz, 1.5 dB more presence around 3 kHz and 1.5 dB more air above 10 kHz, so voices, hits and melodies stay audible on phone speakers and earbuds (`--tone flat` keeps the mix as designed). Impacts carry a short midrange knock for the same reason. The summary's `loudness.phone_check` reports how much quieter the mix plays through a phone-like speaker (`phone_drop_db`, a steep 300 Hz high-pass) and the energy below 150 Hz and in the 300 Hz to 5 kHz range; a drop above 12 dB is flagged. Measured on the colour-block example on 2026-10-11: the drop went from 7.9 dB (flat) to 7.2 dB (balanced), the midrange share from 13 % to 15 %. This is a measurement, not a listening test: listen on a phone before delivery.

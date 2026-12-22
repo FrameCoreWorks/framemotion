@@ -2,6 +2,8 @@
 
 Sound gives a motion video's actions weight: a line lands, a screen pushes in on air, a tap clicks, the end card settles with a low hit, and a music bed carries the energy. Studio builds the whole track from the motion contract's own timing with the [motion sound tools](../assets/motion-sound/README.md), so every sound fits the picture to the frame. Methods are adapted from [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0) and [kaventro/motion-designer](kaventro-motion-designer-adaptation.md) (MIT).
 
+When music or sound carries the film, do not design it by rule: write it yourself with [your own sound for one film](own-sound.md) (recorded instruments note by note, effects computed from the picture's motion). This page is the quick way.
+
 ## Studio-grade synthesis, never toy tones
 
 Studio designs its sounds and music with code, at the standard of a sound designer's layered work: band-limited noise shaped by moving filters for air, pitched sub layers for weight, modal resonances for clicks and knocks, tuned bells, saturation for density, a shared room and mastering. It never delivers bare oscillator beeps, a single untreated sine or untreated noise (a designed pop glides, breathes and is saturated): they sound like a toy and misrepresent the result. A one-note body without texture (a hollow drum) fails the same way; the generator's quality gate designs such a sound again. Every delivered track is planned with `sound.py plan`, rendered with `sound.py mix` (or a renderer with the same rules) and checked; the reply states the timing check and loudness.
