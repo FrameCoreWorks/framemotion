@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.32.0 (2026-12-22)
+
+Owner request 2026-12-22, part two of the review: groups C to F. All 110 engines now have a card in `docs/engine-review-2026-12.md` of the repository.
+
+- **Pictures instead of test patterns:** `gl-transitions` moves between a sunrise lake and a city at night when no photos are given (`drawPictureFile` draws yours); `libraries/brush` has a still life and a landscape; `pixi-filters` takes `picture`, `title` and `color`; `torph` takes `font`, `color`, `background` and fits its own size; `tsparticles` mixes sizes; eight bundled fonts with Polish letters for the library pages.
+- **Line drawings** (`lineart` films) paint their paper into the frame; it was transparent and turned black in an MP4.
+- **Frames independent of the order again:** before a repeat the renderer now also hides scenes that set their own visibility. `stickman-vertical` lost its speed lines when frame 535 was drawn first.
+- **Small films at a watchable size:** `torch`, `level-up` and `big-explosion` start enlarged by whole pixels; bigger words in the Excalidraw sample, richer samples for the art engine's interface and science looks.
+- `NOT_RUN`: a graphics card, macOS, whole films watched in motion, a new look at the cinetic kit and the Takumi plates.
+
 ## 0.31.0 (2026-12-22)
 
 Owner request 2026-12-22: go through every engine, check and refine its code, improve the weakest, leave the good ones alone. Part one: group A (3D) and group B (launch films, reels, app films, line figures, bots). Each engine has a card in `docs/engine-review-2026-12.md` of the repository.
