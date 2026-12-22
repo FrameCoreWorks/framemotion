@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.0 (2026-12-22)
+
+Owner request 2026-12-22: look at how Claude can make sounds, soundtracks and effects, and improve it. Before: `sound.py` designs music from seeded choices over four chords, played by eight recorded instruments, and its effects do not know what the picture shows. It stays as the quick way.
+
+- **Your own sound for one film** (`references/own-sound.md`): when to write the sound yourself, planning in bars, a melody that develops, arrangement, performance, mix, and judging it by numbers, because the model cannot hear.
+- **`assets/motion-sound/score.py`:** a film's score as one short Python file: notes with their strength, patterns, automation, shared spaces, a real silence before a hit, and a report (levels as heard, balance, notes outside the key, copied bars, distance to the picture's moments). `save_events` lets the picture play the music.
+- **`orchestra.py`:** 51 recorded CC0 instruments (Steinway, string sections, brass, mallets, drums, cymbals) with dynamics and several takes, fetched one note at a time and checked by hash. Nothing is bundled; offline a designed sound stands in and the report says so.
+- **`matter.py`:** strikes, rolls, slides, air and crowds of small sounds from speed, size and material, the same numbers that move the picture.
+- **Tried** on three short films: light electronic music whose melody moves a dot, a steel ball on wood, glass, a drum and in a bowl, and an orchestral logo reveal. −14 LUFS (the ball −16), peaks −1.8 to −2 dB in the finished MP4s. The owner listened: `PASS_REPORTED` ("the sounds are very good").
+- `NOT_RUN`: macOS, a client film, a blind comparison with the older way.
+
 ## 0.32.0 (2026-12-22)
 
 Owner request 2026-12-22, part two of the review: groups C to F. All 110 engines now have a card in `docs/engine-review-2026-12.md` of the repository.
