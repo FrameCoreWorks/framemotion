@@ -27,3 +27,18 @@ Owner request 2026-12-22: look at every engine's picture and code, improve the w
 - `anatomy` builder: takes a film file, checks it first and says in words what to change.
 - Read and left alone: fluid driver, lens, film grade, baked-scene page.
 - `NOT_RUN` for the whole group: a graphics card, macOS, whole films (frames were checked, not every second of motion).
+
+## Group B: launch films, reels, app films, line figures, bots
+
+| Engine | Verdict | What was wrong, what changed | Time | Repeats |
+| --- | --- | --- | --- | --- |
+| `reels-graph`, `reels-graph-pl` | new look | Grey 26 px labels and a thin black line on white: hard to read on a phone. FrameMotion's own template: words twice the size, one accent colour, a filled area, a dot at each value, a line of text at the end, Polish number format | 0.3 | yes |
+| `hairline-spice-rack` | improved | Hair-thin grey lines and "jar 02" in a corner under the app's buttons. Stronger lines, a clear highlight, the spice's name inside the safe area | 0.2 | yes |
+| `launch-*` (14 films) | stay | Clear type, real transitions; `launch-globe` has a nearly empty frame while it flies between countries, short enough to keep | 0.2–1.8 | covered by the suite |
+| `kaventro-*` (5) | stay | Clean templates for app films; words are placeholders on purpose | 0.4–0.7 | covered by the suite |
+| `reels-map-route`, `-voxel-build`, `-ps1-low-poly`, `-what-if-3d` | stay | Strong | 1.3 (map) | covered by the suite |
+| `reels-minimal-line-art`, `reels-hairline-tree` | stay | Quiet by design; thin lines, so not for a noisy feed | 0.4–0.7 | covered by the suite |
+| `bot-avatar`, `bot-avatar-reel` | stay | Clear at any size | 0.13 | covered by the suite |
+| Takumi plates | stays | Not re-run in this review | `NOT_RUN` | `NOT_RUN` |
+
+Read: the graph and hairline code in full; the other builders only where a frame looked wrong.

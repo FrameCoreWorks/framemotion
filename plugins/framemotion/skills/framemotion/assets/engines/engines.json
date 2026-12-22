@@ -588,7 +588,7 @@
       "id": "anatomy-svg",
       "title": "Anatomy: an isometric object comes apart and names its parts (16:9 and 9:16)",
       "group": "explainers",
-      "about": "A clean isometric drawing of an object comes apart, each part gets its name and what it does, then it closes and works.",
+      "about": "A clean drawing of an object seen from above at an angle comes apart, each part gets its name and what it does, then it closes and works.",
       "good_for": [
         "explainer",
         "product"
@@ -927,8 +927,8 @@
       ],
       "colors": [
         "#0e0f12",
-        "#a1a1aa",
-        "#52525b"
+        "#b9b9c3",
+        "#6b6b76"
       ]
     },
     {
@@ -2793,7 +2793,15 @@
       "fps": 30,
       "duration": "page",
       "readme": "../reels-engine/README.md",
-      "frame": "fitted"
+      "frame": "fitted",
+      "spec_keys": [
+        "accent",
+        "change",
+        "dark",
+        "final",
+        "locale",
+        "prefix"
+      ]
     },
     {
       "id": "reels-graph-pl",
@@ -2827,7 +2835,15 @@
       "fps": 30,
       "duration": "page",
       "readme": "../reels-engine/README.md",
-      "frame": "fitted"
+      "frame": "fitted",
+      "spec_keys": [
+        "accent",
+        "change",
+        "dark",
+        "final",
+        "locale",
+        "prefix"
+      ]
     },
     {
       "id": "reels-map-route",
