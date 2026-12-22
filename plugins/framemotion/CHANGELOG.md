@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.1 (2026-12-22)
+
+Found by the macOS smoke test: with FFmpeg 9.1 the MP4 from `motion-render/render.py` carried no `color_primaries`. The frames now carry the BT.709 tags (`setparams`), not only the output options. A macOS smoke test runs on every pull request. Other exporters were not checked on FFmpeg 9.
+
 ## 0.33.0 (2026-12-22)
 
 Owner request 2026-12-22: look at how Claude can make sounds, soundtracks and effects, and improve it. Before: `sound.py` designs music from seeded choices over four chords, played by eight recorded instruments, and its effects do not know what the picture shows. It stays as the quick way.
