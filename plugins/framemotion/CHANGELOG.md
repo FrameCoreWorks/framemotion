@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29.0 (2026-12-22)
+
+Owner request 2026-12-22: the plugin must know that it can make engines itself, with deep foundations for it. Before: one page named the three ways to an engine, and everything after "write one" was left to the model.
+
+- **Guide in two pages.** `references/engine-building.md`: a working start in one command, the shape of an engine, several shader passes, time and repeatability, motion, simulation, text, music and sound, speed with measured times, engines outside the browser, checking, 25 mistakes with their sign and cure, licences. `references/engine-picture.md`: light, materials, fog, water, thin films, drops and tears, particles, camera, colour, flat work. `own-engine.md` stays the page that decides between using, rebuilding and writing.
+- **Four starters** (`assets/engines/starter/`), each a finished small film to turn into another one: `2d`, `3d` (three.js, studio light, depth of field), `shader` (four passes in float precision) and `path_traced.py` (Mitsuba 3 and Open Image Denoise, installed by the user on request; nothing is bundled). `kit/new-engine.mjs <name> --from 2d|3d|shader` makes and registers one in a workspace copy.
+- **Tested parts** (`kit/craft.mjs`, `kit/passes.mjs`): keys over time, springs, answers to beats, seeded noise and curl, particles by formula, a simulation that can be asked for any frame, text fitted with one-letter Polish words kept with the next, safe area, colour mixing by eye, shader passes.
+- **Checks:** `kit/check_external.py` runs an engine written in any language twice in opposite order and compares every pixel. `render-engine.mjs` counts NaN pixels after each frame of a page that offers it (exit 6), names frames far whiter than the rest, and prints an engine's named moments as `sound.hits` for the sound tool.
+- **Tried on a stranger's terms:** a fresh Claude with only these pages wrote a soap bubble that drifts, bursts and leaves a title, from nothing, in 9 minutes; every frame it checked repeated. Its notes on what was missing or wrong (a NaN blot the check had passed, shutter for small fast things, several passes, thin films, drops, tearing, mirrored words) are in this release.
+- `NOT_RUN`: macOS, a graphics card, a whole film from one of the starters.
+
 ## 0.28.0 (2026-12-22)
 
 Owner request 2026-12-22 (full evaluation, package 3: one music map for editing and motion). Before: `beats.py` put one tempo on every song, also on a song whose tempo moves, and did not say so.

@@ -10,7 +10,7 @@ For every scene that an engine might draw, ask the list before building by hand,
 
 It prints three different engines, each with why it matched, its settings, the words and colours of its film that can be replaced, how it meets the format (its own, laid out again, or fitted) and a command that renders check frames. `menu.py show <id>` lists every setting. Look at the check frames before choosing; the ranking reads words, not pictures.
 
-When none of the three is the scene, do not force one: [use, rebuild or write an engine](own-engine.md) says how to find another engine and rebuild it, or write one for this film.
+When none of the three is the scene, do not force one: [use, rebuild or write an engine](own-engine.md) says how to find another engine and rebuild it, or write one for this film; [building an engine](engine-building.md) has the starters and the know-how.
 
 ## Picking from the menu
 

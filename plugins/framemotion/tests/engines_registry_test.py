@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINES = ROOT / 'skills/framemotion/assets/engines'
 REGISTRY = json.loads((ENGINES / 'engines.json').read_text())
 SOURCES = {s['name'] for s in json.loads((ROOT / 'integrations/sources.json').read_text())['sources']}
-SHARED = {'kit', 'node_modules'}
+SHARED = {'kit', 'node_modules', 'starter'}
 BUILDERS = set(re.findall(r'^  (?:async )?(\w+)\(entry, enginesRoot(?:, params = \{\})?\)', (ENGINES / 'kit/builders.mjs').read_text(), re.M))
 
 

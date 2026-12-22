@@ -1,0 +1,162 @@
+// Helpers for engines of one's own (kit/craft.mjs), the starters and new-engine.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import * as craft from '../skills/framemotion/assets/engines/kit/craft.mjs';
+import {retime} from '../skills/framemotion/assets/engines/kit/adapters.mjs';
+import {defineEngine} from '../skills/framemotion/assets/engines/kit/engine-kit.mjs';
+import {newEngine} from '../skills/framemotion/assets/engines/kit/new-engine.mjs';
+import * as kit from '../skills/framemotion/assets/engines/kit/render-engine.mjs';
+
+const {ENGINES_ROOT} = kit;
+let playwright = true;
+try { await kit.loadPlaywright(); } catch { playwright = false; }
+const near = (a, b, e = 1e-9, m) => assert.ok(Math.abs(a - b) <= e, m ?? `${a} is not ${b}`);
+
+test('a track holds outside its keys, hits every key and takes arrays', () => {
+  const x = craft.track([[1, 10], [2, 20], [4, 0]]);
+  assert.deepEqual([0, 1, 2, 4, 9].map(x), [10, 10, 20, 0, 0]);
+  assert.deepEqual(craft.track([[0, [0, 2]], [1, [4, 6], craft.ease.linear]])(0.5), [2, 4]);
+  assert.throws(() => craft.track([[1, 0], [1, 2]]), RangeError);
+});
+
+test('a spring starts at from, ends at to, and is smooth across critical damping', () => {
+  for (const damping of [0.4, 1, 1.6]) {
+    assert.equal(craft.spring(0, {from: 3, to: 5, damping}), 3);
+    near(craft.spring(12, {from: 3, to: 5, damping}), 5, 1e-6);
+  }
+  near(craft.spring(0.13, {damping: 0.9999}), craft.spring(0.13, {damping: 1}), 1e-3);
+  near(craft.spring(0.13, {damping: 1.0001}), craft.spring(0.13, {damping: 1}), 1e-3);
+  // It obeys its own equation: x'' = -w²(x - to) - 2·damping·w·x'
+  const o = {hz: 2, damping: 0.5}, h = 1e-4, w = 4 * Math.PI, f = (t) => craft.spring(t, o), t = 0.21;
+  near((f(t + h) - 2 * f(t) + f(t - h)) / h ** 2, -w * w * (f(t) - 1) - w * (f(t + h) - f(t - h)) / (2 * h), 1e-2);
+});
+
+test('particles follow launch, gravity and drag at any moment asked for', () => {
+  const cloud = craft.createParticles({seed: 4, count: 1, gravity: [0, 10, 0], spawn: () => ({at: 1, life: 2, x: 5, vx: 3, vy: -4})});
+  assert.deepEqual([0.5, 3].map((t) => cloud.at(t).length), [0, 0]);
+  const p = cloud.at(2)[0];
+  near(p.x, 8); near(p.y, 1); near(p.k, 0.5);
+  const slow = craft.createParticles({seed: 4, count: 1, drag: 3, spawn: () => ({life: 99, vx: 6})});
+  near(slow.at(50)[0].x, 2, 1e-6, 'drag stops it after speed / drag');
+  const many = {seed: 9, count: 20, spawn: (rng) => ({life: 1, x: rng.next()})};
+  assert.deepEqual(craft.createParticles(many).at(0.5), craft.createParticles(many).at(0.5));
+});
+
+test('a stepped simulation gives the same state in any order', () => {
+  const make = () => craft.createStepper({init: () => ({x: 1, v: 0}), hz: 60, keep: 0.5, step(s, t, dt) { s.v -= 40 * s.x * dt; s.x += s.v * dt; }});
+  const forward = make(), jumpy = make(), times = [0, 0.4, 1, 1.7, 2.5];
+  const want = times.map((t) => ({...forward.at(t)}));
+  for (const i of [4, 0, 3, 3, 1, 2]) assert.deepEqual({...jumpy.at(times[i])}, want[i]);
+});
+
+test('noise is seeded, bounded and continuous', () => {
+  const a = craft.createNoise(1), b = craft.createNoise(1), c = craft.createNoise(2);
+  let differs = false;
+  for (let i = 0; i < 300; i++) {
+    const x = i * 0.37, y = i * 0.11, v = a.n2(x, y);
+    assert.equal(v, b.n2(x, y)); differs ||= v !== c.n2(x, y);
+    assert.ok(Math.abs(v) <= 1 && Math.abs(a.fbm(x, y)) <= 1);
+    near(a.n2(x + 1e-5, y), v, 1e-3);
+  }
+  assert.ok(differs);
+});
+
+test('text fits its box, stays balanced and keeps one-letter Polish words with the next', () => {
+  const ctx = {font: '', measureText(s) { return {width: s.length * parseFloat(this.font) * 0.5}; }};
+  const fit = craft.fitText(ctx, 'Światło w porcie i na wodzie', {font: (px) => `${px}px x`, width: 400, height: 300, max: 200});
+  ctx.font = `${fit.size}px`;
+  for (const line of fit.lines) {
+    assert.ok(ctx.measureText(line).width <= 400.5, line);
+    assert.doesNotMatch(line, /(^|\s)\S$/u, 'no line ends with a one-letter word');
+  }
+  assert.ok(fit.height <= 300.5);
+  assert.equal(fit.lines.join(' ').replaceAll('\u00a0', ' '), 'Światło w porcie i na wodzie');
+});
+
+test('safe box, camera distance and colour mixing', () => {
+  const tall = craft.safeBox(1080, 1920);
+  near(tall.x, 90); near(tall.y, 268.8); near(tall.y + tall.height, 1248);
+  near(craft.fitDistance({width: 1, height: 2, fov: 90, aspect: 1, fill: 1}), 1);
+  assert.equal(craft.mixColor('#ff0000', '#0000ff', 0), '#ff0000');
+  assert.equal(craft.mixColor('#808080', '#808080', 0.3), '#808080');
+  assert.notEqual(craft.mixColor('#ff0000', '#0000ff', 0.5), '#800080', 'mixed by eye (OKLab), not by numbers');
+});
+
+test('events keep their place in the picture when the film is retimed', () => {
+  const film = defineEngine({id: 'x', width: 16, height: 16, fps: 10, duration: 4, events: [{t: 2, sound: 'tick'}], seek() {}});
+  assert.deepEqual(retime(film, {speed: 2}).events, [{t: 1, sound: 'tick'}]);
+  assert.deepEqual(retime(film, {length: 8}).events, [{t: 4, sound: 'tick'}]);
+  assert.equal(kit.soundHits([{t: 1.23456, sound: 'tick', label: 'a "lamp" $x'}, {t: 2, sound: 'boom'}]), '--hit "1.235:tick:a lamp x" --hit "2:boom"');
+});
+
+/** A workspace copy with only what the starters load. */
+function workspace(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-own-'));
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  for (const part of ['kit', 'photoreal', 'starter', 'node_modules/three/build', 'node_modules/three/examples/jsm/geometries', 'node_modules/@fontsource-variable/inter']) {
+    const from = path.join(ENGINES_ROOT, part);
+    if (fs.existsSync(from)) fs.cpSync(from, path.join(root, part), {recursive: true});
+  }
+  fs.writeFileSync(path.join(root, 'engines.json'), JSON.stringify({schema: 'framemotion-engines/1', settings: {all: {}}, engines: []}));
+  return root;
+}
+
+test('new-engine refuses bad names, taken names and the installed plugin', (t) => {
+  const root = workspace(t);
+  assert.throws(() => newEngine('My Film', {root}), /small letters/);
+  assert.throws(() => newEngine('x', {root, from: '4d'}), /--from/);
+  assert.throws(() => newEngine('x', {root, size: 'big'}), /--size/);
+  assert.throws(() => newEngine('x', {root, seconds: 0}), /--seconds/);
+  assert.throws(() => newEngine('kit', {root}), /taken/);
+  assert.throws(() => newEngine('x', {}), /installed plugin/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'engines.json'))).engines.length, 0);
+  newEngine('night', {root});
+  assert.throws(() => newEngine('night', {root}), /taken/);
+  const cli = spawnSync('node', [path.join(root, 'kit/new-engine.mjs'), 'BAD'], {encoding: 'utf8'});
+  assert.equal(cli.status, 2); assert.match(cli.stderr, /small letters/);
+});
+
+for (const from of ['2d', '3d', 'shader']) {
+  test(`the ${from} starter draws, repeats and names its sounds`, {skip: playwright ? false : 'engines: Playwright is not installed'}, async (t) => {
+    const root = workspace(t);
+    const {frames} = newEngine(`own-${from}`, {root, from, size: '270x480', seconds: 3, fps: 24});
+    assert.equal(frames.at(-1), 71);
+    const params = {samples: 2, title: 'Żółta łódź w porcie', hits: [0.2, 0.5]};
+    const report = await kit.renderFrames(`own-${from}`, {root, frames: [12, 40, 71], params});
+    assert.equal(report.engine.width, 270); assert.equal(report.engine.totalFrames, 72);
+    assert.deepEqual(report.frames.map((f) => [f.deterministic, f.flat]), [[true, false], [true, false], [true, false]]);
+    assert.equal(report.sound.events[0].t, 0.2);
+    assert.match(report.sound.hits, /^--hit "0\.2:\w+:/);
+    const still = await kit.renderFrames(`own-${from}`, {root, frames: [71], once: true, params: {...params, layers_off: ['type', 'look']}});
+    assert.notEqual(still.frames[0].hash, report.frames[2].hash, 'layers can be switched off');
+  });
+}
+
+/** A workspace copy has no Playwright of its own: its command line gets the folder this checkout loads it from. */
+function playwrightFolders() {
+  for (const from of [path.join(ENGINES_ROOT, 'package.json'), path.resolve(ENGINES_ROOT, '../animate-engine/package.json')]) {
+    try { return [path.dirname(path.dirname(createRequire(from).resolve('playwright/package.json')))]; } catch {}
+  }
+  return [];
+}
+
+test('a frame with broken numbers is counted, and one far whiter than the rest is named', {skip: playwright ? false : 'engines: Playwright is not installed'}, async (t) => {
+  assert.deepEqual(kit.whiteJumps([{frame: 0, white: 0}, {frame: 5, white: 0.4}, {frame: 9, white: 0.01}]), [5]);
+  assert.deepEqual(kit.whiteJumps([{frame: 0, white: 0.9}, {frame: 5, white: 0.9}, {frame: 9, white: 0.91}]), []);
+  const root = workspace(t);
+  const {scene} = newEngine('own-broken', {root, from: 'shader', size: '270x480', seconds: 1, fps: 10});
+  const healthy = await kit.renderFrames('own-broken', {root, frames: [5], once: true, params: {samples: 1}});
+  assert.equal(healthy.frames[0].broken, 0);
+  const source = fs.readFileSync(scene, 'utf8'), hurt = source.replace('colour = vec4(sum / float(uSamples), 1.0);', 'colour = vec4(sum / float(uSamples) * sqrt(uSize.x - 200.0 - gl_FragCoord.x), 1.0);');
+  assert.notEqual(hurt, source);
+  fs.writeFileSync(scene, hurt);
+  const cli = spawnSync('node', [path.join(root, 'kit/render-engine.mjs'), '--engine', 'own-broken', '--frames', '5', '--once', '--params', '{"samples":1}'],
+    {encoding: 'utf8', env: {...process.env, NODE_PATH: [...playwrightFolders(), process.env.NODE_PATH].filter(Boolean).join(path.delimiter)}});
+  assert.equal(cli.status, 6, cli.stderr);
+  assert.match(cli.stderr, /NaN or infinity.*frame 5: \d+ pixels/);
+});
