@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 (2026-12-22)
+
+Owner request 2026-12-22 (full evaluation, package 4: Earshot hears more, one sound map for editing and motion). Before: without the Earshot engine nothing said where a recording holds a voice, whether it is clipped or humming, or how far a finished film's sounds land from the picture.
+
+- **Sound map** (`assets/motion-sync/sound_map.py`, FFmpeg only): voice, music, noise and silence with confidence, hits, faults with a repair to try, the music map, a comparison with a reference track, sync of cues in a finished film and the placing of one effect. A byte-identical copy of Toolbox 1.20.0's file; a test pins its hash. No Toolbox and no download needed.
+- **`music_grid.py`** takes a sound map as well as a music map and gives the same grid.
+- Measured limits are in Toolbox's `docs/verification.md`: singing reads as voice over music, and quiet music under a voice is often missed.
+- `NOT_RUN`: macOS, a listening test, a client film.
+
 ## 0.29.0 (2026-12-22)
 
 Owner request 2026-12-22: the plugin must know that it can make engines itself, with deep foundations for it. Before: one page named the three ways to an engine, and everything after "write one" was left to the model.

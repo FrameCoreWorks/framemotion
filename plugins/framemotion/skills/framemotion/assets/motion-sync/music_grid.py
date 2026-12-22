@@ -5,7 +5,8 @@
     python3 music_grid.py map.json --out grid.json [--part 2]
 
 A grid holds one tempo. A song that changes tempo in steps gives one grid per part (--part); a song whose tempo
-moves all the time has no grid, so its film takes the beat times in map.json one by one.
+moves all the time has no grid, so its film takes the beat times in map.json one by one. An Earshot sound map of the
+song (sound_map.py) works as map.json too.
 """
 import argparse
 import json
@@ -14,7 +15,17 @@ import sys
 LIFTS = {"lift": "drop", "drop_out": "breakdown"}      # how a section enters, in music_edit.py's words
 
 
+def music_of(found):
+    """The music map itself; an Earshot sound map (sound_map.py, or Toolbox's) carries it in `music`."""
+    if found.get("schema") != "framecore-sound-map/1":
+        return found
+    if not found.get("music"):
+        raise ValueError("this sound map holds no music; run music_map.py on the song, or map it again with --music always")
+    return {**found["music"], "warnings": [*found["music"].get("warnings", []), *(w for w in found.get("warnings", []) if w.startswith("music_under_voice"))]}
+
+
 def grid(found, part=None):
+    found = music_of(found)
     tempo, meter = found["tempo"], found.get("meter")
     if tempo["kind"] == "varying":
         low, high = tempo["range_bpm"]
@@ -56,7 +67,7 @@ def main():
         json.dump(made, f, indent=1)
     print(f"{len(made['bars'])} whole bars at {made['bpm']:.3f} BPM, bar 1 at {made['bar1']:.3f} s (bar {made['bars'][0]['song_bar']} of the song), downbeat {made['downbeat']}")
     print(f"sync.mjs, uncut: --bpm {made['bpm']:.5f} --offset-ms {made['bar1'] * 1000:.1f} --beats-per-bar {made['beats_per_bar']}")
-    print("\n".join(found.get("warnings", [])))
+    print("\n".join(music_of(found).get("warnings", [])))
 
 
 if __name__ == "__main__":
