@@ -400,15 +400,20 @@ async function capture(page, frame, {png = false} = {}) {
   // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
   // 285 pixels, at most 26 of 255). Hiding the element for one painted frame invalidates its whole area, so every
   // screenshot is a full raster whatever was drawn before it (visibility, unlike display, keeps CSS animations).
-  // The rule reaches the children too: a scene that sets its own `visibility: visible` stays painted under a hidden
-  // parent, and Chromium then left out lines that had moved into view (stickman-vertical drawn from frame 535: no
-  // speed lines). Not with opacity: it puts the page on a layer of its own and CI drew edges a level apart.
+  // A scene that sets its own `visibility: visible` stays painted under a hidden parent, and Chromium then left out
+  // lines that had moved into view (stickman-vertical drawn from frame 535: no speed lines), so those are hidden one by
+  // one. Only those: with opacity, or with a rule for every child, CI drew css-doodle's rings differently each time.
   await page.evaluate((sel) => new Promise((resolve) => {
-    const rule = document.createElement('style');
-    rule.textContent = `${sel}, ${sel} * { visibility: hidden !important; }`;
-    document.head.append(rule);
+    const el = document.querySelector(sel);
+    const was = [[el, el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')]];
+    el.style.visibility = 'hidden';
+    for (const child of el.querySelectorAll('*')) {
+      if (!child.style || getComputedStyle(child).visibility !== 'visible') continue;
+      was.push([child, child.style.getPropertyValue('visibility'), child.style.getPropertyPriority('visibility')]);
+    }
+    for (const [child] of was.slice(1)) child.style.setProperty('visibility', 'hidden', 'important');
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      rule.remove();
+      for (const [child, value, priority] of was) child.style.setProperty('visibility', value, priority);
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
   }), selector);
