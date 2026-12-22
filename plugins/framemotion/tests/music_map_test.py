@@ -17,6 +17,8 @@ from music_grid import grid  # noqa: E402
 
 # FrameCut owns music_map.py (its 0.2.0). Change it there first, then copy it here and update this hash.
 SHARED = '5382a7b818fe0f0a870edc76d854dcf7abdb7ff18cc4a9e02f613eed7e033e4a'
+# Toolbox owns sound_map.py (its 1.20.0), the same way.
+SOUND = 'b7309ca46e928fae6cb1429eda965d76cf2648380ea8e79caa9e75a888799c7f'
 
 
 def bars(first, count, length, number=1):
@@ -31,6 +33,15 @@ def song(**tempo):
 class MusicMapTest(unittest.TestCase):
     def test_the_map_is_frame_cuts_own_file(self):
         self.assertEqual(hashlib.sha256((SYNC / 'music_map.py').read_bytes()).hexdigest(), SHARED)
+
+    def test_the_sound_map_is_toolbox_s_own_file(self):
+        self.assertEqual(hashlib.sha256((SYNC / 'sound_map.py').read_bytes()).hexdigest(), SOUND)
+
+    def test_a_sound_map_gives_the_same_grid(self):
+        found = song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}])
+        self.assertEqual(grid({'schema': 'framecore-sound-map/1', 'warnings': [], 'music': found}), grid(found))
+        with self.assertRaisesRegex(ValueError, 'holds no music'):
+            grid({'schema': 'framecore-sound-map/1', 'warnings': [], 'music': None})
 
     def test_steady_song(self):
         made = grid(song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}]))
@@ -72,6 +83,9 @@ class MusicMapTest(unittest.TestCase):
             run('music_map.py', 'song.wav', '--json', 'map.json')
             self.assertIn('--bpm 96.0', run('music_grid.py', 'map.json', '--out', 'grid.json'))
             made = json.loads((folder / 'grid.json').read_text())
+            run('sound_map.py', 'map', 'song.wav', '--music', 'always', '--out', 'sound.json')
+            run('music_grid.py', 'sound.json', '--out', 'grid2.json')
+            self.assertEqual(json.loads((folder / 'grid2.json').read_text()), made)
             self.assertAlmostEqual(made['bpm'], 96, delta=.05)
             self.assertAlmostEqual(made['bar1'], .4, delta=.03)
             run('music_edit.py', 'song.wav', 'grid.json', '--from-bar', 3, '--bars', 4, '--fps', 30, '--out', 'cut')

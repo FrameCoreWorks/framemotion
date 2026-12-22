@@ -66,6 +66,10 @@ runtime root. Resolve paths from the installed package and status; never copy pa
 
 ## 3. Listening
 
+**Map any recording first**, before any engine question: [`sound_map.py`](../../assets/motion-sync/README.md#analysing-a-supplied-track)
+needs only FFmpeg and gives voice, music, noise, hits, faults, tempo and bars; its `cues` is the sync check when the
+engine is not installed.
+
 **Choose an asset.** `rank "<description>" <folder> --top 5` shortlists; `find <file> "<one clean hit>" --top 3`
 returns trims (a `stroke` or `event` starts 5 ms before the attack; never use a trim marked head cut or tail cut);
 `describe <file> --start s --end e` says what the trim sounds like (AudioSet is weak on one-shots under 0.5 s: only
