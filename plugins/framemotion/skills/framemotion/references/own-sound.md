@@ -1,0 +1,98 @@
+# Your own sound for one film
+
+You can write a film's music and effects yourself, note by note and sound by sound, the way you write an engine for one film ([your own engine](own-engine.md)). `sound.py` designs a track by rule from seeded choices: quick and safe, but its melody is a random walk over four chords and its effects do not know what the picture shows. Here every note, silence and impact is your decision, played by recorded instruments (CC0, fetched on demand, no account) and by sounds worked out from the picture's own numbers.
+
+## Which way
+
+| The film | Way |
+| --- | --- |
+| Quick job, music is a quiet bed under words | [`sound.py plan` and `mix`](motion-sound-design.md) |
+| The design is nearly right | edit its recipe in the contract, then `mix` |
+| Music or sound carries the film: launch, reel, logo, music-led motion, a drawn world with things that move and touch | **write a score** (this page) |
+| A real object in close-up, a real place | recordings of it (SFX library, Open Assets), placed as sounds in the same score with `sound(at, audio)` |
+| A finished song, sung vocals, a hyper-real voice | not from code: a CC0 track, the user's file, or a paid generator after the user's yes |
+
+Say once, in the user's words, which way you take and what you cannot do: you do not hear the result.
+
+## Before the first note
+
+1. **One sentence of intent:** what should be felt at the start, in the middle, at the end. Name three real instruments or materials that belong to this picture. "Modern and dynamic" is not an intent.
+2. **A map in bars.** Pick the tempo so the film's main moments fall on bar lines: a bar lasts `240 / bpm` seconds in 4/4 (120 bpm: 2 s; 96: 2.5 s; 90: 2.67 s). `Score(offset=...)` moves bar 1. If a cut cannot move and no tempo fits, move the music's accent, not the cut.
+3. **An energy curve**, one number from 0 to 10 for each bar. Two bars with the same number need a reason. Leave a place with almost nothing before the biggest moment.
+
+```python
+import sys; sys.path.insert(0, '<skill>/assets/motion-sound')
+from score import *
+
+film = Score(seconds=12, bpm=120, key='D major', space='hall')
+piano = film.part('piano', 'grand-piano', level=0, room=.25)
+piano.notes('1', 'A4:.5@.55 D5:.5 F#5:1@.7 E5:.5@.55 D5:.5 A5:1@.75 | B4:2@.6 _:2')
+film.part('hat', 'hat', level=-12, pan=.3).steps('3-4', '..x...x...x...xo')
+fx = film.part('fx', level=-6, room=.3)
+fx.sound('5', strike('glass', force=.7), label='glass lands')
+film.expect([(8.0, 'glass lands')]).silence('4.4.5', '5')
+film.save_events('sound.json')
+film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
+```
+
+[`score_example.py`](../assets/motion-sound/score_example.py) is a whole 18 s piece with the reasons beside the parts. Instruments: `python3 assets/motion-sound/orchestra.py list [word]`. The notation and every option are in the docstrings of [`score.py`](../assets/motion-sound/score.py).
+
+## Writing music that is not a loop
+
+- **A motif of 3 to 6 notes** with one memorable leap and one held note. Sing its rhythm in your head: if every note has the same length it is not a motif yet.
+- **Repeat, then change.** State it, repeat it with a new ending, move it to another chord, break it to its first two notes, bring it back fuller. The report's `same_as_the_bar_before` lists copied bars; keep one only on purpose.
+- **Harmony moves by the nearest notes.** Keep shared notes, move the others by a step. Add a colour note (2nd, 7th, 9th) and leave out the fifth when it gets thick. Below C3 use only a root, a fifth or an octave: thirds there turn to mud.
+- **The bass is a second melody:** root on the strong beat, then a step or a fifth that leads to the next chord.
+- **Parts answer each other.** When the melody holds a note, another part moves; when it moves, they wait. At most three things ask for attention at once.
+- **Arrange by adding and taking away** every two to four bars. A new section needs a joint: a swell placed by its peak (`hit('7', align='peak')`), a two-beat fill, or a gap.
+- **End it.** Last bar on the tonic, low note underneath, everything rings out; use `tail`. A loop that fades sounds unfinished.
+- **Under a voice or text to read:** no melody in the words' time, fewer middle notes, the lead comes back in the pauses.
+
+Performance matters as much as notes: give phrases a rise and fall in `@velocity` (0.4 to 0.9 inside one phrase), accents on the note that arrives, `hold` above 1 for singing lines and below 1 for a pulse, `^` for a slightly rolled chord. `human` (ms) is uneven timing: 5 to 12 for players, 0 for hits that meet the picture. `swing=.1` to `.2` for a loose groove. Repeated notes use different takes by themselves.
+
+## Sound from the picture's numbers
+
+Compute the motion once and give the same numbers to the picture and the sound. Then nothing has to be matched by hand, and a change of timing changes both.
+
+- **The picture can play the music:** `save_events()` writes every note with its time, pitch and strength. A dot that jumps on the melody, letters that arrive with the chords, light that follows the bass read that file.
+- **The music can follow the picture:** take contacts, cuts and speeds from the engine's `events` or its simulation.
+
+| In the picture | Sound |
+| --- | --- |
+| Something touches something | `strike(material, force, size, on=surface)`: `force` from impact speed divided by the fastest one; `size` 2 is an octave lower; one object keeps one `seed`, `hit=i` counts its contacts |
+| Rolls | `roll(curve(speed, fps), 'steel', on='wood', turns=...)` |
+| Dragged, drawn, opened | `slide(curve(speed, fps), 'cardboard', rough=.6)` |
+| Flies past, a camera move | `air(curve(speed, fps), size)`: the loudest moment falls on the fastest frame by itself |
+| Many small things (rain, sparks, beads, keys) | `grains(rate, make)` |
+| Moves across the frame, goes away | `pan` as an array; `far(x, distance)` and more `room` |
+| Tuned objects (bars, glasses) | `hz=midi_hz(midi('D5'))`, in the key of the music |
+| Tension, a turn back | `riser(seconds, tone=...)` with `align='end'`, `backwards(x)` |
+| Weight under a hit | a drum recording + `sub()` + the object's own material: three layers, one moment |
+
+Materials: steel, glass, ceramic, wood, stone, plastic, rubber, cardboard, skin. A new material is one line in `MATERIALS` copied into the project's file: its partials, how long it rings, how long a contact lasts. The table's values are designed by ear-knowledge and physics, not measured from objects.
+
+Do not sound everything. One sound for the action the eye follows, small ones for its consequences, nothing for decoration. The strongest effect is `silence(start, end)` before the hit: it stops the reverb too.
+
+## The mix
+
+- `level` is what is heard: 0 for the lead, each part is first brought to one loudness. Usual places: bass and kick −3, second voice −5, pads −9, small percussion −10 to −12, effects −6 to −10 (for placed sounds `level` is the peak).
+- One shared `space` for the film; near things get little `room`, far things more. Bass and kick almost none. `booth`, `room`, `plate`, `hall`, `cathedral`.
+- Cut what a part does not need: `low=` 110 for a lead, 200 to 300 for pads and plucks, 3000 for hats. Make room with `duck('kick')` instead of turning everything up.
+- Pan small percussion and second voices to the sides; lead, bass, kick and the main hit stay in the middle.
+- Move something slowly in every section: a filter (`move('high', ...)`), a level, an opening width.
+
+## Listening by numbers, since you cannot hear
+
+1. `render()` prints a report. Read it: `heard_db_under_the_loudest` (is the lead first?), `balance_percent` (bass above about 60% or air near 0 is a mix fault), `outside_the_key` (each one on purpose?), `outside_the_range`, `level_each_half_second_db` against your energy curve, `picture` (distance to each expected moment, from the placing, not measured from the file), `played_by_a_stand_in` (a recording could not be fetched: say so).
+2. Look at it: `ffmpeg -i sound.wav -lavfi showspectrumpic=s=1400x500:scale=log:fscale=log out.png`. Sections must differ to the eye; a solid block from start to end is a wall of sound.
+3. Measure the finished MP4 with [`listen.py critique` and `sync`](../assets/sound-listen/README.md): −14 LUFS, peak below −1 dB. That is the check of the hits in the real file.
+4. Correct at most two or three things, render again, compare the reports. More rounds without a listener rarely help.
+5. **Give the user a short listening sample early** (10 to 20 s, the fullest place) and ask one thing: what sounds good and what sounds fake. Say that nobody has listened yet.
+
+## What this cannot do
+
+- No sung vocals, no speech, no convincing electric guitar or solo saxophone, no exact copy of a known track or artist (nor should it).
+- Solo strings and long wind lines give themselves away; sections, piano, mallets, plucks and drums do not. Short notes hide more than long ones.
+- The first render downloads the notes it uses (often 50 to 300 MB for a full arrangement, 0.1 to 5 MB each) into `~/.cache/framemotion`; tell the user before a large one. Offline, designed sounds stand in.
+- An 18 s piece with 18 parts takes about 20 s to render. Draft with fewer seconds or parts.
+- The recordings are CC0 (VCSL and VSCO 2 Community Edition), so the film needs no credit and no licence. Never commit them to a project's repository.

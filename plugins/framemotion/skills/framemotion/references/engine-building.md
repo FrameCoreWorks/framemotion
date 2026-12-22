@@ -111,7 +111,7 @@ python3 <skill>/assets/motion-sound/footage.py contract film.mp4 --out sound.jso
   --hit "1.2:impact:door lands" --hit "2.4:tick:lamp lights"
 ```
 
-  Then plan and mix as in [motion sound design](motion-sound-design.md). Sounds: whoosh, landing, click, release, tick, impact, boom, riser, shimmer. When the timing changes, the events change with it.
+  For a film carried by its sound, write the sound too: [your own sound](own-sound.md) takes the same contacts and speeds the picture uses, or lets the picture read the notes. Otherwise plan and mix as in [motion sound design](motion-sound-design.md). Sounds: whoosh, landing, click, release, tick, impact, boom, riser, shimmer. When the timing changes, the events change with it.
 - Picture that follows loudness (a pulsing light) reads numbers analysed beforehand, one per frame, passed as a setting. An engine never listens to live audio.
 
 ## Speed
