@@ -88,7 +88,9 @@ ffmpeg -i background.mp4 -i greenscreen.mp4 -filter_complex \
 
 ```bash
 ffmpeg -framerate 30 -i frames/%05d.png \
-  -c:v prores_ks -profile:v 4 -pix_fmt yuva444p10le -alpha_bits 16 piece.mov
+  -vf "scale=out_color_matrix=bt709:out_range=tv" \
+  -c:v prores_ks -profile:v 4 -pix_fmt yuva444p10le -alpha_bits 16 \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 piece.mov
 ffprobe -v error -show_entries stream=profile,pix_fmt -of csv=p=0 piece.mov
 ```
 

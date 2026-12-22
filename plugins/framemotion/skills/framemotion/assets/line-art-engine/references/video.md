@@ -8,8 +8,10 @@ machine speed.
 npm run dev                                      # or any server for the built files
 node scripts/capture.ts "http://localhost:5173/examples/village/?debug&capture&day=30&start=0.3" \
   captures/village 900 30 1920 1080
+# FrameMotion: changed. The -vf line and the tags keep the page colours (BT.709) in HD.
 ffmpeg -framerate 30 -i captures/village/f%04d.png \
-  -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -movflags +faststart -tune animation village.mp4
+  -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv" \
+  -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart -tune animation village.mp4
 ```
 
 - 1080p at 30 fps for 30 s is 900 frames, about 90 s to capture.

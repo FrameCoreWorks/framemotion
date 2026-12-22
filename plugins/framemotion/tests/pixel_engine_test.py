@@ -26,6 +26,11 @@ class PixelEngineTest(unittest.TestCase):
                     self.assertEqual(sha((INTEGRATION / f['destination_path']).resolve()), f['current_sha256'])
                     self.assertEqual((ENGINE / 'method.md').read_text().count('FrameMotion:'), 1)
                     continue
+                if f['source_path'].endswith('tools/lib/fxlib.mjs'):  # writes MP4 in BT.709
+                    path = (INTEGRATION / f['destination_path']).resolve()
+                    self.assertEqual(sha(path), f['current_sha256'])
+                    self.assertEqual(path.read_text(encoding='utf-8').count('FrameMotion:'), 1)
+                    continue
                 self.assertNotIn('changed', f)
                 self.assertEqual(sha((INTEGRATION / f['destination_path']).resolve()), f['sha256'])
 

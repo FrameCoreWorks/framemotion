@@ -1053,7 +1053,10 @@
     {
       "source_path": "scripts/engine/render.py",
       "destination_path": "../../skills/framemotion/assets/art-engine/scripts/engine/render.py",
-      "sha256": "1519ab458d4f0461c3ea028a6d8c8d632a69a6e4cf517f291abbc008ec3056b6"
+      "sha256": "1519ab458d4f0461c3ea028a6d8c8d632a69a6e4cf517f291abbc008ec3056b6",
+      "changed": true,
+      "current_sha256": "072770addf0b97617ea1994e6f8a24c2e8c526ab8af4eef9cac8a6920e36afff",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "scripts/engine/scenes/01_cave.js",

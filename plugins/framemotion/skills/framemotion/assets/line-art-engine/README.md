@@ -34,7 +34,7 @@ The builder (`lineart` in `engines/kit/builders.mjs`) bundles an example's TypeS
 
 ## Upstream instructions in FrameMotion
 
-`docs/method.md` and `references/` are upstream's text, unchanged. Where they name a tool that is not in this package, use the FrameMotion route:
+`docs/method.md` and `references/` are upstream's text, unchanged except the encode command in `references/video.md` (BT.709, marked). Where they name a tool that is not in this package, use the FrameMotion route:
 
 | Upstream says | In FrameMotion |
 | --- | --- |

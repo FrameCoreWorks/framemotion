@@ -179,7 +179,10 @@
     {
       "source_path": "sims/capture.mjs",
       "destination_path": "../../skills/framemotion/assets/cutaway-engine/sims/capture.mjs",
-      "sha256": "fb878fe17dd7c1df591e641a79b0cb8a28c31e0a3b02526fa74b3199c2d4bfab"
+      "sha256": "fb878fe17dd7c1df591e641a79b0cb8a28c31e0a3b02526fa74b3199c2d4bfab",
+      "changed": true,
+      "current_sha256": "b89eda8faa2a514ef3ef95bb3260246fec3d67af7441a89587bac95c60c29a2e",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "sims/green/anchors_dump.mjs",

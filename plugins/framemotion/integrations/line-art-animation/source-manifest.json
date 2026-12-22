@@ -129,7 +129,10 @@
     {
       "source_path": "references/video.md",
       "destination_path": "../../skills/framemotion/assets/line-art-engine/references/video.md",
-      "sha256": "6a8074c4fa233ce4de105121ae2f509abdbf4e7656a3f514defed103b34796fc"
+      "sha256": "6a8074c4fa233ce4de105121ae2f509abdbf4e7656a3f514defed103b34796fc",
+      "changed": true,
+      "current_sha256": "3facb152789d7ea40d32f1e37dd82fa4dd0a52db01b6a0bf8b9739249bb53aae",
+      "change": "encodes RGB frames with the BT.709 matrix and tags the file, marked by a FrameMotion comment (FFmpeg would use BT.601 and HD players would show other colours)"
     },
     {
       "source_path": "scripts/clip.ts",

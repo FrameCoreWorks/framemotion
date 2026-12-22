@@ -247,11 +247,12 @@ export function writeVideo(file, r, k, { loops = 1 } = {}) {
   const evenW = W + (W % 2), evenH = H + (H % 2), mp4 = file.endsWith(".mp4");
   const parts = [];
   for (let l = 0; l < loops; l++) for (const f of frames) parts.push(Buffer.from(upscale(f.color, w, h, k).buffer));
+  // FrameMotion: changed. RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
   const vf = mp4
-    ? `pad=${evenW}:${evenH}:0:0:black,format=yuv420p`
+    ? `pad=${evenW}:${evenH}:0:0:black,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`
     : "split[a][b];[a]palettegen=max_colors=255:stats_mode=full[p];[b][p]paletteuse=dither=none";
   const args = ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(fps), "-i", "-", "-vf", vf];
-  if (mp4) args.push("-c:v", "libx264", "-crf", "14", "-preset", "slow", "-movflags", "+faststart");
+  if (mp4) args.push("-c:v", "libx264", "-crf", "14", "-preset", "slow", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart");
   else args.push("-loop", "0");
   args.push(file);
   mkdirSync(dirname(file), { recursive: true });

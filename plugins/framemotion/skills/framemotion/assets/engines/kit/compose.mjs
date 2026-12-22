@@ -65,6 +65,10 @@ export function frameMap(scene, filmFps, engineFps, engineFrames) {
   return Array.from({length: n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
 }
 
+// RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
+const BT709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv';
+const BT709_TAGS = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
 /** ffmpeg filter that fits a picture into the film's size. */
 export function fitFilter(fit, width, height, background = '#000000') {
   const bg = background.replace('#', '0x');
@@ -103,8 +107,8 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${scene.engine}-${String(f).padStart(5, '0')}.png`),
       path.join(seq, `${String(k).padStart(5, '0')}.png`)));
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
-    ffmpeg(['-framerate', String(fps), '-i', path.join(seq, '%05d.png'), '-vf', fitFilter(scene.fit ?? 'cover', width, height, plan.background),
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-r', String(fps), clip]);
+    ffmpeg(['-framerate', String(fps), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), clip]);
     clips.push(clip);
     report.scenes.push({engine: scene.engine, engine_fps: efps, engine_size: [probe.engine.width, probe.engine.height],
       frames: map.length, engine_frames: unique.length, flat_frames: bad, transition_in: scene.transition_in ?? null});
@@ -130,7 +134,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   });
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
-  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-r', String(fps), video]);
+  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), video]);
   fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
   if (plan.audio) {
     const audio = path.resolve(planDir, plan.audio.file);

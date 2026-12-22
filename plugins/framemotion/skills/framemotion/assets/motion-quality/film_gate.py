@@ -390,11 +390,13 @@ def workprint(args):
         lines.append(f"file '{items[-1][1].resolve()}'")
         listing.write_text('\n'.join(lines) + '\n')
         vf = (f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,'
-              f'setsar=1,fps={fps},format=yuv420p')
+              f'setsar=1,fps={fps},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,'
+              'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv')
         cmd = [ffmpeg, '-v', 'error', '-f', 'concat', '-safe', '0', '-i', str(listing)]
         if audio:
             cmd += ['-i', str(audio)]
-        cmd += ['-vf', vf, '-frames:v', str(total_frames), '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast']
+        cmd += ['-vf', vf, '-frames:v', str(total_frames), '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast',
+                '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']
         if audio:
             cmd += ['-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k', '-af', f'apad,atrim=0:{total}']
         cmd += ['-movflags', '+faststart', str(out)]
