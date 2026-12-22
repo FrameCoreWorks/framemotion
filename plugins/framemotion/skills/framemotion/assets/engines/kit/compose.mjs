@@ -38,8 +38,9 @@ export function validatePlan(plan, reg = registry()) {
     if (!entry) { errors.push(`${where}: unknown engine "${s?.engine}"`); return; }
     if (!(s.duration > 0)) errors.push(`${where}: duration must be more than 0 seconds`);
     if (s.start !== undefined && !(s.start >= 0)) errors.push(`${where}: start must be 0 or more seconds`);
-    if (typeof entry.duration === 'number' && (s.start ?? 0) >= entry.duration) {
-      errors.push(`${where}: start ${s.start} s is past the end of ${s.engine} (${entry.duration} s)`);
+    const end = typeof entry.duration === 'number' ? s.params?.length || entry.duration / (s.params?.speed || 1) : Infinity;
+    if ((s.start ?? 0) >= end) {
+      errors.push(`${where}: start ${s.start} s is past the end of ${s.engine} (${end} s)`);
     }
     if (s.fit !== undefined && !['cover', 'contain'].includes(s.fit)) errors.push(`${where}: fit must be cover or contain`);
     if (s.params !== undefined && (typeof s.params !== 'object' || Array.isArray(s.params))) errors.push(`${where}: params must be an object`);

@@ -109,6 +109,25 @@ test('the runner fails on an error after start and flags a flat frame', {skip: b
   assert.ok(good.frames.every((f) => f.deterministic && !f.flat));
 });
 
+test('the repeat check draws every frame again after a different one', () => {
+  assert.deepEqual(kit.repeatPlan([0, 30, 59], 60), [{at: 1}, {at: 0}, {at: 2}]);
+  assert.deepEqual(kit.repeatPlan([30], 60), [{at: 0, via: 0}]);
+  assert.deepEqual(kit.repeatPlan([0], 60), [{at: 0, via: 30}]);
+  assert.deepEqual(kit.repeatPlan([0], 1), [{at: 0}], 'a one-frame film has nothing to put in between');
+  const all = kit.repeatPlan(Array.from({length: 300}, (_, i) => i), 300);
+  assert.equal(all.length, kit.REPEAT_LIMIT);
+  assert.equal(all.at(-1).at, 299);
+});
+
+test('state left over from another frame is caught, also for one frame and for a whole film', {skip: browserSkip, timeout: 120000}, async (t) => {
+  // Draws the same picture twice in a row, but a frame drawn after a later one keeps that one's mark.
+  const root = fixtureRoot(t, {'left-over': `${drawRamp} window.seen = Math.max(window.seen ?? 0, t); g.fillStyle = '#f00'; g.fillRect(0, 60, Math.round(window.seen * 60), 4);`});
+  for (const frames of [[2, 9], [0], 'all']) {
+    const report = await kit.renderFrames('left-over', {root, frames});
+    assert.ok(report.frames.some((f) => f.deterministic === false), `frames ${frames}`);
+  }
+});
+
 test('the runner refuses a page whose engine differs from its registry entry', {skip: browserSkip, timeout: 120000}, async (t) => {
   const root = fixtureRoot(t, {'size-check': drawRamp});
   const registryFile = path.join(root, 'engines.json');
@@ -260,4 +279,64 @@ test('a launch film\'s planned one-colour wipe is a listed flat frame, not a fai
   const report = await kit.renderFrames('launch-shapes', {frames: [300], once: true});
   assert.ok(report.frames[0].flat && report.frames[0].flatExpected);
   await assert.rejects(kit.renderFrames('launch-shapes', {frames: [600], once: true}), /has 600 frames \(0 to 599\)/);
+});
+
+test('every engine takes the shared settings, and a fixed layout is fitted into another format', () => {
+  const byId = new Map(kit.registry().engines.map((e) => [e.id, e]));
+  for (const e of byId.values()) {
+    assert.ok(e.params.speed, `${e.id} takes speed`);
+    assert.ok(e.params.length || e.params.duration, `${e.id} takes a length`);
+    if (e.frame) assert.ok(e.params.fit, `${e.id}: a fixed layout takes fit`);
+  }
+  assert.ok(byId.get('launch-shapes').params.replace && byId.get('reels-graph').params.values, 'words or spec values of a film');
+  const tall = {width: 1080, height: 1920};
+  assert.deepEqual(kit.drawSize(byId.get('mg-morph'), tall), byId.get('mg-morph').size, 'a fixed layout draws at its own size');
+  assert.deepEqual(kit.drawSize(byId.get('launch-shapes'), {width: 720, height: 1280}), tall, 'a film that lays itself out keeps its own short side');
+  assert.deepEqual(kit.drawSize(byId.get('launch-shapes'), {width: 1000, height: 300}), byId.get('launch-shapes').size, 'a format it does not know is fitted');
+  assert.deepEqual(kit.drawSize({size: tall}, {width: 640, height: 640}), {width: 640, height: 640});
+});
+
+test('speed and length change the clock, not the pictures', async () => {
+  const {retime} = await import('../skills/framemotion/assets/engines/kit/adapters.mjs');
+  const {defineEngine} = await import('../skills/framemotion/assets/engines/kit/engine-kit.mjs');
+  const seen = [];
+  const film = defineEngine({id: 'x', width: 16, height: 16, fps: 10, duration: 4, seek: (t) => { seen.push(+t.toFixed(3)); }});
+  const fast = retime(film, {speed: 2}), long = retime(film, {length: 8});
+  assert.equal(fast.duration, 2);
+  assert.equal(long.duration, 8);
+  fast.seek(1); long.seek(1); fast.seek(2);
+  assert.deepEqual(seen, [2, 0.5, 3.9], 'the end is the film\'s last frame, not past it');
+});
+
+test('a film takes the user\'s words, colours and format, and a word it does not have stops the render', {skip: browserSkip, timeout: 240000}, async () => {
+  const at = {frames: [60], once: true};
+  const [own, words, tall] = await Promise.all([
+    kit.renderFrames('launch-shapes', at),
+    kit.renderFrames('launch-shapes', {...at, params: {replace: {'DONE.': 'GOTOWE, ŻÓŁW.'}}}),
+    kit.renderFrames('mg-morph', {...at, params: {width: 1080, height: 1920, speed: 2}})]);
+  assert.equal(own.engine.width, 1080);
+  assert.notEqual(words.frames[0].hash, own.frames[0].hash, 'the title changed');
+  assert.equal(tall.engine.height, 1920);
+  assert.ok(!tall.frames[0].flat);
+  await assert.rejects(kit.renderFrames('launch-shapes', {...at, params: {replace: {NOPE: 'x'}}}), /no sample text or colour "NOPE"/);
+  await assert.rejects(kit.renderFrames('launch-shapes', {...at, params: {colors: {red: '#ffffff'}}}), /#rrggbb/);
+  await assert.rejects(kit.renderFrames('reels-graph', {...at, params: {values: {nope: 1}}}), /the spec has no nope/);
+});
+
+test('the first frame of a GSAP film is the same before and after a later one', {skip: browserSkip, timeout: 240000}, async () => {
+  for (const id of ['collage', 'reels-graph']) {
+    const hash = (r) => r.frames.at(-1).hash;
+    const [first, back] = await Promise.all([[0], [40, 0]].map((frames) => kit.renderFrames(id, {frames, once: true})));
+    assert.equal(hash(back), hash(first), id);
+  }
+});
+
+test('every word and colour the registry lists for a film is really in it', {timeout: 240000}, async (t) => {
+  const {buildEntry} = await import('../skills/framemotion/assets/engines/kit/builders.mjs');
+  if (!fs.existsSync(path.join(ENGINES_ROOT, 'node_modules', 'gsap'))) return t.skip('engines: npm ci was not run');
+  const same = (list = []) => Object.fromEntries(list.map((v) => [v, v]));
+  for (const e of kit.registry().engines.filter((e) => e.words || e.colors)) {
+    const built = await buildEntry(e, ENGINES_ROOT, {replace: same(e.words), colors: same(e.colors)});   // throws on one it cannot find
+    fs.rmSync(built.dir, {recursive: true, force: true});
+  }
 });

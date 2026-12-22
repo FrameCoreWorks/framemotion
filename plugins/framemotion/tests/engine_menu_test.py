@@ -60,9 +60,46 @@ class EngineMenuTest(unittest.TestCase):
                     self.assertEqual(e['group'], parent['group'])
                     self.assertTrue(e['about'].startswith('A second way: '))
 
+    def test_pick_names_an_engine_that_serves_the_task(self):
+        """Forty-six tasks in plain English; at most one miss in each list, and three really different proposals."""
+        cases = json.loads((ROOT / 'tests/engine_pick_cases.json').read_text())
+        ids = {e['id'] for e in REGISTRY['engines']}
+        for part in ('cases', 'held_out'):
+            missed = []
+            for c in cases[part]:
+                self.assertLessEqual(set(c['any']), ids, c['task'])
+                extra = [x for k in ('format', 'have') if k in c for x in (f'--{k}', c[k])]
+                got = [e['id'] for e in menu('pick', c['task'], *extra)['engines']]
+                if not set(got) & set(c['any']):
+                    missed.append((c['task'], got))
+            self.assertLessEqual(len(missed), 1, missed)
+
+    def test_pick_gives_settings_and_a_ready_command(self):
+        out = menu('pick', 'bar chart of quarterly sales', '--format', '9:16', '--seconds', '6', '--have', 'data')
+        self.assertEqual(len(out['engines']), 3)
+        self.assertIn('own-engine.md', out['otherwise'])
+        by_id = {e['id']: e for e in REGISTRY['engines']}
+        for e in out['engines']:
+            with self.subTest(e['id']):
+                self.assertTrue(e['why'] and e['settings'])
+                self.assertIn(f"--engine {e['id']}", e['command'])
+                self.assertIn('"length": 6', e['command'])
+                self.assertEqual('"width": 1080, "height": 1920' in e['command'], by_id[e['id']]['size'] != {'width': 1080, 'height': 1920})
+
+    def test_show_lists_settings_words_and_values(self):
+        def show(engine):
+            return subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'show', engine], capture_output=True, text=True, check=True).stdout
+        self.assertIn('"DONE."', show('launch-shapes'))
+        self.assertIn('"label": "Monthly listeners"', show('reels-graph'))
+        for e in REGISTRY['engines']:
+            self.assertIn('width, height', show(e['id']))
+
     def test_skill_uses_the_menu(self):
         skill = (ROOT / 'skills/framemotion/SKILL.md').read_text()
         self.assertIn('references/engine-routing.md', skill)
+        self.assertIn('menu.py pick', skill)
+        self.assertIn('references/own-engine.md', skill)
+        self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
         self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
 
 

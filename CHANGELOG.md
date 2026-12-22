@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-22
+
+- FrameMotion 0.27.0: one command from a task to three engines with their settings (`menu.py pick`), words, colours, pace and frame format as settings of every engine, a repeat check that draws other frames in between (it found five films whose frames depended on what came before; all fixed), and a guide for the three ways to an engine: use one, rebuild one, write one for the film. `SKILL.md` is 40% shorter and says each rule once. See [the plugin changelog](plugins/framemotion/CHANGELOG.md) and the [handover](docs/handover-2026-12-22.md).
+
 ## 2026-12-17
 
 - FrameMotion 0.26.0: the fast native 2D renderer (Rust Motion 1.3.0, pinned release, downloaded only on the user's yes) is part of first setup as a pre-selected question. Launcher, example scene, routing section and source entry; details in [the plugin changelog](plugins/framemotion/CHANGELOG.md).

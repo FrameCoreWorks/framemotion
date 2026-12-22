@@ -20,6 +20,92 @@ function sibling(enginesRoot, name) {
   return dir;
 }
 
+/** A path in a setting: absolute, or from the folder the command runs in, or from the engines folder. */
+function given(enginesRoot, value) {
+  const here = path.resolve(value);
+  return fs.existsSync(here) ? here : path.resolve(enginesRoot, value);
+}
+
+/**
+ * The settings `replace` (a sample text of the film, exactly as its code writes it, and yours) and `colors` (a hex
+ * colour of the film and yours) applied to a piece of source. Every hit is added to `found`.
+ */
+function swapSource(text, {replace = {}, colors = {}}, found) {
+  for (const [from, to] of Object.entries(replace)) {
+    for (const q of ["'", '"', '`']) {
+      if (!text.includes(q + from + q)) continue;
+      text = text.split(q + from + q).join(q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q);
+      found.add(from);
+    }
+    if (text.includes(`>${from}<`)) {
+      text = text.split(`>${from}<`).join(`>${String(to).replace(/&/g, '&amp;').replace(/</g, '&lt;')}<`);
+      found.add(from);
+    }
+  }
+  // All colours at once, so swapping two of them does not swap them back.
+  const map = new Map(Object.entries(colors).map(([from, to]) => [from.slice(1).toLowerCase(), [from, to.slice(1)]]));
+  if (map.size) {
+    text = text.replace(/(#|0x)([0-9a-fA-F]{6})(?![0-9a-fA-F])/g, (all, mark, hex) => {
+      const hit = map.get(hex.toLowerCase());
+      if (!hit) return all;
+      found.add(hit[0]);
+      return mark + hit[1];
+    });
+  }
+  return text;
+}
+
+/** The `replace` and `colors` of a render, checked, with the registry's own replacements under them. */
+function swapsOf(entry, params) {
+  const swaps = {replace: {...(entry.build.replace ?? {}), ...(params.replace ?? {})}, colors: params.colors ?? {}};
+  for (const [from, to] of Object.entries(swaps.colors)) {
+    if (![from, to].every((c) => /^#[0-9a-fA-F]{6}$/.test(c))) throw new RangeError(`${entry.id}: colors maps #rrggbb to #rrggbb (got ${from}: ${to}).`);
+  }
+  return swaps;
+}
+
+/** Stop when a text or colour named in the settings is nowhere in the film: a typo must not render the sample's words. */
+function checkFound(entry, swaps, found) {
+  const missing = [...Object.keys(swaps.replace), ...Object.keys(swaps.colors)].filter((from) => !found.has(from));
+  if (missing.length) {
+    throw new RangeError(`${entry.id}: no sample text or colour ${missing.map((m) => JSON.stringify(m)).join(', ')} in the film ` +
+      `(python3 menu.py show ${entry.id} lists the ones it has; write them exactly).`);
+  }
+}
+
+/** Swap words and colours in every source file of a built film (`skip` leaves libraries alone). */
+function swapFolder(entry, dir, params, skip = () => false) {
+  const swaps = swapsOf(entry, params);
+  if (!Object.keys(swaps.replace).length && !Object.keys(swaps.colors).length) return;
+  const found = new Set();
+  const walk = (d) => { for (const e of fs.readdirSync(d, {withFileTypes: true})) {
+    const p = path.join(d, e.name);
+    if (skip(path.relative(dir, p))) continue;
+    if (e.isDirectory()) { walk(p); continue; }
+    if (!/\.(html|m?js|ts|css|json|svg)$/.test(e.name)) continue;
+    const text = fs.readFileSync(p, 'utf8'), next = swapSource(text, swaps, found);
+    if (next !== text) fs.writeFileSync(p, next);
+  } };
+  walk(dir);
+  checkFound(entry, swaps, found);
+}
+
+/**
+ * The spec of a film filled from a JSON file: the sample's, or the user's (`spec`), with `values` laid over it
+ * (objects merge, everything else, lists included, is replaced). `dir` is where the spec's own relative paths start.
+ */
+function readSpec(entry, enginesRoot, sample, params) {
+  const file = params.spec ? given(enginesRoot, params.spec) : path.resolve(enginesRoot, sample);
+  if (!fs.existsSync(file)) throw new RangeError(`${entry.id}: no spec at ${file}.`);
+  let spec;
+  try { spec = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new RangeError(`${entry.id}: "${file}" is not JSON.`); }
+  const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const lay = (a, b) => { const out = {...a}; for (const [k, v] of Object.entries(b)) out[k] = plain(v) && plain(a[k]) ? lay(a[k], v) : v; return out; };
+  const unknown = params.spec ? [] : Object.keys(params.values ?? {}).filter((k) => !(k in spec) && !(entry.spec_keys ?? []).includes(k));
+  if (unknown.length) throw new RangeError(`${entry.id}: the spec has no ${unknown.join(', ')} (it has: ${[...new Set([...Object.keys(spec), ...(entry.spec_keys ?? [])])].join(', ')}).`);
+  return {spec: lay(spec, params.values ?? {}), dir: path.dirname(file)};
+}
+
 const temp = (id) => fs.mkdtempSync(path.join(os.tmpdir(), `framemotion-${id}-`));
 
 /**
@@ -51,8 +137,15 @@ const MG_FIXES = {
   '10-synthwave': [
     ['index.html', 'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear();',
       'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(new THREE.Scene(), ocam);'],
+    ['index.html', 'window.renderAt = async (t) => {\n', 'window.renderAt = async (t) => {\n  for (const g of [sctx, tctx, fctx, octx]) g.reset();\n'],
     ['index.html', '  V.uFlash.value = fr >= FS ? .34 * Math.exp(-uS * 20) : 0;\n',
       '  V.uFlash.value = fr >= FS ? .34 * Math.exp(-uS * 20) : 0;\n  if (V.uFlash.value < .001) V.uFlash.value = 0;\n'],
+  ],
+  // 22-hud: the drawing canvases kept their state (line style, letter spacing, alignment) from the last frame, so a
+  // frame drawn after another one differed (up to 35 of 255 levels, 2026-12-22). reset() at the start of each layer.
+  '22-hud': [
+    ['js/hud.js', '  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = \'none\';\n  ctx.clearRect(0, 0, W, H);\n  if (TXT_ON) { tctx',
+      '  ctx.reset(); LGX.reset(); LTX.reset(); if (TXT_ON) tctx.reset();\n  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = \'none\';\n  ctx.clearRect(0, 0, W, H);\n  if (TXT_ON) { tctx'],
   ],
   // 12-aurora-glass: a card's 2D canvas kept drawing state (text alignment, letter spacing, line style) from
   // the last frame that drew it, so a card frame drawn after another one differed (2,016 pixels by up to 2
@@ -78,30 +171,34 @@ const AD_FIXES = {
 
 export const BUILDERS = {
   /** Animate engine: copy a piece and assemble its single index.html with the engine's own build tool. */
-  async animate(entry, enginesRoot) {
+  async animate(entry, enginesRoot, params = {}) {
     const tool = path.join(sibling(enginesRoot, 'animate-engine'), 'tools/build.mjs');
-    const piece = path.resolve(enginesRoot, entry.build.piece);
+    const piece = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.piece);
     const dir = temp(entry.id);
     fs.cpSync(piece, dir, {recursive: true});
+    swapFolder(entry, dir, params);
     const run = spawnSync(process.execPath, [tool, dir], {encoding: 'utf8'});
     if (run.status !== 0) throw new Error(`Animate build failed: ${run.stderr || run.stdout}`);
     return {dir, page: 'index.html'};
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
-  async anatomy(entry, enginesRoot) {
+  async anatomy(entry, enginesRoot, params = {}) {
     const studio = await import(pathToFileURL(path.join(sibling(enginesRoot, 'anatomy-engine'), 'studio.mjs')).href);
     const dir = temp(entry.id);
-    fs.writeFileSync(path.join(dir, 'index.html'), studio.buildPage(entry.build.options));
+    fs.writeFileSync(path.join(dir, 'index.html'), studio.buildPage({...entry.build.options, width: params.width ?? entry.size.width, height: params.height ?? entry.size.height}));
     return {dir, page: 'index.html'};
   },
   /** A finished composition folder of the package (an example with its own copy of a kit), copied as is. */
-  async folder(entry, enginesRoot) {
-    const source = path.resolve(enginesRoot, entry.build.path);
-    const assets = path.resolve(enginesRoot, '..');
-    if (!source.startsWith(assets + path.sep)) throw new Error(`${entry.id}: build.path must stay inside the skill's assets`);
-    sibling(enginesRoot, path.relative(assets, source).split(path.sep)[0]);
+  async folder(entry, enginesRoot, params = {}) {
+    const source = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.path);
+    if (!params.film) {
+      const assets = path.resolve(enginesRoot, '..');
+      if (!source.startsWith(assets + path.sep)) throw new Error(`${entry.id}: build.path must stay inside the skill's assets`);
+      sibling(enginesRoot, path.relative(assets, source).split(path.sep)[0]);
+    }
     const dir = temp(entry.id);
     fs.cpSync(source, dir, {recursive: true});
+    swapFolder(entry, dir, params);
     return {dir, page: entry.build.page ?? 'index.html'};
   },
   /**
@@ -110,21 +207,20 @@ export const BUILDERS = {
    * engine's own build tool, then expose its pure SIM.render(t) as renderFrame. three.js, esbuild
    * and the fonts come from this engines folder.
    */
-  async cutaway(entry, enginesRoot) {
+  async cutaway(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'cutaway-engine');
     const dir = temp(entry.id);
     let sim;
     if (entry.build.spec) {
       // a teardown from its spec.json alone: the page's main.js is written here, so the spec can live anywhere
-      const spec = path.resolve(enginesRoot, entry.build.spec);
-      if (!fs.existsSync(spec)) throw new Error(`${entry.id}: no spec at ${spec}`);
+      const {spec} = readSpec(entry, enginesRoot, entry.build.spec, params);
       sim = path.join(dir, entry.id);
       fs.mkdirSync(sim);
-      fs.copyFileSync(spec, path.join(sim, 'spec.json'));
+      fs.writeFileSync(path.join(sim, 'spec.json'), JSON.stringify(spec));
       const teardown = JSON.stringify(path.join(engine, 'framemotion/teardown.js'));
       fs.writeFileSync(path.join(sim, 'main.js'), `import {runTeardown} from ${teardown};\nimport SPEC from './spec.json';\nrunTeardown(SPEC);\n`);
     } else {
-      sim = path.resolve(enginesRoot, entry.build.sim);
+      sim = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.sim);
     }
     if (!fs.existsSync(path.join(sim, 'main.js'))) throw new Error(`${entry.id}: no main.js in ${sim}`);
     const run = spawnSync(process.execPath, [path.join(engine, 'sims/build.mjs'), sim], {encoding: 'utf8', cwd: dir,
@@ -145,6 +241,7 @@ export const BUILDERS = {
   </script>
 ` + html.slice(tail);
     fs.writeFileSync(path.join(dir, page), html);
+    if (!entry.build.spec) swapFolder(entry, dir, params, (rel) => /(^|[\\/])(three|vendor)/.test(rel));
     return {dir, page};
   },
   /**
@@ -153,12 +250,12 @@ export const BUILDERS = {
    * packages, assembled into one offline page by the engine's own build.mjs. The page's renderFrame(n)
    * (a frame number, with its motion blur) is exposed as renderFrameAt(t) once the fonts and layout are ready.
    */
-  async launch(entry, enginesRoot) {
+  async launch(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'launch-engine');
     const style = entry.build.style;
     const template = path.join(engine, 'styles', style ?? '', 'templates');
     if (!style || !fs.existsSync(path.join(template, 'film.html'))) throw new Error(`${entry.id}: unknown launch style "${style}" (see launch-engine/styles)`);
-    const source = entry.build.film ? path.resolve(enginesRoot, entry.build.film) : template;
+    const source = params.film ? given(enginesRoot, params.film) : entry.build.film ? path.resolve(enginesRoot, entry.build.film) : template;
     if (!fs.existsSync(path.join(source, 'film.html'))) throw new Error(`${entry.id}: no film.html in ${source}`);
     const dir = temp(entry.id);
     const film = path.join(dir, 'film');
@@ -167,11 +264,14 @@ export const BUILDERS = {
     let html = fs.readFileSync(path.join(source, 'film.html'), 'utf8');
     // the registry may adjust a bundled film at build time, so the file stays as upstream ships it
     // (its sha256 is pinned): each edit is an exact [from, to] that must occur once
-    for (const [from, to] of entry.build.edits ?? []) {
+    for (const [from, to] of params.film ? [] : entry.build.edits ?? []) {
       const at = html.indexOf(from);
       if (at < 0 || html.indexOf(from, at + 1) >= 0) throw new Error(`${entry.id}: the build edit "${from}" must occur exactly once in ${path.join(source, 'film.html')}`);
       html = html.slice(0, at) + to + html.slice(at + from.length);
     }
+    const swaps = swapsOf(entry, params), found = new Set();
+    html = swapSource(html, swaps, found);
+    checkFound(entry, swaps, found);
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
     const extended = /[Ā-ɏḀ-ỿ]/.test(html);
     const fontsource = path.join(enginesRoot, 'node_modules', '@fontsource');
@@ -212,20 +312,23 @@ export const BUILDERS = {
 ` + page.slice(tail);
     fs.writeFileSync(path.join(film, 'film.html'), page);
     const query = {capture: '1'};
-    if (entry.build.format) query.format = String(entry.build.format).replace(':', 'x');
+    const {width: w, height: h} = {...entry.size, ...params}, step = (a, b) => (b ? step(b, a % b) : a);
+    const asked = params.width || params.height ? `${w / step(w, h)}:${h / step(w, h)}` : entry.build.format;
+    if (asked) query.format = String(asked).replace(':', 'x');
     return {dir, page: 'film/film.html', query};
   },
   /**
    * kaventro/motion-designer film templates: shared/ plus one kind (blank, overlay, mobile, desktop,
    * story), assembled the way its new_film.sh does. The page draws on window.seek(t) with ?render.
    */
-  async kaventro(entry, enginesRoot) {
+  async kaventro(entry, enginesRoot, params = {}) {
     const templates = path.join(sibling(enginesRoot, 'kaventro-engine'), 'templates');
     const kind = entry.build.kind;
     if (!['blank', 'overlay', 'mobile', 'desktop', 'story'].includes(kind)) throw new Error(`Unknown kaventro kind "${kind}"`);
     const dir = temp(entry.id);
     fs.cpSync(path.join(templates, 'shared'), path.join(dir, 'src'), {recursive: true});
-    fs.cpSync(path.join(templates, kind), path.join(dir, 'src'), {recursive: true});
+    fs.cpSync(params.film ? given(enginesRoot, params.film) : path.join(templates, kind), path.join(dir, 'src'), {recursive: true});
+    swapFolder(entry, dir, params);
     fs.mkdirSync(path.join(dir, 'audio'));   // the film's music goes here; a silent render needs none
     return {dir, page: 'src/index.html', query: {render: '1'}};
   },
@@ -234,11 +337,12 @@ export const BUILDERS = {
    * (film.json + scenes.js), compose its page with the engine's own compose(), add the reel
    * additions and a seek(t) on the film's one paused timeline. GSAP comes from this engines folder.
    */
-  async stickman(entry, enginesRoot) {
+  async stickman(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'stickman-engine');
-    const film = path.resolve(enginesRoot, entry.build.film);
+    const film = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.film);
     const dir = temp(entry.id);
     fs.cpSync(film, dir, {recursive: true});
+    swapFolder(entry, dir, params);
     const script = `import {compose} from ${JSON.stringify(pathToFileURL(path.join(engine, 'lib/film.mjs')).href)};
       const r = compose(process.argv[1]); console.log(JSON.stringify({W: r.W, H: r.H, total: r.total}));`;
     const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, dir], {
@@ -260,7 +364,10 @@ export const BUILDERS = {
     html = html.slice(0, tail) + `<script>
     window.FILM_INFO = {W: ${W}, H: ${H}, FPS: ${fps}, frames: ${Math.round(total * fps)}};
     // HyperFrames shows one clip section at a time from its data-start and data-duration; outside
-    // HyperFrames the seek does the same, then moves the film's one timeline.
+    // HyperFrames the seek does the same, then moves the film's one timeline. Going back, it passes through 0:
+    // GSAP leaves a set() or an overlapping tween of a later moment in place when it steps straight back
+    // (stickman-vertical drew a caption of the later frame).
+    let at = 0;
     window.seek = (t) => {
       const clips = [...document.querySelectorAll('section.clip')];
       const last = clips[clips.length - 1];
@@ -268,7 +375,10 @@ export const BUILDERS = {
         const a = +s.dataset.start, b = a + +s.dataset.duration;
         s.style.visibility = (t >= a && t < b) || (s === last && t >= b) ? 'visible' : 'hidden';
       }
-      window.__timelines.stickman.seek(t);
+      const film = window.__timelines.stickman;
+      if (t < at) film.seek(0);
+      film.seek(t);
+      at = t;
     };
   </script>
 ` + html.slice(tail);
@@ -283,7 +393,7 @@ export const BUILDERS = {
    * (the bundled example, or a user's copy) and points its import map at this folder's three.js.
    * Every page gets window.seek(t) and window.FILM_INFO.
    */
-  async reels(entry, enginesRoot) {
+  async reels(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'reels-engine');
     const style = entry.build.style;
     const fps = entry.fps ?? 30;
@@ -323,9 +433,10 @@ export const BUILDERS = {
       return {dir, page: 'index.html', ...(query ? {query} : {})};
     };
     if (style === 'what-if-3d') {
-      const film = path.resolve(enginesRoot, entry.build.film ?? '../reels-engine/styles/what-if-3d/engine');
+      const film = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.film ?? '../reels-engine/styles/what-if-3d/engine');
       const dir = temp(entry.id);
-      fs.cpSync(film, dir, {recursive: true, filter: (p) => !p.includes(`${path.sep}node_modules`)});
+      fs.cpSync(film, dir, {recursive: true, filter: (p) => !p.slice(film.length).includes(`${path.sep}node_modules`)});
+      swapFolder(entry, dir, params);
       let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
       html = html.replace('./node_modules/three/build/three.module.js', './vendor/three/three.module.js')
         .replace('./node_modules/three/examples/jsm/', './vendor/three/addons/')
@@ -351,12 +462,14 @@ export const BUILDERS = {
         '(t) => { window.renderAt(t); }', 720, 1280, 'Math.floor(window.DURATION * ' + fps + ')', {render: '1'});
     }
     if (!['graph', 'map-route', 'minimal-line-art', 'voxel-build', 'ps1-low-poly', 'hairline-tree'].includes(style)) throw new Error(`Unknown reels style "${style}"`);
-    const specFile = path.resolve(enginesRoot, entry.build.spec);
-    const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
-    if (run.status !== 0) throw new Error(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
-    const {spec, duration} = JSON.parse(run.stdout.trim().split('\n').pop());
+    const source = readSpec(entry, enginesRoot, entry.build.spec, params);
     const dir = temp(entry.id);
-    const template = spec.template ? path.resolve(path.dirname(specFile), spec.template) : path.join(engine, 'styles', style, 'template.html');
+    const specFile = path.join(dir, 'spec.json');
+    fs.writeFileSync(specFile, JSON.stringify(source.spec));
+    const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
+    if (run.status !== 0) throw new RangeError(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
+    const {spec, duration} = JSON.parse(run.stdout.trim().split('\n').pop());
+    const template = spec.template ? path.resolve(source.dir, spec.template) : path.join(engine, 'styles', style, 'template.html');
     const data = JSON.stringify(spec).replace(/<\//g, '<\\/');
     let html = fs.readFileSync(template, 'utf8').replaceAll('__SPEC__', () => data).replaceAll('__DURATION__', duration.toFixed(3));
     for (const f of fs.readdirSync(path.join(engine, 'kit/fonts'))) link(path.join(engine, 'kit/fonts', f), path.join(dir, 'fonts', f));
@@ -377,9 +490,11 @@ export const BUILDERS = {
     // direction of the jump. So play the timeline once through, in small steps, to record every start
     // as a straight playback would, then reach each frame forward from 0: a frame no longer depends on
     // the frames drawn before it. (Frame 0 goes through 1 ms first: a timeline already at 0 does not
-    // fire onUpdate, so a style that draws in onUpdate, like hairline-tree, would keep its last picture.)
+    // fire onUpdate, so a style that draws in onUpdate, like hairline-tree, would keep its last picture. The way back fires
+    // callbacks too: a tween that starts later, like the graph's line, redraws its start only in its onUpdate, and
+    // frame 0 showed the finished chart without it.)
     const seek = '(t) => { const tl = window.__timelines.main; if (!window.__fmWarm) { window.__fmWarm = true; ' +
-      'for (let s = 0; s <= tl.duration() + 1e-9; s += 1 / 240) tl.seek(s, false); } tl.seek(0, true); if (t === 0) tl.seek(1e-3, false); tl.seek(t, false); }';
+      'for (let s = 0; s <= tl.duration() + 1e-9; s += 1 / 240) tl.seek(s, false); } tl.seek(0, false); if (t === 0) tl.seek(1e-3, false); tl.seek(t, false); }';
     return finish(dir, html, seek, 1080, 1920, frames);
   },
   /**
@@ -393,9 +508,16 @@ export const BUILDERS = {
    * Pixel engine (bundled pixelfx): one effect from src/fx, played by FrameMotion's player as a pure function of
    * time and scaled up with whole pixels. build: {fx: "fire/torch", options, seed, bg, actor, scale, seconds}.
    */
-  async pixel(entry, enginesRoot) {
+  async pixel(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'pixel-engine');
-    const fx = entry.build.fx;
+    // Another effect starts from its own look: the registry's options, seed, backdrop and scale belong to its sample.
+    const {tool, ...sample} = params.fx && params.fx !== entry.build.fx ? {tool: 'pixel'} : entry.build;
+    const spec = {...sample};
+    for (const [from, to] of [['fx', 'fx'], ['seed', 'seed'], ['background', 'bg'], ['scale', 'scale'], ['seconds', 'seconds']]) {
+      if (params[from]) spec[to] = params[from];
+    }
+    if (params.options) spec.options = {...(sample.options ?? {}), ...params.options};
+    const fx = spec.fx;
     if (typeof fx !== 'string' || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(fx) || !fs.existsSync(path.join(engine, 'src/fx', fx + '.js'))) {
       throw new Error(`${entry.id}: unknown pixelfx effect "${fx}" (see pixel-engine/docs/CATALOG.md)`);
     }
@@ -403,7 +525,7 @@ export const BUILDERS = {
     // stop on such a letter instead, so a word is never drawn with a hole in it.
     const {FONTS} = await import(pathToFileURL(path.join(engine, 'src/core/font.js')).href);
     const has = (ch) => ch === ' ' || Object.values(FONTS).every((F) => F.glyphs[ch] ?? F.glyphs[ch.toUpperCase()]);
-    for (const [key, value] of Object.entries(entry.build.options ?? {})) {
+    for (const [key, value] of Object.entries(spec.options ?? {})) {
       if (typeof value !== 'string' || /^#[0-9a-f]{3,8}$/i.test(value)) continue;
       const missing = [...new Set([...value].filter((ch) => !has(ch)))];
       if (missing.length) {
@@ -413,15 +535,14 @@ export const BUILDERS = {
     }
     const dir = temp(entry.id);
     for (const part of ['src', 'framemotion', 'package.json']) fs.cpSync(path.join(engine, part), path.join(dir, part), {recursive: true});
-    const {tool, ...spec} = entry.build;
-    const data = JSON.stringify({...spec, width: entry.size.width, height: entry.size.height, fps: entry.fps ?? 30}).replace(/</g, '\\u003c');
+    const data = JSON.stringify({...spec, width: params.width ?? entry.size.width, height: params.height ?? entry.size.height, fps: entry.fps ?? 30}).replace(/</g, '\\u003c');
     const page = 'framemotion/player.html';
     const html = fs.readFileSync(path.join(dir, page), 'utf8')
       .replace('<script type="module"', () => `<script>window.PIXEL_SPEC = ${data};</script>\n<script type="module"`);
     fs.writeFileSync(path.join(dir, page), html);
     return {dir, page, query: {}};
   },
-  async art(entry, enginesRoot) {
+  async art(entry, enginesRoot, params = {}) {
     const engine = path.join(sibling(enginesRoot, 'art-engine'), 'scripts/engine');
     const dir = temp(entry.id);
     fs.cpSync(engine, dir, {recursive: true});
@@ -450,9 +571,13 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
     const page = entry.build.clip ? 'clip.html' : 'index.html';
     let html = fs.readFileSync(path.join(dir, page), 'utf8').replace('<script src="lib/fonts.js"></script>', () => fonts);
     const query = {};
+    let size = {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height};
+    if (!entry.build.clip) swapFolder(entry, dir, params, (rel) => /^lib/.test(rel));
     if (entry.build.clip) {
-      const specFile = path.resolve(enginesRoot, entry.build.clip);
-      const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
+      const {spec, dir: specDir} = readSpec(entry, enginesRoot, entry.build.clip, params);
+      if (params.spec) size = {width: spec.width ?? size.width, height: spec.height ?? size.height};
+      Object.assign(size, params.width ? {width: params.width} : {}, params.height ? {height: params.height} : {});
+      Object.assign(spec, size);
       // Pictures a spec names are relative to the spec file, as in upstream's render.py.
       // Only the files the spec names are copied, so a spec in a large workspace folder does not copy the folder.
       const media = (v) => typeof v === 'string' && /\.(png|jpe?g|webp|gif|svg|mp4|webm)$/i.test(v) && !/^[a-z]+:/i.test(v) && !path.isAbsolute(v);
@@ -461,7 +586,7 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
       const copied = new Map();
       fs.mkdirSync(path.join(dir, '_spec'));
       for (const rel of new Set(named(spec))) {
-        const name = `${copied.size}${path.extname(rel).toLowerCase()}`, from = path.resolve(path.dirname(specFile), rel);
+        const name = `${copied.size}${path.extname(rel).toLowerCase()}`, from = path.resolve(specDir, rel);
         if (fs.existsSync(from)) fs.copyFileSync(from, path.join(dir, '_spec', name));
         copied.set(rel, name);
       }
@@ -497,7 +622,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
         query.film = `fm_${film}`;
       } else if (film !== 'speedrun') query.film = film;
     }
-    query.w = String(entry.size.width); query.h = String(entry.size.height);
+    query.w = String(size.width); query.h = String(size.height);
     const tail = html.lastIndexOf('</body>');
     html = html.slice(0, tail) + ready + '\n' + html.slice(tail);
     fs.writeFileSync(path.join(dir, page), html);
@@ -508,7 +633,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
    * build: {style: "art-deco", film?: "path/to/film.js", scene?: "file.fn"}. The demo draws a frame with
    * window.render(t) once window.READY is set; FrameMotion's clock calls it for every frame.
    */
-  async lemo(entry, enginesRoot) {
+  async lemo(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'lemo-engine');
     const style = entry.build.style;
     if (typeof style !== 'string' || !/^[a-z0-9-]+$/.test(style) || !fs.existsSync(path.join(engine, 'styles', style, 'demo/index.html'))) {
@@ -518,20 +643,25 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
     fs.cpSync(path.join(engine, 'core'), path.join(dir, 'core'), {recursive: true});
     fs.cpSync(path.join(engine, 'styles', style), path.join(dir, 'styles', style), {recursive: true});
     const demo = path.join(dir, 'styles', style, 'demo');
-    if (entry.build.film) {
+    const own = params.film ?? entry.build.film;
+    if (own) {
       // A film written for this style replaces the demo's own film.js; it imports the style's modules as the demo does.
-      const film = path.resolve(enginesRoot, entry.build.film);
-      if (!fs.existsSync(film)) throw new Error(`${entry.id}: film "${entry.build.film}" not found`);
+      const film = given(enginesRoot, own);
+      if (!fs.existsSync(film)) throw new RangeError(`${entry.id}: film "${own}" not found`);
+      fs.copyFileSync(film, path.join(demo, 'film.js'));
+    }
+    if (own || params.replace) {
       // None of these styles' faces has the Polish letters (checked 2026-11-16 with fontTools); the browser would fill
       // them from another font, or Whiteboard's stroke font would write "?". Stop rather than render that.
       const noPolish = ['backrooms', 'glass-product', 'impasto', 'lowpoly-island', 'ukiyoe', 'whiteboard'];
-      const letters = fs.readFileSync(film, 'utf8').match(/[ąćęłńśźżĄĆĘŁŃŚŹŻ]/gu);
+      const words = (own ? fs.readFileSync(path.join(demo, 'film.js'), 'utf8') : '') + Object.values(params.replace ?? {}).join('');
+      const letters = words.match(/[ąćęłńśźżĄĆĘŁŃŚŹŻ]/gu);
       if (letters && noPolish.includes(style)) {
-        throw new Error(`${entry.id}: the film has ${[...new Set(letters)].join('')}, which no face of the ${style} style draws; ` +
+        throw new RangeError(`${entry.id}: the film has ${[...new Set(letters)].join('')}, which no face of the ${style} style draws; ` +
           'choose a style whose faces have Polish letters (lemo-engine/README.md) or write the words without them');
       }
-      fs.copyFileSync(film, path.join(demo, 'film.js'));
     }
+    swapFolder(entry, path.join(dir, 'styles', style), params);
     // Upstream serves the library from its own root, so pages ask for /core/...; here the build folder is /_build/.
     const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
     for (const file of walk(dir).filter((f) => /\.(m?js|html|css)$/.test(f))) {
@@ -552,6 +682,8 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
   // A style whose first draw of some words or ink differs from every repeat (One-line: its end card and ink halo)
   // sets build.warm: the first call draws the film once a second, so a frame is the same however the render starts.
   // build.warm: true steps one second; a number sets the step in seconds (a slow 3D style warms at a few times).
+  // A step longer than the film draws only its first moment: enough where just the page's very first draw differs
+  // (Whiteboard: the tray under the board, one level).
   let warm = ${entry.build.warm ? 'false' : 'true'};
   const step = ${typeof entry.build.warm === 'number' && entry.build.warm > 0 ? entry.build.warm : 1};
   window.renderFrameAt = async (t) => {
@@ -585,7 +717,8 @@ Object.defineProperty(THREE.Object3D.prototype, 'frustumCulled', {get: () => fal
     const tail = html.lastIndexOf('</body>');
     html = tail < 0 ? html + ready : html.slice(0, tail) + ready + '\n' + html.slice(tail);
     fs.writeFileSync(path.join(dir, page), html);
-    const query = entry.build.scene ? {scene: String(entry.build.scene)} : {};
+    const scene = params.scene || entry.build.scene;
+    const query = scene ? {scene: String(scene)} : {};
     return {dir, page, query};
   },
   /**
@@ -597,9 +730,9 @@ Object.defineProperty(THREE.Object3D.prototype, 'frustumCulled', {get: () => fal
    * drawn as one image into a canvas (#fm-canvas), which the renderer captures. Every rebuild leaves the old
    * scene's listeners and its 14 s hint timer behind; they draw nothing.
    */
-  async lineart(entry, enginesRoot) {
+  async lineart(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'line-art-engine');
-    const source = entry.build.example ? path.join(engine, 'examples', entry.build.example) : path.resolve(enginesRoot, entry.build.folder ?? '');
+    const source = params.film ? given(enginesRoot, params.film) : entry.build.example ? path.join(engine, 'examples', entry.build.example) : path.resolve(enginesRoot, entry.build.folder ?? '');
     const htmlFile = path.join(source, 'index.html');
     if (!fs.existsSync(htmlFile)) throw new Error(`${entry.id}: no index.html in ${source}`);
     let html = fs.readFileSync(htmlFile, 'utf8');
@@ -612,7 +745,7 @@ Object.defineProperty(THREE.Object3D.prototype, 'frustumCulled', {get: () => fal
     const {build} = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/esbuild/lib/main.js')).href);
     const out = await build({entryPoints: [path.join(source, tag[1])], bundle: true, write: false, format: 'iife', target: 'es2020', logLevel: 'silent'});
     const code = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-    const seed = entry.build.seed ?? 11;
+    const seed = params.seed || (entry.build.seed ?? 11);
     if (!Number.isInteger(seed) || seed < 1 || seed > 2147483646) throw new Error(`${entry.id}: build.seed must be a whole number from 1 to 2147483646`);
     const fit = entry.build.fit === 'meet' ? 'xMidYMid meet' : 'xMidYMid slice';
     const page = `<style>
@@ -688,6 +821,7 @@ ${code}
     html = html.replace(tag[0], () => page);
     const dir = temp(entry.id);
     fs.writeFileSync(path.join(dir, 'index.html'), html);
+    swapFolder(entry, dir, params);
     const query = {debug: '', capture: '', ...Object.fromEntries(Object.entries(entry.build.query ?? {}).map(([k, v]) => [k, String(v)]))};
     return {dir, page: 'index.html', query};
   },
@@ -704,8 +838,8 @@ ${code}
     const engine = sibling(enginesRoot, 'mg-styles-engine');
     // build.folder: the user's own copy of a film (a film folder with its index.html, rewritten for their
     // copy and colours), relative to the engines folder; otherwise build.film names a bundled film.
-    const from = entry.build.folder ? path.resolve(enginesRoot, entry.build.folder) : path.join(engine, 'upstream', 'demos', entry.build.film ?? '');
-    const film = entry.build.film ?? (entry.build.folder ? path.basename(from) : undefined);
+    const from = params.film ? given(enginesRoot, params.film) : entry.build.folder ? path.resolve(enginesRoot, entry.build.folder) : path.join(engine, 'upstream', 'demos', entry.build.film ?? '');
+    const film = entry.build.film ?? (entry.build.folder ? path.basename(from) : undefined);   // a copy keeps the bundled film's name: its paths use it
     if (!film || !fs.existsSync(path.join(from, 'index.html'))) throw new Error(`${entry.id}: no mg-styles film "${film}"`);
     const dir = temp(entry.id);
     fs.cpSync(from, path.join(dir, 'demos', film), {recursive: true});
@@ -776,30 +910,12 @@ ${code}
     // FrameMotion fixes, applied to the built copy (the bundled files stay byte-identical to upstream).
     for (const [file, from, to] of MG_FIXES[film] ?? []) {
       const f = path.join(dir, 'demos', film, file), text = fs.readFileSync(f, 'utf8');
+      if (params.film && !text.includes(from)) continue;   // the user's copy may have changed that line
       if (!text.includes(from)) throw new Error(`${entry.id}: FrameMotion fix no longer matches ${film}/${file}`);
       fs.writeFileSync(f, text.replace(from, to));
     }
-    // Your own words: params.replace maps a sample text of the film (exactly as written in its code, see the
-    // engine README) to yours. Every sample text named must be found, or the build stops.
-    const swaps = Object.entries({...(entry.build.replace ?? {}), ...(params.replace ?? {})});
-    if (swaps.length) {
-      const found = new Set();
-      const swapIn = (d) => { for (const e of fs.readdirSync(d, {withFileTypes: true})) {
-        const p = path.join(d, e.name);
-        if (e.isDirectory()) { swapIn(p); continue; }
-        if (!/\.(html|m?js|json)$/.test(e.name)) continue;
-        let text = fs.readFileSync(p, 'utf8'), changed = false;
-        for (const [from, to] of swaps) {
-          for (const q of ["'", '"', '`']) {
-            if (text.includes(q + from + q)) { text = text.split(q + from + q).join(q + String(to).split(q).join('\\' + q) + q); changed = true; found.add(from); }
-          }
-        }
-        if (changed) fs.writeFileSync(p, text);
-      } };
-      swapIn(path.join(dir, 'demos', film));
-      const missing = swaps.map(([from]) => from).filter((from) => !found.has(from));
-      if (missing.length) throw new Error(`${entry.id}: no sample text ${missing.map((m) => JSON.stringify(m)).join(', ')} in ${film} (the engine README lists them)`);
-    }
+    // Your own words and colours, over the registry's own replacements.
+    swapFolder(params.film ? {...entry, build: {...entry.build, replace: {}}} : entry, path.join(dir, 'demos', film), params);
     const page = path.join('demos', film, 'index.html');
     let html = fs.readFileSync(path.join(dir, page), 'utf8');
     const bridge = `<script>(function wait() {
@@ -1052,7 +1168,9 @@ ${code}
       const seconds = ${Number(params.length) || 0} || tl.duration();
       window.FILM_INFO = {W: ${width}, H: ${height}, FPS: ${fps}, frames: Math.round(seconds * ${fps})};
       tl.pause();
-      window.renderFrame = (t) => { tl.seek(t, false); };
+      // Frame 0 goes through 1 ms first: a timeline already at 0 does not play the steps set at 0, so the first
+      // frame of a film showed bare paper when drawn first and its opening pieces when drawn after another frame.
+      window.renderFrame = (t) => { if (t === 0) tl.seek(1e-3, false); tl.seek(t, false); };
     });
     return;
   }

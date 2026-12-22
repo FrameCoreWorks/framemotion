@@ -70,8 +70,24 @@ class EnginesRegistryTest(unittest.TestCase):
             for engine in re.findall(r'--engine\s+(\S+)', command):
                 self.assertIn(engine, ids, f'npm run {name} names unknown engine {engine}')
 
-    def test_params_follow_the_declared_settings(self):
+    def test_shared_settings_belong_to_builders_and_words_to_films(self):
+        used = {e['build']['tool'] + ('/spec' if e['build'].get('spec') or e['build'].get('clip') else '')
+                for e in REGISTRY['engines'] if 'build' in e}
+        self.assertLessEqual(set(REGISTRY['settings']) - {'all', 'fitted'}, used)
         for e in REGISTRY['engines']:
+            with self.subTest(e['id']):
+                frame = e.get('frame')
+                self.assertTrue(frame in (None, 'fitted') or all(re.fullmatch(r'\d+:\d+', r) for r in frame))
+                row = REGISTRY['settings'].get(e.get('build', {}).get('tool'), {})
+                for key, setting in (('words', 'replace'), ('colors', 'colors')):
+                    if key in e:
+                        self.assertIn(setting, row)
+                        self.assertTrue(e[key] and len(e[key]) == len(set(e[key])))
+                self.assertTrue(all(re.fullmatch(r'#[0-9a-f]{6}', c) for c in e.get('colors', [])))
+
+    def test_params_follow_the_declared_settings(self):
+        rows = [{'id': f'settings {k}', 'params': v} for k, v in REGISTRY['settings'].items()]
+        for e in REGISTRY['engines'] + rows:
             for name, spec in e.get('params', {}).items():
                 with self.subTest(f"{e['id']}.{name}"):
                     self.assertIn(spec['type'], {'integer', 'number', 'boolean', 'string', 'object', 'array'})

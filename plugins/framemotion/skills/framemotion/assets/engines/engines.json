@@ -1,6 +1,6 @@
 {
   "schema": "framemotion-engines/1",
-  "note": "Every engine FrameMotion can render. Own engines have a page (relative to this folder) that sets window.__framemotion. Bundled engines have a build (a builder in kit/builders.mjs makes their page in a temporary folder) and adapter renderFrame. sources name entries of integrations/sources.json; blocks are modules other engines may import. params declares each engine setting (type, default, min, max); width and height are always allowed and the renderer refuses anything else. optional lists files a page may ask for that are allowed to be missing (a film's music in a silent render); any other missing file fails the render. A param marked timing changes the engine's duration or frame rate, so the renderer then takes those from the page instead of the registry. group, about, good_for and inputs feed the welcome menu (scripts/engine_menu.py) and the per-scene engine choice: group names one of groups, about is one plain sentence for the user, good_for and inputs name what the engine is good for and what it takes. method_of names the engine an entry is a second way of animating (the same look by another method, Kamil 2026-11-20: duplicates improve an engine, never a second one); the menu lists it under that engine, not on its own, and the engine renders it with the setting \"way\": the way's id (render-engine.mjs resolveWay; \"default\" or no way is the engine's own film).",
+  "note": "Every engine FrameMotion can render. Own engines have a page (relative to this folder) that sets window.__framemotion. Bundled engines have a build (a builder in kit/builders.mjs makes their page in a temporary folder) and adapter renderFrame. sources name entries of integrations/sources.json; blocks are modules other engines may import. params declares each engine setting (type, default, min, max); width and height are always allowed and the renderer refuses anything else. optional lists files a page may ask for that are allowed to be missing (a film's music in a silent render); any other missing file fails the render. A param marked timing changes the engine's duration or frame rate, so the renderer then takes those from the page instead of the registry. group, about, good_for and inputs feed the welcome menu (scripts/engine_menu.py) and the per-scene engine choice: group names one of groups, about is one plain sentence for the user, good_for and inputs name what the engine is good for and what it takes. method_of names the engine an entry is a second way of animating (the same look by another method, Kamil 2026-11-20: duplicates improve an engine, never a second one); the menu lists it under that engine, not on its own, and the engine renders it with the setting \"way\": the way's id (render-engine.mjs resolveWay; \"default\" or no way is the engine's own film). settings holds what several engines share (all, fitted, one row per builder), frame says how an engine meets another format, words and colors list what replace and colors can change: references/engine-contract.md.",
   "groups": [
     {
       "id": "text-titles-logos",
@@ -53,6 +53,342 @@
       "about": "Extras for other scenes: transitions between shots, sparks and confetti, picture glitches, moving backgrounds."
     }
   ],
+  "settings": {
+    "all": {
+      "speed": {
+        "type": "number",
+        "default": 1,
+        "min": 0.25,
+        "max": 4,
+        "timing": true,
+        "about": "pace of the whole film: 2 plays it twice as fast"
+      },
+      "length": {
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 600,
+        "timing": true,
+        "about": "seconds the whole film is fitted into; 0 keeps its own length"
+      }
+    },
+    "fitted": {
+      "fit": {
+        "type": "string",
+        "default": "contain",
+        "enum": [
+          "contain",
+          "cover"
+        ],
+        "about": "how the fixed layout meets another frame shape: contain shows all of it over its own blurred copy, cover fills the frame and crops"
+      },
+      "focus_x": {
+        "type": "number",
+        "default": 0.5,
+        "min": 0,
+        "max": 1,
+        "about": "which part stays when cover crops the sides, or where contain places the picture: 0 left, 1 right"
+      },
+      "focus_y": {
+        "type": "number",
+        "default": 0.5,
+        "min": 0,
+        "max": 1,
+        "about": "the same from 0 top to 1 bottom"
+      }
+    },
+    "animate": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own piece folder (a copy of the sample, rewritten)"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "folder": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own copy of the film folder"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "kaventro": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own copy of the kind's folder (its film file and page)"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "stickman": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own film folder: film.json and scenes.js"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "cutaway": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own sim folder with its main.js"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "cutaway/spec": {
+      "spec": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own teardown spec.json"
+      },
+      "values": {
+        "type": "object",
+        "default": {},
+        "about": "your content, laid over the sample spec: name only the fields you change (see spec)"
+      }
+    },
+    "launch": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own film folder: film.html (a copy of the style's template with your FILM) and assets/"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "reels": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own copy of the three.js film folder"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "reels/spec": {
+      "spec": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own spec JSON"
+      },
+      "values": {
+        "type": "object",
+        "default": {},
+        "about": "your content, laid over the sample spec: name only the fields you change (see spec)"
+      }
+    },
+    "art": {
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "art/spec": {
+      "spec": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own clip spec JSON"
+      },
+      "values": {
+        "type": "object",
+        "default": {},
+        "about": "your content, laid over the sample spec: name only the fields you change (see spec)"
+      }
+    },
+    "pixel": {
+      "fx": {
+        "type": "string",
+        "default": "",
+        "about": "another effect, category/name from pixel-engine/docs/CATALOG.md (node tools/list.mjs <words>)"
+      },
+      "options": {
+        "type": "object",
+        "default": {},
+        "about": "the effect's own options, such as palette, text, angle"
+      },
+      "seed": {
+        "type": "integer",
+        "default": 0,
+        "min": 0,
+        "max": 2147483646,
+        "about": "another take of the effect; 0 keeps the sample's"
+      },
+      "background": {
+        "type": "string",
+        "default": "",
+        "enum": [
+          "",
+          "dark",
+          "ground",
+          "sky",
+          "light",
+          "black",
+          "none"
+        ],
+        "about": "the backdrop; none is transparent"
+      },
+      "scale": {
+        "type": "integer",
+        "default": 0,
+        "min": 0,
+        "max": 40,
+        "about": "screen pixels per effect pixel; 0 picks the size"
+      },
+      "seconds": {
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 60,
+        "timing": true,
+        "about": "length of the effect's own clock; 0 is two loops, or one shot"
+      }
+    },
+    "lemo": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own film.js for this style"
+      },
+      "scene": {
+        "type": "string",
+        "default": "",
+        "about": "one scene of the style's demo, file.fn"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "lineart": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own scene folder: index.html and its TypeScript entry"
+      },
+      "seed": {
+        "type": "integer",
+        "default": 0,
+        "min": 0,
+        "max": 2147483646,
+        "about": "another take of the drawing; 0 keeps the sample's"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    },
+    "mgstyles": {
+      "film": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "your own copy of the film's folder"
+      },
+      "replace": {
+        "type": "object",
+        "default": {},
+        "about": "your words: {\"SAMPLE TEXT\": \"yours\"}, the sample text exactly as the film has it (see words)"
+      },
+      "colors": {
+        "type": "object",
+        "default": {},
+        "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      }
+    }
+  },
   "engines": [
     {
       "id": "photoreal-demo",
@@ -242,7 +578,11 @@
       "sources": [
         "animate"
       ],
-      "blocks": []
+      "blocks": [],
+      "words": [
+        "the spark wakes up",
+        "and the garden grows"
+      ]
     },
     {
       "id": "anatomy-svg",
@@ -316,6 +656,19 @@
       "blocks": [],
       "optional": [
         "audio/edit.m4a"
+      ],
+      "frame": "fitted",
+      "words": [
+        "Make anything move.",
+        "MOTION, FROM CODE",
+        "frames, each one a function of time",
+        "Every frame is a function of t.",
+        "grain, glitch, confetti",
+        "seek(t) renders the same picture, every time"
+      ],
+      "colors": [
+        "#0f1013",
+        "#f4f1ea"
       ]
     },
     {
@@ -352,7 +705,19 @@
         "kaventro-motion-designer"
       ],
       "blocks": [],
-      "transparent": true
+      "transparent": true,
+      "frame": "fitted",
+      "words": [
+        "Alex Rivera",
+        "Founder, Example Co.",
+        "Graphics",
+        "footage,",
+        "frame."
+      ],
+      "colors": [
+        "#4e574f",
+        "#f4f1ea"
+      ]
     },
     {
       "id": "kaventro-mobile",
@@ -387,7 +752,30 @@
       "sources": [
         "kaventro-motion-designer"
       ],
-      "blocks": []
+      "blocks": [],
+      "frame": "fitted",
+      "words": [
+        "Appname",
+        "Your money, in plain view.",
+        "Coffee",
+        "Card",
+        "Groceries",
+        "Transit",
+        "Salary",
+        "Account",
+        "Wallet",
+        "Balance",
+        "New expense",
+        "Save",
+        "YOUR APP",
+        "Say what it does"
+      ],
+      "colors": [
+        "#f5f6f2",
+        "#d8f0d2",
+        "#070807",
+        "#1a1e1b"
+      ]
     },
     {
       "id": "kaventro-desktop",
@@ -422,7 +810,30 @@
       "sources": [
         "kaventro-motion-designer"
       ],
-      "blocks": []
+      "blocks": [],
+      "frame": "fitted",
+      "words": [
+        "Appname",
+        "File",
+        "Edit",
+        "Window",
+        "Help",
+        "Everything in its place.",
+        "Inbox",
+        "Upcoming",
+        "Website",
+        "Reply to the design review",
+        "Write the launch post",
+        "Book the photo shoot",
+        "Fri",
+        "Check the onboarding copy"
+      ],
+      "colors": [
+        "#eeeae3",
+        "#ffffff",
+        "#d9d4cb",
+        "#161617"
+      ]
     },
     {
       "id": "kaventro-story",
@@ -459,7 +870,29 @@
       "sources": [
         "kaventro-motion-designer"
       ],
-      "blocks": []
+      "blocks": [],
+      "frame": "fitted",
+      "words": [
+        "appname.app",
+        "Get Appname",
+        "iPhone and Mac",
+        "works offline",
+        "no account needed",
+        "Call with Lena",
+        "Gym",
+        "Plan the week",
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT"
+      ],
+      "colors": [
+        "#f4f1ea",
+        "#d2622a",
+        "#17150f"
+      ]
     },
     {
       "id": "hairline-spice-rack",
@@ -497,6 +930,11 @@
       ],
       "allowed_blocked": [
         "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"
+      ],
+      "colors": [
+        "#0e0f12",
+        "#a1a1aa",
+        "#52525b"
       ]
     },
     {
@@ -1313,6 +1751,15 @@
       "optional": [
         "assets/vo",
         "assets/music"
+      ],
+      "frame": "fitted",
+      "words": [
+        "Meet Kino",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Your turn.",
+        "stickman new my-film"
       ]
     },
     {
@@ -1351,6 +1798,18 @@
       "optional": [
         "assets/vo",
         "assets/music"
+      ],
+      "frame": "fitted",
+      "words": [
+        "Can't start a new habit? Make it so small, it takes two minutes.",
+        "Want to read more? Read one page. Want to run? Just put on your shoes.",
+        "Starting is the hard part. Once you begin, momentum carries you.",
+        "Master showing up first. Then improve. What's your two minute habit?",
+        "1 page",
+        "Day 1",
+        "Day 2",
+        "Day 3",
+        "your 2-minute habit?"
       ]
     },
     {
@@ -1391,6 +1850,14 @@
       "optional": [
         "assets/vo",
         "assets/music"
+      ],
+      "frame": "fitted",
+      "words": [
+        "Turn",
+        "Steam",
+        "Shell",
+        "Pressure",
+        "Dry kernels"
       ]
     },
     {
@@ -1425,7 +1892,32 @@
       "fps": 60,
       "duration": 21.2,
       "readme": "../cutaway-engine/README.md",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted",
+      "words": [
+        "Hz",
+        "Lift",
+        "Servo load",
+        "Battery",
+        "Live sim",
+        "Banking in",
+        "WING",
+        "EYE RING",
+        "LENS RINGS",
+        "LENS BARREL",
+        "SLIDES OUT",
+        "PECTORAL FIN",
+        "FROSTED FILM",
+        "SEGMENT SERVO"
+      ],
+      "colors": [
+        "#fefcf8",
+        "#e8edf3",
+        "#d8d4ce",
+        "#e9e3da",
+        "#4a4d53",
+        "#0f172a"
+      ]
     },
     {
       "id": "teardown-phone",
@@ -1534,7 +2026,30 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME",
+        "EXAMPLE.COM",
+        "NOTES,",
+        "SORTED.",
+        "EVERY",
+        "MORNING.",
+        "DEMO COPY, FICTIONAL PRODUCT",
+        "READY",
+        "TODAY."
+      ],
+      "colors": [
+        "#0a0a0a",
+        "#f5f5f5",
+        "#ff6900",
+        "#b8ff00"
+      ]
     },
     {
       "id": "launch-type-pl",
@@ -1569,7 +2084,29 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME",
+        "EXAMPLE.COM",
+        "NOTATKI,",
+        "UŁOŻONE.",
+        "KAŻDEGO",
+        "RANKA.",
+        "TEKST DEMO, PRODUKT FIKCYJNY",
+        "GOTOWE",
+        "DZIŚ."
+      ],
+      "colors": [
+        "#0a0a0a",
+        "#f5f5f5",
+        "#ff6900"
+      ]
     },
     {
       "id": "launch-shapes",
@@ -1606,6 +2143,27 @@
       "critique": "critique",
       "flat_frames": [
         300
+      ],
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT",
+        "DONE.",
+        "ONE LIST.",
+        "EVERY DAY."
+      ],
+      "colors": [
+        "#111018",
+        "#ffc21a",
+        "#f6f4ee",
+        "#ff4f2e",
+        "#2ec4b6"
       ]
     },
     {
@@ -1639,7 +2197,25 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME NOTES",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#ffd36b",
+        "#ffc43d",
+        "#52d6a6",
+        "#2b1b3d",
+        "#fff6e5",
+        "#2db386"
+      ]
     },
     {
       "id": "launch-3d",
@@ -1672,7 +2248,22 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#221a3d",
+        "#ffc53d"
+      ]
     },
     {
       "id": "launch-charts",
@@ -1719,6 +2310,31 @@
         183,
         184,
         185
+      ],
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "DEMO DATA, FICTIONAL PRODUCT",
+        "DAIRY",
+        "NONE",
+        "ACME BREW",
+        "EXAMPLE.COM",
+        "CUPS BREWED.",
+        "PERDAY",
+        "CUPS PER DAY",
+        "BUSIEST DAY",
+        "OAT MILK LEADS."
+      ],
+      "colors": [
+        "#140f0c",
+        "#ffa62b",
+        "#8a7462",
+        "#f7f0e6",
+        "#e6d5c3"
       ]
     },
     {
@@ -1752,7 +2368,21 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "colors": [
+        "#52a8f0",
+        "#94d4f8",
+        "#2f9a55",
+        "#6d3b24",
+        "#62a8a8",
+        "#d4f1fa"
+      ]
     },
     {
       "id": "launch-particles",
@@ -1786,7 +2416,22 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#000000",
+        "#f3efe7"
+      ]
     },
     {
       "id": "launch-ui",
@@ -1819,7 +2464,32 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "Lisbon",
+        "Kyoto",
+        "Oslo",
+        "Saved",
+        "PLAN IT.",
+        "SAVE IT.",
+        "ACME TRIPS",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#eef1f6",
+        "#dce1e8",
+        "#bcd7ff",
+        "#15326b",
+        "#0e1116",
+        "#2356f0"
+      ]
     },
     {
       "id": "launch-photo",
@@ -1854,6 +2524,28 @@
       "critique": "critique",
       "flat_frames": [
         473
+      ],
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "ACME FLASK",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT",
+        "NEW COLOURS.",
+        "24 H COLD",
+        "GRAPHITE",
+        "NEW FINISH.",
+        "FROM $32",
+        "FOUR COLOURS."
+      ],
+      "colors": [
+        "#f4f0e8",
+        "#1e1d24",
+        "#ffffff"
       ]
     },
     {
@@ -1890,7 +2582,22 @@
         0,
         314
       ],
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "HOST, ACME STUDIO",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#111318",
+        "#ffb224",
+        "#ffffff"
+      ]
     },
     {
       "id": "launch-globe",
@@ -1924,7 +2631,32 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "Acme Relay",
+        "GLOBAL COURIER NETWORK",
+        "EXAMPLE.COM",
+        "The world, ",
+        "same day.",
+        "DEMO DATA, FICTIONAL PRODUCT",
+        "São Paulo",
+        "Rio de Janeiro",
+        "Belo Horizonte",
+        "Brasília",
+        "Buenos Aires",
+        "Córdoba",
+        "Johannesburg",
+        "Cape Town"
+      ],
+      "colors": [
+        "#080b0b"
+      ]
     },
     {
       "id": "launch-story",
@@ -1957,7 +2689,21 @@
       "fps": 30,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "colors": [
+        "#060910",
+        "#121a2b",
+        "#2b3a56",
+        "#1b2740",
+        "#46597a",
+        "#ffffff"
+      ]
     },
     {
       "id": "launch-ui-vertical",
@@ -1991,7 +2737,32 @@
       "fps": 60,
       "duration": "page",
       "readme": "../launch-engine/README.md",
-      "critique": "critique"
+      "critique": "critique",
+      "frame": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ],
+      "words": [
+        "Lisbon",
+        "Kyoto",
+        "Oslo",
+        "Saved",
+        "PLAN IT.",
+        "SAVE IT.",
+        "ACME TRIPS",
+        "EXAMPLE.COM",
+        "DEMO COPY, FICTIONAL PRODUCT"
+      ],
+      "colors": [
+        "#eef1f6",
+        "#dce1e8",
+        "#bcd7ff",
+        "#15326b",
+        "#0e1116",
+        "#2356f0"
+      ]
     },
     {
       "id": "reels-graph",
@@ -2024,7 +2795,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../reels-engine/README.md"
+      "readme": "../reels-engine/README.md",
+      "frame": "fitted"
     },
     {
       "id": "reels-graph-pl",
@@ -2057,7 +2829,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../reels-engine/README.md"
+      "readme": "../reels-engine/README.md",
+      "frame": "fitted"
     },
     {
       "id": "reels-map-route",
@@ -2089,7 +2862,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../reels-engine/README.md"
+      "readme": "../reels-engine/README.md",
+      "frame": "fitted"
     },
     {
       "id": "reels-minimal-line-art",
@@ -2122,7 +2896,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../reels-engine/README.md"
+      "readme": "../reels-engine/README.md",
+      "frame": "fitted"
     },
     {
       "id": "reels-what-if-3d",
@@ -2155,7 +2930,32 @@
       "fps": 30,
       "duration": "page",
       "readme": "../reels-engine/README.md",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted",
+      "words": [
+        "If you shot",
+        "at ancient armor",
+        "some people think",
+        "stop the impact",
+        "But armor",
+        "like chain mail",
+        "to block",
+        "slashing swords",
+        "And plate armor",
+        "at deflecting",
+        "the blunt force",
+        "across more area",
+        "But these materials",
+        "weren't"
+      ],
+      "colors": [
+        "#2a2b2e",
+        "#3e4044",
+        "#b8b8bc",
+        "#9aa6b6",
+        "#9a9a9e",
+        "#ffffff"
+      ]
     },
     {
       "id": "reels-voxel-build",
@@ -2189,7 +2989,8 @@
       "fps": 30,
       "duration": "page",
       "readme": "../reels-engine/README.md",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted"
     },
     {
       "id": "reels-ps1-low-poly",
@@ -2222,7 +3023,8 @@
       "fps": 30,
       "duration": "page",
       "readme": "../reels-engine/README.md",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted"
     },
     {
       "id": "reels-hairline-tree",
@@ -2255,7 +3057,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../reels-engine/README.md"
+      "readme": "../reels-engine/README.md",
+      "frame": "fitted"
     },
     {
       "id": "art-gallery",
@@ -2287,7 +3090,29 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../art-engine/README.md"
+      "readme": "../art-engine/README.md",
+      "words": [
+        "BC",
+        "Cave painting",
+        "ATTIC BLACK-FIGURE",
+        "ROMAN MOSAIC",
+        "Gothic illumination",
+        "Post-Impressionism",
+        "ART NOUVEAU POSTER",
+        "CUBISM",
+        "POP ART",
+        "8-BIT",
+        "RAY-TRACED CGI",
+        "Flat vector illustration"
+      ],
+      "colors": [
+        "#e8e0c8",
+        "#f4f0e4",
+        "#064556",
+        "#000000",
+        "#1a1612",
+        "#d9d0b8"
+      ]
     },
     {
       "id": "art-speedrun",
@@ -2318,7 +3143,31 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../art-engine/README.md"
+      "readme": "../art-engine/README.md",
+      "words": [
+        "BC",
+        "AD",
+        "Cave painting",
+        "Egyptian wall painting",
+        "ATTIC BLACK-FIGURE",
+        "ROMAN MOSAIC",
+        "Gothic illumination",
+        "HIGH RENAISSANCE",
+        "Post-Impressionism",
+        "ART NOUVEAU POSTER",
+        "CUBISM",
+        "POP ART",
+        "8-BIT",
+        "RAY-TRACED CGI"
+      ],
+      "colors": [
+        "#f4eedc",
+        "#efe1c8",
+        "#fbf8f2",
+        "#d8c79a",
+        "#4a321c",
+        "#2e1c0e"
+      ]
     },
     {
       "id": "art-style-studies",
@@ -2349,7 +3198,15 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../art-engine/README.md"
+      "readme": "../art-engine/README.md",
+      "colors": [
+        "#d63a1c",
+        "#6f9341",
+        "#c9ae80",
+        "#d2c5a5",
+        "#d9d2b9",
+        "#1e1410"
+      ]
     },
     {
       "id": "art-kinetic-type-pl",
@@ -2647,7 +3504,30 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "XII",
+        "KITCHEN",
+        "Out of order?!",
+        "Midnight at the Starlight Hotel",
+        "Good evening, America! Live from the Starlight Hotel, it's five minutes to midnight.",
+        "The band is ready, folks. All they need now is the song.",
+        "Word is, the elevator's out. Somebody's taking the stairs!",
+        "Thirty seconds to midnight!",
+        "Right on time. Happy New Year, from the Starlight Hotel.",
+        "IN SERVICE",
+        "NEW YEAR’S EVE",
+        "SPECIAL DELIVERY",
+        "ROOFTOP BALLROOM",
+        "BEFORE MIDNIGHT"
+      ],
+      "colors": [
+        "#0c0a08",
+        "#221a10",
+        "#3a2a14",
+        "#5a4420"
+      ]
     },
     {
       "id": "lemo-ascii-crt",
@@ -2679,7 +3559,11 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "colors": [
+        "#000000"
+      ]
     },
     {
       "id": "lemo-backrooms",
@@ -2715,6 +3599,28 @@
       "flat_frames": [
         0,
         1
+      ],
+      "frame": "fitted",
+      "words": [
+        "[FLUORESCENT LIGHTS HUMMING]",
+        "[PA] Good evening, and welcome to the night shift.",
+        "[PA] Rule one. The humming of the lights is normal.",
+        "[PA] Rule two. You are the only employee on this floor.",
+        "[PA] Rule three. If the lights flicker three times, do not look at the ceiling.",
+        "[LIGHTS FLICKER]",
+        "Hello?",
+        "[TAPE NOISE]",
+        "It was midnight a second ago.",
+        "[PA] Rule four. There are no exits on this floor.",
+        "That's an exit.",
+        "[PA] Rule six.",
+        "Night Shift Orientation",
+        "Rule four. There are no exits on this floor. If you see an exit sign, do not follow it."
+      ],
+      "colors": [
+        "#6b5a26",
+        "#7d6a38",
+        "#8b856f"
       ]
     },
     {
@@ -2747,7 +3653,27 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Thirteen parts, one bellows, one rather optimistic net.",
+        "Works beautifully. No clouds on this sheet.",
+        "Revision issued (see REV. 1).",
+        "Status: works. Slightly damp.",
+        "(NO CLOUDS ON SHEET)",
+        "REV. 1 — ADD ONE (1) CLOUD.",
+        "C.W.",
+        "The Cloud Catcher",
+        "Figure one. An apparatus for catching clouds.",
+        "Figure two. Thirteen parts, one bellows, and a rather optimistic net.",
+        "It works beautifully. Except, there are no clouds on this sheet.",
+        "So, I issued a revision.",
+        "It rained on the drawing. I'm told drawings don't do that.",
+        "No. 1"
+      ],
+      "colors": [
+        "#18336b"
+      ]
     },
     {
       "id": "lemo-crayon-book",
@@ -2779,7 +3705,20 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "And at last,",
+        "The End",
+        "and sang the softest song she knew.",
+        "Night, night.",
+        "Down",
+        "below,"
+      ],
+      "colors": [
+        "#f4efe3",
+        "#2b2f5e"
+      ]
     },
     {
       "id": "lemo-engraving",
@@ -2811,7 +3750,29 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Compound Eye",
+        "oculus compositus",
+        "More than five thousand facets, each one a lens.",
+        "A row of tiny hooks locks both wings as one.",
+        "A fringed hollow that carries pollen home.",
+        "Opus sculp.",
+        "Plate seven. The honeybee: Apis mellifera.",
+        "Each eye is built from more than five thousand facets, and every one of them is a lens.",
+        "In flight, a row of tiny hooks locks the two wings into one.",
+        "And on the hind leg, a basket, for carrying pollen home.",
+        "A lifetime of such work makes a twelfth of a teaspoon of honey.",
+        "Natural size",
+        "Bodoni Moda"
+      ],
+      "colors": [
+        "#f4eddb",
+        "#e8ddc2",
+        "#1c1510",
+        "#3e1f0c"
+      ]
     },
     {
       "id": "lemo-glass-product",
@@ -2847,6 +3808,20 @@
       "flat_frames": [
         0,
         1
+      ],
+      "frame": "fitted",
+      "words": [
+        "Nothing to hide.",
+        "Every part, in plain sight.",
+        "Hear the light.",
+        "AURA",
+        "A GLASS PRODUCT FILM",
+        "Meet",
+        "GLASS PRODUCT RENDER"
+      ],
+      "colors": [
+        "#000000",
+        "#15181c"
       ]
     },
     {
@@ -2879,7 +3854,24 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "This is Volt. A city e-bike, stripped to what matters.",
+        "Battery range",
+        "540 Wh · hidden in the down tube",
+        "The battery hides inside the down tube. Eighty kilometres on one charge.",
+        "Rear hub motor",
+        "45 Nm · sealed, silent",
+        "A two hundred and fifty watt hub motor. Silent, and sealed.",
+        "Two-piston · all-weather",
+        "Hydraulic disc brakes. Sure stops, even in the rain.",
+        "Weight",
+        "From",
+        "EUR",
+        "Reserve now · ships spring 2027",
+        "Seventeen point four kilos. Ready when you are."
+      ]
     },
     {
       "id": "lemo-impasto",
@@ -2911,7 +3903,19 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "The Colour of Rain"
+      ],
+      "colors": [
+        "#30303a",
+        "#4a4854",
+        "#a8a8b0",
+        "#6e6878",
+        "#1c2654",
+        "#1e1c22"
+      ]
     },
     {
       "id": "lemo-iso-infographic",
@@ -2942,7 +3946,32 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "the journey of one coffee bean",
+        "HARVEST",
+        "DRY",
+        "TRUCK",
+        "SEA · 18 DAYS",
+        "1 CHERRY",
+        "1 SACK · 60 KG",
+        "SHIP",
+        "1 of 400,000",
+        "ROAST · 12 MIN",
+        "1 CUP ≈",
+        "FROM BEAN TO CUP",
+        "Isometric Infographic",
+        "TOTAL"
+      ],
+      "colors": [
+        "#7ba75f",
+        "#5a9bcb",
+        "#efe4cf",
+        "#c9cfa0",
+        "#c4a472",
+        "#cfcabf"
+      ]
     },
     {
       "id": "lemo-lowpoly-island",
@@ -2975,7 +4004,17 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Once, the ocean knew only one note.",
+        "Then, the ground began to sing.",
+        "By evening, every house knew its part.",
+        "But one note was still missing.",
+        "Far away, another island hears its first note.",
+        "The Island That Grew",
+        "a low-poly island film"
+      ]
     },
     {
       "id": "lemo-midcentury-toon",
@@ -3007,7 +4046,32 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Set Up in 3 Steps",
+        "Meet Pip.",
+        "Meet Pip, your new robot vacuum.",
+        "Place the dock",
+        "50 cm clear on each side",
+        "Step one. Set the dock against a wall.",
+        "Connect the app",
+        "Home Wi-Fi, 2.4 GHz",
+        "Step two. Open the app and add Pip.",
+        "Hold for one second",
+        "Step three. Press start.",
+        "Pip maps the room as it goes",
+        "Living room",
+        "Hall"
+      ],
+      "colors": [
+        "#f4ead5",
+        "#e8b43a",
+        "#2b2420",
+        "#f0b4a8",
+        "#7f9cc0",
+        "#a7ae5b"
+      ]
     },
     {
       "id": "lemo-one-line",
@@ -3040,7 +4104,18 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Everyone begins by holding on.",
+        "Then someone teaches you to let go.",
+        "For a while, one line was enough for two.",
+        "Sometimes the line stops.",
+        "And then it goes on.",
+        "Your turn now.",
+        "The Line That Never Lifted",
+        "a one-line drawing"
+      ]
     },
     {
       "id": "lemo-papercut-red",
@@ -3076,6 +4151,23 @@
       "readme": "../lemo-engine/README.md",
       "flat_frames": [
         0
+      ],
+      "frame": "fitted",
+      "words": [
+        "One by one, the village put out its lights.",
+        "But Nian fears three things: the color red, bright light, and loud noise.",
+        "Crackle, bang! And away ran Nian.",
+        "That is why, every New Year, we still paste red paper on our windows.",
+        "a red paper-cut tale for New Year’s Eve",
+        "Every New Year’s Eve, the monster Nian came down from the mountains."
+      ],
+      "colors": [
+        "#0c1024",
+        "#f2e8d0",
+        "#d2201f",
+        "#000000",
+        "#34437f",
+        "#a8111f"
       ]
     },
     {
@@ -3109,7 +4201,23 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Sunday Ride",
+        "a ride in three plates",
+        "RISOGRAPH PRINT",
+        "BAKERY",
+        "blue.",
+        "Then",
+        "opens,",
+        "color.",
+        "passenger.",
+        "river,",
+        "overlaps.",
+        "Same",
+        "print."
+      ]
     },
     {
       "id": "lemo-rubber-hose",
@@ -3142,7 +4250,29 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "And they're off!",
+        "Up the china cabinet... what a climber!",
+        "Look out, folks... the drain!",
+        "Well, I'll be... sweet as pie!",
+        "Good night, folks!",
+        "A  RUBBER  HOSE  CARTOON",
+        "Cup Chase",
+        "The End",
+        "RUBBER  HOSE  ·  1930s  CARTOON  STYLE",
+        "Seven a.m., folks! And boy, is this coffee bitter!",
+        "Cartoons"
+      ],
+      "colors": [
+        "#050505",
+        "#8a877f",
+        "#9a978f",
+        "#4a4844",
+        "#fcfbf7",
+        "#726f68"
+      ]
     },
     {
       "id": "lemo-shadow-puppet",
@@ -3174,7 +4304,27 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Hou Yi Shoots the Suns",
+        "Long ago, ten suns climbed the sky at once.",
+        "The rivers boiled. The fields cracked. The whole earth began to burn.",
+        "Then came Hou Yi, the archer.",
+        "One arrow for every burning sun.",
+        "But the last one, he spared. So the world would have light, and not fire.",
+        "One light is enough. Even now, every shadow play burns just one.",
+        "a shadow puppet tale",
+        "SHADOW PUPPETRY",
+        "后羿射日"
+      ],
+      "colors": [
+        "#080404",
+        "#2a0d08",
+        "#c9a877",
+        "#46140c",
+        "#6a4a2a"
+      ]
     },
     {
       "id": "lemo-spy-titles",
@@ -3206,7 +4356,27 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "MUSIC",
+        "SAMPLER",
+        "He travels light.",
+        "Your target carries a key.",
+        "Nobody knows what it opens.",
+        "He never looks back.",
+        "Tonight, he runs out of roof.",
+        "Now you know what it opens.",
+        "PAPER"
+      ],
+      "colors": [
+        "#1b1714",
+        "#d23a22",
+        "#3a322b",
+        "#9a2a18",
+        "#e2a52a",
+        "#b3301c"
+      ]
     },
     {
       "id": "lemo-stained-glass",
@@ -3242,6 +4412,24 @@
       "flat_frames": [
         0,
         1
+      ],
+      "frame": "fitted",
+      "words": [
+        "This window only tells its story where the sun falls.",
+        "At dawn, a knight was sent to slay the dragon that ate the sun.",
+        "He crossed the hills and rivers in the white noon light.",
+        "All afternoon they fought, and the shadows grew longer.",
+        "Then, in the red of evening, he saw what the dragon was guarding.",
+        "The last ember of the sun, kept warm until morning.",
+        "So the knight laid down his sword.",
+        "And every night since, one pane of glass keeps its own light.",
+        "THE DRAGON OF THE EAST WINDOW",
+        "STAINED GLASS"
+      ],
+      "colors": [
+        "#18191c",
+        "#2a2a2e",
+        "#3a2412"
       ]
     },
     {
@@ -3276,6 +4464,30 @@
       "readme": "../lemo-engine/README.md",
       "flat_frames": [
         0
+      ],
+      "frame": "fitted",
+      "words": [
+        "neue musik",
+        "Grosses Konzert",
+        "!! nicht verpassen !!",
+        "Konzert 1961",
+        "Freitag 17. März 1961 · 20.15 Uhr",
+        "im Kleinen Saal",
+        "kleiner saal",
+        "mit Pauken und Trompeten",
+        "Werke von Marti, Brunner, Weiss",
+        "Eintritt Fr. 3.–",
+        "— Nur ein Abend —",
+        "Columns 7",
+        "Rows 16",
+        "Module 91 × 40"
+      ],
+      "colors": [
+        "#eae9e5",
+        "#ffffff",
+        "#111111",
+        "#e30613",
+        "#cfcec9"
       ]
     },
     {
@@ -3308,7 +4520,28 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Six a.m. One car. One note.",
+        "Every green light adds a beat.",
+        "The seven-forty brings the bass.",
+        "By eight, the whole town is playing.",
+        "Every song needs a rest.",
+        "Then… take it from the top.",
+        "Toy Town Rush Hour",
+        "×1  REAL TIME",
+        "A  TILT-SHIFT  MINIATURE",
+        "Tilt-Shift Miniature"
+      ],
+      "colors": [
+        "#4a5058",
+        "#7b6e62",
+        "#3c4148",
+        "#c7c3ba",
+        "#b7b2a8",
+        "#ecebe6"
+      ]
     },
     {
       "id": "lemo-ukiyoe",
@@ -3340,7 +4573,31 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Toward the Mountain",
+        "From home, the mountain was no bigger than a grain of rice.",
+        "The rain taught me to walk slower.",
+        "Some evenings, it waited for me in a window.",
+        "Then the sea stood up between us.",
+        "The mountain never moved. Only I did.",
+        "山へ五景",
+        "一 田毎の朝",
+        "二 雨の橋",
+        "三 茶屋の窓",
+        "F I V E   V I E W S   O N   T H E   W A Y",
+        "U K I Y O - E",
+        "Ukiyo-e"
+      ],
+      "colors": [
+        "#eee2c6",
+        "#e2d3b0",
+        "#161a22",
+        "#b08d63",
+        "#50703c",
+        "#9ea39f"
+      ]
     },
     {
       "id": "lemo-urban-sketch",
@@ -3372,7 +4629,17 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "Sun. 3:40 pm — windy",
+        "Where the wind went.",
+        "Urban Sketch · Pen & Wash"
+      ],
+      "colors": [
+        "#f5eede",
+        "#d8ccb1"
+      ]
     },
     {
       "id": "lemo-whiteboard",
@@ -3395,7 +4662,8 @@
       "blocks": [],
       "build": {
         "tool": "lemo",
-        "style": "whiteboard"
+        "style": "whiteboard",
+        "warm": 1000
       },
       "size": {
         "width": 1920,
@@ -3403,7 +4671,30 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../lemo-engine/README.md"
+      "readme": "../lemo-engine/README.md",
+      "frame": "fitted",
+      "words": [
+        "atomic clock",
+        "About thirty satellites circle twenty thousand kilometres above us.",
+        "Two, at one of two points.",
+        "Up there, time itself runs at a different speed.",
+        "Weaker gravity speeds it up, by forty-five.",
+        "Together, thirty-eight microseconds fast. Every single day.",
+        "Left alone, your map pin would drift that far, every day.",
+        "By next week, you'd be somewhere out at sea.",
+        "So before launch, engineers tune the satellite clocks to tick slightly slow.",
+        "Einstein's relativity, quietly at work in your pocket.",
+        "Each",
+        "late.",
+        "Moving",
+        "Sounds"
+      ],
+      "colors": [
+        "#eeede9",
+        "#fbfbf9",
+        "#d8d3ca",
+        "#2e3239"
+      ]
     },
     {
       "id": "lineart-walker",
@@ -3440,7 +4731,12 @@
       },
       "fps": 30,
       "duration": 12,
-      "capture": "#fm-canvas"
+      "capture": "#fm-canvas",
+      "frame": "fitted",
+      "colors": [
+        "#1c1c1c",
+        "#fdfcf8"
+      ]
     },
     {
       "id": "lineart-village",
@@ -3482,7 +4778,15 @@
       },
       "fps": 30,
       "duration": 20,
-      "capture": "#fm-canvas"
+      "capture": "#fm-canvas",
+      "colors": [
+        "#1a2036",
+        "#f1e7d0",
+        "#262c48",
+        "#0d1222",
+        "#5d5571",
+        "#fbf3e6"
+      ]
     },
     {
       "about": "A style showcase film: hand-drawn cel animation on paper, lines that tremble like a classic animation desk; its words can be changed.",
@@ -3520,7 +4824,25 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, frame-by-frame cel animation: hand-drawn lines that boil on paper, drawn on twos (16:9)"
+      "title": "MG style film, frame-by-frame cel animation: hand-drawn lines that boil on paper, drawn on twos (16:9)",
+      "frame": "fitted",
+      "words": [
+        "SPARK",
+        "S A F E T Y",
+        "on 1s",
+        "on 2s",
+        "on 3s",
+        "No. ",
+        "SC. 05"
+      ],
+      "colors": [
+        "#eadfc6",
+        "#f0d794",
+        "#e5402b",
+        "#1c1613",
+        "#fff7df",
+        "#ffc425"
+      ]
     },
     {
       "about": "A style showcase film: liquid drops, splashes and flows into a four-letter word, glossy and soft; the word and tagline can be changed.",
@@ -3556,7 +4878,11 @@
       ],
       "status": "ready",
       "title": "MG style film, liquid motion: a drop that splashes, pools and flows into a word (16:9)",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted",
+      "words": [
+        "EVERYTHING BEGINS AS A DROP"
+      ]
     },
     {
       "about": "A style showcase film: one shape changes into picture after picture and ends as a wordmark (fixed sample words).",
@@ -3589,7 +4915,31 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, shape morph: one shape turns into icon after icon and ends as the wordmark (16:9)"
+      "title": "MG style film, shape morph: one shape turns into icon after icon and ends as the wordmark (16:9)",
+      "frame": "fitted",
+      "words": [
+        "早安",
+        "日出",
+        "日落",
+        "海风",
+        "远行",
+        "抵达",
+        "心动",
+        "GOOD MORNING",
+        "SUNRISE",
+        "SUNSET",
+        "SEA BREEZE",
+        "TAKE OFF",
+        "ARRIVAL",
+        "LOVE"
+      ],
+      "colors": [
+        "#16151b",
+        "#2438e8",
+        "#f4eee3",
+        "#ff4f2b",
+        "#ffb627"
+      ]
     },
     {
       "about": "A style showcase film: the 1980s, a neon road into a sunset, chrome letters and glowing handwriting; the title can be changed.",
@@ -3621,7 +4971,21 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, 1980s synthwave and VHS: a neon grid road, a chrome title and a glowing script (16:9)"
+      "title": "MG style film, 1980s synthwave and VHS: a neon grid road, a chrome title and a glowing script (16:9)",
+      "frame": "fitted",
+      "words": [
+        "PLAY",
+        "NDR 86",
+        "NEON DRIVE",
+        "SUMMER 1986  ·  IN HI-FI STEREO",
+        "STOP",
+        "TRACKING"
+      ],
+      "colors": [
+        "#000000",
+        "#1a0620",
+        "#ffffff"
+      ]
     },
     {
       "about": "A style showcase film: soft moving light behind frosted glass panels, calm and modern (fixed sample words).",
@@ -3654,7 +5018,27 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, aurora gradient and glassmorphism: soft colour light behind frosted glass cards (16:9)"
+      "title": "MG style film, aurora gradient and glassmorphism: soft colour light behind frosted glass cards (16:9)",
+      "frame": "fitted",
+      "words": [
+        "Aurora",
+        "Think in light.",
+        "思考，自有光",
+        "Slow breakfast at ten.",
+        "The lake path at four,",
+        "when the light turns gold.",
+        "I’ve cleared the rest.",
+        "Plan a slow Sunday for me.",
+        "Add to calendar",
+        "Remind me at 3:30",
+        "Listening",
+        "“…keep tonight free”",
+        "Focus",
+        "Only family can reach you"
+      ],
+      "colors": [
+        "#05041a"
+      ]
     },
     {
       "about": "A second way: a style showcase film where one bouncing dot builds a flat-colour world (fixed sample words, partly Chinese).",
@@ -3687,7 +5071,25 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, flat vector: one dot that bounces, splits and builds a flat-colour brand world (16:9)"
+      "title": "MG style film, flat vector: one dot that bounces, splits and builds a flat-colour brand world (16:9)",
+      "frame": "fitted",
+      "words": [
+        "popwıse",
+        "进步",
+        "搞定",
+        "心动",
+        "攒钱",
+        "每天 聪明一点点",
+        "EVERY DAY, A LITTLE WISER"
+      ],
+      "colors": [
+        "#2b2bff",
+        "#ffc62b",
+        "#f1e3cc",
+        "#fff6e9",
+        "#2ee6a8",
+        "#ff5a4e"
+      ]
     },
     {
       "about": "A second way: a style showcase film where one fine ink line draws every scene; the tagline can be changed.",
@@ -3723,7 +5125,15 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, line art: one ink line that draws the scenes and the title (16:9)"
+      "title": "MG style film, line art: one ink line that draws the scenes and the title (16:9)",
+      "frame": "fitted",
+      "words": [
+        "One Line",
+        "ATELIER LINEA"
+      ],
+      "colors": [
+        "#0b1320"
+      ]
     },
     {
       "about": "A second way: a style showcase film where a small city builds itself block by block; the tagline can be changed.",
@@ -3759,7 +5169,18 @@
       ],
       "status": "ready",
       "title": "MG style film, isometric 2.5D city: blocks rise, roads light up, the camera glides (16:9)",
-      "gpu_recommended": true
+      "gpu_recommended": true,
+      "frame": "fitted",
+      "words": [
+        "A city grows"
+      ],
+      "colors": [
+        "#dad5f0",
+        "#c9bff0",
+        "#b9a8f3",
+        "#ece8fb",
+        "#a58cf0"
+      ]
     },
     {
       "about": "A second way: a style showcase film of circles, squares and bars in primary colours on the beat (fixed sample words).",
@@ -3791,7 +5212,18 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, geometric Bauhaus: circles, squares and bars in primary colours on a beat grid (16:9)"
+      "title": "MG style film, geometric Bauhaus: circles, squares and bars in primary colours on a beat grid (16:9)",
+      "frame": "fitted",
+      "words": [
+        "BAUHAUS",
+        "GELB",
+        "FORM · FARBE · FUNKTION",
+        "BOGEN"
+      ],
+      "colors": [
+        "#f1e9da",
+        "#eb3f33"
+      ]
     },
     {
       "about": "A second way: a style showcase film where a pixel hero runs a short level; the dialogue lines can be changed.",
@@ -3828,7 +5260,17 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, pixel art quest: a sprite hero, tiles, coins and a bitmap title (16:9)"
+      "title": "MG style film, pixel art quest: a sprite hero, tiles, coins and a bitmap title (16:9)",
+      "frame": "fitted",
+      "words": [
+        "SCORE",
+        "神秘宝箱",
+        "像素冒险"
+      ],
+      "colors": [
+        "#ffffff",
+        "#0d0b1a"
+      ]
     },
     {
       "about": "A second way: a style showcase film of a sci-fi screen with a 3D globe and a target lock; the lock words can be changed.",
@@ -3864,7 +5306,27 @@
         "mg-styles-15"
       ],
       "status": "ready",
-      "title": "MG style film, cyberpunk HUD: a 3D globe, target lock and readouts in neon (16:9)"
+      "title": "MG style film, cyberpunk HUD: a 3D globe, target lock and readouts in neon (16:9)",
+      "frame": "fitted",
+      "words": [
+        "YTY",
+        "扬州",
+        "YNZ",
+        "盐城",
+        "JHA",
+        "金华",
+        "HYN",
+        "台州",
+        "WNZ",
+        "温州",
+        "TRK 11",
+        "TRK 12",
+        "TRK 14",
+        "KESTREL-9"
+      ],
+      "colors": [
+        "#000000"
+      ]
     },
     {
       "id": "anidoodle",
@@ -4315,7 +5777,8 @@
           "default": [],
           "about": "layers to turn off for a layer check (the bundled film, or a build.mjs that reads FRAMEMOTION_PARAMS): type (the ransom words), cutouts (the pictures), paper (scraps, grids, strips, doodles), boil (the stop-motion jitter), sound (the cues in sfx.json)"
         }
-      }
+      },
+      "frame": "fitted"
     },
     {
       "id": "lyric-sync",

@@ -5,13 +5,14 @@
 //
 //   node kit/render-engine.mjs --engine photoreal-demo [--frames 0,30,59] [--out DIR]
 //                              [--params '{"samples":16}'] [--gpu] [--allow-flat] [--allow-critique] [--once]
-//   --frames all renders every frame (for an MP4); --once skips the repeat check (half the time).
+//   --frames all renders every frame (for an MP4); --once skips the repeat check.
 //   A registry "critique" names a page function that checks the film itself (the launch films);
 //   its FAILs stop the command (exit 5) unless --allow-critique.
 //
 // The engine page must set window.__framemotion = {engine, canvas, ready: true, checks?}
-// where engine comes from defineEngine() and canvas is what it draws on. Every frame is
-// rendered twice and must match byte for byte (the engine is a pure function of time).
+// where engine comes from defineEngine() and canvas is what it draws on. A frame is
+// drawn again after a different one and must match byte for byte (the engine is a pure function of time); of a
+// list longer than 24 frames, 24 evenly spread ones are drawn again.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,9 +51,45 @@ export function isEngineUrl(url) {
   try { return new URL(url).origin === ORIGIN; } catch { return false; }
 }
 
-/** The engine registry of an engines folder (this one by default; tests pass their own). */
+/** The row of the registry's settings table for an entry's builder: films filled from a spec file have their own. */
+export function settingsRow(entry) {
+  const tool = entry.build?.tool;
+  return tool && (entry.build.spec || entry.build.clip) ? `${tool}/spec` : tool;
+}
+
+/**
+ * The engine registry of an engines folder (this one by default; tests pass their own). Settings that every engine
+ * or every film of one builder takes are written once, in "settings"; here each entry gets them in its params.
+ */
 export function registry(root = ENGINES_ROOT) {
-  return JSON.parse(fs.readFileSync(path.join(root, 'engines.json'), 'utf8'));
+  const reg = JSON.parse(fs.readFileSync(path.join(root, 'engines.json'), 'utf8'));
+  if (reg.settings) {
+    for (const e of reg.engines) {
+      const shared = {...reg.settings.all, ...(e.frame ? reg.settings.fitted : {}), ...reg.settings[settingsRow(e)]};
+      if (e.params?.duration) delete shared.length;   // its own duration setting already says how long it is
+      for (const [name, spec] of Object.entries(shared)) shared[name] = {...spec, shared: true};
+      e.params = {...shared, ...e.params};
+    }
+  }
+  return reg;
+}
+
+const ratio = (w, h) => { const g = (a, b) => (b ? g(b, a % b) : a); const d = g(w, h); return `${w / d}:${h / d}`; };
+
+/**
+ * The size an engine draws at when a film of width x height is asked for. "frame": "fitted" marks a film whose
+ * layout is fixed: it draws at its own size and the renderer fits the picture into the frame. "frame": ["9:16", ...]
+ * lists the formats a film lays out itself, at its own short side. Without "frame" the engine draws any size.
+ */
+export function drawSize(entry, {width, height} = {}) {
+  const own = entry.size, asked = {width: width ?? own.width, height: height ?? own.height};
+  if (!entry.frame || (asked.width === own.width && asked.height === own.height)) return asked;
+  const name = ratio(asked.width, asked.height);
+  if (Array.isArray(entry.frame) && entry.frame.includes(name)) {
+    const [a, b] = name.split(':').map(Number), short = Math.min(own.width, own.height), even = (n) => Math.round(n / 2) * 2;
+    return a === b ? {width: short, height: short} : a < b ? {width: short, height: even(short * b / a)} : {width: even(short * a / b), height: short};
+  }
+  return {width: own.width, height: own.height};
 }
 
 /** Playwright from this folder, a global install (NODE_PATH) or the Animate engine's pinned copy. */
@@ -180,12 +217,14 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const params = resolved.params;
   validateParams(resolved.entry, params);
   const entry = resolveStyle(resolved.entry, params, root);
+  // The builder and the page see the size the engine draws at; the frame asked for is composed when it is captured.
+  const {width, height} = drawSize(entry, params);
+  const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {})};
   // Build first: a failed build (a missing folder) must not leave a browser running.
-  const built = entry.build ? await buildEntry(entry, root, params) : null;
+  const built = entry.build ? await buildEntry(entry, root, drawn) : null;
   const {chromium} = await loadPlaywright();
   const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
   const browser = await chromium.launch({args});
-  const {width, height} = {...entry.size, ...params};
   const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
   const page = await context.newPage();
   const errors = [];
@@ -214,7 +253,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
     }
     return route.fulfill({status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: fs.readFileSync(file)});
   });
-  const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({width, height, ...params})});
+  const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({...drawn, width, height})});
   const pagePath = built ? `_build/${built.page}` : entry.page;
   await page.goto(`${ORIGIN}/${pagePath}?${query}`);
   if (ADAPTERS[entry.adapter]) {
@@ -232,12 +271,14 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
     `});
   }
   await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
+  await page.evaluate(COMPOSE);
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
   if (errors.length) { await close(); throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
   // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
   await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
   const ready = await page.evaluate(() => window.__framemotion?.ready === true);
   if (!ready) { await close(); throw new Error('Engine page never set window.__framemotion.ready'); }
+  await fitFrame(page, entry, params, {width, height});
   if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
   if (entry.transparent) {
     // A film made to lie over footage: drop every background (a template's preview checkerboard
@@ -246,8 +287,58 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
     await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
     transparentPages.add(page);
   }
-  return {entry, browser, page, errors, blocked, close};
+  return {entry, size: {width, height}, browser, page, errors, blocked, close};
 }
+
+/**
+ * Give the page the pace and the frame asked for. `speed` and `length` retime the engine (an engine that has either
+ * setting itself keeps its own). A film of a fixed layout drawn at another size than the frame leaves a fit in
+ * window.__fmFit, which the capture applies: contain shows the whole picture over a soft, darkened copy of itself
+ * that fills the frame, cover fills the frame and crops around focus_x, focus_y.
+ */
+async function fitFrame(page, entry, params, drawn) {
+  const shared = (key, none) => (entry.params?.[key]?.shared ? params[key] ?? none : none);
+  const pace = {speed: shared('speed', 1), length: shared('length', 0)};
+  if (pace.speed !== 1 || pace.length > 0) {
+    await page.evaluate(async (p) => {
+      const {retime} = await import('/kit/adapters.mjs');
+      window.__framemotion.engine = retime(window.__framemotion.engine, p);
+    }, pace);
+  }
+  if (!entry.frame) return;
+  // A film of the user's own may have another size than the bundled one: the page knows it.
+  const {width, height} = await page.evaluate(() => { const e = window.__framemotion.engine; return {width: e.width, height: e.height}; });
+  const mine = params.film !== undefined || params.spec !== undefined;
+  if (mine && (width !== drawn.width || height !== drawn.height)) await page.setViewportSize({width, height});
+  const frame = {width: params.width ?? (mine ? width : entry.size.width), height: params.height ?? (mine ? height : entry.size.height)};
+  if (frame.width === width && frame.height === height) return;
+  await page.evaluate((f) => { window.__fmFit = f; }, {...frame, fit: params.fit ?? 'contain', x: params.focus_x ?? 0.5, y: params.focus_y ?? 0.5,
+    plain: Boolean(entry.transparent)});
+}
+
+/** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
+const COMPOSE = `window.__fmCompose = (source, w, h) => {
+  const f = window.__fmFit;
+  if (!f) return source;
+  const out = document.createElement('canvas');
+  out.width = f.width; out.height = f.height;
+  const g = out.getContext('2d', {willReadFrequently: true});
+  g.imageSmoothingQuality = 'high';
+  const put = (k, x, y) => g.drawImage(source, x, y, w * k, h * k);
+  const cover = Math.max(f.width / w, f.height / h), contain = Math.min(f.width / w, f.height / h);
+  if (f.fit === 'cover') {
+    put(cover, (f.width - w * cover) * f.x, (f.height - h * cover) * f.y);
+    return out;
+  }
+  if (cover / contain > 1.002 && !f.plain) {
+    const wide = cover * 1.12;   // past the edges, so the blur has no soft border inside the frame
+    g.filter = 'blur(' + Math.round(Math.max(f.width, f.height) / 40) + 'px) brightness(0.55)';
+    put(wide, (f.width - w * wide) / 2, (f.height - h * wide) / 2);
+    g.filter = 'none';
+  }
+  put(contain, (f.width - w * contain) * f.x, (f.height - h * contain) * f.y);
+  return out;
+};`;
 
 /**
  * Draw a frame and measure it in the page: a hash of every pixel (FNV-1a over RGBA), and the mean,
@@ -265,7 +356,7 @@ async function capture(page, frame, {png = false} = {}) {
     const fm = window.__framemotion;
     await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
     if (!fm.canvas) return null;
-    const c = fm.canvas;
+    const c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
     ctx.canvas.width = c.width; ctx.canvas.height = c.height; ctx.drawImage(c, 0, 0);
     const px = ctx.getImageData(0, 0, c.width, c.height).data;
@@ -287,11 +378,12 @@ async function capture(page, frame, {png = false} = {}) {
   const measure = (buffer) => page.evaluate(async (url) => {
     const img = new Image(); img.src = url; await img.decode();
     const ctx = document.createElement('canvas').getContext('2d');
-    ctx.canvas.width = img.width; ctx.canvas.height = img.height; ctx.drawImage(img, 0, 0);
-    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    const pic = window.__fmCompose(img, img.width, img.height);
+    ctx.canvas.width = pic.width; ctx.canvas.height = pic.height; ctx.drawImage(pic, 0, 0);
+    const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
     let sum = 0, min = 255, max = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max};
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, fitted: pic === img ? null : pic.toDataURL('image/png')};
   }, `data:image/png;base64,${buffer.toString('base64')}`);
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
@@ -318,30 +410,56 @@ async function capture(page, frame, {png = false} = {}) {
   }), selector);
   const shot = await target.screenshot(shotOptions);
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
-  const stats = await measure(shot);
-  return {hash: shot.toString('base64'), ...stats, png: png ? dataUrl : null};
+  const {fitted, ...stats} = await measure(shot);
+  return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
 }
 
 /** Spread of a frame below this (0..255 brightness) counts as flat: nothing was drawn. */
 export const FLAT_SPREAD = 1;
 
+/** A longer list repeats this many of its frames, evenly spread; a shorter one repeats them all. */
+export const REPEAT_LIMIT = 24;
+
+/**
+ * Which frames are drawn again, in what order, for the repeat check. A frame drawn twice in a row hides state left
+ * over from other frames, so each repeat comes after a different frame than the first time: the list is walked
+ * backwards, and its last frame comes at the end. `at` is a place in the list; `via` is a frame to pass through
+ * first, for a list that has nothing else to put in between.
+ */
+export function repeatPlan(list, totalFrames, limit = REPEAT_LIMIT) {
+  const last = list.length - 1;
+  const picked = list.length <= limit ? list.map((_, i) => i)
+    : [...new Set(Array.from({length: limit}, (_, k) => Math.round(k * last / (limit - 1))))];
+  const order = [...picked.slice(0, -1).reverse(), picked.at(-1)];
+  let drawn = list[last];
+  return order.map((at) => {
+    const same = list[at] === drawn;
+    drawn = list[at];
+    const other = drawn === 0 ? Math.floor(totalFrames / 2) : 0;
+    return same && other !== drawn ? {at, via: other} : {at};
+  });
+}
+
 /**
  * Render and check frames. Throws when the page reports an error at any point or when the
  * page's engine differs from its registry entry (id, size, fps). Each frame records whether it
- * repeated byte for byte (deterministic) and whether it is flat (one colour, usually a failed draw).
+ * repeated byte for byte after another frame was drawn (deterministic; null when it was not checked) and whether it is flat (one colour, usually a failed draw).
  */
 export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false} = {}) {
-  const {entry, page, errors, blocked, close} = await openEngine(id, {params, gpu, root});
+  const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root});
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
     const info = await page.evaluate(() => { const e = window.__framemotion.engine; return {id: e.id, fps: e.fps, totalFrames: e.totalFrames, width: e.width, height: e.height, duration: e.duration}; });
     const retimed = Object.keys(params).some((key) => entry.params?.[key]?.timing);
+    const mine = params.film !== undefined || params.spec !== undefined;   // the user's own film sets its own size and length
     // "duration": "page" takes the length the page reports (a Stickman film timed from its voice lines).
-    const expected = {id: entry.id, fps: retimed ? undefined : entry.fps, duration: retimed || entry.duration === 'page' ? undefined : entry.duration,
-      width: params.width ?? entry.size?.width, height: params.height ?? entry.size?.height};
+    const expected = {id: entry.id, fps: retimed ? undefined : entry.fps, duration: retimed || mine || entry.duration === 'page' ? undefined : entry.duration,
+      width: mine && entry.frame ? undefined : size.width, height: mine && entry.frame ? undefined : size.height};
     for (const [key, value] of Object.entries(expected)) {
       if (value !== undefined && info[key] !== value) throw new Error(`Page engine ${key} ${info[key]} differs from registry ${value}`);
     }
+    // From here on the size is the frame the pictures are saved at, also when a fixed layout was fitted into it.
+    Object.assign(info, await page.evaluate(() => { const f = window.__fmFit; return f ? {width: f.width, height: f.height} : {}; }));
     const list = frames === 'all' ? Array.from({length: info.totalFrames}, (_, i) => i)
       : frames ?? [0, Math.floor(info.totalFrames / 2), info.totalFrames - 1];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
@@ -357,17 +475,23 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     for (const frame of list) {
       const t0 = Date.now();
-      const first = await capture(page, frame, {png: Boolean(out)});
+      const {hash, png, ...stats} = await capture(page, frame, {png: Boolean(out)});
       const seconds = (Date.now() - t0) / 1000;
       fail(`at frame ${frame}`);
-      const second = once ? first : await capture(page, frame);
-      fail(`at frame ${frame} (repeat)`);
-      const {hash, png, ...stats} = first;
-      report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: once ? null : hash === second.hash, flat: stats.max - stats.min < FLAT_SPREAD,
+      report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: null, flat: stats.max - stats.min < FLAT_SPREAD,
         ...((entry.flat_frames ?? []).includes(frame) ? {flatExpected: true} : {}), ...stats});
       if (out) {
         fs.mkdirSync(out, {recursive: true});
         fs.writeFileSync(path.join(out, `${entry.id}-${String(frame).padStart(5, '0')}.png`), Buffer.from(png.split(',')[1], 'base64'));
+      }
+    }
+    if (!once) {
+      for (const {at, via} of repeatPlan(list, info.totalFrames)) {
+        const {frame} = report.frames[at];
+        if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);
+        const again = await capture(page, frame);
+        fail(`at frame ${frame} (repeat)`);
+        report.frames[at].deterministic = hashOf(again.hash) === report.frames[at].hash;
       }
     }
     // A blocked request may change the picture (a missing library, font or image), so it fails

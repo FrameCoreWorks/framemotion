@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.27.0 (2026-12-22)
+
+Owner request 2026-12-22 (full evaluation, packages 7 and 8). Before: the model chose engines by reading a long list and often built a logo or a chart by hand; most engines had no settings beyond their own film; a different frame format was refused by half of them; the repeat check drew the same frame twice in a row and missed films that remember the frame before.
+
+- **One command for the choice:** `python3 menu.py pick "<task in English>" [--format 9:16] [--seconds 8] [--have logo,data] [--json]` prints three really different engines with why they matched, notes (needs a photo, fixed layout, slow without a graphics card), the words and colours that can be replaced, the settings and a command for check frames; when none fits it says so and points to the guide below. `menu.py show <id>` lists every setting of one engine. Ranking reuses the style finder's word search. 46 tasks in plain English are kept as a test (31 used while tuning, 15 not looked at before).
+- **Shared settings** in the registry's new `settings` table: every engine takes `width`, `height`, `speed` and `length`; films with a fixed layout take `fit`, `focus_x`, `focus_y`; bundled films take `replace` (your words for the sample's) and `colors`; engines drawn from a spec take `values` over the sample or a `spec` of your own. A word, colour or key the film does not have stops the render with a plain sentence.
+- **Frame format:** the launch films lay themselves out for 1:1, 4:5, 9:16 and 16:9; a fixed layout is shown whole over a blurred copy of itself or cropped. It is a fallback, not a new composition.
+- **Repeat check:** frames are drawn once in order and again in the opposite order (up to 24 of a long film). Fixed with it: `stickman-vertical`, `mg-hud`, `mg-synthwave`, `lemo-whiteboard`, `reels-graph` (its first frame showed the finished chart), `reels-graph-pl` and `collage` (its first frame showed bare paper). Bundled upstream files are unchanged; the fixes are made in the build copy.
+- **Three ways to an engine** (`references/own-engine.md`): use a ready one, find and rebuild one, or write one for a single film; hardest parts from tested libraries, the simpler way named with what it loses, a measured time per frame, three finished frames before the film.
+- **`SKILL.md` from 51,988 to about 31,300 bytes,** with the budget lowered to 40,000. No link or tool was dropped: step details moved to `references/method-detail.md` and the look routes to `references/look-routes.md`. One section now settles what the file said in two ways: a client reel is a HyperFrames composition and engines draw its scenes, one self-contained piece comes straight from an engine; one approval before the build; two repair rounds of its own per stage, the user's corrections counted apart. The welcome is unchanged.
+- **Trial on eight plan requests** (headless Claude Code, medium effort, the old and the new skill side by side): the engine list was asked in 1 of 8 before; after, for 5 (logo, mechanism, story; chart and app film once the storyboard step named it, re-run for four requests only). Plans were of the same quality by reading.
+- `kit/compose.mjs` counts `speed` and `length` when it checks a scene's start.
+- Evidence: a sweep of all 101 engines that render without a graphics card, each frame drawn in another order, and the test suite. `NOT_RUN`: engines that need a graphics card in that sweep, macOS, Codex and ChatGPT Work (untested there by policy).
+
 ## 0.26.0 (2026-12-17)
 
 Owner decision 2026-12-17 (after the source review of rust-motion and a ten-second test render): the fast native 2D renderer is part of the installation, offered in first setup as a pre-selected question, not a hidden extra. Before: FrameMotion drew every film through a browser (HyperFrames, Remotion, canvas) or a coded engine.

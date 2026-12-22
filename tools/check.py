@@ -21,7 +21,7 @@ CONTRACT_SHA = 'e7cc0f4e612395768e8c8c6cf2a033a555bc69b4c8ea5ca45c4db019a342897a
 # Claude's plugin upload stops at 5,000 files (Creative Studio tests the same limit); warn well before it.
 MAX_FILES, WARN_FILES = 5000, 4750
 # SKILL.md is loaded on every invocation: grow through references, not the skill file (audit 2026-11-29).
-SKILL_BUDGET = 52000
+SKILL_BUDGET = 40000
 STUDIO_SKILLS = ('hyperframes-workflow', 'remotion-video-production')
 
 
