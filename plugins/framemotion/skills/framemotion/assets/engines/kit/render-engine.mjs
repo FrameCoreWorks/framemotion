@@ -400,12 +400,21 @@ async function capture(page, frame, {png = false} = {}) {
   // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
   // 285 pixels, at most 26 of 255). Hiding the element for one painted frame invalidates its whole area, so every
   // screenshot is a full raster whatever was drawn before it (visibility, unlike display, keeps CSS animations).
+  // A scene whose own style says `visibility: visible` stays painted under a hidden parent, and Chromium then left out
+  // lines that had moved into view (stickman-vertical drawn from frame 535: no speed lines), so those scenes are hidden
+  // too. Only a style written on the element counts: css-doodle's host is made visible by its own style sheet, and hiding
+  // it as well made CI draw its rings differently each time.
   await page.evaluate((sel) => new Promise((resolve) => {
     const el = document.querySelector(sel);
-    const was = el.style.visibility;
+    const was = [[el, el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')]];
     el.style.visibility = 'hidden';
+    for (const child of el.querySelectorAll('*')) {
+      if (child.style?.visibility !== 'visible') continue;
+      was.push([child, child.style.getPropertyValue('visibility'), child.style.getPropertyPriority('visibility')]);
+    }
+    for (const [child] of was.slice(1)) child.style.setProperty('visibility', 'hidden', 'important');
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      el.style.visibility = was;
+      for (const [child, value, priority] of was) child.style.setProperty('visibility', value, priority);
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
   }), selector);

@@ -1,12 +1,62 @@
 {
   "grammar": "t2_keynote_ui",
-  "duration": 7,
+  "duration": 9.5,
   "fps": 30,
   "width": 1920,
   "height": 1080,
   "theme": "navy",
+  "data": {
+    "eyebrow": "ACME NOTES",
+    "title": "Three things, done for you",
+    "accent": "#ffb02e"
+  },
   "cues": [
-    { "at": 0.4, "kind": "number", "text": "frames checked before delivery", "data": { "value": 900 } },
-    { "at": 3.0, "kind": "card", "text": "Exact to the frame", "sub": "frames = seconds × frame rate", "data": { "icon": "clock" } }
+    {
+      "at": 0,
+      "kind": "title"
+    },
+    {
+      "at": 1.7,
+      "kind": "card",
+      "text": "Listens",
+      "sub": "writes down what was said",
+      "data": {
+        "icon": "wave",
+        "value": 48,
+        "label": "meetings a month"
+      }
+    },
+    {
+      "at": 2.6,
+      "kind": "card",
+      "text": "Remembers",
+      "sub": "finds it months later",
+      "data": {
+        "icon": "memory",
+        "value": 3,
+        "suffix": " s",
+        "label": "to any note"
+      }
+    },
+    {
+      "at": 3.5,
+      "kind": "card",
+      "text": "Follows up",
+      "sub": "sends the list to the team",
+      "data": {
+        "icon": "check",
+        "value": 100,
+        "suffix": "%",
+        "label": "of tasks sent"
+      }
+    },
+    {
+      "at": 7.6,
+      "kind": "number",
+      "text": "hours back every week (example data)",
+      "data": {
+        "value": 6
+      }
+    }
   ]
 }

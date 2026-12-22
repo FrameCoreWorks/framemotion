@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.32.0 (2026-12-22)
+
+Owner request 2026-12-22, part two of the review: groups C to F. All 110 engines now have a card in `docs/engine-review-2026-12.md` of the repository.
+
+- **Pictures instead of test patterns:** `gl-transitions` moves between a sunrise lake and a city at night when no photos are given (`drawPictureFile` draws yours); `libraries/brush` has a still life and a landscape; `pixi-filters` takes `picture`, `title` and `color`; `torph` takes `font`, `color`, `background` and fits its own size; `tsparticles` mixes sizes; eight bundled fonts with Polish letters for the library pages.
+- **Line drawings** (`lineart` films) paint their paper into the frame; it was transparent and turned black in an MP4.
+- **Frames independent of the order again:** before a repeat the renderer now also hides scenes that set their own visibility. `stickman-vertical` lost its speed lines when frame 535 was drawn first.
+- **Small films at a watchable size:** `torch`, `level-up` and `big-explosion` start enlarged by whole pixels; bigger words in the Excalidraw sample, richer samples for the art engine's interface and science looks.
+- `NOT_RUN`: a graphics card, macOS, whole films watched in motion, a new look at the cinetic kit and the Takumi plates.
+
+Owner request of the same day: a mode for users who do not know what they want. The plugin asks what they have in mind and need, and from that talk picks an engine or writes one for their use only.
+
+- **Third start in the welcome** (English and Polish): "Not sure what you want?" opens the [discovery talk](skills/framemotion/references/discovery.md). At most three messages, one to three questions each, always with ready answers in plain words; then five lines of what was understood, three ideas with a picture each, and the choice of a ready, a rebuilt or an own engine. A rebuilt or own engine shows three finished frames before the film. A user who already said what they want is not interviewed.
+- **[Quality levels](skills/framemotion/references/quality-levels.md):** sketch, client film (the default) and showpiece set the idea, the picture, the frames to look at and the repair rounds; a table leads from what is wrong on the sheet to the layer that has to be repaired.
+- **Tried:** a fresh Claude talked with an invented beekeeper who wanted "something nice, no idea what". Two rounds of questions, three drawn ideas in 2.5 minutes, then an engine of its own for pouring honey, three frames at 1080x1920 and a 15-second trial film. One conversation, frames checked by eye.
+- `NOT_RUN` for this part: discovery with a real user, on a host without a shell, macOS.
+- **`reels-graph` is rastered on the CPU:** on a busy test machine its first frame came out different after a later one (seen once, on the test server; not reproduced in 96 tries here). The test now says by how much two frames differ.
+
 ## 0.31.0 (2026-12-22)
 
 Owner request 2026-12-22: go through every engine, check and refine its code, improve the weakest, leave the good ones alone. Part one: group A (3D) and group B (launch films, reels, app films, line figures, bots). Each engine has a card in `docs/engine-review-2026-12.md` of the repository.

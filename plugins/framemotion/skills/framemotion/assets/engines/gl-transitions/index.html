@@ -11,7 +11,7 @@
 // Settings come as JSON in ?params: transition (a file name in shaders/ without .glsl), settings
 // (that shader's own values), hold, length, ease, and optional from / to pictures (paths inside
 // the engines folder); without pictures two built-in ones are drawn in code.
-import {createTransition, drawDefaultPicture, buildFragment, shaderSettings} from './transition.mjs';
+import {createTransition, drawDefaultPicture, drawPictureFile, buildFragment, shaderSettings} from './transition.mjs';
 
 const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
 const {width = 1080, height = 1920, transition = 'BandWipe'} = params;
@@ -22,10 +22,7 @@ const read = async (url) => { const r = await fetch(url); if (!r.ok) throw new E
 const picture = async (which) => {
   const canvas = Object.assign(document.createElement('canvas'), {width, height});
   if (!params[which]) return drawDefaultPicture(canvas, which);
-  const img = new Image(); img.src = new URL(`../${params[which]}`, import.meta.url); await img.decode();
-  const g = canvas.getContext('2d'), s = Math.max(width / img.width, height / img.height);   // cover the frame
-  g.drawImage(img, (width - img.width * s) / 2, (height - img.height * s) / 2, img.width * s, img.height * s);
-  return canvas;
+  return drawPictureFile(canvas, new URL(`../${params[which]}`, import.meta.url));   // covers the frame
 };
 const source = await read(shaderUrl(transition));
 const made = createTransition({canvas: document.getElementById('c'), transition, source, settings: params.settings ?? {},

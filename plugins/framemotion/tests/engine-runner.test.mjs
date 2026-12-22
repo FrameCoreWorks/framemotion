@@ -1,5 +1,6 @@
 // The shared engine renderer: offline routing, safe file serving and frame checks.
 import test from 'node:test';
+import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -327,8 +328,14 @@ test('a film takes the user\'s words, colours and format, and a word it does not
 test('the first frame of a GSAP film is the same before and after a later one', {skip: browserSkip, timeout: 240000}, async () => {
   for (const id of ['collage', 'reels-graph']) {
     const hash = (r) => r.frames.at(-1).hash;
-    const [first, back] = await Promise.all([[0], [40, 0]].map((frames) => kit.renderFrames(id, {frames, once: true})));
-    assert.equal(hash(back), hash(first), id);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'first-frame-')), outs = ['first', 'back'].map((n) => path.join(dir, n));
+    const [first, back] = await Promise.all([[0], [40, 0]].map((frames, i) => kit.renderFrames(id, {frames, once: true, out: outs[i]})));
+    if (hash(back) !== hash(first)) {   // say how far apart the pictures are: a level at an edge is raster, more is the film's clock
+      const [a, b] = outs.map((o) => execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(o, `${id}-00000.png`), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {maxBuffer: 1 << 28}));
+      let count = 0, most = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d) { count += 1; most = Math.max(most, d); } }
+      assert.fail(`${id}: frame 0 differs after frame 40 in ${count} colour values, at most ${most} of 255`);
+    }
+    fs.rmSync(dir, {recursive: true, force: true});
   }
 });
 

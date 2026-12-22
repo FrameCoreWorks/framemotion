@@ -816,6 +816,13 @@ ${code}
     const parts = r.selectorText.split(',').map((p) => p.trim()).map((p) => p.slice(p.indexOf('svg'))).filter((p) => p.startsWith('svg') && p !== 'svg');
     if (parts.length) rules.push(parts.join(',') + '{' + r.style.cssText + '}');
   }
+  // the paper under the ink is the page's CSS (the card), not part of the SVG: without it the frame was
+  // transparent and an MP4 came out black
+  let paper = '';
+  for (let el = stage; el && !paper; el = el.parentElement) {
+    const c = getComputedStyle(el).backgroundColor;
+    if (c && c !== 'transparent' && !/, 0\\)$/.test(c)) paper = c;
+  }
   async function paint() {
     const svg = stage.querySelector('svg');
     const copy = svg.cloneNode(true);
@@ -829,6 +836,7 @@ ${code}
       img.src = url;
       await img.decode();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (paper) { ctx.fillStyle = paper; ctx.fillRect(0, 0, canvas.width, canvas.height); }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     } finally { URL.revokeObjectURL(url); }
   }

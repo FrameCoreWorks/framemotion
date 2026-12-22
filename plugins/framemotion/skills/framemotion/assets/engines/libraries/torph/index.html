@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>torph engine</title>
 <style>
-  html, body { margin: 0; background: #0d0f14; overflow: hidden; }
-  #stage { position: relative; overflow: hidden; background: #0d0f14; display: grid; place-items: center; }
-  #word { color: #f8fafc; font: 700 var(--size) / 1.1 "DejaVu Sans", Arial, sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+  html, body { margin: 0; overflow: hidden; }
+  #stage { position: relative; overflow: hidden; background: var(--paper); display: grid; place-items: center; }
+  #word { color: var(--ink); font: var(--weight) var(--size) / 1.1 var(--face); letter-spacing: -0.03em; white-space: nowrap; }
 </style>
 <script type="importmap">{"imports":{"torph":"../../node_modules/torph/dist/index.mjs"}}</script>
 </head>
@@ -15,25 +15,30 @@
 <script type="module">
 // torph (MIT, Lochie Axon) on the FrameMotion clock, used unchanged from node_modules; this page is
 // ours. Settings (JSON in ?params): words (a list), hold (seconds per word), morph (seconds of each
-// change), size (px). torph animates with the Web Animations API from the previous word to the
+// change), size (px), font (packaged faces), color, background. torph animates with the Web Animations API from the previous word to the
 // next, so a seek rebuilds that one change from scratch (previous word drawn at once, then the
 // update), pauses its animations and places them at the time since the change began. Nothing
 // depends on what was drawn before.
 import {TextMorph} from 'torph';
 import {defineEngine} from '../../kit/engine-kit.mjs';
-import {readParams} from '../library-kit.mjs';
+import {readParams, loadFont} from '../library-kit.mjs';
 
 const params = readParams();
-const {width = 540, height = 960, words = ['Idea', 'Sketch', 'Motion', 'Film'], hold = 1, morph = 0.6} = params;
+const {width = 540, height = 960, words = ['Idea', 'Sketch', 'Motion', 'Film'], hold = 1, morph = 0.6,
+  font = 'Inter', color = '#f8fafc', background = '#0d0f14'} = params;
 if (!Array.isArray(words) || words.length < 1 || !words.every((w) => typeof w === 'string' && w.length > 0)) {
   throw new TypeError('words must be a list of non-empty texts');
 }
 if (!(morph > 0 && morph <= hold)) throw new RangeError(`morph (${morph} s) must be more than 0 and at most hold (${hold} s): a change must end before the next begins`);
-const size = params.size ?? Math.round(width * 0.16);
+const weight = await loadFont(font);
+// The size that lets the longest text fill 80% of the width, up to 24% of the width per line of text.
+const ruler = document.createElement('canvas').getContext('2d');
+ruler.font = `${weight} 100px "${font}"`;
+const widest = Math.max(...words.map((w) => ruler.measureText(w).width - 3 * w.length));
+const size = params.size || Math.round(Math.min(width * 0.24, height * 0.3, (width * 0.8 * 100) / widest));
 const stage = document.getElementById('stage');
 Object.assign(stage.style, {width: `${width}px`, height: `${height}px`});
-stage.style.setProperty('--size', `${size}px`);
-await document.fonts.ready;
+for (const [name, value] of Object.entries({'--size': `${size}px`, '--weight': weight, '--face': `"${font}"`, '--ink': color, '--paper': background})) stage.style.setProperty(name, value);
 
 let element = document.getElementById('word');
 let morpher = null;

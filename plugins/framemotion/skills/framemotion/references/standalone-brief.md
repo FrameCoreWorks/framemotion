@@ -2,7 +2,7 @@
 
 Use this when FrameMotion runs without Creative Studio, or when Studio sent no brief. When Studio sent a task envelope, its brief, idea, copy locks and board approval are the inputs and this file is skipped.
 
-Ask only for what is missing, one question at a time, and stop asking as soon as the film can be planned. Reuse anything the user already gave.
+Ask only for what is missing, one question at a time, and stop asking as soon as the film can be planned. Reuse anything the user already gave. A user who does not know what they want gets the [discovery talk](discovery.md) instead.
 
 1. **Purpose and audience.** What the film must make the viewer know, feel or do, and who watches it.
 2. **Format and length.** Aspect ratios (9:16, 1:1, 16:9 or several), length in seconds, platform. When the requested length cannot hold the copy at readable holds (the [reading clock](workshop/typography.md)), propose the shortest length that fits before building.
