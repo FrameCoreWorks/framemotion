@@ -24,7 +24,7 @@
     "@types/web": "0.0.166",
     "eslint": "9.39.5",
     "prettier": "3.8.1",
-    "puppeteer-core": "^24.43.1",
+    "puppeteer-core": "^26.3.0",
     "typescript": "5.9.3"
   },
   "scripts": {
