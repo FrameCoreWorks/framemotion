@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import * as craft from '../skills/framemotion/assets/engines/kit/craft.mjs';
@@ -136,6 +137,14 @@ for (const from of ['2d', '3d', 'shader']) {
   });
 }
 
+/** A workspace copy has no Playwright of its own: its command line gets the folder this checkout loads it from. */
+function playwrightFolders() {
+  for (const from of [path.join(ENGINES_ROOT, 'package.json'), path.resolve(ENGINES_ROOT, '../animate-engine/package.json')]) {
+    try { return [path.dirname(path.dirname(createRequire(from).resolve('playwright/package.json')))]; } catch {}
+  }
+  return [];
+}
+
 test('a frame with broken numbers is counted, and one far whiter than the rest is named', {skip: playwright ? false : 'engines: Playwright is not installed'}, async (t) => {
   assert.deepEqual(kit.whiteJumps([{frame: 0, white: 0}, {frame: 5, white: 0.4}, {frame: 9, white: 0.01}]), [5]);
   assert.deepEqual(kit.whiteJumps([{frame: 0, white: 0.9}, {frame: 5, white: 0.9}, {frame: 9, white: 0.91}]), []);
@@ -146,7 +155,8 @@ test('a frame with broken numbers is counted, and one far whiter than the rest i
   const source = fs.readFileSync(scene, 'utf8'), hurt = source.replace('colour = vec4(sum / float(uSamples), 1.0);', 'colour = vec4(sum / float(uSamples) * sqrt(uSize.x - 200.0 - gl_FragCoord.x), 1.0);');
   assert.notEqual(hurt, source);
   fs.writeFileSync(scene, hurt);
-  const cli = spawnSync('node', [path.join(root, 'kit/render-engine.mjs'), '--engine', 'own-broken', '--frames', '5', '--once', '--params', '{"samples":1}'], {encoding: 'utf8'});
+  const cli = spawnSync('node', [path.join(root, 'kit/render-engine.mjs'), '--engine', 'own-broken', '--frames', '5', '--once', '--params', '{"samples":1}'],
+    {encoding: 'utf8', env: {...process.env, NODE_PATH: [...playwrightFolders(), process.env.NODE_PATH].filter(Boolean).join(path.delimiter)}});
   assert.equal(cli.status, 6, cli.stderr);
   assert.match(cli.stderr, /NaN or infinity.*frame 5: \d+ pixels/);
 });
