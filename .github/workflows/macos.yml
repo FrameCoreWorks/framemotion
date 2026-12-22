@@ -27,6 +27,9 @@ jobs:
           brew install ffmpeg-full
           echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
           python3 -m pip install --no-deps --only-binary :all: -r requirements-ci.txt
+      - name: Install the engine packages (exact versions; the plate tests read their fonts)
+        timeout-minutes: 15
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix plugins/framemotion/skills/framemotion/assets/engines
       - name: Quick suites
         env:
           PYTHONDONTWRITEBYTECODE: "1"
