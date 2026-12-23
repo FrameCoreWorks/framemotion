@@ -596,7 +596,11 @@
       "kind": "canvas",
       "build": {
         "tool": "animate",
-        "piece": "../animate-engine/templates/piece"
+        "piece": "../animate-engine/templates/piece",
+        "finish": {
+          "name": "lit",
+          "folder": "lit-paper"
+        }
       },
       "adapter": "renderFrame",
       "capture": "canvas#c",
@@ -611,10 +615,27 @@
         "animate"
       ],
       "blocks": [],
+      "frame": [
+        "9:16",
+        "4:5",
+        "1:1",
+        "16:9"
+      ],
       "words": [
         "the spark wakes up",
         "and the garden grows"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "lit",
+          "enum": [
+            "lit",
+            "flat"
+          ],
+          "about": "'lit' stages the starter as a paper theatre: a lamp that lights the room, layered hills, soft cutouts near the lens, a slow push; 'flat' is the engine's own starter"
+        }
+      }
     },
     {
       "id": "anatomy-svg",

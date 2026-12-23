@@ -38,5 +38,9 @@ export async function loadFont(name, file = '') {
     const url = new URL(`../node_modules/@fontsource/${folder}/files/${folder}-${set}-${weight}-normal.woff2`, import.meta.url);
     document.fonts.add(await new FontFace(name, `url(${url})`, {weight: String(weight), unicodeRange: range}).load());
   }));
+  if (folder === 'fredoka') {   // Fredoka has no ą ć ę ń ś ź ż: those letters come from Outfit, a close rounded sans, not from a serif
+    const url = new URL('../node_modules/@fontsource/outfit/files/outfit-latin-ext-600-normal.woff2', import.meta.url);
+    document.fonts.add(await new FontFace(name, `url(${url})`, {weight: String(weight), unicodeRange: 'U+0104-0107, U+0118-0119, U+0143-0144, U+015A-015B, U+0179-017C'}).load());
+  }
   return weight;
 }

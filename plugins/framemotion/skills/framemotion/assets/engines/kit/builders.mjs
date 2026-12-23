@@ -184,10 +184,30 @@ export const BUILDERS = {
     const piece = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.piece);
     const dir = temp(entry.id);
     fs.cpSync(piece, dir, {recursive: true});
+    // FrameMotion's own scenes for the bundled starter, on unless the finish is 'flat'
+    const own = entry.build.finish, finish = own && (params.finish || own.name);
+    if (own && ![own.name, 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is ${own.name} or flat (got ${finish})`);
+    if (own && finish === own.name && !params.film) fs.cpSync(path.join(sibling(enginesRoot, 'animate-engine'), 'framemotion', own.folder), path.join(dir, 'src'), {recursive: true});
     swapFolder(entry, dir, params);
     const run = spawnSync(process.execPath, [tool, dir], {encoding: 'utf8'});
     if (run.status !== 0) throw new Error(`Animate build failed: ${run.stderr || run.stdout}`);
-    return {dir, page: 'index.html'};
+    // the kit letters in whichever handwriting font the computer has; without one (most servers) that was a plain
+    // serif. Outfit (it has the Polish letters) is served beside the page, so the starter looks the same everywhere and a film never falls to serif.
+    const page = path.join(dir, 'index.html'), files = path.join(enginesRoot, 'node_modules/@fontsource/outfit/files');
+    let html = fs.readFileSync(page, 'utf8');
+    if (/\bconst HAND = /.test(html) && fs.existsSync(files)) {
+      const faces = [['latin', 'U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122'], ['latin-ext', 'U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F']].map(([set, range]) => {
+        fs.copyFileSync(path.join(files, `outfit-${set}-600-normal.woff2`), path.join(dir, `fm-hand-${set}.woff2`));
+        return `@font-face{font-family:"FM Hand";src:url(fm-hand-${set}.woff2) format("woff2");unicode-range:${range}}`;
+      }).join('');
+      html = html.replace('</head>', () => `<style>${faces}</style></head>`)
+        .replace(/(<body[^>]*>)/, (m) => `${m}<span style="position:absolute;opacity:0;font-family:'FM Hand'">aą</span>`)
+        .replace(/(\bconst HAND = ')([^']*)'/, (m, a, stack) => (own && !params.film ? `${a}"FM Hand", ${stack}'` : `${a}${stack.replace(/, *cursive$/, '')}, "FM Hand", cursive'`));
+      fs.writeFileSync(page, html);
+    }
+    // a piece laid out in fractions of the frame draws the other formats itself (?format=)
+    const {width: w, height: h} = {...entry.size, ...params}, step = (a, b) => (b ? step(b, a % b) : a), format = `${w / step(w, h)}:${h / step(w, h)}`;
+    return {dir, page: 'index.html', query: entry.frame?.includes(format) ? {format} : {}};
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
   async anatomy(entry, enginesRoot, params = {}) {
@@ -334,6 +354,11 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       fs.copyFileSync(from, path.join(film, 'fonts', file));
       fs.copyFileSync(path.join(fontsource, pkg, 'LICENSE'), path.join(film, 'fonts', `OFL-${pkg}.txt`));
     };
+    // Lilita One and Fredoka have no ą ć ę ń ś ź ż at all, and those letters fell to a serif inside the word: a film
+    // that uses them is lettered in Outfit, which has them, at the nearest weight
+    if (/[ąćęńśźżĄĆĘŃŚŹŻ]/.test(html)) {
+      html = html.replace(/__FONT:(lilita-one|fredoka)-(latin|latin-ext)-(\d+)-normal\.woff2__/g, (m, pkg, set, weight) => `__FONT:outfit-${set}-${pkg === 'fredoka' ? weight : 900}-normal.woff2__`);
+    }
     html = html.replace(/@font-face\s*\{[^}]*__FONT:([a-z0-9-]+?)-latin-(\d+)-(normal|italic)\.woff2__[^}]*\}/g, (rule, pkg, weight, style) => {
       font(pkg, `${pkg}-latin-${weight}-${style}.woff2`);
       if (!extended) return rule;

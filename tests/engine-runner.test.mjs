@@ -277,7 +277,7 @@ test('every launch build edit matches its bundled film exactly once', () => {
   }
 });
 
-for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]]]) {
+for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]], ['animate-starter', [40, 150]]]) {
   test(`${id}: its finish repeats whatever was drawn before it, flat is another picture, another word is refused`, {skip: browserSkip, timeout: 240000}, async () => {
     const first = await kit.renderFrames(id, {frames, once: true}), back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
     const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
@@ -366,4 +366,18 @@ test('launch-particles: a word of the user\'s own replaces the sample in the tal
   const html = fs.readFileSync(path.join(dir, page), 'utf8');
   assert.match(html, /text: 'KROPLA', font: 'display', cap: 184, fit: 848/);
   assert.ok(!html.includes("'AC\\nME'"));
+});
+
+test('faces without Polish letters give way to one that has them, never to a serif inside the word', async () => {
+  const {BUILDERS} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs');
+  const entry = kit.registry().engines.find((e) => e.id === 'launch-cartoon');
+  const faces = async (params) => {
+    const {dir} = await BUILDERS.launch(entry, ENGINES_ROOT, params);
+    return fs.readdirSync(path.join(dir, 'film/fonts')).filter((f) => f.endsWith('.woff2')).sort().join(' ');
+  };
+  assert.match(await faces({}), /fredoka-latin-600.*lilita-one-latin-400/);
+  const polish = await faces({replace: {'ACME NOTES': 'ŻÓŁTA GĘŚ'}});
+  assert.match(polish, /outfit-latin-600.*outfit-latin-900/);
+  assert.match(polish, /outfit-latin-ext-900/);
+  assert.doesNotMatch(polish, /fredoka|lilita/);
 });

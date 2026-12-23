@@ -10,7 +10,9 @@
   "bundled_rule": "Every bundled upstream file is byte-identical to its source path at the pinned commit. One rename: SKILL.md is bundled as ENGINE.md, so no host discovers the engine as a second skill; its text still says SKILL.md, which means ENGINE.md here.",
   "studio_added_files": [
     "skills/framemotion/assets/animate-engine/package.json",
-    "skills/framemotion/assets/animate-engine/package-lock.json"
+    "skills/framemotion/assets/animate-engine/package-lock.json",
+    "skills/framemotion/assets/animate-engine/framemotion/lit-paper/scenes.js",
+    "skills/framemotion/assets/animate-engine/framemotion/lit-paper/bridges.js"
   ],
   "not_bundled": [
     "README.md and docs/*.png (repository presentation, 5.8 MB)",
