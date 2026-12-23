@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.45.0 (2026-12-23)
+
+Trigger: the owner named one film (a phone opened in a single 3D shot, a city inside) as the level the engines should reach, and asked for the engines already rated good to be improved too. 5 engines, 46 in the four engine releases.
+
+- **City map** (`reels-map-route`): cars with lamps, shops on the ground floors, brick and plaster walls, furnished roofs, lamps on the bridges, a river that moves, and bloom. The route keeps its exact colour.
+- **3D lettering** (`launch-3d`, `finish: studio`, the default): softboxes, metal, and a polished floor that mirrors the letters, on dark and pale grounds. `finish: flat` is the old look.
+- **Data globe** (`launch-globe`, `finish: sunlit`, the default): a sun behind the upper right, bright land, a glint on the sea, a burning edge of air and stars that stay still. `finish: flat` is the old look.
+- **Smoke** (`fluid-smoke`): lit by a warm lamp from the left and a cool one from the right, with its own shadow. `light_left` and `light_right` take a colour or `none`; `none` for both gives the grey smoke back.
+- **Word or logo from specks** (`launch-particles`, `finish: deep`, the default): twice the specks, some out of focus near the lens, and light that spreads warm and cool into the air. `finish: flat` is the old look. Fixed: in 9:16 a replaced name still showed ACME, and a long name could leave the frame; the name now takes one line that fits.
+- **One shot, one journey** (`references/one-shot-journey.md`): how to plan and build a film as one camera move with a reason, linked from the skill.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.43.0 (2026-12-23)
 
 Trigger: the same owner request as 0.41.0. 3 more engines, 43 in the three releases.

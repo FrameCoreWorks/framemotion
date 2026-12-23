@@ -7,7 +7,7 @@
 // Moving forward continues the simulation from the last frame drawn (the same steps in the same order as a run
 // from 0); a frame before it starts again from 0. Looks: "ink" (ink spreading in water, drawn on paper: the
 // simulation runs on black with the complementary colour and the frame is inverted and tinted), "smoke"
-// (grey smoke on a dark ground, with light shafts) and "neon" (upstream's glowing colours with bloom).
+// (smoke on a dark ground, lit from both sides) and "neon" (upstream's glowing colours with bloom).
 (() => {
   'use strict';
   const SPEC = window.FLUID_SPEC;   // {film, width, height, fps, seed, look, background, paper}
@@ -83,6 +83,40 @@
     }
   }
 
+  // Smoke is seen by the light it catches: two lamps outside the frame, each lighting the side of a curl that faces
+  // it. The far side darkens by the smoke that stands in the way (the same picture, blurred and shifted to the lamp).
+  const LAMPS = look === 'smoke' ? [[SPEC.light_left, -1, 0.3], [SPEC.light_right, 1, 0.52]].filter(([colour]) => colour && colour !== 'none') : [];
+  const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); };
+  const lit = LAMPS.length ? sheet() : null, unit = Math.min(W, H) / 1080;
+  const rgba = (h, a) => `rgba(${hex(h).map((v) => Math.round(v * 255)).join(',')},${a})`;
+  const beam = (c, [colour, side, at], strong, soft) => {
+    const x = side < 0 ? -0.12 * W : 1.12 * W, y = at * H, glow = c.createRadialGradient(x, y, 0, x, y, 1.15 * Math.max(W, H * 0.8));
+    glow.addColorStop(0, rgba(colour, strong)); glow.addColorStop(0.45, rgba(colour, soft)); glow.addColorStop(1, rgba(colour, 0));
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  };
+  function lamps() {
+    g.globalCompositeOperation = 'lighter';
+    for (const lamp of LAMPS) {
+      const side = lamp[1];
+      lit.globalCompositeOperation = 'copy'; lit.filter = 'brightness(2.3) contrast(1.1)'; lit.drawImage(canvas, 0, 0, W, H);
+      lit.globalCompositeOperation = 'multiply';
+      for (const [far, blur, dark] of [[16, 9, 1.5], [70, 46, 1.9]]) {
+        lit.filter = `brightness(${dark}) blur(${(blur * unit).toFixed(2)}px) invert(1)`;
+        // drawn larger than the frame, so its blurred edge never shows
+        lit.drawImage(canvas, -W * 0.1 - side * far * unit, -H * 0.1 + far * 0.35 * unit, W * 1.2, H * 1.2);
+      }
+      lit.filter = 'none';
+      lit.save(); lit.globalCompositeOperation = 'multiply';
+      const x = side < 0 ? 0 : W, shade = lit.createLinearGradient(x, 0, W - x, 0);
+      shade.addColorStop(0, lamp[0]); shade.addColorStop(0.3, lamp[0]); shade.addColorStop(0.78, '#0a0a0c');
+      lit.fillStyle = shade; lit.fillRect(0, 0, W, H); lit.restore();
+      g.drawImage(lit.canvas, 0, 0);
+      beam(g, lamp, 0.2, 0.055);   // the air itself, faintly
+    }
+    g.globalAlpha = 0.22; g.drawImage(canvas, 0, 0, W, H); g.globalAlpha = 1;   // what the room gives back
+    g.globalCompositeOperation = 'source-over';
+  }
+
   const paper = SPEC.paper;
   function present() {
     render(null);
@@ -99,6 +133,7 @@
       g.globalCompositeOperation = 'source-over';
     } else {
       if (SPEC.background !== 'none') { g.fillStyle = SPEC.background; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; }
+      if (LAMPS.length) return lamps();
       g.drawImage(canvas, 0, 0, W, H);
       g.globalCompositeOperation = 'source-over';
     }

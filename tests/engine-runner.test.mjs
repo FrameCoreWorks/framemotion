@@ -277,7 +277,7 @@ test('every launch build edit matches its bundled film exactly once', () => {
   }
 });
 
-for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]]]) {
+for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]]]) {
   test(`${id}: its finish repeats whatever was drawn before it, flat is another picture, another word is refused`, {skip: browserSkip, timeout: 240000}, async () => {
     const first = await kit.renderFrames(id, {frames, once: true}), back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
     const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
@@ -358,4 +358,12 @@ test('every word and colour the registry lists for a film is really in it', {tim
     const built = await buildEntry(e, ENGINES_ROOT, {replace: same(e.words), colors: same(e.colors)});   // throws on one it cannot find
     fs.rmSync(built.dir, {recursive: true, force: true});
   }
+});
+
+test('launch-particles: a word of the user\'s own replaces the sample in the tall film too, on one line', async () => {
+  const {BUILDERS} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs');
+  const {dir, page} = await BUILDERS.launch(kit.registry().engines.find((e) => e.id === 'launch-particles'), ENGINES_ROOT, {width: 1080, height: 1920, replace: {ACME: 'KROPLA'}});
+  const html = fs.readFileSync(path.join(dir, page), 'utf8');
+  assert.match(html, /text: 'KROPLA', font: 'display', cap: 184, fit: 848/);
+  assert.ok(!html.includes("'AC\\nME'"));
 });

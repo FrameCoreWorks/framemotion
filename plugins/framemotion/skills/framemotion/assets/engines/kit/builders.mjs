@@ -315,6 +315,13 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       }
     }
     const swaps = swapsOf(entry, params), found = new Set();
+    // a sample word the film sizes, or breaks over two lines, for its own letters: the user's word gets one line that fits
+    for (const [word, {size, broken, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
+      if (!swaps.replace[word] || swaps.replace[word] === word) continue;
+      const lines = html.split('\n'), kept = lines.filter((line) => !line.includes(broken));
+      if (kept.length !== lines.length - 1 || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
+      html = kept.join('\n').replace(size, () => `${size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
+    }
     html = swapSource(html, swaps, found);
     checkFound(entry, swaps, found);
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
@@ -1463,8 +1470,9 @@ ${code}
     if (!['ink', 'smoke', 'neon'].includes(look)) throw new Error(`${entry.id}: look is ink, smoke or neon (got ${look})`);
     const background = get('background', film), paper = get('paper', film);
     if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(paper)) throw new Error(`${entry.id}: background and paper are #rrggbb colours`);
+    for (const key of ['light_left', 'light_right']) if (get(key, film) !== undefined && !/^(#[0-9a-fA-F]{6}|none)$/.test(get(key, film))) throw new Error(`${entry.id}: ${key} is a #rrggbb colour or none`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, sim: get('sim'), dye: get('dye')};
+    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, light_left: get('light_left', film), light_right: get('light_right', film), sim: get('sim'), dye: get('dye')};
     const dir = temp(entry.id);
     fs.copyFileSync(path.join(engine, 'src/fluid.js'), path.join(dir, 'fluid.js'));
     fs.copyFileSync(path.join(engine, 'src/LDR_LLL1_0.png'), path.join(dir, 'LDR_LLL1_0.png'));
