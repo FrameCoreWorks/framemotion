@@ -745,6 +745,7 @@
         "finish": "glass"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1920,
@@ -805,6 +806,7 @@
         "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1440,
@@ -875,6 +877,7 @@
         "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1440,
@@ -947,6 +950,7 @@
         "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1920,
