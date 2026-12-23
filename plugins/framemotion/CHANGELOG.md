@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.50.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 9 more engines, 80 of 111 in the nine engine releases.
+
+- **Shape morph** (`mg-morph`, `finish: layered`, the default): a cut-paper world stands behind each shape, with a closer camera and shadows. `finish: flat` is the old look.
+- **Hand-drawn sparks** (`mg-cel-boil`): the sparks write your word (A to Z, Polish letters, digits), not only the sample.
+- **English by default** (`mg-hud`, `mg-pixel`, `mg-bauhaus`, `mg-flat-vector` and the two above): no Chinese lines are left in the picture.
+- **Fire, smoke, sparks, magic** (`quarks-3d-effects`): a night clearing with stars, firs, shadows and bloom; flame tongues, drifting smoke, a spark fountain, a rune ring with ribbons of light.
+- **Watercolour drawing** (`p5-brush`): two new drawings, a morning windowsill and a mountain lake, that fill 9:16, 1:1 and 16:9.
+- **Robotic piranha** (`cutaway-piranha`, `look: deep`, the default): shot at night under water. `look: page` is the author's white page.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.49.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 4 more engines (71 in the eight engine releases) and 4 improved again.

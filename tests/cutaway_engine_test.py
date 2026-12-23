@@ -69,6 +69,10 @@ class CutawayEngineTest(unittest.TestCase):
             else:
                 folder = ROOT / 'skills/framemotion/assets/engines' / e['build']['sim']
                 self.assertTrue((folder / 'main.js').is_file(), e['id'])
+                look = e['build']['look']   # FrameMotion's own look over the unchanged film, on by default
+                self.assertIn(f"export function {look['run']}(", (ENGINE / 'framemotion' / look['module']).read_text())
+                self.assertEqual(e['params']['look']['enum'], [look['name'], 'page'])
+                self.assertEqual(e['params']['look']['default'], look['name'])
 
 
 if __name__ == '__main__':

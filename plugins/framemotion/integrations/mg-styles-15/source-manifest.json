@@ -918,6 +918,8 @@
   ],
   "own_files": [
     "../../skills/framemotion/assets/mg-styles-engine/README.md",
+    "../../skills/framemotion/assets/mg-styles-engine/framemotion/morph-scenes.js",
+    "../../skills/framemotion/assets/mg-styles-engine/framemotion/spark-letters.js",
     "../../skills/framemotion/assets/mg-styles-engine/tools/make_grain.py",
     "../../skills/framemotion/assets/mg-styles-engine/textures/grain_fine_2048.png"
   ]

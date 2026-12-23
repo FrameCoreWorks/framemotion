@@ -62,6 +62,20 @@ for (const [id, orders] of [['mg-synthwave', [[40, 150], [140, 150], [280, 40, 1
   });
 }
 
+test('mg-morph and mg-cel-boil bring their own parts, and no Chinese line is left in the default words', async () => {
+  const morph = entries.find((e) => e.id === 'mg-morph'), sources = [];
+  for (const params of [{}, {finish: 'flat'}]) {
+    const built = await BUILDERS.mgstyles(morph, ENGINES, params);
+    try { sources.push(fs.readFileSync(path.join(built.dir, 'demos/08-morph/index.html'), 'utf8')); } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+  }
+  assert.match(sources[0], /framemotion-scenes\.js/);
+  assert.doesNotMatch(sources[1], /framemotion-scenes\.js/);
+  for (const id of ['mg-morph', 'mg-cel-boil', 'mg-hud', 'mg-flat-vector', 'mg-pixel', 'mg-bauhaus']) {
+    const entry = entries.find((e) => e.id === id);
+    for (const word of [...entry.words ?? [], ...Object.values(entry.build.replace ?? {})]) assert.doesNotMatch(word, /\p{Script=Han}/u, `${id}: ${word}`);
+  }
+});
+
 test('mg-synthwave: replace swaps a sample text, and an unknown one stops the build', async () => {
   const synth = entries.find((e) => e.id === 'mg-synthwave');
   const built = await BUILDERS.mgstyles(synth, ENGINES, {replace: {'NEON DRIVE': 'ZAŻÓŁĆ'}});

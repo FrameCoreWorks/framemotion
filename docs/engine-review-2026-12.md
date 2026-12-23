@@ -155,6 +155,12 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `excalidraw-sketch` (0.49.0) | improved again | A small strip in 9:16, and outlines that appeared while the pen was elsewhere. The camera stays near the pen, which draws every stroke |
 | `hairline-spice-rack` (0.49.0) | improved again | Jars that only lifted, a name under the app's buttons, one format. The lid floats and the spice turns in the air; name in the safe area; 9:16, 1:1, 16:9 |
 | `pixel-slash-wipe`, `sakuga-fx-reel` (0.49.0) | other formats | The cut covered a band of a tall frame; sound words left a wide one. Both fixed |
+| `mg-morph` (0.50.0) | improved | One shape on an empty ground. Now a cut-paper world stands behind each shape, with depth and shadow (`finish: layered`); `flat` stays |
+| `mg-cel-boil` (0.50.0) | improved | The sparks could only write one Chinese word. Now a stroke alphabet writes any word, Polish letters included |
+| `mg-hud`, `mg-pixel`, `mg-bauhaus`, `mg-flat-vector` (0.50.0) | words | Chinese lines left in the picture. Now English by default, whole dialogue in the pixel level, your own tagline in the flat city |
+| `quarks-3d-effects` (0.50.0) | improved | A grey blob of smoke, one burst of sparks, blurry dots for magic, under an empty black sky. Now a night clearing with stars, firs, shadows and bloom; flame tongues, a spark fountain, a rune ring with ribbons |
+| `p5-brush` (0.50.0) | two new drawings | Small sketches in the middle of the page with lines through one another. Now a windowsill and a mountain lake that fill any format, with hidden lines |
+| `cutaway-piranha` (0.50.0) | improved | A white dashboard. Now the machine at night under water, with beams, plankton and a rim light (`look: deep`); `page` stays |
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

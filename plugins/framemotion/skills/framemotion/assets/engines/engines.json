@@ -1956,7 +1956,7 @@
         "drawing": {
           "type": "string",
           "default": "still-life",
-          "about": "still-life (a cup and pears) or landscape (mountains over a lake)",
+          "about": "still-life (a morning windowsill) or landscape (a mountain lake at evening)",
           "enum": [
             "still-life",
             "landscape"

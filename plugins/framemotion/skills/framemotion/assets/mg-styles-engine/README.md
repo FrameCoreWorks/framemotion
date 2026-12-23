@@ -32,6 +32,7 @@ node ../engines/kit/render-engine.mjs --engine mg-synthwave --frames 0,150,290 -
 - `upstream/assets/textures/paper/Paper001_4K_color.jpg`: ambientCG Paper001 (CC0), the paper of the morph and Bauhaus films.
 - `fonts/`: the open fonts the films name, from google/fonts (OFL 1.1, texts in `fonts/licences/`). CJK faces are subset to the films' characters plus Latin and Polish letters; Fraunces and Outfit are static instances. Fusion Pixel 12 comes from its own release (TakWolf/fusion-pixel-font 2026.11.10, OFL, subset). Five brand faces that are not open fonts (HarmonyOS Sans SC, Alimama ShuHeiTi, Douyin Sans, Alibaba PuHuiTi, Resource Han Rounded) are drawn with Noto Sans SC instead, so those lines look a little different from upstream's films.
 - `upstream/demos/22-hud/assets/land-50m.json`: world map outlines the HUD film reads (upstream records Natural Earth map data, public domain).
+- `framemotion/morph-scenes.js`, `framemotion/spark-letters.js`: FrameMotion's own parts for `mg-morph` (a cut-paper world behind each shape: a table in morning light, sunrise hills, the sea, a pop-up town; `finish: layered`, the default, or `flat` for the author's plain grounds) and `mg-cel-boil` (a stroke alphabet, so the sparks write any word).
 - `textures/grain_fine_2048.png`: FrameMotion's own grain plate (`tools/make_grain.py`), in place of upstream's, whose source is not recorded.
 
 ## How it renders
@@ -44,18 +45,18 @@ FrameMotion's fix (`MG_FIXES` in the builder, applied to the built copy; the bun
 
 ## Formats
 
-Every film is laid out for 16:9 (1920×1080). There is no vertical version: do not offer these films for a 9:16 reel.
+Every film is laid out for 16:9 (1920×1080). In a tall or square frame `fit: follow` moves a window with the action (every film here has a track); captions written across the whole width still read best in 16:9.
 
 ## Your own words
 
-These are the author's showcase films. The `replace` setting swaps a sample text, exactly as written in the film's code, for yours; a sample text that is not found stops the build. Polish letters work (the open fonts carry Latin Extended-A). The registry already replaces the Chinese lines it can with English defaults (`build.replace`); yours win over those.
+These are the author's showcase films. The `replace` setting swaps a sample text, exactly as written in the film's code, for yours; a sample text that is not found stops the build. Polish letters work (the open fonts carry Latin Extended-A). Every film speaks English by default: the registry already replaces the Chinese lines with English ones (`build.replace`); yours win over those.
 
 | Film | Sample texts you can replace | Notes |
 | --- | --- | --- |
 | `mg-synthwave` | `NEON DRIVE` (default title), `Midnight` (script), `SUMMER 1986  ·  IN HI-FI STEREO` | checked: `{"replace": {"NEON DRIVE": "FRAMECORE"}}` |
 | `mg-liquid` | `drop` (the wordmark), `万物始于一滴` (tagline; default English) | the wordmark must keep four letters (one per bead); checked with `kawa` |
 | `mg-hud` | `TARGET`, `LOCKED`, `目标锁定` (default `LOCK ON`) | checked |
-| `mg-cel-boil` | `一帧一帧`, `亲手点亮` (tagline), `星火牌`, `安 全 火 柴` (matchbox) | `HAND MADE` and the big `手作` are lettered stroke by stroke: not replaceable |
+| `mg-cel-boil` | `SPARK` (the word the sparks write), `HAND MADE`, `一帧一帧`, `亲手点亮` (tagline), `星火牌`, `安 全 火 柴` (matchbox) | the sparks know A to Z, Polish letters, digits and `! ? . - & '`; another sign stops the build; checked with `Żółć!` and `Ręczna robota 2027` |
 | `mg-line-art` | `始于一线` (tagline; default `one line`) | |
 | `mg-isometric` | `让城市自己生长` (tagline; default `A city grows`), `CITY OS · 144 TILES · ONLINE` | |
 | `mg-pixel` | `欢迎来到像素世界！`, `神秘宝箱 像素冒险` (dialogue; English defaults) | the `PIXEL QUEST` logo is built letter by letter: not replaceable |

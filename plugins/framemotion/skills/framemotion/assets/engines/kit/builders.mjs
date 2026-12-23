@@ -1150,7 +1150,7 @@ ${code}
     walk(path.join(dir, 'demos', film));
     // FrameMotion fixes, applied to the built copy (the bundled files stay byte-identical to upstream).
     const scenes = MG_SCENES[film], flat = params.finish === 'flat' || Boolean(params.film);
-    if (scenes && !flat) fs.copyFileSync(path.join(engine, 'framemotion', scenes[0]), path.join(dir, 'demos', film, scenes[1], 'framemotion-scenes.js'));
+    if (scenes) fs.copyFileSync(path.join(engine, 'framemotion', scenes[0]), path.join(dir, 'demos', film, scenes[1], 'framemotion-scenes.js'));
     for (const [file, from, to, only] of MG_FIXES[film] ?? []) {
       if (only === 'layered' && flat) continue;
       const f = path.join(dir, 'demos', film, file), text = fs.readFileSync(f, 'utf8');
