@@ -116,9 +116,12 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `bot-avatar`, `bot-avatar-reel` | improved | An object on pure white. A lit studio in its own colour (`background: studio`) |
 | `kaventro-blank`, `art-flat-science` | improved | Flat colour to the edges. The shared studio light |
 | `mg-line-art` | improved | The drawn city faded to a dim 3-pixel trace. The line is 4.5 pixels, the width the author uses for reels, and stays gold |
+| `meme-inserts` (0.42.0) | redrawn | Flat outlined words and small shapes. Now solid letters, a clock that races and stops, a scratched record, veins, an inked arrow |
+| `reanimate` (0.42.0) | new finish | Thin black lines on white. Now chalk on a lit blackboard; `finish: plain` keeps the clean picture |
+| `fluid-neon` (0.42.0) | new film | Two mirrored jets flooded the frame with flat colour. Now the streams cross, curl and fade into the dark |
 | `reels-graph`, `reels-graph-pl` | redrawn | A small thin line alone on a page. Now a solid wall in a lit room whose ridge is the graph, with a ball of light rolling up it |
 | `pixel-slash-wipe` | improved | A cut from nothing to a starry nothing. It now cuts from a lit hall to a night town, so it shows what a transition does |
 
 Tried and dropped: the studio light on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 
-Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above). Known to be plainer than the rest and left: `reanimate` (diagrams for formulas, plain by purpose), `meme-inserts` (overlays for other footage), and `photoreal-room` and `photoreal-studio`, where a change of light means a new bake.
+Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above). Known to be plainer than the rest and left: `photoreal-room` and `photoreal-studio`, where a change of light means a new bake.

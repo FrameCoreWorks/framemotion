@@ -8,6 +8,8 @@ Registry id `reanimate` ([`engines.json`](../engines.json)). All five packs (the
 
 Clean vector strokes on Reanimate's canvas: 16 × 9 units, origin in the centre, y pointing up, strokes 0.05 units wide. Shapes draw themselves along their outline (`partialSvg`, `drawInE`), move, fade, slide and swap through transitions, and scenes place sprites and variables on a timeline.
 
+The page shows the drawing in chalk on a lit blackboard (`finish: "board"`, the default): the white page turns into the board, the ink into chalk with the tooth of the board in it, colours keep their hue. Drawings made of pictures or colour samples (`raster`, the map films, `fe_morph`) keep their own look, and `finish: "plain"` shows Reanimate's own picture. The board is laid over the engine's SVG by [`board.mjs`](board.mjs); the SVG itself is never changed.
+
 ## Use it
 
 ```bash

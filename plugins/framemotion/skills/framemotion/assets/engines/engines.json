@@ -5605,7 +5605,7 @@
       "id": "reanimate",
       "title": "Reanimate engine: vector drawings and maths animations (own engine ported from Reanimate)",
       "group": "explainers",
-      "about": "Self-drawing lines, TeX, colour maps, 20 map projections, Fourier circles, shape morphs and two films; 16:9, 9:16, 1:1, 4:5.",
+      "about": "Formulas, curves, maps and morphs that draw themselves in chalk on a lit blackboard.",
       "good_for": [
         "explainer",
         "background"
@@ -5622,19 +5622,20 @@
         "height": 1080
       },
       "fps": 30,
-      "duration": 2,
+      "duration": 4,
       "readme": "reanimate/README.md",
       "sources": [
         "reanimate-haskell"
       ],
       "blocks": [
         "reanimate/core/index.mjs",
-        "reanimate/engine.mjs"
+        "reanimate/engine.mjs",
+        "reanimate/board.mjs"
       ],
       "params": {
         "example": {
           "type": "string",
-          "default": "drawCircle",
+          "default": "latex_basic",
           "timing": true,
           "enum": [
             "addStatic",
@@ -5814,6 +5815,15 @@
             "small"
           ],
           "about": "the Earth's picture in map_projection_distortion: 'large' is Natural Earth II at 1280x640, 'small' is Reanimate's built-in 300x150 smallEarth"
+        },
+        "finish": {
+          "type": "string",
+          "default": "board",
+          "enum": [
+            "board",
+            "plain"
+          ],
+          "about": "'board' draws it in chalk on a lit blackboard (drawings made of pictures or colour samples keep their own look); 'plain' is Reanimate's own clean picture"
         }
       },
       "flat_frames": [

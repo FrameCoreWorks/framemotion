@@ -8,15 +8,15 @@ When to use it, and how it fits with clips from outside sources (Vlipsy and othe
 
 | `insert` | What it does | Length | Text | Sound cues (s, kind) |
 | --- | --- | --- | --- | --- |
-| `slam-text` | words slam in at `x`,`y` with a shake and speed lines, hold, snap away | 2.0 s | `text` (default "WAIT WHAT?!") | 0.12 impact, 1.82 whoosh |
+| `slam-text` | solid block letters slam in at `x`,`y` with a shake, splinters and speed lines, hold, snap away | 2.0 s | `text` (default "WAIT WHAT?!") | 0.12 impact, 1.82 whoosh |
 | `impact-caption` | top line and bottom line in heavy outlined capitals, each popping in | 2.6 s | `text` top, `text2` bottom | 0.0 pop, 0.7 pop |
-| `time-card` | full-frame card on turning rays ("3 HOURS LATER"); covers the frame | 2.2 s | `text` | 0.0 whoosh, 0.3 pop |
+| `time-card` | full-frame comic card ("3 HOURS LATER") on turning rays: a clock whose hands race on and brake to a stop; covers the frame | 2.2 s | `text` | 0.0 whoosh, 0.3 pop |
 | `focus-lines` | anime focus lines close in on `x`,`y` and flicker | 1.6 s | optional `text` under the point | 0.0 riser |
-| `pixel-shades` | pixel sunglasses slide down onto `x`,`y` (the eyes) and land with a bounce | 2.6 s | optional `text` below after the landing | 1.0 click |
-| `doom-vignette` | edges close in dark and red on two heartbeats around `x`,`y` | 2.0 s | optional `text` near the bottom | 0.05 boom, 0.65 boom |
+| `pixel-shades` | pixel sunglasses slide down onto `x`,`y` (the eyes) and land with a bounce; a glint runs over the lenses | 2.6 s | optional `text` below after the landing | 1.0 click |
+| `doom-vignette` | edges close in dark and red on two heartbeats, veins swell in from the sides, the face stays free, around `x`,`y` | 2.0 s | optional `text` near the bottom | 0.05 boom, 0.65 boom |
 | `pointer-label` | a hand-drawn arrow draws itself to `x`,`y` and a marker label pops | 2.2 s | `text` (default "THAT'S ME") | 0.0 whoosh, 0.45 pop |
 | `question-marks` | three question marks pop around a head at `x`,`y` and wobble | 2.2 s | `text` (the mark) | 0.0, 0.18, 0.36 pop |
-| `record-scratch` | white flash, a frame border, a typed "*record scratch*" label and a second line | 2.6 s | `text`, `text2` | 0.0 scratch, 0.9 click |
+| `record-scratch` | white flash, a frame border, a record dragged back by the needle, a typed "*record scratch*" label and a second line | 2.6 s | `text`, `text2` | 0.0 scratch, 0.9 click |
 
 Every insert holds its words for at least 1 s before the 0.18 s exit, and text stays inside the platform safe area (9:16: the top 14 % and the bottom 35 % stay free; 16:9: 10 % and 14 %). Long words shrink to fit two lines. The Permanent Marker face of `pointer-label` has Latin letters only, so text with other letters (Polish included) is lettered in Anton.
 

@@ -6,7 +6,7 @@
 <style>
   html, body { margin: 0; background: #fff; overflow: hidden; }
   #stage { display: block; }
-  #stage > svg { display: block; }
+  #stage svg { display: block; }
 </style>
 </head>
 <body>
@@ -21,12 +21,13 @@
 <script src="../node_modules/mathjax/es5/tex-svg-full.js"></script>
 <script type="module">
 // FrameCore Works' own engine, ported from the Haskell library Reanimate (public domain): settings come
-// as JSON in ?params (example, width, height, fps, screen, fit, earth); the frame is SVG drawn by core/.
+// as JSON in ?params (example, width, height, fps, screen, fit, earth, finish); the frame is SVG drawn by core/.
 // `screen` is the canvas in units, [16, 9] by Reanimate's default; without it the short side is 9 units
 // (1080x1920 gives [9, 16] for a reel). A `screen` whose proportions differ from width x height would
 // stretch the picture, so it is refused. `fit` ('contain' or 'cover') scales an example drawn for 16 x 9
 // to the canvas: all of it with empty bands, or filling the frame with the sides cropped.
-import {createReanimateEngine} from './engine.mjs';
+import {createReanimateEngine, frameSvg} from './engine.mjs';
+import {makeBoard, keepsItsColours} from './board.mjs';
 import {EXAMPLES} from './examples/index.mjs';
 import {useMathJax} from './tex-mathjax.mjs';
 import {fitScreenA} from './core/formats.mjs';
@@ -54,7 +55,11 @@ async function loadImage(url) {
 const earth = EXAMPLES[example].usesEarth && (params.earth ?? 'large') === 'large' ? await loadImage(new URL('./data/earth-ne2-1280.jpg', import.meta.url)) : undefined;
 const fit = params.fit ?? 'none';
 const film = fit === 'none' ? EXAMPLES[example]({screen, earth}) : fitScreenA(EXAMPLES[example]({screen: [16, 9], earth}), screen, fit);
-const engine = createReanimateEngine(film, {id: 'reanimate', width, height, fps, screen, mount: stage});
+// finish: 'board' draws the film in chalk on a lit blackboard; drawings made of pictures or colour samples
+// keep their own look. 'plain' is Reanimate's own picture.
+const chalk = (params.finish ?? 'board') === 'board' && !keepsItsColours(example, frameSvg(film, film.duration / 2, {width, height, screen}));
+const board = chalk ? await makeBoard(stage, {width, height}) : null;
+const engine = createReanimateEngine(film, {id: 'reanimate', width, height, fps, screen, mount: board?.mount ?? stage, onFrame: board?.frame});
 engine.seek(0);
 window.__framemotion = {engine, element: '#stage', ready: true, checks: {examples: () => Object.keys(EXAMPLES)}};
 </script>

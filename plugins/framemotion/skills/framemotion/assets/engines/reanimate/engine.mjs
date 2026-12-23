@@ -6,13 +6,14 @@ import {frameAt, renderSvg} from './core/index.mjs';
 /**
  * createReanimateEngine(animation, {id, width, height, fps, screen, mount}): `mount` is the element the
  * frame's SVG is written into; `screen` is the canvas in units ([16, 9] by default, [9, 16] for a reel).
+ * `onFrame(svg)`, when given, runs before a changed frame is shown (the board finish uses it).
  * seek(t) clamps t to the animation, like Reanimate's frameAt.
  */
-export function createReanimateEngine(animation, {id = 'reanimate', width = 1920, height = 1080, fps = 30, screen, mount}) {
+export function createReanimateEngine(animation, {id = 'reanimate', width = 1920, height = 1080, fps = 30, screen, mount, onFrame}) {
   let last = null;
   const draw = (t) => {
     const svg = renderSvg(frameAt(t, animation), {width, height, screen});
-    if (svg !== last) { mount.innerHTML = svg; last = svg; }
+    if (svg !== last) { onFrame?.(svg); mount.innerHTML = svg; last = svg; }
   };
   return defineEngine({id, width, height, fps, duration: animation.duration, seek: draw});
 }

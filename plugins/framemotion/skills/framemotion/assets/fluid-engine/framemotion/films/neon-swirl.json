@@ -1,5 +1,5 @@
 {
-  "about": "Upstream's glowing look as a 16:9 background: two coloured streams circle each other and three bursts of colour on the beat (1, 2.5, 4 s). 6 s.",
+  "about": "Glowing coloured streams as a 16:9 background: two streams cross and curl around each other, and three bursts of colour on the beat (1, 2.5, 4 s) light the dark between them. 6 s.",
   "look": "neon",
   "seconds": 6,
   "emitters": [
@@ -7,40 +7,40 @@
       "from": 0,
       "to": 6,
       "at": [
-        0.2,
-        0.7
+        0.14,
+        0.62
       ],
       "to_at": [
-        0.8,
-        0.3
+        0.72,
+        0.34
       ],
-      "angle": 20,
-      "force": 620,
+      "angle": 35,
+      "force": 300,
       "colour": "#00a8ff",
-      "strength": 0.075,
-      "radius": 0.3,
-      "sway": 60,
-      "sway_hz": 0.5
+      "strength": 0.16,
+      "radius": 0.16,
+      "sway": 110,
+      "sway_hz": 0.7
     },
     {
       "from": 0,
       "to": 6,
       "at": [
-        0.8,
-        0.7
+        0.9,
+        0.4
       ],
       "to_at": [
-        0.2,
-        0.3
+        0.34,
+        0.66
       ],
-      "angle": 160,
-      "force": 620,
+      "angle": 200,
+      "force": 300,
       "colour": "#ff2bd6",
-      "strength": 0.075,
-      "radius": 0.3,
-      "sway": 60,
-      "sway_hz": 0.5,
-      "phase": 3.14
+      "strength": 0.16,
+      "radius": 0.16,
+      "sway": 110,
+      "sway_hz": 0.7,
+      "phase": 1.9
     }
   ],
   "bursts": [
@@ -51,14 +51,14 @@
         0.5
       ],
       "count": 10,
-      "force": 2200,
+      "force": 1500,
       "colours": [
         "#ffb300",
         "#00e5a0",
         "#7a5cff"
       ],
-      "strength": 0.42,
-      "radius": 0.3
+      "strength": 0.45,
+      "radius": 0.2
     },
     {
       "t": 2.5,
@@ -67,13 +67,13 @@
         0.4
       ],
       "count": 8,
-      "force": 1800,
+      "force": 1500,
       "colours": [
         "#ff4d4d",
         "#00a8ff"
       ],
-      "strength": 0.42,
-      "radius": 0.3
+      "strength": 0.45,
+      "radius": 0.2
     },
     {
       "t": 4,
@@ -82,18 +82,18 @@
         0.6
       ],
       "count": 8,
-      "force": 1800,
+      "force": 1500,
       "colours": [
         "#00e5a0",
         "#ff2bd6"
       ],
-      "strength": 0.42,
-      "radius": 0.3
+      "strength": 0.45,
+      "radius": 0.2
     }
   ],
   "config": {
-    "DENSITY_DISSIPATION": 0.85,
-    "VELOCITY_DISSIPATION": 0.4,
-    "CURL": 22
+    "DENSITY_DISSIPATION": 1.9,
+    "VELOCITY_DISSIPATION": 1.1,
+    "CURL": 34
   }
 }
