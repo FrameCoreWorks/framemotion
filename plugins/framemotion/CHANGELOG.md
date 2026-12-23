@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.39.0 (2026-12-23)
+
+Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 23 engines, weakest first; the list with what was wrong is in the repository's engine review.
+
+- **Lyric film** (`lyric-sync`): words set as a poster that fills the frame, a lit stage, an own picture behind the words (`setting`, `picture`).
+- **Studio light** for 11 flat launch and art scenes: lamp, spill, haze and grain in one shared pass (`light`, 0 turns it off).
+- **Two quiet reels redrawn:** a wooden tree that blossoms, and a ball of light on steps that light up backwards.
+- **Anime hits on manga pages** (`background: manga`): colour field, halftone and speed lines behind each hit, a torn-in page change, negative impact frames.
+- **Pixel effects light their surroundings:** a dungeon hall and a night valley take the place, colour and strength of the lamp from the effect's own pixels.
+- **Stick figures stand somewhere** (`place`): a meadow, a city or a night in painted planes with depth, and a shadow under each figure. Your own films stay bare until you ask.
+- **The walker walks down a street** of inked houses, and the camera goes with him.
+- **Fixed:** grey fog over vertical cartoon reels. The film grain of all later scenes was painted over the current one.
+
 ## 0.38.0 (2026-12-23)
 
 Triggers: the owner could not open a 39 MB demo film on his phone, and a trial in which a fresh session made a whole reel alone.

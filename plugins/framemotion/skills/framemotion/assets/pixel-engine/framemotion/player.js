@@ -3,6 +3,7 @@
 // effect with the same seed, stepped 1/fps at a time from 0 to the frame, drawn over a backdrop with the
 // stand-in actor, then scaled up with whole pixels (no smoothing) to the film's size.
 import { createFrame, clearFrame, createFx, composite, painterFor, drawActor, stockActor, actorAlphaOf, backdrop } from '../src/core/index.js';
+import { ROOMS, room } from './rooms.js';
 
 const SPEC = window.PIXEL_SPEC;   // {fx, options, seed, bg, actor, scale, seconds, width, height, fps}
 const mod0 = await import(`../src/fx/${SPEC.fx}.js`);
@@ -17,9 +18,10 @@ const k = SPEC.scale ?? Math.max(1, Math.floor(screen ? Math.min(W / EW, H / EH)
 // The pixel grid covers the whole film: the effect sits in the middle, the backdrop fills the rest.
 const w = Math.ceil(W / k), h = Math.ceil(H / k), mx = Math.floor((w - EW) / 2), my = Math.floor((h - EH) / 2);
 const fps = meta.fps;   // the effect's own step, so the motion matches upstream's renders
-const bg = (SPEC.bg ?? meta.bg) === 'none' ? null : backdrop(SPEC.bg ?? meta.bg, w, h, OY + my);
+const lit = ROOMS.includes(SPEC.bg) ? room(SPEC.bg, w, h, SPEC.floor ? h * SPEC.floor : OY + my, OX + mx) : null;
+const bg = lit || (SPEC.bg ?? meta.bg) === 'none' ? null : backdrop(SPEC.bg ?? meta.bg, w, h, OY + my);
 const shown = createFrame(w, h, -mx, -my);
-const rgba = new Uint8ClampedArray(w * h * 4), img = new ImageData(rgba, w, h);
+const rgba = new Uint8ClampedArray(w * h * 4), shone = lit ? new Uint8ClampedArray(w * h * 4) : rgba, img = new ImageData(shone, w, h);
 const small = new OffscreenCanvas(w, h), sg = small.getContext('2d');
 const canvas = document.getElementById('c');
 canvas.width = W; canvas.height = H;
@@ -39,6 +41,7 @@ window.renderFrameAt = async (t) => {
     actorAlphaOf(mod, meta.loop ? inst.t % meta.duration : Math.min(inst.t, meta.duration), inst.options));
   inst.draw(shown, 'front');
   composite(shown, rgba, bg);
+  if (lit) lit(rgba, shone);
   sg.putImageData(img, 0, 0);
   g.clearRect(0, 0, W, H);
   g.drawImage(small, 0, 0, w * k, h * k);

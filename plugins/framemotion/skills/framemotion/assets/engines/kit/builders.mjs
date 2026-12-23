@@ -380,6 +380,11 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     fs.copyFileSync(path.join(ours, 'reel.css'), path.join(dir, '.sm/fm-reel.css'));
     fs.cpSync(path.join(ours, 'fonts'), path.join(dir, '.sm/fm-fonts'), {recursive: true});
     const words = wordTimes(dir);
+    // the painted place behind the figures (framemotion/places.js): the call's, else the film's own, else the sample's
+    const own = JSON.parse(fs.readFileSync(path.join(dir, 'film.json'), 'utf8')).place;
+    const place = (params.place || own) ?? (params.film ? 'none' : entry.build.place ?? 'none');
+    if (!['none', 'auto', 'meadow', 'city', 'night'].includes(place)) throw new RangeError(`${entry.id}: place is none, auto, meadow, city or night (got ${place})`);
+    fs.copyFileSync(path.join(ours, 'places.js'), path.join(dir, '.sm/fm-places.js'));
     const fps = entry.fps ?? 30;
     let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     html = html.replace('<link rel="stylesheet" href=".sm/sm.css">', '<link rel="stylesheet" href=".sm/sm.css">\n  <link rel="stylesheet" href=".sm/fm-reel.css">');
@@ -388,7 +393,8 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     // With plain 2D transforms the figure is drawn in place: the same every time, and sharper.
     html = html.replace('<script src="film.js"></script>', () => '<script>gsap.config({force3D: false});</script>\n<script src="film.js"></script>\n' +
       (words ? `  <script>window.SM_WORDS = ${JSON.stringify(words).replace(/</g, '\\u003c')};</script>\n` : '') +
-      '  <script src=".sm/fm-reel.js"></script>');
+      '  <script src=".sm/fm-reel.js"></script>' +
+      (place === 'none' ? '' : `\n  <script>window.SM_PLACE = ${JSON.stringify(place)};</script>\n  <script src=".sm/fm-places.js"></script>`));
     const tail = html.lastIndexOf('</body>');
     html = html.slice(0, tail) + `<script>
     window.FILM_INFO = {W: ${W}, H: ${H}, FPS: ${fps}, frames: ${Math.round(total * fps)}};
@@ -405,8 +411,11 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         s.style.visibility = (t >= a && t < b) || (s === last && t >= b) ? 'visible' : 'hidden';
       }
       const film = window.__timelines.stickman;
+      // the places are painted before the first move of the timeline, so their shadows are on it from the start
+      if (window.SM_BEFORE) for (const f of window.SM_BEFORE.splice(0)) f();
       if (t < at) film.seek(0);
       film.seek(t);
+      if (window.SM_AFTER) for (const f of window.SM_AFTER) f(t);
       at = t;
     };
   </script>
@@ -797,7 +806,13 @@ Object.defineProperty(THREE.Object3D.prototype, 'frustumCulled', {get: () => fal
     const fps = entry.fps;
     if (60 % fps) throw new Error(`${entry.id}: the line-art loop steps 1/60 s, so fps must divide 60 (got ${fps})`);
     const {build} = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/esbuild/lib/main.js')).href);
-    const out = await build({entryPoints: [path.join(source, tag[1])], bundle: true, write: false, format: 'iife', target: 'es2020', logLevel: 'silent'});
+    // the walker's street (framemotion/street.ts) is added to the example's own page, whose file stays as upstream wrote it
+    const street = entry.build.street && !params.film && params.setting !== 'bare';
+    if (params.setting && !['street', 'bare'].includes(params.setting)) throw new RangeError(`${entry.id}: setting is street or bare (got ${params.setting})`);
+    const entryFile = street
+      ? {stdin: {contents: `import ${JSON.stringify(path.join(source, tag[1]))};\nimport ${JSON.stringify(path.join(engine, 'framemotion/street.ts'))};`, resolveDir: source, loader: 'ts'}}
+      : {entryPoints: [path.join(source, tag[1])]};
+    const out = await build({...entryFile, bundle: true, write: false, format: 'iife', target: 'es2020', logLevel: 'silent'});
     const code = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
     const seed = params.seed || (entry.build.seed ?? 11);
     if (!Number.isInteger(seed) || seed < 1 || seed > 2147483646) throw new Error(`${entry.id}: build.seed must be a whole number from 1 to 2147483646`);
@@ -1285,6 +1300,13 @@ ${code}
     const dir = temp(entry.id);
     fs.cpSync(path.join(engine, 'page'), dir, {recursive: true});
     fs.writeFileSync(path.join(dir, 'timing.json'), JSON.stringify(timing));
+    if (params.picture) {
+      const from = path.resolve(params.picture), ext = path.extname(from).toLowerCase();
+      if (!['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw new RangeError(`${entry.id}: the picture must be a JPG, PNG or WebP file (got "${params.picture}").`);
+      if (!fs.existsSync(from) || !fs.statSync(from).isFile()) throw new RangeError(`${entry.id}: no picture at ${from}.`);
+      if (fs.statSync(from).size > 20 * 1024 * 1024) throw new RangeError(`${entry.id}: ${from} is over 20 MB; use a smaller picture.`);
+      fs.copyFileSync(from, path.join(dir, `picture${ext}`));
+    }
     fs.mkdirSync(path.join(dir, 'fonts', 'fill'), {recursive: true});
     fs.cpSync(path.join(engine, 'fonts', 'stroke'), path.join(dir, 'fonts', 'stroke'), {recursive: true});
     const fill = LYRIC_FILL[params.font ?? entry.params?.font?.default ?? 'archivo'];
@@ -1322,9 +1344,9 @@ ${code}
     const get = (key) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
     const zoom = get('zoom');
     const background = get('background');
-    if (!/^(paper|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is paper, none or a #rrggbb colour (got ${background})`);
+    if (!/^(paper|manga|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is paper, manga, none or a #rrggbb colour (got ${background})`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    const {resolveFilm} = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
+    const {resolveFilm, hitsOf} = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
     let resolved;
     try { resolved = resolveFilm(film, {w: Math.round(width / zoom), h: Math.round(height / zoom)}); } catch (e) { throw new Error(`${entry.id}: ${file}: ${e.message}`); }
     const palette = get('palette') ?? {};
@@ -1334,7 +1356,7 @@ ${code}
       }
     }
     if (!/^#[0-9a-fA-F]{6}$/.test(get('accent'))) throw new Error(`${entry.id}: accent is a #rrggbb colour`);
-    const spec = {film: {cues: resolved.cues}, width, height, fps: entry.fps ?? 30, seconds: resolved.seconds, zoom, background,
+    const spec = {film: {cues: resolved.cues}, hits: background === 'manga' ? hitsOf(resolved.cues, {w: width / zoom, h: height / zoom}) : [], width, height, fps: entry.fps ?? 30, seconds: resolved.seconds, zoom, background,
       theme: get('theme'), accent: get('accent'), palette, seed: get('seed'), onTwos: get('on_twos')};
     const dir = temp(entry.id);
     fs.cpSync(path.join(engine, 'framemotion/player.js'), path.join(dir, 'player.js'));

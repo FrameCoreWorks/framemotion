@@ -93,3 +93,20 @@ Read: the graph and hairline code in full; the other builders only where a frame
 - Every engine in these groups was drawn at two frames in the order later, earlier, then again: all repeat, `stickman-vertical` after its fix. Papercraft was left to the suite.
 - Read in full: the library pages, the gl-transitions page, the line-art and pixel builders, the Stickman seek. The rest only where a frame looked wrong.
 - `NOT_RUN`: a graphics card, macOS, whole films watched at speed.
+
+## Second round: every engine to a finished look (2026-12-23)
+
+Trigger: the owner asked for the engines that exist to be brought to master level, without new ones. The frames of all of them were looked at again and ordered from the weakest. Where the words above say "stay", this table is newer.
+
+| Engine | Verdict | What was wrong, what changed |
+| --- | --- | --- |
+| `lyric-sync` | improved | Even lines on an empty page. Now a poster setting (rows fill the measure), a lit stage with dust and paper, a line that rises as the next one comes, and an own picture behind the words |
+| `launch-type`, `launch-type-pl`, `launch-charts`, `launch-shapes`, `launch-particles`, `launch-ui`, `launch-ui-vertical`, `launch-cartoon`, `launch-3d`, `art-kinetic-type-pl`, `art-finance-chart-pl` | improved | Flat colour to the edges. One shared studio light (`light`) |
+| `reels-hairline-tree` | redrawn | Hairlines. Now a wooden tree with roots that blossoms on the payoff |
+| `reels-minimal-line-art` | redrawn | A dot on thin lines. Now a ball of light on solid steps that light up backwards on the payoff |
+| `sakuga-fx`, `sakuga-fx-reel` | improved | Small effects on empty cream. A printed manga page behind every hit (`background: manga`), larger moves; `paper` and `none` stay |
+| `pixel-torch`, `pixel-level-up`, `pixel-big-explosion` | improved | Alone in the dark. Now in a hall or over a valley lit by the effect itself |
+| `stickman-hello`, `stickman-vertical`, `stickman-reel` | improved | A line on one flat colour. Painted places with depth (`place`), contact shadows. A bug: the grain of every later scene of a `reelLook` film lay over the picture as grey fog, because a filter paints inside a hidden scene |
+| `lineart-walker` | improved | One lamp, and empty paper when the man had walked out. Now a street, and the camera goes with him |
+
+Not touched in this round: every engine not named here.

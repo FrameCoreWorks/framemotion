@@ -51,9 +51,18 @@ for (const [id, orders] of [['lineart-walker', [[40, 300, 150], [150, 300, 40], 
 }
 
 test('lineart-walker stands on its paper: the page colour is in the frame, not a clear (black) background', {skip: browserSkip, timeout: 120000}, async () => {
-  const {page, close} = await kit.openEngine('lineart-walker', {});
+  const {page, close} = await kit.openEngine('lineart-walker', {params: {setting: 'bare'}});
   try {
     const px = await page.evaluate(async () => { await window.__framemotion.engine.seekFrame(60); return [...document.getElementById('fm-canvas').getContext('2d').getImageData(4, 4, 1, 1).data]; });
     assert.deepEqual(px, [253, 252, 248, 255]);
   } finally { await close(); }
+});
+
+test('lineart-walker walks along a street; an unknown setting stops the build', {skip: buildSkip}, async () => {
+  const built = await BUILDERS.lineart(walker, ENGINES), bare = await BUILDERS.lineart(walker, ENGINES, {setting: 'bare'});
+  const text = (b) => fs.readFileSync(path.join(b.dir, b.page), 'utf8');
+  assert.match(text(built), /fm-row/);
+  assert.doesNotMatch(text(bare), /fm-row/, 'bare is upstream\'s own drawing');
+  await assert.rejects(BUILDERS.lineart(walker, ENGINES, {setting: 'beach'}), /setting is street or bare/);
+  for (const b of [built, bare]) fs.rmSync(b.dir, {recursive: true, force: true});
 });

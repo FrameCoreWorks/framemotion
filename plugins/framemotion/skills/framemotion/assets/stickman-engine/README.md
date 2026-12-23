@@ -15,6 +15,7 @@ Stick-figure explainers, short stories and faceless channel videos drawn as code
 | `framemotion/reel.js` | FrameMotion's additions (Apache-2.0), listed in its header | ours |
 | `framemotion/reel.css` | Latin Extended font faces and the text-layer fix below | ours |
 | `framemotion/fonts/` | Latin Extended subsets of Inter (400 to 900) and Caveat (400, 700) from `@fontsource/inter` 5.2.8 and `@fontsource/caveat` 5.2.8, with their OFL texts | fonts unchanged, OFL 1.1 |
+| `framemotion/places.js` | Painted places behind the figures (`place`: `auto`, `meadow`, `city`, `night`, `none`): sky, light and three to five planes that move by their own depth with the camera, and a contact shadow under each figure. The samples use `auto`; your film has none until `place` in the call or in its `film.json` | ours |
 | `framemotion/reel-sample/` | A 40 s 9:16 cartoon reel in 11 set-ups that uses every addition | ours |
 
 The one change: `engine/sm-rig.js` accepts `headScale` on a figure (`sc.figure({ headScale: 1.9 })`), marked by a comment line in the file. A bigger head grows upwards, so the figure is taller than its `size`. The [source manifest](../../../../integrations/stickman-kino/source-manifest.json) records the original hash and the new one; every other file matches the upstream byte for byte, and a test checks both.

@@ -166,6 +166,8 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
   let params = {...(entry.frame === 'fitted' ? {} : {width, height}), ...(s.params ?? {})};
+  // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
+  if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
   let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
   const clock = () => { const {fps: efps, totalFrames} = probe.engine; return {efps, map: new Map(needed.map((k) => [k, Math.min(totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * efps))]))}; };
   let {efps, map} = clock();
@@ -173,7 +175,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     let ground;
     if (entry.colors?.length && !s.params?.colors && s.params?.film === undefined) {   // which of its colours fills the picture is measured, not guessed
       const look = path.join(folder, 'probe'), all = [...new Set(map.values())], three = [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
-      await renderFrames(s.engine, {frames: three, out: look, params, gpu, root, once: true});
+      await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, once: true});
       const seen = [];
       for (const f of fs.readdirSync(look)) seen.push((await report.finisher.measure([path.join(look, f)])).ground);
       ground = groundOf(entry.colors, seen);

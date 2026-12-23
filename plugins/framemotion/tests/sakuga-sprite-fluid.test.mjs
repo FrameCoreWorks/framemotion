@@ -25,9 +25,17 @@ test('sakuga cues: beats, moves and lengths resolve; bad cues are named', () => 
   assert.throws(() => resolveFilm({seconds: 4, cues: [{t: 1, move: 'impact'}]}, {w: 400, h: 400}), /point/);
 });
 
+test('the manga ground gets one page per hit, at the hit', async () => {
+  const {resolveFilm, hitsOf} = await import('../skills/framemotion/assets/sakuga-engine/framemotion/cues.mjs');
+  const stage = {w: 400, h: 800};
+  const r = resolveFilm({seconds: 4, cues: [{t: 0.5, move: 'impact', at: [100, 200]}, {t: 2, move: 'slam', at: [200, 700]}]}, stage);
+  assert.deepEqual(hitsOf(r.cues, stage).map((h) => [h.kind, h.t, h.x, h.y]), [['impact', 0.5, 100, 200], ['slam', 2, 200, 700]]);
+  assert.deepEqual(hitsOf([], stage), [{t: 0, kind: 'focus', x: 200, y: 400}]);
+});
+
 test('the builders stop on a missing film, a bad colour or a bad setting', async () => {
   await assert.rejects(BUILDERS.sakuga(entry('sakuga-fx'), ENGINES, {film: 'no-such'}), /no film/);
-  await assert.rejects(BUILDERS.sakuga(entry('sakuga-fx'), ENGINES, {background: 'blue'}), /background is paper, none/);
+  await assert.rejects(BUILDERS.sakuga(entry('sakuga-fx'), ENGINES, {background: 'blue'}), /background is paper, manga, none/);
   await assert.rejects(BUILDERS.sakuga(entry('sakuga-fx'), ENGINES, {accent: 'red'}), /accent/);
   await assert.rejects(BUILDERS.sakuga(entry('sakuga-fx'), ENGINES, {palette: {fill: 'nope'}}), /palette/);
   await assert.rejects(BUILDERS.spritestack(entry('sprite-stack'), ENGINES, {sheet: '/no/such.png'}), /no slice strip/);

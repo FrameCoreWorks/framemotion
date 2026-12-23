@@ -1,5 +1,6 @@
 {
   "about": "A 4.5 s anime clash on paper: speed lines, a dash, the impact with its sound word, a lightning bolt, a Z slash, a ground slam and a closing star. Stage 432 x 432 at zoom 2.5 (1080 x 1080).",
+  "background": "manga",
   "seconds": 4.5,
   "cues": [
     {"t": 0, "fx": "focusLines", "args": [216, 216], "opts": {"rx": 150, "ry": 150, "outer": 420, "n": 56, "life": 0.9}},

@@ -18,6 +18,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {LIGHT} from './light.mjs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {buildEntry} from './builders.mjs';
@@ -71,7 +72,7 @@ export function registry(root = ENGINES_ROOT) {
   const reg = JSON.parse(fs.readFileSync(path.join(root, 'engines.json'), 'utf8'));
   if (reg.settings) {
     for (const e of reg.engines) {
-      const shared = {...reg.settings.all, ...(e.frame ? reg.settings.fitted : {}), ...reg.settings[settingsRow(e)]};
+      const shared = {...reg.settings.all, ...(e.light !== undefined ? {light: {...reg.settings.lit.light, default: e.light}} : {}), ...(e.frame ? reg.settings.fitted : {}), ...reg.settings[settingsRow(e)]};
       if (e.params?.duration) delete shared.length;   // its own duration setting already says how long it is
       for (const [name, spec] of Object.entries(shared)) shared[name] = {...spec, shared: true};
       e.params = {...shared, ...e.params};
@@ -286,6 +287,9 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const ready = await page.evaluate(() => window.__framemotion?.ready === true);
   if (!ready) { await close(); throw new Error('Engine page never set window.__framemotion.ready'); }
   await fitFrame(page, entry, params, {width, height});
+  // studio light (kit/light.mjs) on the finished picture, for the engines that draw flat
+  const light = entry.light === undefined ? 0 : params.light ?? entry.params.light.default;
+  if (light > 0) await page.evaluate(`${LIGHT} window.__fmLightAmount = ${Number(light)};`);
   if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
   if (entry.transparent) {
     // A film made to lie over footage: drop every background (a template's preview checkerboard
@@ -325,6 +329,7 @@ async function fitFrame(page, entry, params, drawn) {
 
 /** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
 const COMPOSE = `window.__fmCompose = (source, w, h) => {
+  if (window.__fmLightAmount) source = window.__fmLight(source, w, h);
   const f = window.__fmFit;
   if (!f) return source;
   const out = document.createElement('canvas');
@@ -401,6 +406,8 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     const fm = window.__framemotion;
     if (!fm.canvas && times) return null;
     let used = 1, c;
+    const e = fm.engine;
+    window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
       const average = await window.__fmAverage(async (i) => { await fm.engine.seek(times[i]); return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height); }, times.length);
       c = average.picture; used = average.used;

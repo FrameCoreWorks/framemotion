@@ -72,3 +72,21 @@ test('stickman figures move with plain 2D transforms', {skip: browserSkip, timeo
     assert.deepEqual(styles.filter((t) => t.includes('3d')), []);
   } finally { await session.close(); }
 });
+
+test('a painted place stands behind the figures, moves with the camera, and only one scene grains the picture', {skip: browserSkip, timeout: 180000}, async () => {
+  const session = await kit.openEngine('stickman-reel', {});
+  try {
+    const at = (f) => session.page.evaluate(async (frame) => {
+      await window.__framemotion.engine.seekFrame(frame);
+      const here = [...document.querySelectorAll('section.clip')].find((s) => s.style.visibility === 'visible');
+      const grain = [...document.querySelectorAll('.sm-stage > svg')].filter((s) => s.querySelector('feTurbulence') && getComputedStyle(s).display !== 'none');
+      return {planes: [...here.querySelectorAll('.sm-decor > g > g[transform]')].map((g) => g.getAttribute('transform')), grain: grain.length, own: grain.every((g) => here.contains(g))};
+    }, f);
+    const a = await at(10), b = await at(70);
+    assert.ok(a.planes.length >= 4, 'several planes of depth');
+    assert.notDeepEqual(a.planes, b.planes, 'the planes follow the camera');
+    // a filter paints even in a hidden scene: the grain of every later scene once lay over the picture as grey fog
+    assert.deepEqual([a.grain, a.own], [1, true]);
+  } finally { await session.close(); }
+  await assert.rejects(kit.renderFrames('stickman-hello', {frames: [0], params: {place: 'moon'}}), /place/);
+});

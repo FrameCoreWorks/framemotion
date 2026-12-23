@@ -119,6 +119,20 @@ function expand(move, t, stage, where) {
   }
 }
 
+/** The film's hits, for the manga ground: which effect sets the page, when and where. Effects within 0.25 s are one hit. */
+const HIT = {focusLines: 'focus', impactFlash: 'impact', burst: 'impact', zSlash: 'slash', seamSlash: 'slash', kutsunaBolt: 'bolt', groundSlamSmoke: 'slam', starNova: 'flash', afterimageDash: 'dash', auraSwirl: 'aura'};
+export function hitsOf(cues, stage) {
+  const hits = [];
+  for (const c of cues) {
+    const kind = HIT[c.fx];
+    if (!kind || (hits.length && c.t - hits.at(-1).t < 0.25)) continue;
+    const a = c.args.map(Number);
+    const at = c.fx === 'kutsunaBolt' ? [a[2], a[3]] : c.fx === 'afterimageDash' ? [(a[0] + a[1]) / 2, a[2]] : [a[0], a[1]];
+    hits.push({t: c.t, kind, x: Number.isFinite(at[0]) ? at[0] : stage.w / 2, y: Number.isFinite(at[1]) ? at[1] : stage.h / 2});
+  }
+  return hits.length ? hits : [{t: 0, kind: 'focus', x: stage.w / 2, y: stage.h / 2}];
+}
+
 /** The flat, time-sorted list of core calls for a film on a stage of {w, h} stage pixels. */
 export function resolveFilm(film, stage) {
   if (!film || !Array.isArray(film.cues) || !film.cues.length) throw new RangeError('a film needs "cues"');

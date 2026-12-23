@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- FrameMotion's look for the minimal-line-art reel: a ball of light on solid steps that light up behind it at the payoff, instead of outlines on black. Same spec fields, timing and length as styles/minimal-line-art
+     (claude-animation-skills, MIT, Copyright (c) 2026 Artem Novitckii), whose upstream template stays unchanged; the
+     layout and timing numbers come from there, the drawing is FrameCore Works' own. Extra optional field: "accent" (#rrggbb). -->
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Poppins';font-weight:400;src:url(fonts/poppins-latin-400-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#07080b}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden}
+#c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+.cap{position:absolute;left:90px;width:900px;top:290px;text-align:center;font:400 80px/1.14 'Poppins';letter-spacing:-.02em;text-wrap:balance}
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="cap" id="c1"></div><div class="cap" id="c2"></div>
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+const SPEC = __SPEC__, DUR = Number(document.getElementById('root').dataset.duration), TAU = Math.PI * 2;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const AC = /^#[0-9a-f]{6}$/i.test(SPEC.accent ?? '') ? SPEC.accent : '#FFB03A', LIGHT = !!SPEC.light;
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v)).join(',')},${a})`;
+const A = rgb(AC), WHITE = [255, 251, 242], INK = [24, 24, 30];
+const LINE = LIGHT ? INK : [236, 232, 224], HOT = LIGHT ? A : mix(A, WHITE, .72), PAPER = LIGHT ? [246, 242, 234] : [7, 8, 12];
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const out3 = (x) => 1 - (1 - clamp(x)) ** 3, out5 = (x) => 1 - (1 - clamp(x)) ** 5, inOut = (x) => .5 - .5 * Math.cos(Math.PI * clamp(x));
+const back = (x) => { x = clamp(x) - 1; return 1 + 2.4 * x ** 3 + 1.4 * x ** 2; };
+let seed = SPEC.seed ?? 5;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// a soft pool of light; on the light page it is a wash of the accent
+const pool = (x, y, r, c, a) => { if (a <= .002) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); for (const [s, k] of [[0, 1], [.25, .56], [.5, .25], [.75, .07], [1, 0]]) g.addColorStop(s, css(c, a * k)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+const caps = [document.getElementById('c1'), document.getElementById('c2')];
+caps.forEach((c, i) => { c.textContent = SPEC.lines[i] ?? (i ? '' : SPEC.lines[0]); c.style.color = css(LIGHT ? INK : [248, 244, 236]); });
+// a line of words rises out of a blur; the first leaves as the second comes
+const say = (t, at) => caps.forEach((c, i) => {
+  const only = SPEC.lines.length < 2, k = i ? out3((t - at) / .4) : out3((t - .08) / .4), gone = i || only ? 0 : inOut((t - at + .16) / .16);
+  c.style.opacity = i && only ? 0 : k * (1 - gone); c.style.transform = `translateY(${(1 - k) * 34 - gone * 26}px)`; c.style.filter = k < 1 ? `blur(${((1 - k) * 9).toFixed(2)}px)` : 'none';
+});
+// The steps of styles/minimal-line-art: same count, hops and payoff time. Here the ball is a light: it lights each step
+// it lands on, and when it looks back from the top the whole way it came lights up behind it.
+const N = SPEC.steps, LX = 96, RX = 984, pitch = (RX - LX) / N, BW = pitch - 14, R = 36, STEP = Math.min(.5, Math.max(.3, 1.6 / (N - 1)));
+const BX = [...Array(N)].map((_, k) => LX + pitch * (k + .5)), TOP = [...Array(N)].map((_, k) => 1330 - k * (560 / (N - 1)));
+const TP = .42 + STEP * (N - 2) + .58, up = (k) => k ? .42 + STEP * (k - 1) : .12, hop = (k) => .42 + STEP * (k - 1) + .2, land = (k) => k ? hop(k) + .3 : .3;
+const motes = []; for (let i = 0; i < 46; i++) motes.push([rnd() * TAU, 150 + rnd() * 380, 2 + rnd() * 5, rnd() * .5, rnd()]);
+const dust = []; for (let i = 0; i < 60; i++) dust.push([rnd() * 1080, rnd() * 1920, .8 + rnd() * 2, rnd() * TAU]);
+function ball(t) {
+  let x = BX[0], y = TOP[0] - R, sx = 1, sy = 1, last = 0;
+  for (let k = 1; k < N; k++) {
+    const h = hop(k); if (t < h - .05) break;
+    if (t < h) { const q = (t - h + .05) / .05; sy = 1 - .22 * q; sx = 1 + .18 * q; break; }
+    const q = clamp((t - h) / .3), y0 = TOP[k - 1] - R, y1 = TOP[k] - R, peak = Math.min(y0, y1) - 130;
+    x = lerp(BX[k - 1], BX[k], q); y = q < .5 ? lerp(y0, peak, 1 - (1 - q * 2) ** 2) : lerp(peak, y1, (q * 2 - 1) ** 2);
+    if (q < 1) { const v = Math.abs(q - .5) * 2; sy = 1 + .16 * v; sx = 1 - .11 * v; } else { const w = t - h - .3, e = Math.exp(-w * 13) * Math.cos(w * 26); sy = 1 - .3 * e; sx = 1 + .24 * e; last = k; }
+  }
+  return { x, y: y + R * (1 - sy), sx, sy, last };
+}
+function draw(t) {
+  const dt = t - TP, b = ball(t), rest = clamp(dt / 1.2);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const sky = ctx.createLinearGradient(0, 0, 0, 1920);
+  if (LIGHT) { sky.addColorStop(0, '#faf7f0'); sky.addColorStop(1, '#e8e1d5'); } else { sky.addColorStop(0, '#0b0d18'); sky.addColorStop(.6, '#090a12'); sky.addColorStop(1, '#040407'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 1080, 1920);
+  // the camera leans after the ball and goes slowly closer; it never pulls back
+  const z = lerp(1, 1.06, inOut(t / DUR)), cx = lerp(BX[0], BX[N - 1], inOut(t / TP)); ctx.translate(540, 1000); ctx.scale(z, z); ctx.translate(-540 - (cx - 540) * .05, -1000);
+  if (!LIGHT) for (const [x, y, r, p] of dust) { ctx.fillStyle = css(mix(A, WHITE, .5), .10 + .08 * Math.sin(t * 1.4 + p)); ctx.beginPath(); ctx.arc(x + Math.sin(t * .4 + p) * 14, y - t * 12, r, 0, TAU); ctx.fill(); }
+  const born = back(t / .26);
+  pool(b.x, b.y, 620 + 220 * out3(dt / .7), A, (LIGHT ? .16 : .24) * born + (LIGHT ? .10 : .16) * out3(dt / .5));
+  for (let k = 0; k < N; k++) {
+    const y = lerp(2000, TOP[k], out5((t - up(k)) / .42)); if (y > 1990) continue;
+    const x = BX[k] - BW / 2, near = Math.exp(-(((b.x - BX[k]) / 210) ** 2)) * clamp(1.2 - Math.abs(b.y + R - y) / 420);
+    const hit = t > land(k) ? Math.exp(-(t - land(k)) * 3.2) : 0, back2 = out3((dt - .12 - (N - 1 - k) * .11) / .35);   // the way back lights from the top down
+    const glow = clamp(near * .5 + hit * .7 + back2 * .85 + (t > land(k) ? .12 : 0));
+    const face = ctx.createLinearGradient(0, y, 0, y + 760), base = LIGHT ? [226, 219, 207] : [27, 30, 44];
+    face.addColorStop(0, css(mix(base, A, LIGHT ? glow * .85 : glow * .8))); face.addColorStop(.32, css(mix(base, A, glow * .3))); face.addColorStop(1, css(mix(base, PAPER, .75)));
+    ctx.fillStyle = face; ctx.beginPath(); ctx.roundRect(x, y, BW, 1960 - y + 200, [10, 10, 0, 0]); ctx.fill();
+    // the side turned to the light, the side turned away, and the lit edge the ball lands on
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y + 6, BW, 900); ctx.clip(); pool(b.x < BX[k] ? x : x + BW, y + 60, 460, LIGHT ? WHITE : A, .30 * near + .10 * back2); ctx.restore();
+    ctx.fillStyle = css(mix(LINE, HOT, glow), .42 + .58 * glow); ctx.beginPath(); ctx.roundRect(x, y, BW, 9, [9, 9, 0, 0]); ctx.fill();
+    if (!LIGHT) pool(BX[k], y, BW * 1.15, A, .34 * hit + .20 * back2);
+  }
+  // landing rings
+  for (let k = 0; k < N; k++) { const q = (t - land(k)) / .5; if (q <= 0 || q >= 1) continue; ctx.strokeStyle = css(HOT, (1 - q) ** 2 * .9); ctx.lineWidth = 5 * (1 - q) + 1; ctx.beginPath(); ctx.ellipse(BX[k], TOP[k] - 1, BW * (.25 + .27 * out3(q)), 20 * out3(q) + 3, 0, Math.PI, TAU); ctx.stroke(); }
+  if (dt > 0) {
+    // the payoff: the ball becomes a small sun, its rays turn once and settle
+    ctx.save(); ctx.translate(b.x, b.y);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + dt * .16, k = out5((dt - .04 - (i % 2) * .08) / .5), r0 = R + 30, r1 = r0 + (i % 2 ? 52 : 96) * k; if (k <= 0) continue; ctx.strokeStyle = css(HOT, .95 - .35 * rest); ctx.lineCap = 'round'; ctx.lineWidth = i % 2 ? 5 : 8; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke(); }
+    ctx.restore();
+    for (const [a, d, r, w, c] of motes) { const q = clamp((dt - w * .2) / 1.5); if (q <= 0) continue; ctx.fillStyle = css(mix(A, WHITE, LIGHT ? 0 : c * .7), clamp(q * 8) * (1 - q * .55)); ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * d * out3(q), b.y + Math.sin(a) * d * out3(q) + q * q * 46, r * (1 - q * .3), 0, TAU); ctx.fill(); }
+  }
+  // the ball: a lamp with a hot core
+  if (born > 0) {
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.sx * born, b.sy * born); pool(0, 0, R * 3.4, A, .55);
+    const g = ctx.createRadialGradient(-R * .2, -R * .25, 0, 0, 0, R); g.addColorStop(0, css(LIGHT ? mix(A, WHITE, .5) : WHITE)); g.addColorStop(.55, css(LIGHT ? A : mix(A, WHITE, .7))); g.addColorStop(1, css(A));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  say(t, TP);
+}
+const gsap = window.gsap, tl = gsap.timeline({ paused: true }), st = { t: 0 };
+draw(0);
+tl.to(st, { t: DUR, duration: DUR, ease: 'none', onUpdate: () => draw(st.t) }, 0);
+window.__timelines = window.__timelines || {};
+window.__timelines["main"] = tl;
+})();
+</script>
+</div>
+</body></html>
