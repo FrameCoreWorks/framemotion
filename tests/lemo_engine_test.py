@@ -76,7 +76,8 @@ class LemoEngineTest(unittest.TestCase):
                 self.assertEqual((e['adapter'], e['duration'], e['size']), ('renderFrameAt', 'page', {'width': 1920, 'height': 1080}))
                 self.assertTrue((ENGINE / 'styles' / e['build']['style'] / 'demo/index.html').is_file())
                 self.assertIn(f"| `{e['build']['style']}`", readme)
-                self.assertEqual('screenshot' in e, e['kind'] == 'three')
+                # Impasto writes its end-card lines in the page, over the canvas
+                self.assertEqual('screenshot' in e, e['kind'] == 'three' or e['build']['style'] == 'impasto')
 
 
 if __name__ == '__main__':
