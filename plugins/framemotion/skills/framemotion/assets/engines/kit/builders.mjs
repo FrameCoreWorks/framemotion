@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
@@ -382,7 +383,10 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const fps = entry.fps ?? 30;
     let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     html = html.replace('<link rel="stylesheet" href=".sm/sm.css">', '<link rel="stylesheet" href=".sm/sm.css">\n  <link rel="stylesheet" href=".sm/fm-reel.css">');
-    html = html.replace('<script src="film.js"></script>', () => '<script src="film.js"></script>\n' +
+    // GSAP writes translate3d while a tween runs, which makes every limb a texture that Chromium turns on the emulated
+    // graphics card. Its edges then depended on what the browser had drawn before (CI on some machines, 2026-12-23).
+    // With plain 2D transforms the figure is drawn in place: the same every time, and sharper.
+    html = html.replace('<script src="film.js"></script>', () => '<script>gsap.config({force3D: false});</script>\n<script src="film.js"></script>\n' +
       (words ? `  <script>window.SM_WORDS = ${JSON.stringify(words).replace(/</g, '\\u003c')};</script>\n` : '') +
       '  <script src=".sm/fm-reel.js"></script>');
     const tail = html.lastIndexOf('</body>');
@@ -490,6 +494,9 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const source = readSpec(entry, enginesRoot, entry.build.spec, params);
     const dir = temp(entry.id);
     const specFile = path.join(dir, 'spec.json');
+    // The map's own small words in the film's language; upstream writes them in English inside its template.
+    const {words, locale, ...rest} = source.spec;
+    if (style === 'map-route') source.spec = rest;
     fs.writeFileSync(specFile, JSON.stringify(source.spec));
     const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
     if (run.status !== 0) throw new RangeError(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
@@ -506,6 +513,21 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       return finish(dir, html, "(t) => { window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent('hf-seek', {detail: {time: t}})); }", 1080, 1920, frames);
     }
     if (style === 'map-route') {
+      const say = {arrived: 'Arrived', min: 'min', in: 'in', to_go: 'to go', ...words};
+      const odd = Object.entries(say).find(([k, v]) => !['arrived', 'min', 'in', 'to_go'].includes(k) || typeof v !== 'string' || v.length > 24);
+      if (odd) throw new Error(`${entry.id}: words takes arrived, min, in and to_go, each up to 24 characters (got ${odd[0]})`);
+      if (!spec.template) for (const [was, now] of [
+        ["`${x.toFixed(1).replace(/\\.0$/, '')} ${UNIT}`", '`${x.toLocaleString(FM.locale, {maximumFractionDigits: 1})} ${UNIT}`'],
+        ['`${MIN} min · ${fmtD(KM)}`', '`${MIN} ${FM.min} · ${fmtD(KM)}`'],
+        ["'Arrived' : `${Math.max(1, Math.round(MIN * (1 - pr)))} min`", 'FM.arrived : `${Math.max(1, Math.round(MIN * (1 - pr)))} ${FM.min}`'],
+        ['`${fmtD(KM)} in ${MIN} min` : `${fmtD(Math.max(.1, left))} to go`', '`${fmtD(KM)} ${FM.in} ${MIN} ${FM.min}` : `${fmtD(Math.max(.1, left))} ${FM.to_go}`'],
+        ['card.style.opacity = ca;', "card.style.opacity = ca; document.getElementById('eta').style.opacity = 1 - ca;"],   // the pin's card says it all then
+        ['const W = 1080, H = 1920, DUR', () => `const FM = ${JSON.stringify({...say, locale: locale ?? 'en-GB'}).replace(/</g, '\\u003c')};\nconst W = 1080, H = 1920, DUR`]]) {
+        if (!html.includes(was)) throw new Error(`${entry.id}: the map's template no longer holds ${was}`);
+        html = html.replace(was, typeof now === 'function' ? now : () => now);
+      }
+      // Upstream's cards are set for a tablet; on a phone their second lines were under 20 pixels.
+      if (!spec.template) html = html.replace('</style>', () => '.lbl{font-size:33px}#eta{top:272px}#eta b{font-size:48px}#eta span{font-size:35px}#card b{font-size:52px}#card span{font-size:38px}</style>');
       three(dir, ['environments/RoomEnvironment.js']);
       return finish(dir, html, "(t) => { window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent('hf-seek', {detail: {time: t}})); }", 1080, 1920, frames);
     }
@@ -617,6 +639,13 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
       }
       const walk = (v) => Array.isArray(v) ? v.map(walk) : v && typeof v === 'object'
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : media(v) ? `_spec/${copied.get(v)}` : v;
+      const flat = fs.readFileSync(path.join(engine, '../../framemotion/flat-art.js'), 'utf8');   // our pictures for the science clip
+      const art = {};
+      vm.runInNewContext(flat, {window: art});
+      for (const name of [spec.data?.art, ...(spec.cues ?? []).map((q) => q.data?.art)]) {
+        if (name && !art.FLAT_ART.names.includes(name)) throw new Error(`art: there is no picture "${name}" (known: ${art.FLAT_ART.names.join(', ')})`);
+      }
+      html = html.replace('<script src="clip.js"></script>', () => `<script>\n${flat}</script>\n<script src="clip.js"></script>`);
       html = html.replace('<script src="clip.js"></script>', () =>
         `<script>window.CLIP_SPEC = ${JSON.stringify(walk(spec)).replace(/</g, '\\u003c')};</script>\n<script src="clip.js"></script>`);
     } else {
@@ -1263,6 +1292,22 @@ ${code}
     return {dir, page: 'index.html', query: {}};
   },
   /**
+   * Window: a finger writes on a fogged pane. The page with the lyric-sync engine's single-line letters, and the user's
+   * picture behind the glass when one is given.
+   */
+  async window(entry, enginesRoot, params = {}) {
+    const lyric = sibling(enginesRoot, 'lyric-sync-engine'), dir = temp(entry.id);
+    fs.cpSync(path.join(sibling(enginesRoot, 'window-engine'), 'page'), dir, {recursive: true});
+    for (const f of ['stroke.mjs', 'util.mjs']) fs.copyFileSync(path.join(lyric, 'page', f), path.join(dir, f));
+    fs.cpSync(path.join(lyric, 'fonts', 'stroke'), path.join(dir, 'fonts'), {recursive: true});
+    if (params.picture) {
+      const file = path.resolve(enginesRoot, params.picture), type = path.extname(file).toLowerCase();
+      if (!['.png', '.jpg', '.jpeg', '.webp'].includes(type) || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`${entry.id}: no picture "${params.picture}" (PNG, JPG or WebP)`);
+      fs.copyFileSync(file, path.join(dir, `picture${type}`));
+    }
+    return {dir, page: 'index.html', query: {}};
+  },
+  /**
    * Sakuga VFX: a cue sheet of anime effects (a film in sakuga-engine/framemotion/films or a JSON file of your
    * own) played on the unchanged core by FrameMotion's player, which reloads the core for every frame.
    */
@@ -1409,7 +1454,7 @@ ${code}
     const colour = get('color') || own || '#ff6a1a';
     if (!/^#[0-9a-fA-F]{6}$/.test(colour)) throw new Error(`${entry.id}: color is a #rrggbb colour`);
     if (!/^#[0-9a-fA-F]{6}$/.test(get('eye_color'))) throw new Error(`${entry.id}: eye_color is a #rrggbb colour`);
-    if (!['flat', 'glass', 'fluffy'].includes(get('material'))) throw new Error(`${entry.id}: material is flat, glass or fluffy`);
+    if (!['clay', 'flat', 'glass', 'fluffy'].includes(get('material'))) throw new Error(`${entry.id}: material is clay, flat, glass or fluffy`);
     const background = get('background');
     if (!/^(none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is none (transparent) or a #rrggbb colour (got ${background})`);
     const place = {x: 0.5, y: 0.5, size: 0.6, ...(get('place') ?? {})};

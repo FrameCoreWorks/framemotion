@@ -41,6 +41,38 @@ export function track(keys, fallback = ease.inOutCubic) {
 }
 
 /**
+ * Like track, for a body that passes through its poses without stopping at each one: the speed carries over at a key.
+ * The value never leaves the range between two neighbouring keys, so a foot on the floor stays on it, and two equal
+ * keys in a row are a hold. It starts and ends at rest. Use track where a thing really stops.
+ */
+export function flow(keys) {
+  const still = track(keys);   // the same checks and the same holds at both ends
+  const many = Array.isArray(keys[0][1]), rows = keys.map(([, v]) => (many ? v : [v])), n = keys.length;
+  const slope = (i, c) => (rows[i + 1][c] - rows[i][c]) / (keys[i + 1][0] - keys[i][0]);
+  const speeds = rows.map((row, i) => row.map((_, c) => {
+    if (i === 0 || i === n - 1) return 0;
+    const before = slope(i - 1, c), after = slope(i, c);
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);   // the harmonic mean never overshoots
+  }));
+  return (t) => {
+    if (t <= keys[0][0] || t >= keys[n - 1][0]) return still(t);
+    const i = keys.findIndex(([at]) => at > t) - 1, d = keys[i + 1][0] - keys[i][0], k = (t - keys[i][0]) / d;
+    const out = rows[i].map((a, c) => (1 + 2 * k) * (1 - k) ** 2 * a + k * (1 - k) ** 2 * d * speeds[i][c]
+      + k * k * (3 - 2 * k) * rows[i + 1][c] + k * k * (k - 1) * d * speeds[i + 1][c]);
+    return many ? out : out[0];
+  };
+}
+
+/**
+ * The small life of a body that stands still: about -1..1, slow and never twice the same, from two waves that do not
+ * meet. `link` is the place in a chain (hip 0, chest 1, head 2): every link follows `lag` seconds later.
+ */
+export function alive(t, {seed = 1, link = 0, period = 3.6, lag = 0.12} = {}) {
+  const p = createRng(seed).range(0, 2 * Math.PI), w = (2 * Math.PI) / period, x = t - link * lag;
+  return 0.72 * Math.sin(w * x + p) + 0.28 * Math.sin(w * 1.618 * x + 2.4 * p);
+}
+
+/**
  * A damped spring from `from` to `to`, solved for time t after it is let go (no stepping).
  * hz: swings per second (2 heavy, 4 lively). damping: 1 stops without passing the target, 0.6 passes it once.
  */

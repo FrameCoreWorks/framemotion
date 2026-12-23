@@ -29,7 +29,7 @@ The six spec styles are single beats to cut into a longer reel. For a launch fil
 
    Then encode with sound as the [engine contract](../../references/engine-contract.md#from-frames-to-an-mp4-with-sound) says.
 
-A spec may name its own copy of a style's template with `"template": "<file next to the spec>"`, as upstream allows. Do that for words baked into a template: the map's "Arrived", "min" and "to go".
+A spec may name its own copy of a style's template with `"template": "<file next to the spec>"`, as upstream allows. The map's small words follow the film's language without that: `"words": {"arrived": "Na miejscu", "min": "min", "in": "w", "to_go": "do celu"}` and `"locale": "pl-PL"` for the decimal sign.
 
 Both graph samples name FrameMotion's own template, [`framemotion/templates/graph.html`](framemotion/templates/graph.html): phone-sized words, one accent colour, a filled area under the line, a dot at each value and a line under the number at the end. Next to upstream's fields it takes `"accent"` (`#rrggbb`), `"change"` (a short true sentence, such as `"+467% since January"`; it is never calculated) and `"locale"` (`"pl-PL"` writes `6,8`). A spec without `"template"` draws upstream's black-and-white chart. Its `values` run evenly along the time axis: leave no month out.
 

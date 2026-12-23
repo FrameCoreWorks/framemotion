@@ -1244,9 +1244,9 @@
     },
     {
       "id": "torph-text",
-      "title": "torph: words that morph into each other letter by letter",
+      "title": "Words that melt into each other, or change letter by letter (torph)",
       "group": "text-titles-logos",
-      "about": "One word melts into the next, letter by letter.",
+      "about": "One word melts into the next: every letter's shape flows into a letter of the new word.",
       "good_for": [
         "title",
         "logo"
@@ -1287,6 +1287,15 @@
           "maxItems": 50,
           "maxLength": 60,
           "timing": true
+        },
+        "style": {
+          "type": "string",
+          "default": "liquid",
+          "enum": [
+            "liquid",
+            "letters"
+          ],
+          "about": "liquid: shapes flow into each other like ink; letters: shared letters slide, the others fade (quiet, for interfaces)"
         },
         "hold": {
           "type": "number",
@@ -1355,9 +1364,9 @@
     },
     {
       "id": "tsparticles",
-      "title": "tsParticles: confetti, drifting dust and point networks, stepped on the clock",
+      "title": "Confetti and particles: lit paper confetti (cannons, a burst, a fall), flat confetti, drifting dust and point networks",
       "group": "transitions-effects-backgrounds",
-      "about": "Confetti, drifting dust and a web of linked dots.",
+      "about": "Paper confetti that turns and catches the light, drifting dust and a web of linked dots.",
       "good_for": [
         "effect",
         "background"
@@ -1385,13 +1394,57 @@
       "params": {
         "preset": {
           "type": "string",
-          "default": "confetti",
-          "about": "confetti, drift or links",
+          "default": "paper-cannons",
+          "about": "paper-cannons (from both lower corners), paper-burst (one pop from `at`), paper-fall (from above, all film long): lit paper turning in the air; confetti (flat, graphic), drift, links",
           "enum": [
+            "paper-cannons",
+            "paper-burst",
+            "paper-fall",
             "confetti",
             "drift",
             "links"
           ]
+        },
+        "count": {
+          "type": "integer",
+          "default": 0,
+          "min": 0,
+          "max": 2000,
+          "about": "paper pieces; 0 = chosen for the frame"
+        },
+        "at": {
+          "type": "array",
+          "default": [
+            0.5,
+            0.46
+          ],
+          "items": "number",
+          "minItems": 2,
+          "maxItems": 2,
+          "about": "paper-burst: where it pops, as shares of the width and height"
+        },
+        "start": {
+          "type": "number",
+          "default": 0.15,
+          "min": 0,
+          "max": 600,
+          "about": "paper-cannons and paper-burst: the second of the pop"
+        },
+        "colours": {
+          "type": "array",
+          "default": [
+            "#ff5a36",
+            "#ffc53d",
+            "#2f6bff",
+            "#19b67a",
+            "#ff7ab8",
+            "#fbf7ef"
+          ],
+          "items": "string",
+          "minItems": 1,
+          "maxItems": 12,
+          "maxLength": 7,
+          "about": "paper colours, as #rrggbb: use the brand's"
         },
         "options": {
           "type": "object",
@@ -3333,9 +3386,9 @@
     },
     {
       "id": "art-flat-science",
-      "title": "Art clip, flat science explainer: a centre subject with points and a zoom in (16:9)",
+      "title": "Flat science explainer: illustrated subjects around a centre, and a dive into one of them (16:9 or 9:16)",
       "group": "explainers",
-      "about": "A flat illustration with one subject in the middle, points around it and a zoom in.",
+      "about": "A picture in the middle, illustrated points around it, and a dive inside one of them.",
       "good_for": [
         "explainer"
       ],
@@ -5978,6 +6031,191 @@
       }
     },
     {
+      "id": "fogged-window",
+      "title": "Window: a finger writes on fogged glass, drops run, a hand wipes it clear (any format)",
+      "group": "text-titles-logos",
+      "about": "A finger writes your words on a fogged window; drops run down, a hand wipes the glass and the evening street appears.",
+      "good_for": [
+        "title",
+        "story"
+      ],
+      "inputs": [
+        "text",
+        "image"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "build": {
+        "tool": "window"
+      },
+      "sources": [
+        "pdoom-video"
+      ],
+      "blocks": [],
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../window-engine/README.md",
+      "params": {
+        "pages": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 8,
+          "maxLength": 60,
+          "default": [
+            "see you",
+            "soon"
+          ],
+          "timing": true,
+          "about": "what the finger writes, one text per page (about 1 to 4 words; \\n starts a new line)"
+        },
+        "doodles": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 8,
+          "maxLength": 2000,
+          "default": [],
+          "timing": true,
+          "about": "a drawing above the words of the same page: heart, smile, star, sun, house, or one-line SVG path data in a box of 100 x 100; \"\" for none"
+        },
+        "write_at": {
+          "type": "array",
+          "items": "number",
+          "maxItems": 8,
+          "default": [],
+          "timing": true,
+          "about": "seconds at which the finger starts each page (the song's bars); empty lets the film pace itself"
+        },
+        "hand": {
+          "type": "string",
+          "default": "script",
+          "enum": [
+            "script",
+            "readable",
+            "tech",
+            "felix"
+          ],
+          "about": "the handwriting: script (joined), readable, tech (architect's hand), felix (brush)"
+        },
+        "light": {
+          "type": "string",
+          "default": "night",
+          "enum": [
+            "night",
+            "dusk",
+            "dawn"
+          ],
+          "about": "the street behind the glass: night, dusk or dawn"
+        },
+        "lamp_colors": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 8,
+          "maxLength": 7,
+          "default": [],
+          "about": "#rrggbb colours of the lamps; the first ones come most often"
+        },
+        "picture": {
+          "type": "string",
+          "default": "",
+          "about": "your own picture behind the glass (PNG, JPG or WebP), absolute or from the engines folder; empty draws the street"
+        },
+        "focus": {
+          "type": "number",
+          "default": 0.35,
+          "min": 0,
+          "max": 1,
+          "about": "how far out of focus the view is: bigger lamps, a softer picture"
+        },
+        "finger": {
+          "type": "number",
+          "default": 1,
+          "min": 0.5,
+          "max": 1.8,
+          "about": "width of the finger"
+        },
+        "runs": {
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "max": 2,
+          "about": "how much water runs down"
+        },
+        "hold": {
+          "type": "number",
+          "default": 1.5,
+          "min": 0.3,
+          "max": 10,
+          "timing": true,
+          "about": "seconds each page stays after it is written"
+        },
+        "wipe": {
+          "type": "boolean",
+          "default": true,
+          "timing": true,
+          "about": "a hand wipes the glass after each page"
+        },
+        "ending": {
+          "type": "string",
+          "default": "clear",
+          "enum": [
+            "clear",
+            "stay",
+            "fog"
+          ],
+          "timing": true,
+          "about": "clear: the last wipe leaves the view; stay: the last words stay; fog: the glass closes again, so the film can loop"
+        },
+        "hits": {
+          "type": "array",
+          "items": "number",
+          "maxItems": 400,
+          "default": [],
+          "about": "seconds of beats on which the lamps flare"
+        },
+        "push": {
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "max": 3,
+          "about": "how much the camera moves in"
+        },
+        "seed": {
+          "type": "integer",
+          "default": 3,
+          "min": 0,
+          "max": 4294967295,
+          "about": "another street, other drops"
+        },
+        "layers_off": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 6,
+          "default": [],
+          "about": "layers to turn off for a check: street, fog, marks, water, light, look"
+        },
+        "fps": {
+          "type": "integer",
+          "default": 30,
+          "min": 1,
+          "max": 120,
+          "timing": true,
+          "about": "frames per second"
+        },
+        "duration": {
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 600,
+          "timing": true,
+          "about": "seconds in all; 0 takes what the pages need"
+        }
+      }
+    },
+    {
       "id": "excalidraw-sketch",
       "title": "Excalidraw sketch: your Excalidraw drawing drawn on by hand, line by line, on a whiteboard (any format)",
       "group": "explainers",
@@ -6664,12 +6902,13 @@
         "material": {
           "type": "string",
           "enum": [
+            "clay",
             "flat",
             "glass",
             "fluffy"
           ],
-          "default": "flat",
-          "about": "the body's finish: flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
+          "default": "clay",
+          "about": "the body's finish: clay (soft modelled body under a lamp, with a shadow on the floor), flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
         },
         "depth": {
           "type": "number",
@@ -6779,12 +7018,13 @@
         "material": {
           "type": "string",
           "enum": [
+            "clay",
             "flat",
             "glass",
             "fluffy"
           ],
-          "default": "flat",
-          "about": "the body's finish: flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
+          "default": "clay",
+          "about": "the body's finish: clay (soft modelled body under a lamp, with a shadow on the floor), flat (solid colour), glass (tinted glass with reflections) or fluffy (fur); glass and fluffy need WebGL2 and render slower"
         },
         "depth": {
           "type": "number",

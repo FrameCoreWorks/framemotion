@@ -60,7 +60,7 @@ Not bundled: the three preview GIFs (14 MB), the upstream landing-page README (t
 
    Then encode the frames with sound as the [engine contract](../../references/engine-contract.md#from-frames-to-an-mp4-with-sound) says.
 
-The labels number the parts in screen order, top first, and stay in a column right of the object, inside the frame; their rows never overlap, and while a part is out the others dim to half. The title sits in the top tenth of a tall frame, clear of every shot. Layout follows the frame: in a tall film the object sits in the upper left, in a wide one on the left, and the camera distances are fitted to the frame when the page loads, so any size works. Letters beyond basic Latin (ą, ę, ł, ś, ż …) use Latin Extended faces of Inter and JetBrains Mono, set up by the page.
+The labels number the parts in screen order, top first, and stay in a column right of the object, inside the frame; their rows never overlap, and while a part is out the others step back. A tall film spaces them evenly over the height of the stack; a wide one keeps each beside its part. The title sits in the top tenth of a tall frame, clear of every shot. Layout follows the frame: in a tall film the object sits in the upper left, in a wide one on the left, and the camera distances are fitted to the frame when the page loads, so any size works. Letters beyond basic Latin (ą, ę, ł, ś, ż …) use Latin Extended faces of Inter and JetBrains Mono, set up by the page.
 
 **Taste.** At most six labels in a film; more than that cannot be read. A note is a fact (a material, a size, a number), never a slogan. One accent colour.
 

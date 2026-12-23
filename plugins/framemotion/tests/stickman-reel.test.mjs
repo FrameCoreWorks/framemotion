@@ -53,5 +53,22 @@ test('a stickman frame does not depend on the frames drawn before it', {skip: br
 test('stickman-vertical: a frame inside a scene is the same drawn first or after another scene', {skip: browserSkip, timeout: 300000}, async () => {
   const first = await kit.renderFrames('stickman-vertical', {frames: [535], once: true});
   const after = await kit.renderFrames('stickman-vertical', {frames: [229, 535], once: true});
-  assert.equal(first.frames[0].hash, after.frames[1].hash);
+  // The numbers tell missing speed lines (mean moves) from a different edge of a stroke (it does not).
+  const {hash: a, png: _a, ...alone} = first.frames[0];
+  const {hash: b, png: _b, ...later} = after.frames[1];
+  assert.equal(a, b, `drawn first ${JSON.stringify(alone)}, drawn later ${JSON.stringify(later)}`);
+});
+
+// The cause of the last failure of the test above, checked on every machine: a limb moved with translate3d becomes a
+// texture turned on the emulated graphics card, and its edges then depend on what the browser drew before.
+test('stickman figures move with plain 2D transforms', {skip: browserSkip, timeout: 120000}, async () => {
+  const session = await kit.openEngine('stickman-vertical', {});
+  try {
+    const styles = await session.page.evaluate(async () => {
+      await window.__framemotion.engine.seekFrame(535);
+      return [...document.querySelectorAll('#root *')].map((el) => el.style?.transform ?? '').filter(Boolean);
+    });
+    assert.ok(styles.length > 5, 'the figure is moving');
+    assert.deepEqual(styles.filter((t) => t.includes('3d')), []);
+  } finally { await session.close(); }
 });

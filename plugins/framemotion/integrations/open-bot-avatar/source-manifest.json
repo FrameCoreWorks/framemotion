@@ -16,6 +16,7 @@
   "own_files": [
     "../../skills/framemotion/assets/bot-avatar-engine/README.md",
     "../../skills/framemotion/assets/bot-avatar-engine/framemotion/avatar.mjs",
+    "../../skills/framemotion/assets/bot-avatar-engine/framemotion/clay.js",
     "../../skills/framemotion/assets/bot-avatar-engine/framemotion/cues.mjs",
     "../../skills/framemotion/assets/bot-avatar-engine/framemotion/films/agent-status.json",
     "../../skills/framemotion/assets/bot-avatar-engine/framemotion/films/talk-reel.json",

@@ -160,3 +160,22 @@ test('a frame with broken numbers is counted, and one far whiter than the rest i
   assert.equal(cli.status, 6, cli.stderr);
   assert.match(cli.stderr, /NaN or infinity.*frame 5: \d+ pixels/);
 });
+
+test('flow carries the speed through a pose, keeps every key and never leaves the keys', () => {
+  const keys = [[0, 0], [1, 4], [2, 9], [3, 9], [4, 0]], x = craft.flow(keys), e = 1e-4;
+  for (const [t, v] of keys) assert.ok(Math.abs(x(t) - v) < 1e-9, `key ${t}`);
+  const speed = (t) => (x(t + e) - x(t - e)) / (2 * e);
+  assert.ok(speed(1) > 3, 'it moves through the pose at 1 s');
+  assert.ok(Math.abs(speed(1 - 2 * e) - speed(1 + 2 * e)) < 0.05, 'without a jump of speed');
+  for (let t = -1; t <= 5; t += 0.01) assert.ok(x(t) >= -1e-9 && x(t) <= 9 + 1e-9);
+  assert.equal(x(2.5), 9, 'two equal keys are a hold');
+  assert.deepEqual(craft.flow([[0, [0, 2]], [1, [4, 6]]])(0.5), [2, 4]);
+  assert.equal(craft.flow([[1, 7]])(3), 7);
+});
+
+test('alive stays small, depends on the time only and reaches the next link later', () => {
+  for (let t = 0; t < 20; t += 0.05) assert.ok(Math.abs(craft.alive(t, {seed: 3})) <= 1);
+  assert.equal(craft.alive(4.2, {seed: 3}), craft.alive(4.2, {seed: 3}));
+  assert.ok(Math.abs(craft.alive(2.24, {seed: 3, link: 2, lag: 0.12}) - craft.alive(2, {seed: 3})) < 1e-9);
+  assert.notEqual(craft.alive(1, {seed: 3}), craft.alive(1, {seed: 4}));
+});

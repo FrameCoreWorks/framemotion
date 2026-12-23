@@ -64,6 +64,8 @@ python3 assets/idea-room/ideas.py blind ideas.json --out blind     # [{"id": "..
 python3 assets/idea-room/ideas.py tally blind answers.json          # the readers' answers put back on the ideas
 ```
 
+Before the packets go out, do the **swap test** yourself: put a competitor's name and logo (for a song, another artist) in place of this one. If the film still works, the idea belongs to nobody. Go back to the parts and let something only this client has cause the event.
+
 Two packets come out in opposite orders, because readers, people and models alike, favour a place in the list. Give each to **a different reader who has not seen this conversation**: a person first of all, else two fresh helpers of the host. The key stays with you.
 
 | Answer | What it decides |

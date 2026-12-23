@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.36.0 (2026-12-23)
+
+Owner request 2026-12-23: raise the base engines. All 110 contact sheets were looked at again; the weakest were rebuilt or repaired, and one engine was added for a look that was missing.
+
+- **New engine `fogged-window`** (`assets/window-engine`, own code): a finger writes on a fogged pane, water runs from the letters, a hand wipes it clear on a street at night, dusk or dawn, breath closes it for the next line. Any words with Polish letters, doodles, an own picture behind the glass, lines on a song's bars, any format; about a second a frame without a graphics card.
+- **Confetti is paper now** (`tsparticles`: `paper-cannons`, the new default, `paper-burst`, `paper-fall`): sheets, discs and curled ribbons turn in space, flash under one lamp and pass out of focus by the lens, in the brand's colours. The flat confetti stays as `preset: confetti`.
+- **Words melt into each other** (`torph-text`, `style: liquid`, the new default): every letter's outline flows into a letter of the next word like ink; before, the letters only faded. The quiet version stays as `style: letters`.
+- **The science explainer is illustrated** (`art-flat-science`): 31 flat pictures that move a little (`assets/art-engine/framemotion/flat-art.js`), named per subject with `data.art`; larger subjects, and four points no longer cover the centre's name. Tested in 16:9 and 9:16.
+- **The teardown fills the frame** (`teardown-phone`, `teardown-watch`): the camera is fitted to the parts themselves, the stack is taller in 9:16, labels have room and never touch, dark parts have an edge of light.
+- **The object with eyes is modelled** (`bot-avatar`, `bot-avatar-reel`: `material: clay`, the new default): a round body under a warm lamp, polished eyes and a shadow that stays on the floor when it jumps, from any outline and colour, white included. `flat`, `glass` and `fluffy` stay.
+- **The city map speaks the film's language** (`reels-map-route`): `words`, `locale` and `places` in the values, larger cards for a phone, and the travel card leaves when the pin's card comes.
+- **Stick figures are drawn in place** (`stickman-*`): limbs no longer move as textures, so edges are the same on every machine and in every order.
+- **Speed lines reach the edge** in tall frames (`sakuga-fx-reel`, the `entrance` move).
+- **Project passport** (owner request 2026-12-23): `framecore-passport.json`, shared with Creative Studio and FrameCut, is read before the first question and used for colours, fonts, words and the idea; new decisions are written back and locked fields stay the user's (`assets/project-passport`, Studio's `passport.py` byte for byte).
+- **With no idea, the user's own world comes first**: `SKILL.md` now sends an open brief through the idea room's cards and the blind test, not only to ready mechanisms; in a trial the model had skipped both.
+- **Figures that live** (`kit/craft.mjs`): `flow` carries the speed through a figure's poses instead of stopping at each, `alive` gives a held pose its small breath along the body; described in `references/engine-building.md`.
+- **Three tests on paper**: every scene of the plan is marked page or picture, state or event, so a slide deck is caught before the build; the swap test (another client's name on the film); two whole sketches chosen blind for a showpiece.
+- **Room for more engines**: the bundled Hairline original no longer carries its website, consumer fixtures and own tests, which nothing used; the archive had reached Claude's 5,000-file limit.
+- `NOT_RUN`: a graphics card, the new looks in a delivered client film.
+
 ## 0.35.0 (2026-12-23)
 
 Owner requests 2026-12-23. First: when a song or a music video is dropped in, Claude should recognise the artist and the track by itself and study them before it proposes anything. Second: support for someone who finds it hard to invent and easy to combine.

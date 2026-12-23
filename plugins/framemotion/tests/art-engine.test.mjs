@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import * as kit from '../skills/framemotion/assets/engines/kit/render-engine.mjs';
@@ -50,6 +51,19 @@ test('the kinetic clip\'s page turns are listed flat, and the frames around them
   const report = await kit.renderFrames('art-kinetic-type-pl', {frames: [74, 75, 128, 129], once: true});
   const flat = Object.fromEntries(report.frames.map((f) => [f.frame, [f.flat, Boolean(f.flatExpected)]]));
   assert.deepEqual(flat, {74: [false, false], 75: [true, true], 128: [true, true], 129: [false, false]});
+});
+
+test('the science clip draws its pictures in any order, and names the ones it has when asked for another', {skip: browserSkip, timeout: 300000}, async () => {
+  const names = (() => { const window = {}; vm.runInContext(fs.readFileSync(path.join(LIB, '../../../framemotion/flat-art.js'), 'utf8'), vm.createContext({window})); return window.FLAT_ART.names; })();
+  assert.ok(names.length >= 30 && names.includes('house'));
+  const first = await kit.renderFrames('art-flat-science', {frames: [60, 150], once: true}), back = await kit.renderFrames('art-flat-science', {frames: [150, 60], once: true});
+  assert.equal(first.frames.find((f) => f.frame === 60).hash, back.frames.find((f) => f.frame === 60).hash);
+  const spec = JSON.parse(fs.readFileSync(path.join(ENGINES, '../art-engine/framemotion/samples/flat-science.json'), 'utf8'));
+  assert.deepEqual([spec.data.art, ...spec.cues.map((c) => c.data?.art).filter(Boolean)].filter((n) => !names.includes(n)), [], 'the sample names pictures that exist');
+  spec.data.art = 'unicorn';
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fm-art-')), 'spec.json');
+  fs.writeFileSync(file, JSON.stringify(spec));
+  await assert.rejects(kit.renderFrames('art-flat-science', {params: {spec: file}, frames: [0]}), /no picture "unicorn" \(known: drop/);
 });
 
 test('the style studies name each painter in English with a bundled face', async () => {

@@ -39,7 +39,7 @@ test('each ready look in the registry is one the page knows, and wrong settings 
   const pairs = [['paper-shader', 'shader', PRESETS], ['pixi-filter', 'effect', EFFECTS], ['css-doodle', 'doodle', DOODLES],
     ['tsparticles', 'preset', PARTICLES], ['p5-brush', 'drawing', DRAWINGS]];
   for (const [id, key, table] of pairs) assert.deepEqual([...entry(id).params[key].enum].sort(), Object.keys(table).sort(), `${id}.${key}`);
-  assert.throws(() => kit.validateParams(entry('tsparticles'), {preset: 'snow'}), /must be one of: confetti, drift, links/);
+  assert.throws(() => kit.validateParams(entry('tsparticles'), {preset: 'snow'}), /must be one of: paper-cannons, paper-burst, paper-fall, confetti, drift, links/);
   assert.doesNotThrow(() => kit.validateParams(entry('torph-text'), {words: ['Raz', 'Dwa', 'Trzy']}));
   assert.throws(() => kit.validateParams(entry('torph-text'), {words: 'Raz'}), /must be array/);
   assert.throws(() => kit.validateParams(entry('torph-text'), {words: ['Raz', 3]}), /must hold string items/);
@@ -68,8 +68,12 @@ const CASES = [
   ['pixi-filter', {effect: 'godrays'}, [10, 60, 10]],
   ['css-doodle', {doodle: 'tiles'}, [20, 60, 20]],
   ['torph-text', {}, [34, 90, 34]],
+  ['torph-text', {style: 'letters'}, [34, 90, 34]],
   ['torph-text', {words: ['Raz', 'Dwa', 'Trzy'], hold: 1.5}, [20, 60, 120, 60]],
   ['tsparticles', {preset: 'confetti'}, [0, 30, 90, 30]],
+  ['tsparticles', {}, [12, 40, 90, 40]],
+  ['tsparticles', {preset: 'paper-burst', background: '#ffffff', colours: ['#0044ff']}, [12, 40, 12]],
+  ['tsparticles', {preset: 'paper-fall'}, [0, 60, 0]],
   ['tsparticles', {preset: 'links'}, [30, 90, 30]],
   ['tsparticles', {preset: 'drift', options: {particles: {number: {value: 40}}}}, [30, 90, 30]],
   ['p5-brush', {}, [50, 119, 50]],
@@ -134,6 +138,12 @@ test('tsParticles keeps its colours and paints its background, or leaves it clea
   assert.ok(confetti.colours >= 5, `confetti has its colours (saw ${confetti.colours})`);
   const overlay = await canvasAt('tsparticles', {preset: 'drift', background: 'transparent'}, 60);
   assert.equal(overlay.corner[3], 0, 'an overlay leaves the background clear');
+});
+
+test('paper confetti keeps to the colours it is given, and an overlay stays clear', {skip, timeout: 120000}, async () => {
+  const one = await canvasAt('tsparticles', {preset: 'paper-burst', background: 'transparent', colours: ['#0044ff']}, 30);
+  assert.equal(one.corner[3], 0);
+  await assert.rejects(kit.renderFrames('tsparticles', {params: {colours: ['orange']}, frames: [0]}), /is not a colour like/);
 });
 
 test('a wrong setting found by the page fails at once, not after the time limit', {skip, timeout: 60000}, async () => {

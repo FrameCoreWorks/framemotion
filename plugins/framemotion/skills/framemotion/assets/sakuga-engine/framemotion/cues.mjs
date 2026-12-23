@@ -82,7 +82,8 @@ function expand(move, t, stage, where) {
       ];
     }
     case 'entrance': return [
-      at(0, 'focusLines', [x, y], {rx: 160 * k, ry: 110 * k, outer: 440 * k, n: 56, life: 0.6}),
+      // the lines come from outside the frame, whatever its shape: as far as its farthest corner
+      at(0, 'focusLines', [x, y], {rx: 160 * k, ry: 110 * k, outer: Math.max(440 * k, 1.05 * Math.hypot(Math.max(x, stage.w - x), Math.max(y, stage.h - y))), n: 56, life: 0.6}),
       at(0, 'windSpear', [x - 170 * k, y], {dir: 1, len: 170 * k, thick: 9 * k, life: 0.36}),
       at(0.05, 'afterimageDash', [x - 180 * k, x + 20 * k, y + 40 * k], {w: 70 * k, h: 36 * k, r: 18 * k, life: 0.42}),
       at(0.28, 'kira', [x + 120 * k, y - 50 * k], {r: 14 * k, life: 0.6}),

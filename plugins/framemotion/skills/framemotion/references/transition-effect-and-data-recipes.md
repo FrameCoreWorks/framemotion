@@ -27,7 +27,7 @@ Before building an effect from scratch, check whether a [built-in engine](../ass
 | A shader transition between two pictures (page curl, zoom, morph-like wipes) | `gl-transition`, 236 shaders |
 | Shockwave, god rays, CRT or glitch as a standalone shot | `pixi-filter`, experimental: four effects over its own test picture, settings `effect`, `seed` and `title` only; it cannot yet treat another scene or take the numbers below |
 | A moving shader background, grain or light rays | `paper-shader`, as a background layer |
-| Confetti, drifting dust or a point network, also as a transparent overlay | `tsparticles`; it does not arrange particles into shapes, letters or numbers |
+| Confetti (lit paper: cannons, a burst, a fall), drifting dust or a point network, also as a transparent overlay | `tsparticles`; it does not arrange particles into shapes, letters or numbers |
 | A meme or reaction beat over footage (slammed words, caption meme, time card, focus lines, pixel shades, doom vignette, pointer, question marks, record scratch) | `meme-inserts`, transparent overlays |
 | A transition that is composed (bokeh, collage, Droste, tile flip, camera shake), an effect on a scene or footage (CRT over a UI, halftone, aberration), particles that form a shape, a chart, map or counter | the recipes below, built in HyperFrames or an own engine page |
 

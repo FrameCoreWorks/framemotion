@@ -71,7 +71,7 @@ test('the builder stops on a missing film, avatar or voice and on bad settings',
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {voice: 'no-such.wav'}), /no voice file/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {background: 'blue'}), /background is none/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {color: 'red'}), /color is a #rrggbb/);
-  await assert.rejects(BUILDERS.botavatar(e, ENGINES, {material: 'chrome'}), /material is flat, glass or fluffy/);
+  await assert.rejects(BUILDERS.botavatar(e, ENGINES, {material: 'chrome'}), /material is clay, flat, glass or fluffy/);
   const bad = path.join(scratch, 'bad-avatar.json');
   fs.writeFileSync(bad, JSON.stringify({version: 1, id: 'x', name: 'X', body: {path: 'nonsense'}, eyes: {x: 50, y: 50, spacing: 10, scale: 1}}));
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {avatar: bad}), /not a valid definition/);
@@ -87,7 +87,8 @@ test('the builder stops on a missing film, avatar or voice and on bad settings',
 for (const [id, orders, params] of [
   ['bot-avatar-reel', [[60, 140, 20], [20, 140, 60], [140]], {}],
   ['bot-avatar-reel', [[50, 100], [100, 50]], {background: 'none', voice: 'VOICE'}],
-  ['bot-avatar', [[100, 240], [240, 100]], {material: 'glass'}]]) {
+  ['bot-avatar', [[100, 240], [240, 100]], {material: 'glass'}],
+  ['bot-avatar', [[100], [240, 100]], {material: 'flat'}]]) {
   const label = `${id}${params.background ? ' (overlay, voice)' : ''}${params.material ? ` (${params.material})` : ''}`;
   test(`${label}: a frame does not depend on the frames before it`, {skip: browserSkip, timeout: 900000}, async () => {
     const p = params.voice ? {...params, voice: toneWav(path.join(scratch, 'voice.wav'), 9)} : params;

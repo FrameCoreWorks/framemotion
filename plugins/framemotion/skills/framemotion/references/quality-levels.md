@@ -14,6 +14,8 @@ How finished should it be? Say the level in the plan in one line. The user's wor
 
 A sketch shown to a client is still judged as a picture: leave things out, do not leave them ugly. A showpiece is one shot done very well before it is many shots.
 
+For a showpiece, when two ideas are still close after the [blind test](idea-room.md#6-test-the-idea-blind): build both as whole sketches at 540p and let someone who does not know which one you favour choose. Say first that this about doubles the work before the choice; it costs too much for a small piece.
+
 ## The loop
 
 1. Render the frames of the level small, on one sheet, and open it.
