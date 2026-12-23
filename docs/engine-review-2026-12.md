@@ -143,6 +143,13 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `kaventro-story` (0.47.0) | improved | Flat panels and a flat mascot. Now a daylit set, a clay mascot, panels and a phone in space (`finish: studio`); `flat` stays |
 | `kaventro-overlay` (0.47.0) | improved | Bare text over the footage. Now smoked glass and a chip on the word being said (`finish: glass`); `flat` stays |
 | `anatomy-svg` (0.47.0) | improved | An object on an empty ground. Now on a gridded mat with a real shadow, shaded faces, an assembly line and a light on the part being named |
+| `reels-what-if-3d` (0.48.0) | improved | People put together from capsules, with loose hands. Now sculpted faces that move, hands with bent fingers, sleeves with folds |
+| `reels-voxel-build` (0.48.0) | improved | Flat noon light. Now the day passes into dusk and the windows light the grass (`mood: evening`); `day` stays |
+| `launch-pixel` (0.48.0) | improved | Plain blue sky and round hills. Now a dithered sunset with stars, layered hills and pines (`finish: dusk`); `flat` stays |
+| `launch-photo` (0.48.0) | improved | Photo cards on a bare ground. Now a lit room with a mirroring floor (`finish: lit`); `flat` stays |
+| `launch-overlays` (0.48.0) | improved | A flat bar. Now lacquer with shadow, edge, gleam and a travelling light (`finish: lacquer`); `flat` stays |
+| `launch-story` (0.48.0) | improved | Flat sets and a flat map. Now a 3D night city, wet asphalt with neon, lamp light, grain (`finish: noir`); `flat` stays |
+| 35 wide films of the `lemo-*`, `mg-*` and other groups (0.48.0) | framing only | A small picture between two blurred bands in 9:16. Now a window follows the action (`fit: follow`) |
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

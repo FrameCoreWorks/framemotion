@@ -81,6 +81,13 @@ def layout(e, fmt):
     return 'laid out' if not frame or (isinstance(frame, list) and fmt in frame) else 'fitted'
 
 
+def follows_action(e, fmt):
+    """A wide film with a follow track, asked for in a narrower format."""
+    wide, tall = map(int, fmt.split(':'))
+    tracks = json.loads((HERE / 'kit' / 'follow.json').read_text(encoding='utf-8'))['tracks']
+    return e['id'] in tracks and wide / tall < e['size']['width'] / e['size']['height']
+
+
 def look(e):
     """What makes two entries the same film: one of them is enough among three proposals."""
     b = e.get('build')
@@ -107,8 +114,11 @@ def choose(task, fmt=None, have=(), n=3):
             score *= 0.75 if have else 1
             notes.append('needs from the user: ' + ' or '.join(needs))
         how = layout(e, fmt)
-        score *= {'own': 1.15 if fmt else 1, 'laid out': 1.1, 'fitted': 0.8}[how]
-        if how == 'fitted':
+        follows = how == 'fitted' and follows_action(e, fmt)
+        score *= {'own': 1.15 if fmt else 1, 'laid out': 1.1, 'fitted': 0.95 if follows else 0.8}[how]
+        if follows:
+            notes.append(f"drawn for {aspect(e['size'])}: a window follows its action (fit: follow); a format of its own is still sharper")
+        elif how == 'fitted':
             notes.append(f"its layout is fixed at {aspect(e['size'])}: shown whole over a blurred copy, or cropped (fit: cover)")
         if 'fixed sample words' in e['about']:
             score *= 0.6

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.48.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 6 engines, 67 in the seven engine releases.
+
+- **Wide films in a tall frame** (`fit: follow`, chosen by `auto` where a film has a track): a window moves with the action, so the picture is drawn larger than with `contain`. 35 of the 39 wide films have a track; the others keep the whole picture over a blurred copy. `track` takes a file for your own film.
+- **3D explainer** (`reels-what-if-3d`): people with a sculpted face, a moving jaw, lids and brows, bent fingers and folded sleeves, in place of the ones put together from capsules.
+- **Block cottage** (`reels-voxel-build`, `mood: evening`, the default): the day passes into dusk while the house is built, and its windows light the grass. `mood: day` is the old look.
+- **8-bit teaser** (`launch-pixel`, `finish: dusk`, the default): a dithered sunset with a low sun, stars, layered hills and pines. `finish: flat` is the old look.
+- **Product reel from photos** (`launch-photo`, `finish: lit`, the default): a lit room, a floor that mirrors the cards, light that moves over the photos. `finish: flat` is the old look.
+- **Lower third and end card** (`launch-overlays`, `finish: lacquer`, the default): a bar with a shadow, an edge, a gleam and light that travels round its rim; the ground stays transparent. `finish: flat` is the old look.
+- **Story told to the viewer** (`launch-story`, `finish: noir`, the default): the plan is a night city in 3D, neon lies in the wet asphalt, lamps light the doors and the hero, with bloom and film grain. `finish: flat` is the old look.
+- Changed: a wide film rendered in 9:16 without `fit` is now followed; `fit: contain` gives the earlier framing.
+- Evidence (Claude cloud sandbox): the engines' own tests pass, frames over their length were looked at, and each track was checked on a grid of frames.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.47.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 7 engines, 61 in the six engine releases.

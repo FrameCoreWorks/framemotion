@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { materials } from './materials.js';
+import { buildGrip } from '../framemotion/people.js'; // FrameMotion
 import { glowTexture, rng } from './textures.js';
 
 const shadow = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
@@ -33,7 +34,8 @@ export function gunArm() {
   const M = materials();
   const g = new THREE.Group();
   const gun = pistol(); g.add(gun);
-  const hand = new THREE.Group(); g.add(hand);
+  // FrameMotion: one sculpted hand on a sleeve; upstream's ball and capsules follow, not shown
+  const hand = new THREE.Group(); g.add(buildGrip(M.skin, M.cloth));
   const palm = new THREE.Mesh(new THREE.SphereGeometry(0.05, 32, 24), M.skin);
   palm.scale.set(0.95, 1.1, 0.8); palm.position.set(-0.075, -0.06, 0); hand.add(palm);
   for (let i = 0; i < 4; i++) {

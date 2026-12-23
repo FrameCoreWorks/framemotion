@@ -84,12 +84,14 @@
     "fitted": {
       "fit": {
         "type": "string",
-        "default": "contain",
+        "default": "auto",
         "enum": [
+          "auto",
+          "follow",
           "contain",
           "cover"
         ],
-        "about": "how the fixed layout meets another frame shape: contain shows all of it over its own blurred copy, cover fills the frame and crops"
+        "about": "how the fixed layout meets another frame shape: follow moves a window with the action (a wide film in a tall frame), contain shows all of it over its own blurred copy, cover crops around the focus; auto follows where the film has a track and contains elsewhere"
       },
       "focus_x": {
         "type": "number",
@@ -104,6 +106,12 @@
         "min": 0,
         "max": 1,
         "about": "the same from 0 top to 1 bottom"
+      },
+      "track": {
+        "type": "string",
+        "default": "",
+        "path": true,
+        "about": "follow: a JSON file with your own film's track, a list of [second, centre, width] (parts of the picture's width)"
       }
     },
     "animate": {
@@ -2635,7 +2643,7 @@
       "id": "launch-pixel",
       "title": "Launch film, a pixel-art loop: sprites, tiles, parallax, a bitmap font",
       "group": "old-game-look",
-      "about": "A looping game scene: characters, tiles, layered backgrounds and pixel lettering.",
+      "about": "A looping pixel game at dusk: a runner, coins, layered hills under a low sun and big pixel lettering.",
       "good_for": [
         "story",
         "title"
@@ -2653,7 +2661,8 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-pixel"
+        "style": "motion-pixel",
+        "finish": {"name": "dusk", "module": "dusk-pixel.mjs"}
       },
       "size": {
         "width": 1080,
@@ -2676,7 +2685,18 @@
         "#6d3b24",
         "#62a8a8",
         "#d4f1fa"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "dusk",
+          "enum": [
+            "dusk",
+            "flat"
+          ],
+          "about": "'dusk' is a 16-bit evening: a low sun with its halo, stars, lit hills, pines, birds and grass by the lens; 'flat' is the film's own noon"
+        }
+      }
     },
     {
       "id": "launch-particles",
@@ -2831,7 +2851,8 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-photo"
+        "style": "motion-photo",
+        "finish": {"name": "lit", "module": "lit-photo.mjs"}
       },
       "size": {
         "width": 1080,
@@ -2865,13 +2886,24 @@
         "#f4f0e8",
         "#1e1d24",
         "#ffffff"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "lit",
+          "enum": [
+            "lit",
+            "flat"
+          ],
+          "about": "'lit' is a studio lit by your photos' own colours: window light, a floor that mirrors a turning row of cards, a floating cut-out; 'flat' is plain paper"
+        }
+      }
     },
     {
       "id": "launch-overlays",
       "title": "Launch film, a lower third for editors, drawn on a transparent canvas",
       "group": "text-titles-logos",
-      "about": "A name bar on a see-through background, ready to drop into an edit.",
+      "about": "A lacquered name bar on a see-through background, with a gleam and a shadow on your footage, ready to drop into an edit.",
       "good_for": [
         "title"
       ],
@@ -2888,7 +2920,11 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-overlays"
+        "style": "motion-overlays",
+        "finish": {
+          "name": "lacquer",
+          "module": "lacquer-bar.mjs"
+        }
       },
       "size": {
         "width": 1920,
@@ -2916,7 +2952,18 @@
         "#111318",
         "#ffb224",
         "#ffffff"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "lacquer",
+          "enum": [
+            "lacquer",
+            "flat"
+          ],
+          "about": "'lacquer' gives the plates light, thickness, a gleam as they land and a soft shadow on your footage; 'flat' is bare colour"
+        }
+      }
     },
     {
       "id": "launch-globe",
@@ -3014,7 +3061,11 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-story"
+        "style": "motion-story",
+        "finish": {
+          "name": "noir",
+          "module": "noir-story.mjs"
+        }
       },
       "size": {
         "width": 1080,
@@ -3037,7 +3088,18 @@
         "#1b2740",
         "#46597a",
         "#ffffff"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "noir",
+          "enum": [
+            "noir",
+            "flat"
+          ],
+          "about": "'noir' lights the sets: wet ground that mirrors the neon, a 3D night city for the map, bokeh, rim light and grain; 'flat' is the plain drawing"
+        }
+      }
     },
     {
       "id": "launch-ui-vertical",
@@ -3314,7 +3376,7 @@
       "id": "reels-voxel-build",
       "title": "Reel, a blocky voxel cottage builds itself block by block, the chimney slams in, the windows light up and one big pixel word lands (9:16, three.js, 4 s, from a spec)",
       "group": "3d-scenes",
-      "about": "A blocky 3D house drops together block by block and ends on one big word.",
+      "about": "A blocky 3D house drops together block by block while the day sinks into dusk; its windows light up on one big word.",
       "good_for": [
         "story",
         "explainer"

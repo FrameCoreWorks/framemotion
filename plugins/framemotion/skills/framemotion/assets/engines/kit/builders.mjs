@@ -566,6 +566,12 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     // The map's own small words in the film's language; upstream writes them in English inside its template.
     const {words, locale, mood = 'dusk', ...rest} = source.spec;
     if (style === 'map-route') source.spec = rest;
+    // Upstream's cottage stands in noon light; FrameMotion lets the day pass while it is built ("mood": "day" keeps noon).
+    const {mood: hour = 'evening', ...cottage} = source.spec;
+    if (style === 'voxel-build') {
+      if (!['evening', 'day'].includes(hour)) throw new Error(`${entry.id}: mood is "evening" or "day" (got ${JSON.stringify(hour)})`);
+      source.spec = cottage;
+    }
     fs.writeFileSync(specFile, JSON.stringify(source.spec));
     const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
     if (run.status !== 0) throw new RangeError(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
@@ -578,6 +584,12 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const frames = Math.round(duration * fps);
     if (style === 'voxel-build' || style === 'ps1-low-poly') {
       // Plain three.js scenes (no addons); each draws one frame per hf-seek event.
+      if (style === 'voxel-build' && !spec.template && hour === 'evening') {
+        const at = 'function renderAt(t) {', draw = '  renderer.render(scene, camera);';
+        if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the cottage's template has changed; the evening has no place in it`);
+        const block = fs.readFileSync(path.join(engine, 'framemotion/day-passes.js'), 'utf8');
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__day(t, lit);\n${draw}`);
+      }
       three(dir, []);
       return finish(dir, html, "(t) => { window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent('hf-seek', {detail: {time: t}})); }", 1080, 1920, frames);
     }

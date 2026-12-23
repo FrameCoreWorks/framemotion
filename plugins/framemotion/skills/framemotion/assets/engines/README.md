@@ -52,7 +52,7 @@ Bundled engines stay byte-identical in their own folders (a test checks their ha
 
 ## Settings every engine takes
 
-`python3 menu.py pick "<task>"` proposes three engines for a task; `python3 menu.py show <id>` lists one engine's settings. All of them take `width`, `height`, `speed` and `length`; an engine with a fixed layout also takes `fit` (`contain` over a blurred copy, or `cover`) with `focus_x` and `focus_y`. A bundled film takes your words and colours without a copy of it: `--params '{"replace": {"DONE.": "GOTOWE."}, "colors": {"#ff5a36": "#0a7cff"}}'`; a text or colour the film does not have stops the render. An engine drawn from a spec takes `values`, laid over its sample spec. To change more, pass your own `film` or `spec`. No fit in the list: [use, rebuild or write an engine](../../references/own-engine.md).
+`python3 menu.py pick "<task>"` proposes three engines for a task; `python3 menu.py show <id>` lists one engine's settings. All of them take `width`, `height`, `speed` and `length`; an engine with a fixed layout also takes `fit`: `follow` (a window that moves with the action, the default for a wide bundled film in a tall frame), `contain` over a blurred copy, or `cover` with `focus_x` and `focus_y`. A bundled film takes your words and colours without a copy of it: `--params '{"replace": {"DONE.": "GOTOWE."}, "colors": {"#ff5a36": "#0a7cff"}}'`; a text or colour the film does not have stops the render. An engine drawn from a spec takes `values`, laid over its sample spec. To change more, pass your own `film` or `spec`. No fit in the list: [use, rebuild or write an engine](../../references/own-engine.md).
 
 ## Run
 

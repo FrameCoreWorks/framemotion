@@ -10,7 +10,7 @@ Seven short vertical reel styles (9:16), rendered frame by frame by FrameMotion'
 | A route across a white 3D city: the line draws, a pin drops, the camera pulls back, an ETA card counts down (4 s) | `reels-map-route` | a spec |
 | A quiet black-and-white line-art beat: a dot hops up the steps and lands one or two short lines (about 4 s) | `reels-minimal-line-art` | a spec |
 | A line-art tree: one white dot on black grows into a tree that splits in two at every step, the tips light up, then one quiet line swaps to a second (about 4 s) | `reels-hairline-tree` | a spec |
-| A blocky voxel build: a cottage drops together block by block, the chimney slams in, the windows light up, one big pixel word lands (4 s, three.js) | `reels-voxel-build` | a spec |
+| A blocky voxel build: a cottage drops together block by block, the chimney slams in, the windows light up, one big pixel word lands (4 s, three.js); `mood` is `evening` (the day passes into dusk) or `day` | `reels-voxel-build` | a spec |
 | A 1990s console-style low-poly scene: a dog waits on a station platform, a train passes and he is still there in the snow (4.8 s, three.js, your captions and station names) | `reels-ps1-low-poly` | a spec |
 | A 3D cartoon "what if" explainer: a question, a misconception, a "But" turn, slow-motion impacts, 1 to 3 word captions (20 to 60 s) | `reels-what-if-3d` | a three.js film folder |
 
@@ -63,7 +63,9 @@ In FrameMotion, skip these steps of `method.md`: `setup.sh`, `npm install` and `
 | `kit/anim.py`, `kit/words.py`, `kit/package.json` | Upstream's shared builder helpers (spec loading and checks, sheets), word timing and its package list, kept for reference and for `spec.py` | unchanged |
 | `kit/fonts/` | Inter, Inter Tight, JetBrains Mono and Poppins subsets with their OFL texts | unchanged |
 | `styles/graph/`, `styles/map-route/`, `styles/minimal-line-art/`, `styles/hairline-tree/` (was `dan-koe`), `styles/voxel-build/` (was `minecraft`), `styles/ps1-low-poly/` (was `low-poly`) | Each style's `method.md` (its `SKILL.md`, renamed so no host loads it as a skill), `build.py` and `template.html`; `minimal-line-art` was `minimalistic-graphics` | unchanged |
-| `styles/what-if-3d/` | The 3D explainer style, renamed from a creator's name to what it makes: `method.md`, `engine/` (the example film, `render.mjs`, `captions.py`) | unchanged except `engine/src/shots.js` (one line in shot 7) and `engine/render.mjs` (the BT.709 encode), each marked by a FrameMotion comment |
+| `styles/what-if-3d/` | The 3D explainer style, renamed from a creator's name to what it makes: `method.md`, `engine/` (the example film, `render.mjs`, `captions.py`) | unchanged except `engine/src/shots.js` (one line in shot 7), `engine/render.mjs` (the BT.709 encode) and the people in `engine/src/human.js` and `engine/src/props.js`, each marked by a FrameMotion comment |
+| `styles/what-if-3d/engine/framemotion/people.js` | The people of the 3D explainer: a sculpted face with a moving jaw, lids and brows, hands with bent fingers, sleeves with folds, shoes, a hand round a grip. Each is one surface shrunk onto a sum of soft forms, so a new character is a few numbers in `face` and `hairForm` | ours |
+| `framemotion/day-passes.js` | The evening of the voxel build: the sun goes down while the cottage is built, so its lit windows matter. |
 | `framemotion/spec.py` | Fills and checks a spec with the style's own `build.py` and prints it with its length | ours |
 | `framemotion/samples/` | Specs for the registry's samples, English and Polish | ours |
 | `README.md` (this file) | These notes | ours |

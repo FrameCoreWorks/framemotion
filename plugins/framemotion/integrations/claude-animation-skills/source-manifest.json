@@ -176,7 +176,10 @@
     {
       "source_path": "skills/zach-d-films/engine/src/human.js",
       "destination_path": "../../skills/framemotion/assets/reels-engine/styles/what-if-3d/engine/src/human.js",
-      "sha256": "5d92203e2e2cf1aab7e56b913216f0b41c480e522b3c1046334e91d890b080c8"
+      "sha256": "5d92203e2e2cf1aab7e56b913216f0b41c480e522b3c1046334e91d890b080c8",
+      "changed": true,
+      "current_sha256": "196663985c23e5b69dd43a0ee00a457caed47c36ab7d76a466a28168c9e7cbc8",
+      "change": "faces, hands, sleeves, necks and shoes come from FrameMotion's own framemotion/people.js in place of balls and capsules; joints, sizes and poses are upstream's (marked by FrameMotion comments)"
     },
     {
       "source_path": "skills/zach-d-films/engine/src/main.js",
@@ -191,7 +194,10 @@
     {
       "source_path": "skills/zach-d-films/engine/src/props.js",
       "destination_path": "../../skills/framemotion/assets/reels-engine/styles/what-if-3d/engine/src/props.js",
-      "sha256": "fcea59d3e7de9eb67bcadc585e597f999cd5ec774b91592b45396eee4e9d71af"
+      "sha256": "fcea59d3e7de9eb67bcadc585e597f999cd5ec774b91592b45396eee4e9d71af",
+      "changed": true,
+      "current_sha256": "581dba55c2d8dbb4d8c9e6a4482ef6007ed2bc4f7b93e228cbb57dbc0af74179",
+      "change": "the hand that holds the pistol comes from framemotion/people.js (marked by FrameMotion comments)"
     },
     {
       "source_path": "skills/zach-d-films/engine/src/shots.js",
