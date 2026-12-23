@@ -60,7 +60,7 @@ Each note is the recording nearest in pitch, shifted by resampling, started on i
 
 ## A score written by hand
 
-[`score.py`](score.py) plays a score you write in Python for one film: notes, performance, arrangement and mix, with a report to judge it by. It uses [`orchestra.py`](orchestra.py) (51 recorded CC0 instruments, one note fetched at a time, pinned in [`orchestra.json`](orchestra.json)) and [`matter.py`](matter.py) (strikes, rolls, slides, air and grains worked out from speed, size and material). Method: [your own sound for one film](../../references/own-sound.md); a whole piece: [`score_example.py`](score_example.py).
+[`score.py`](score.py) plays a score you write in Python for one film: notes, performance, arrangement and mix, with a report to judge it by. It uses [`orchestra.py`](orchestra.py) (103 recorded CC0 instruments, one note fetched at a time, pinned in [`orchestra.json`](orchestra.json)), [`voices.py`](voices.py) (designed strings, keys, organ and an electronic kit), [`matter.py`](matter.py) (strikes, rolls, slides, air and grains worked out from speed, size and material) and [`foley.py`](foley.py) (water, breaking, paper, mechanisms, machines, weather, layered hits). Method: [your own sound for one film](../../references/own-sound.md); a whole piece: [`score_example.py`](score_example.py).
 
 ```sh
 python orchestra.py list strings             # instruments with that word, with their ranges

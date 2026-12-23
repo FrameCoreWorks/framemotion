@@ -5,6 +5,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 ## 2026-12-23
 
 - FrameMotion 0.41.0: 36 existing engines brought to a finished look, none new: a lit stage for lyrics and flat scenes, manga pages behind anime hits, places for stick figures and pixel effects, words of liquid metal, woven tubes, a pen that draws your sketch, a pixel car on its street. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+- FrameMotion 0.40.0: music and effects written by hand for a film sound played: 103 recorded instruments, phrasing and groove, a tempo that fits the picture, and rain, water, glass, engines and doors made in code. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.38.1: the tests moved out of the plugin to `tests/` (188 fewer files to install), and films from several engines keep their full length under short music. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.38.0: a light copy of every heavy film for the phone, a project passport from the first film, and the idea set aside is named. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.37.0: Owner request 2026-12-23: the plugin works like a production company, one agent by default and several agents on request. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

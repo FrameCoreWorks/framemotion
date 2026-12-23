@@ -26,6 +26,7 @@ from synth import RATE
 MANIFEST = Path(__file__).resolve().parent / 'orchestra.json'
 _DATA = None
 _READ = {}
+_SPEAKS = {}
 FETCHED = {'files': 0, 'bytes': 0}
 MISSING = set()
 _LOCKS = {}
@@ -113,6 +114,21 @@ def _read(name, zone, key):
     return _READ[key]
 
 
+def speaks(name, note, velocity=0.7, take=0):
+    """Seconds until a note has reached half of its strength. A bow or a breath needs time, so a player starts before the
+    beat; near 0 for anything struck or plucked."""
+    zone = pick(name, note, velocity, take)
+    found = read(name, zone)
+    if found is None or zone[0] is None or note is None:
+        return 0.0
+    if zone[3] not in _SPEAKS:
+        head = np.mean(found[0][:int(0.7 * RATE)] ** 2, axis=1)
+        step = RATE // 200
+        level = np.sqrt(head[:len(head) // step * step].reshape(-1, step).mean(axis=1)) if len(head) >= step else np.ones(1)
+        _SPEAKS[zone[3]] = float(np.argmax(level >= 0.5 * level.max())) * step / RATE
+    return min(0.18, _SPEAKS[zone[3]] / 2 ** ((note - zone[0]) / 12))
+
+
 def pick(name, note, velocity, take):
     zones = data()['instruments'][name]['zones']
     if note is not None and zones[0][0] is not None:
@@ -123,14 +139,17 @@ def pick(name, note, velocity, take):
     return zones[take % len(zones)]
 
 
-def play(name, note, seconds, velocity=0.7, take=0, release=0.25):
+def play(name, note, seconds, velocity=0.7, take=0, release=0.25, skip=0.0):
     """One stereo note (or drum hit when `note` is None or the instrument has no pitch), as long as it is held plus
-    its release; softer notes are also darker. Returns None when the recording cannot be fetched."""
+    its release; softer notes are also darker. Returns None when the recording cannot be fetched.
+    `skip` leaves out the first seconds of the recording, its attack: a slurred note."""
     zone = pick(name, note, velocity, take)
     found = read(name, zone)
     if found is None:
         return None
     x, cents, _ = found
+    if skip:
+        x = x[min(int(skip * RATE), len(x) // 2):]
     pitched = zone[0] is not None and note is not None
     ratio = 2 ** ((note - zone[0] - cents / 100) / 12) if pitched else 1.0
     n = min(int((seconds + release) * RATE) if seconds is not None else 10 ** 9, int((len(x) - 1) / ratio))
@@ -143,6 +162,9 @@ def play(name, note, seconds, velocity=0.7, take=0, release=0.25):
         # Four-point interpolation: a linear one dulls high notes.
         p = [x[np.clip(i + k, 0, len(x) - 1)] for k in (-1, 0, 1, 2)]
         out = p[1] + 0.5 * f * (p[2] - p[0] + f * (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3] + f * (3 * (p[1] - p[2]) + p[3] - p[0])))
+    if skip:
+        k = min(n, int(0.05 * RATE))
+        out[:k] *= np.sin(np.linspace(0, np.pi / 2, k))[:, None]
     if seconds is not None:
         start = int(seconds * RATE)
         if start < n:
