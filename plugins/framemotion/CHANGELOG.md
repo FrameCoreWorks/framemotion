@@ -12,6 +12,7 @@ Trigger: the owner asked for every engine to be improved, those rated good inclu
 - **Lower third and end card** (`launch-overlays`, `finish: lacquer`, the default): a bar with a shadow, an edge, a gleam and light that travels round its rim; the ground stays transparent. `finish: flat` is the old look.
 - **Story told to the viewer** (`launch-story`, `finish: noir`, the default): the plan is a night city in 3D, neon lies in the wet asphalt, lamps light the doors and the hero, with bloom and film grain. `finish: flat` is the old look.
 - Changed: a wide film rendered in 9:16 without `fit` is now followed; `fit: contain` gives the earlier framing.
+- Fixed: a setting that failed after the browser had started (such as `fit: follow` in a wide frame) left the browser running, so the command never ended.
 - Evidence (Claude cloud sandbox): the engines' own tests pass, frames over their length were looked at, and each track was checked on a grid of frames.
 - `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
 

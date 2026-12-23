@@ -240,73 +240,79 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const {chromium} = await loadPlaywright();
   const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
   const browser = await chromium.launch({args});
-  const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  // A page that fails while starting (a wrong setting) reports it at once instead of after the timeout.
-  const failed = new Promise((resolve) => { page.once('pageerror', resolve); });
-  // Missing files are reported by the router below with their path; the browser's own
-  // "Failed to load resource" line carries no path, so it is not counted twice.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
-  const optional = new Set(entry.optional ?? []);
-  const blocked = new Set();   // outside requests the page tried; they never leave, the report lists them
-  // One handler for every request of the whole context (pages, workers, iframes): the engines
-  // origin is served from disk, everything else is refused. WebSockets are closed at once.
-  await context.routeWebSocket(() => true, (ws) => ws.close({code: 1008, reason: 'offline'}));
-  await context.route(() => true, async (route) => {
-    const url = route.request().url();
-    if (!isEngineUrl(url)) { if (!url.startsWith('data:')) blocked.add(url); return route.abort('blockedbyclient'); }
-    const urlPath = new URL(url).pathname;
-    const file = files.has(urlPath) ? files.get(urlPath).file : built && urlPath.startsWith('/_build/')
-      ? resolveInside(built.dir, urlPath.slice('/_build'.length))
-      : resolveInside(root, urlPath);
-    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      const rel = built && urlPath.startsWith('/_build/') ? urlPath.slice('/_build/'.length) : urlPath.slice(1);
-      if (!optional.has(rel)) errors.push(`404 ${urlPath}`);
-      return route.fulfill({status: 404, body: ''});
-    }
-    return route.fulfill({status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: fs.readFileSync(file)});
-  });
-  const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({...drawn, width, height})});
-  const pagePath = built ? `_build/${built.page}` : entry.page;
-  await page.goto(`${ORIGIN}/${pagePath}?${query}`);
-  if (ADAPTERS[entry.adapter]) {
-    const fn = ADAPTERS[entry.adapter];
-    await Promise.race([page.waitForFunction((name) => typeof window[name] === 'function', fn, {timeout: 120000}), failed]).catch(() => {});
-    // A page may report its own size and timing (kaventro films set window.FILM_INFO); the
-    // adapter uses those, so the runner's registry check catches a registry that disagrees.
-    await page.addScriptTag({type: 'module', content: `
-      import {fromRenderFrame} from '/kit/adapters.mjs';
-      const info = window.FILM_INFO;
-      const spec = info ? {id: ${JSON.stringify(entry.id)}, width: info.W, height: info.H, fps: info.FPS, duration: info.frames / info.FPS}
-        : ${JSON.stringify({id: entry.id, width, height, fps: entry.fps, duration: entry.duration})};
-      const canvas = ${JSON.stringify(entry.capture ?? null)} ? document.querySelector(${JSON.stringify(entry.capture ?? 'canvas')}) : null;
-      window.__framemotion = {engine: fromRenderFrame({...spec, renderFrame: window[${JSON.stringify(fn)}]}), canvas, element: ${JSON.stringify(entry.screenshot ?? null)}, ready: true};
-    `});
-  }
-  await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
-  await page.evaluate(COMPOSE);
-  await page.evaluate(AVERAGE);
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
-  if (errors.length) { await close(); throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
-  // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
-  await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
-  const ready = await page.evaluate(() => window.__framemotion?.ready === true);
-  if (!ready) { await close(); throw new Error('Engine page never set window.__framemotion.ready'); }
-  await fitFrame(page, entry, params, {width, height});
-  // studio light (kit/light.mjs) on the finished picture, for the engines that draw flat
-  const light = entry.light === undefined ? 0 : params.light ?? entry.params.light.default;
-  if (light > 0) await page.evaluate(`${LIGHT} window.__fmLightAmount = ${Number(light)};`);
-  if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
-  if (entry.transparent) {
-    // A film made to lie over footage: drop every background (a template's preview checkerboard
-    // too) and capture with an alpha channel. Only screenshot pages can do this.
-    if (!entry.screenshot) { await close(); throw new Error(`${entry.id}: transparent needs a screenshot element`); }
-    await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
-    transparentPages.add(page);
+  // Any failure from here on closes the browser: one left open keeps the whole process alive.
+  try {
+    const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    // A page that fails while starting (a wrong setting) reports it at once instead of after the timeout.
+    const failed = new Promise((resolve) => { page.once('pageerror', resolve); });
+    // Missing files are reported by the router below with their path; the browser's own
+    // "Failed to load resource" line carries no path, so it is not counted twice.
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+    const optional = new Set(entry.optional ?? []);
+    const blocked = new Set();   // outside requests the page tried; they never leave, the report lists them
+    // One handler for every request of the whole context (pages, workers, iframes): the engines
+    // origin is served from disk, everything else is refused. WebSockets are closed at once.
+    await context.routeWebSocket(() => true, (ws) => ws.close({code: 1008, reason: 'offline'}));
+    await context.route(() => true, async (route) => {
+      const url = route.request().url();
+      if (!isEngineUrl(url)) { if (!url.startsWith('data:')) blocked.add(url); return route.abort('blockedbyclient'); }
+      const urlPath = new URL(url).pathname;
+      const file = files.has(urlPath) ? files.get(urlPath).file : built && urlPath.startsWith('/_build/')
+        ? resolveInside(built.dir, urlPath.slice('/_build'.length))
+        : resolveInside(root, urlPath);
+      if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        const rel = built && urlPath.startsWith('/_build/') ? urlPath.slice('/_build/'.length) : urlPath.slice(1);
+        if (!optional.has(rel)) errors.push(`404 ${urlPath}`);
+        return route.fulfill({status: 404, body: ''});
+      }
+      return route.fulfill({status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: fs.readFileSync(file)});
+    });
+    const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({...drawn, width, height})});
+    const pagePath = built ? `_build/${built.page}` : entry.page;
+    await page.goto(`${ORIGIN}/${pagePath}?${query}`);
+    if (ADAPTERS[entry.adapter]) {
+      const fn = ADAPTERS[entry.adapter];
+      await Promise.race([page.waitForFunction((name) => typeof window[name] === 'function', fn, {timeout: 120000}), failed]).catch(() => {});
+      // A page may report its own size and timing (kaventro films set window.FILM_INFO); the
+      // adapter uses those, so the runner's registry check catches a registry that disagrees.
+      await page.addScriptTag({type: 'module', content: `
+        import {fromRenderFrame} from '/kit/adapters.mjs';
+        const info = window.FILM_INFO;
+        const spec = info ? {id: ${JSON.stringify(entry.id)}, width: info.W, height: info.H, fps: info.FPS, duration: info.frames / info.FPS}
+          : ${JSON.stringify({id: entry.id, width, height, fps: entry.fps, duration: entry.duration})};
+        const canvas = ${JSON.stringify(entry.capture ?? null)} ? document.querySelector(${JSON.stringify(entry.capture ?? 'canvas')}) : null;
+        window.__framemotion = {engine: fromRenderFrame({...spec, renderFrame: window[${JSON.stringify(fn)}]}), canvas, element: ${JSON.stringify(entry.screenshot ?? null)}, ready: true};
+      `});
+    }
+    await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
+    await page.evaluate(COMPOSE);
+    await page.evaluate(AVERAGE);
+    if (errors.length) { throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
+    // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const ready = await page.evaluate(() => window.__framemotion?.ready === true);
+    if (!ready) { throw new Error('Engine page never set window.__framemotion.ready'); }
+    await fitFrame(page, entry, params, {width, height});
+    // studio light (kit/light.mjs) on the finished picture, for the engines that draw flat
+    const light = entry.light === undefined ? 0 : params.light ?? entry.params.light.default;
+    if (light > 0) await page.evaluate(`${LIGHT} window.__fmLightAmount = ${Number(light)};`);
+    if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
+    if (entry.transparent) {
+      // A film made to lie over footage: drop every background (a template's preview checkerboard
+      // too) and capture with an alpha channel. Only screenshot pages can do this.
+      if (!entry.screenshot) { throw new Error(`${entry.id}: transparent needs a screenshot element`); }
+      await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
+      transparentPages.add(page);
+    }
+    return {entry, size: {width, height}, browser, page, errors, blocked, close};
+  } catch (error) {
+    await close();
+    throw error;
   }
-  return {entry, size: {width, height}, browser, page, errors, blocked, close};
 }
 
 /**

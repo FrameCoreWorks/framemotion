@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {spawnSync} from 'node:child_process';
 import {windowAt, trackFaults, placeWindow} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/follow.mjs';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 
@@ -72,4 +73,14 @@ test('a followed film is drawn larger than a contained one and repeats', {skip: 
   assert.equal(own.frames[1].hash, follow.frames[1].hash, 'a wide film in a tall frame follows by default');
   assert.notEqual(own.frames[1].hash, contain.frames[1].hash);
   await assert.rejects(kit.renderFrames('mg-morph', {frames: [0], once: true, params: {fit: 'follow', width: 1280, height: 720}}), /narrower/);
+});
+
+test('a setting that fails after the browser started closes it, so the process ends', {skip: browserSkip, timeout: 120000}, () => {
+  const kitUrl = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs', import.meta.url);
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import {renderFrames} from ${JSON.stringify(kitUrl.href)};
+    await renderFrames('mg-morph', {frames: [0], once: true, params: {fit: 'follow', width: 1280, height: 720}}).catch((e) => console.log(e.message));`],
+  {encoding: 'utf8', timeout: 60000});
+  assert.equal(run.signal, null, 'the process ended by itself');
+  assert.match(run.stdout, /narrower/);
 });
