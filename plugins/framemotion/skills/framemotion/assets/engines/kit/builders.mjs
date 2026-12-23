@@ -135,6 +135,13 @@ function wordTimes(dir) {
  * after the clear resolves the target; a flash under 0.001 is zero.
  */
 const MG_FIXES = {
+  // 02-line-art: the drawn line faded to a dim 3 px trace that a phone hardly shows. It is now 4.5 px (the width the
+  // film's author uses for reels) and keeps most of its gold after the pen has passed.
+  '02-line-art': [
+    ['film.js', 'const LW = +(Q.get("lw") || 3);', 'const LW = +(Q.get("lw") || 4.5);'],
+    ['film.js', '  else FLOOR[i] = 0.4;', '  else FLOOR[i] = 0.78;'],
+    ['film.js', 'FLOOR[i] = lerp(0.4, 0.96,', 'FLOOR[i] = lerp(0.78, 0.96,'],
+  ],
   '10-synthwave': [
     ['index.html', 'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear();',
       'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(new THREE.Scene(), ocam);'],
@@ -1394,6 +1401,8 @@ ${code}
     if (!/^(scene|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is scene, none or a #rrggbb colour (got ${background})`);
     const spec = {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height, fps: entry.fps ?? 30};
     for (const key of ['seconds', 'mode', 'turns', 'explodes', 'start_angle', 'squash', 'time_of_day', 'sun', 'outline', 'shadow', 'background', 'scale', 'fill']) spec[key] = get(key);
+    // the demo car stands on its street; an object of your own stands on nothing until you choose a ground
+    spec.ground = background === 'none' ? 'none' : get('ground') === 'auto' ? (sheet ? 'none' : 'street') : get('ground');
     const adapter = fs.readFileSync(path.join(engine, 'framemotion/adapter.js'), 'utf8');
     if (html.split('</body>').length !== 2) throw new Error(`${entry.id}: the viewer page has no single </body>`);
     html = html.replace('</body>', () => `<script>window.STACK_SPEC = ${JSON.stringify(spec)};</script>\n<script>\n${adapter}</script>\n</body>`);
@@ -1478,7 +1487,7 @@ ${code}
     if (!/^#[0-9a-fA-F]{6}$/.test(get('eye_color'))) throw new Error(`${entry.id}: eye_color is a #rrggbb colour`);
     if (!['clay', 'flat', 'glass', 'fluffy'].includes(get('material'))) throw new Error(`${entry.id}: material is clay, flat, glass or fluffy`);
     const background = get('background');
-    if (!/^(none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is none (transparent) or a #rrggbb colour (got ${background})`);
+    if (!/^(none|studio|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is studio, none (transparent) or a #rrggbb colour (got ${background})`);
     const place = {x: 0.5, y: 0.5, size: 0.6, ...(get('place') ?? {})};
     const spec = {avatar, film: {cues: resolved.cues}, width: params.width ?? entry.size.width, height: params.height ?? entry.size.height,
       fps: entry.fps ?? 30, seconds, background, color: colour, eyeColor: get('eye_color'), depth: get('depth'),

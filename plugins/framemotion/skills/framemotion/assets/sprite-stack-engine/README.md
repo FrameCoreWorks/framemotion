@@ -20,7 +20,7 @@ node kit/render-engine.mjs --engine sprite-stack --frames all --out frames
 node kit/render-engine.mjs --engine sprite-stack --params '{"sheet":"strip.png","turns":2,"time_of_day":100,"width":1080,"height":1920}' --frames all --out frames
 ```
 
-Without `sheet` the viewer's own demo car turns. Settings: `seconds`, `mode` (`turntable` or `exploded`), `turns` (1 loops seamlessly), `explodes`, `start_angle`, `squash` (camera pitch), `time_of_day` (0 day, 50 sunset, 100 night with lit windows and lamps), `sun`, `outline`, `shadow`, `background` (`scene` uses the viewer's sky colour, `none` is transparent, or `#rrggbb`), `scale` (whole pixels, 0 fits `fill` of the frame) and `fill`.
+Without `sheet` the viewer's own demo car turns. It stands on the viewer's own pixel street; `ground` chooses `street`, `meadow` or `none` (`auto`, the default, puts an object of your own on nothing, so choose a ground for it). The ground fills any format and turns with the object. Settings: `seconds`, `mode` (`turntable` or `exploded`), `turns` (1 loops seamlessly), `explodes`, `start_angle`, `squash` (camera pitch), `time_of_day` (0 day, 50 sunset, 100 night with lit windows and lamps), `sun`, `outline`, `shadow`, `background` (`scene` uses the viewer's sky colour, `none` is transparent, or `#rrggbb`), `scale` (whole pixels, 0 fits `fill` of the frame) and `fill`.
 
 ## Limits
 

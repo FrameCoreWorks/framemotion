@@ -695,7 +695,8 @@
       "colors": [
         "#0f1013",
         "#f4f1ea"
-      ]
+      ],
+      "light": 1
     },
     {
       "id": "kaventro-overlay",
@@ -1233,9 +1234,10 @@
       "params": {
         "doodle": {
           "type": "string",
-          "default": "tiles",
-          "about": "tiles or rings",
+          "default": "ribbons",
+          "about": "ribbons (woven tubes that keep re-tying themselves), tiles or rings",
           "enum": [
+            "ribbons",
             "tiles",
             "rings"
           ]
@@ -1278,7 +1280,7 @@
       "id": "torph-text",
       "title": "Words that melt into each other, or change letter by letter (torph)",
       "group": "text-titles-logos",
-      "about": "One word melts into the next: every letter's shape flows into a letter of the new word.",
+      "about": "One word melts into the next like liquid metal: every letter's shape flows into a letter of the new word.",
       "good_for": [
         "title",
         "logo"
@@ -1328,6 +1330,16 @@
             "letters"
           ],
           "about": "liquid: shapes flow into each other like ink; letters: shared letters slide, the others fade (quiet, for interfaces)"
+        },
+        "finish": {
+          "type": "string",
+          "default": "metal",
+          "enum": [
+            "metal",
+            "gloss",
+            "flat"
+          ],
+          "about": "liquid only: metal (a rounded mirror body in a studio, tinted by color), gloss (a coloured lacquer body) or flat (one colour)"
         },
         "hold": {
           "type": "number",
@@ -3459,7 +3471,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../art-engine/README.md"
+      "readme": "../art-engine/README.md",
+      "light": 1
     },
     {
       "id": "art-keynote-ui",
@@ -6333,6 +6346,15 @@
           "type": "string",
           "default": "",
           "about": "#rrggbb behind the drawing; empty takes the file's own background"
+        },
+        "ground": {
+          "type": "string",
+          "default": "board",
+          "enum": [
+            "board",
+            "plain"
+          ],
+          "about": "board (grained paper under a lamp, a pen draws the lines) or plain (the flat colour, no pen)"
         }
       }
     },
@@ -6626,6 +6648,17 @@
           "type": "string",
           "default": "scene",
           "about": "scene (the viewer's sky colour for the time of day), none (transparent) or a #rrggbb colour"
+        },
+        "ground": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "street",
+            "meadow",
+            "none"
+          ],
+          "about": "what it stands on, turning with it: street, meadow or none; auto puts the demo car on the street and an object of your own on nothing"
         },
         "scale": {
           "type": "integer",
@@ -6945,8 +6978,8 @@
         },
         "background": {
           "type": "string",
-          "default": "#ffffff",
-          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+          "default": "studio",
+          "about": "studio (a lit studio wall and floor in the bot's own colour), a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
         },
         "voice": {
           "type": "string",
@@ -7061,8 +7094,8 @@
         },
         "background": {
           "type": "string",
-          "default": "#ffffff",
-          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+          "default": "studio",
+          "about": "studio (a lit studio wall and floor in the bot's own colour), a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
         },
         "voice": {
           "type": "string",

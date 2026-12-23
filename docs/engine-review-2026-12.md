@@ -108,5 +108,15 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `pixel-torch`, `pixel-level-up`, `pixel-big-explosion` | improved | Alone in the dark. Now in a hall or over a valley lit by the effect itself |
 | `stickman-hello`, `stickman-vertical`, `stickman-reel` | improved | A line on one flat colour. Painted places with depth (`place`), contact shadows. A bug: the grain of every later scene of a `reelLook` film lay over the picture as grey fog, because a filter paints inside a hidden scene |
 | `lineart-walker` | improved | One lamp, and empty paper when the man had walked out. Now a street, and the camera goes with him |
+| `torph-text` | improved | One flat white word on black. The melting word is now a rounded body of liquid metal or gloss in a studio (`finish`); `flat` stays |
+| `css-doodle` | improved | Scattered flat tiles. A new default pattern: woven tubes on turning squares that always meet (`doodle: ribbons`); `tiles` and `rings` stay |
+| `hairline-spice-rack` | improved | Dim outlines. Each jar holds its spice, the only colour in the picture; the chosen one and its name light up |
+| `excalidraw-sketch` | improved | Lines that appeared by themselves on flat white. A pen draws them on grained paper under a lamp (`ground: board`); `plain` stays |
+| `sprite-stack` | improved | A car on empty pale grey. It stands on the viewer's own street or meadow, which turns with it, with a see-through shadow and lamps that light the ground (`ground`) |
+| `bot-avatar`, `bot-avatar-reel` | improved | An object on pure white. A lit studio in its own colour (`background: studio`) |
+| `kaventro-blank`, `art-flat-science` | improved | Flat colour to the edges. The shared studio light |
+| `mg-line-art` | improved | The drawn city faded to a dim 3-pixel trace. The line is 4.5 pixels, the width the author uses for reels, and stays gold |
 
-Not touched in this round: every engine not named here.
+Tried and dropped: the studio light on `reels-graph`, `reels-graph-pl`, `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
+
+Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above). Known to be plainer than the rest and left: `reanimate` (diagrams for formulas, plain by purpose), `meme-inserts` (overlays for other footage), and `photoreal-room` and `photoreal-studio`, where a change of light means a new bake.

@@ -329,7 +329,18 @@ async function fitFrame(page, entry, params, drawn) {
 
 /** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
 const COMPOSE = `window.__fmCompose = (source, w, h) => {
-  if (window.__fmLightAmount) source = window.__fmLight(source, w, h);
+  if (window.__fmLightAmount) {
+    // The light paints an empty frame too, so whether anything was drawn is asked of the picture before it.
+    if (!window.__fmDrawn) {
+      const raw = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+      raw.canvas.width = w; raw.canvas.height = h; raw.drawImage(source, 0, 0, w, h);
+      const px = raw.getImageData(0, 0, w, h).data;
+      let min = 765, max = 0;
+      for (let i = 0; i < px.length && max - min < 3; i += 4) { const l = px[i] + px[i + 1] + px[i + 2]; if (l < min) min = l; if (l > max) max = l; }
+      window.__fmDrawn = max - min >= 3;   // three channels summed: the same one level as FLAT_SPREAD
+    }
+    source = window.__fmLight(source, w, h);
+  }
   const f = window.__fmFit;
   if (!f) return source;
   const out = document.createElement('canvas');
@@ -407,6 +418,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     if (!fm.canvas && times) return null;
     let used = 1, c;
     const e = fm.engine;
+    window.__fmDrawn = false;
     window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
       const average = await window.__fmAverage(async (i) => { await fm.engine.seek(times[i]); return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height); }, times.length);
@@ -426,7 +438,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png, times});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
@@ -443,7 +455,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
     let sum = 0, min = 255, max = 0, white = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), fitted: pic === img ? null : pic.toDataURL('image/png')};
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), fitted: pic === img ? null : pic.toDataURL('image/png')};
   }, `data:image/png;base64,${buffer.toString('base64')}`);
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
@@ -494,8 +506,9 @@ async function captureBlurredElement(page, frame, times, png) {
     return shot;
   };
   const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
-  for (const t of times) shots.push((await at(t)).png);
-  return page.evaluate(async ({shots, load, png}) => {
+  let drawn;
+  for (const t of times) { const shot = await at(t); shots.push(shot.png); if (shot.drawn !== undefined) drawn = drawn || shot.drawn; }
+  const averaged = await page.evaluate(async ({shots, load, png}) => {
     const open = (0, eval)(load);
     const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
     const px = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height).data;
@@ -508,6 +521,7 @@ async function captureBlurredElement(page, frame, times, png) {
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), samples: used, png: png ? picture.toDataURL('image/png') : null};
   }, {shots, load, png});
+  return {...averaged, ...(drawn === undefined ? {} : {drawn})};
 }
 
 /**
@@ -594,10 +608,10 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     for (const frame of list) {
       const t0 = Date.now();
-      const {hash, png, ...stats} = await capture(page, frame, {png: Boolean(out), times: moments(frame)});
+      const {hash, png, drawn, ...stats} = await capture(page, frame, {png: Boolean(out), times: moments(frame)});
       const seconds = (Date.now() - t0) / 1000;
       fail(`at frame ${frame}`);
-      report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: null, flat: stats.max - stats.min < FLAT_SPREAD,
+      report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: null, flat: drawn === undefined ? stats.max - stats.min < FLAT_SPREAD : !drawn,
         ...((entry.flat_frames ?? []).includes(frame) ? {flatExpected: true} : {}), ...stats});
       if (out) {
         fs.mkdirSync(out, {recursive: true});

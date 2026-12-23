@@ -168,10 +168,26 @@ function svgAt(t, eyes = true) {
   return svg.replace('viewBox="0 0 100 100"', 'viewBox="-50 -50 200 200" width="400" height="400"');
 }
 
-function clear() {
+/** A photo studio in the bot's own colour: a wall that curves into the floor, a lamp above, a pool of light where it stands. */
+function studio(t) {
+  const own = color(t), tone = (white, dark) => (a = 1) => { const c = own.map((v) => Math.round((v + (255 - v) * white) * dark)); return `rgba(${c},${a})`; };
+  const [px, , size] = place(t), floor = Math.min(0.97, place0.y + 0.2), wall = g.createLinearGradient(0, 0, 0, H);
+  // eased between the stops, so no edge shows where one tone turns into the next
+  const stops = [[0, 0.52, 0.80], [floor * 0.62, 0.70, 0.98], [floor * 0.97, 0.60, 0.88], [Math.min(0.99, floor * 1.14), 0.74, 1], [1, 0.60, 0.90]];
+  for (let i = 0; i < stops.length - 1; i++) for (let k = 0; k <= 8; k++) {
+    const [a, b] = [stops[i], stops[i + 1]], e = smooth(k / 8);
+    wall.addColorStop(a[0] + (b[0] - a[0]) * k / 8, tone(a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e)());
+  }
+  g.fillStyle = wall; g.fillRect(0, 0, W, H);
+  const R = Math.min(W, H) * (0.5 + 0.5 * size), glow = g.createRadialGradient(px * W, H * place0.y * 0.86, 0, px * W, H * place0.y * 0.86, R);
+  for (const [at, a] of [[0, 0.62], [0.35, 0.40], [0.7, 0.12], [1, 0]]) glow.addColorStop(at, tone(0.93, 1)(a));
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+}
+function clear(t = 0) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, H);
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+  if (bg === 'studio') studio(t);
+  else if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
 }
 
 const picture = async (svg) => { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); return img; };
@@ -187,7 +203,7 @@ async function drawClay(t, x0, y0, unit, middle) {
   // only the part of the bot's 200-unit box that is on the canvas
   const left = Math.max(0, Math.floor(x0)), top = Math.max(0, Math.floor(y0)), size = 200 * unit;
   const w = Math.min(W, Math.ceil(x0 + size)) - left, h = Math.min(H, Math.ceil(y0 + size)) - top;
-  clear();
+  clear(t);
   if (w < 2 || h < 2) return;
   const crop = async (svg) => {
     const c = new OffscreenCanvas(w, h), k = c.getContext('2d', {willReadFrequently: true});
@@ -223,7 +239,7 @@ async function draw(t) {
     const img = new Image();
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgAt(t));
     await img.decode();
-    clear();
+    clear(t);
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, ox - 50 * unit, oy - 50 * unit, 200 * unit, 200 * unit);
     return;
@@ -235,7 +251,7 @@ async function draw(t) {
   const surface = mountCanvas(host, 'fm', def, SPEC.depth);
   paintCanvas(surface, frame, px100, frame.color, ink, MATERIAL);
   const dpr = window.devicePixelRatio || 1;
-  clear();
+  clear(t);
   g.imageSmoothingQuality = 'high';
   g.drawImage(surface.canvas, ox + surface.left / dpr, oy + surface.top / dpr, surface.canvas.width / dpr, surface.canvas.height / dpr);
   if (showMouth(talk)) {

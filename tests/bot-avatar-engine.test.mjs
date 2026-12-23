@@ -69,7 +69,7 @@ test('the builder stops on a missing film, avatar or voice and on bad settings',
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {film: 'no-such'}), /no film/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {avatar: 'unicorn'}), /no avatar "unicorn"/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {voice: 'no-such.wav'}), /no voice file/);
-  await assert.rejects(BUILDERS.botavatar(e, ENGINES, {background: 'blue'}), /background is none/);
+  await assert.rejects(BUILDERS.botavatar(e, ENGINES, {background: 'blue'}), /background is studio, none/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {color: 'red'}), /color is a #rrggbb/);
   await assert.rejects(BUILDERS.botavatar(e, ENGINES, {material: 'chrome'}), /material is clay, flat, glass or fluffy/);
   const bad = path.join(scratch, 'bad-avatar.json');

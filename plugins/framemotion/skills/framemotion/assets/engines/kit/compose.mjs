@@ -171,7 +171,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   }
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
-  let params = {...(entry.frame === 'fitted' ? {} : {width, height}), ...(s.params ?? {})};
+  let params = framed(entry, {width, height}, s.params);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
   let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
@@ -324,6 +324,9 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
   } finally { await finisher.close(); }
 }
 
+/** A scene's settings with the film's frame, for every engine that can lay itself out for it. */
+const framed = (entry, {width, height}, params = {}) => ({...(entry.frame === 'fitted' ? {} : {width, height}), ...params});
+
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
 export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null} = {}) {
   const reg = registry(root);
@@ -338,13 +341,14 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     const sceneDir = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}`);
     fs.mkdirSync(sceneDir, {recursive: true});
     // Probe the engine's real clock (bundled engines take theirs from the page) with one frame.
-    const probe = await renderFrames(scene.engine, {frames: [0], params: scene.params ?? {}, gpu, root, once: true});
+    const {entry} = resolveWay(reg.engines, scene.engine, scene.params ?? {}), {id} = entry;   // files carry the name of the way that drew them
+    const params = framed(entry, plan.size, scene.params);
+    const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
     const {fps: efps, totalFrames} = probe.engine;
     const map = frameMap(scene, fps, efps, totalFrames);
     const unique = [...new Set(map)];
-    const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params: scene.params ?? {}, gpu, root, once: true});
+    const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params, gpu, root, once: true});
     const bad = rendered.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame);
-    const {id} = resolveWay(reg.engines, scene.engine, scene.params ?? {}).entry;   // files carry the name of the way that drew them
     const seq = path.join(sceneDir, 'seq');
     fs.mkdirSync(seq, {recursive: true});
     map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),

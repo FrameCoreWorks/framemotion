@@ -56,6 +56,7 @@ for (const [id, orders, params] of [
   ['sakuga-fx-reel', [[60, 110, 20], [20, 110, 60], [110]], {}],
   ['sakuga-fx-reel', [[60, 110]], {background: 'none'}],
   ['sprite-stack', [[30, 90], [90, 30]], {}],
+  ['sprite-stack', [[30, 90], [90, 30]], {ground: 'meadow', time_of_day: 90}],
   ['fluid-ink', [[45, 90, 20], [20, 90, 45], [90]], {}]]) {
   test(`${id}${params.background ? ' (overlay)' : ''}: a frame does not depend on the frames before it`, {skip: browserSkip, timeout: 900000}, async () => {
     const seen = new Map();

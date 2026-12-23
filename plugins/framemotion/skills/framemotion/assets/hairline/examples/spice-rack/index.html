@@ -11,13 +11,17 @@
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0e0f12; }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--plate);
-              --plate: #0e0f12; --hi: #fafafa; --edge: #b9b9c3; --mid: #6b6b76; --lo: #34343a; --stroke: 3.6px; }
+              --plate: #0e0f12; --hi: #fafafa; --edge: #b9b9c3; --mid: #6b6b76; --lo: #34343a; --stroke: 3.6px;
+              background: radial-gradient(circle at 50% 44%, #23252e 0, #14151a 46%, #0a0b0d 100%); }
       #art { position: absolute; inset: 0; width: 1080px; height: 1920px; }
-      .hl-sil { fill: var(--plate); stroke: var(--edge); stroke-width: var(--stroke); stroke-linejoin: round; }
+      .hl-sil { fill: #17181d; stroke: var(--edge); stroke-width: var(--stroke); stroke-linejoin: round; }
       .hl-sil.hi { stroke: var(--hi); stroke-width: 6.5px; }
       .hl-crease, .hl-fill { fill: none; stroke: var(--mid); stroke-width: var(--stroke); stroke-linecap: round; }
+      .hl-body .hl-sil { fill: #1d1f26; }   /* glass: a little lighter than the plate */
+      .hl-lid .hl-sil { fill: #2a2c34; }
+      .hl-spice, .hl-top { stroke: none; }
       .hl-guide { fill: none; stroke: var(--lo); stroke-width: var(--stroke); stroke-dasharray: 6 10; }
-      .read { position: absolute; left: 96px; top: 1400px; font: 500 76px/1 ui-monospace, "DejaVu Sans Mono", monospace;
+      .read { position: absolute; left: 96px; top: 1300px; font: 600 128px/1 "Oxanium", "Space Grotesk", "Inter", system-ui, sans-serif;
               letter-spacing: -0.02em; color: var(--hi); }
     </style>
   </head>
@@ -44,6 +48,8 @@
       const TOUR = [{ t: 0, at: null }, { t: 1.2, at: [1, 1] }, { t: 2.6, at: [0, 4] }, { t: 4.0, at: [1, 4] },
                     { t: 5.4, at: [0, 1] }, { t: 6.6, at: null }];
       const NAMES = ['saffron', 'cumin', 'sumac', 'paprika', 'nutmeg', 'anise', 'thyme', 'turmeric', 'clove', 'fennel', 'ginger', 'mace'];   // top shelf first
+      // The spice is the only colour: quiet in every jar, at full strength in the chosen one and in its name.
+      const SPICE = { saffron: '#e8590c', cumin: '#b08142', sumac: '#a3123a', paprika: '#e03131', nutmeg: '#9c6b3f', anise: '#8f9a4a', thyme: '#6f8f4e', turmeric: '#f2b01e', clove: '#7a4a32', fennel: '#a9b665', ginger: '#e0bd7a', mace: '#ea7a2f' };
       const REST_MARK = [1, 3];                              // one bright mark at rest says where the eye starts (rule 04)
 
       // Back to front: the lower shelf and its jars first, then the upper; within a shelf, smaller x first (rule 06).
@@ -53,9 +59,11 @@
         put(svg, solid(K.P, { x: -20, y: -16, w: COLS * PITCH + 20, d: JAR + 32, z: shelf.z - 14, h: 14, r: 6 }));
         for (let c = 0; c < COLS; c++) {
           const g = el('g', {}, svg);
-          const body = put(g, { sil: '', crease: '' });
+          const body = put(el('g', { class: 'hl-body' }, g), { sil: '', crease: '' });
+          const tint = SPICE[NAMES[(shelves.length - 1 - s) * COLS + c]];
+          const spice = el('path', { class: 'hl-spice', fill: tint }, g), top = el('path', { class: 'hl-top', fill: tint }, g);
           const fill = el('path', { class: 'hl-fill' }, g);
-          const lid = put(g, { sil: '', crease: '' });
+          const lid = put(el('g', { class: 'hl-lid' }, g), { sil: '', crease: '' });
           // Each jar's lift: a choice, so a 0.7 s ease-out, started later the further the jar is from the chosen one (rules 02, 08).
           const changes = [];
           let prev = null;
@@ -67,7 +75,7 @@
           }
           // The chosen jar's lid follows on a spring: a position, so it settles with a small overshoot (rule 08).
           const lidChanges = TOUR.slice(1).map(stop => ({ t: stop.t, to: stop.at && stop.at[0] === s && stop.at[1] === c ? 16 : 0 }));
-          jars.push({ s, c, g, body, fill, lid, changes, lidChanges, x: c * PITCH, z: shelf.z, h: heights[s][c], f: fills[s][c] });
+          jars.push({ s, c, g, spice, top, body, fill, lid, changes, lidChanges, x: c * PITCH, z: shelf.z, h: heights[s][c], f: fills[s][c] });
         }
       });
 
@@ -77,6 +85,13 @@
           const lift = tweenAt(t, 0, j.changes), pop = springAt(t, 0, j.lidChanges);
           const z = j.z + lift;
           j.body.draw(solid(K.P, { x: j.x, y: 0, w: JAR, d: JAR, z, h: j.h, r: JAR / 2, inset: 3 }));
+          // the spice: what is under the fill level, darker at the side than on top
+          const inner = HairlineKit.rrect(j.x + 5, 5, j.x + JAR - 5, JAR - 5, JAR / 2 - 5), level = HairlineKit.ringAt(K.P, inner, z + j.h * j.f);
+          j.spice.setAttribute('d', HairlineKit.path(HairlineKit.hull(HairlineKit.ringAt(K.P, inner, z + 5).concat(level))));
+          j.top.setAttribute('d', HairlineKit.path(level));
+          const glow = Math.min(1, lift / LIFT);
+          j.spice.setAttribute('fill-opacity', (0.34 + 0.46 * glow).toFixed(3));
+          j.top.setAttribute('fill-opacity', (0.45 + 0.55 * glow).toFixed(3));
           // the fill level is a ring the object really has, drawn as its near half only
           const ring = HairlineKit.rrect(j.x + 2, 2, j.x + JAR - 2, JAR - 2, JAR / 2 - 2);
           j.fill.setAttribute('d', HairlineKit.path(HairlineKit.nearRun(HairlineKit.ringAt(K.P, ring, z + j.h * j.f)), false));
@@ -87,7 +102,9 @@
           j.lid.sil.classList.toggle('hi', chosen);
         }
         // The read-out names what is chosen in a few characters, outside the drawing (rule 10).
-        read.textContent = at ? NAMES[(shelves.length - 1 - at[0]) * COLS + at[1]] : 'rest';
+        const name = at && NAMES[(shelves.length - 1 - at[0]) * COLS + at[1]];
+        read.textContent = name || 'rest';
+        read.style.color = name ? `color-mix(in srgb, ${SPICE[name]} 72%, white)` : 'var(--mid)';
       }
       window.renderFrame = renderFrame;
       renderFrame(0);

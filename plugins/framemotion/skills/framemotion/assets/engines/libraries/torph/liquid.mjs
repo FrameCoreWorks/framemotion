@@ -14,7 +14,7 @@ function line(f, n, out, v, z) {
   }
   for (let q = 0, j = 0; q < n; q++) { while (z[j + 1] < q) j++; const r = v[j]; out[q] = (q - r) * (q - r) + f[r]; }
 }
-function distances(grid, w, h) {
+export function distances(grid, w, h) {
   const m = Math.max(w, h), f = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
   for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = grid[y * w + x]; line(f, h, d, v, z); for (let y = 0; y < h; y++) grid[y * w + x] = d[y]; }
   for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) f[x] = grid[y * w + x]; line(f, w, d, v, z); for (let x = 0; x < w; x++) grid[y * w + x] = Math.sqrt(d[x]); }
@@ -22,7 +22,7 @@ function distances(grid, w, h) {
 }
 
 /** Running average of 2r+1 values along lines of n, `count` lines; step and next are the strides. */
-function smooth(a, n, count, step, next, r) {
+export function smooth(a, n, count, step, next, r) {
   const buf = new Float32Array(n);
   for (let l = 0; l < count; l++) {
     const o = l * next; let sum = a[o] * (r + 1);

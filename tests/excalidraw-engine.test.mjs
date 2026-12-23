@@ -55,8 +55,10 @@ test('excalidraw-sketch: a user drawing with Polish text is written, and length 
     textAlign: 'left', verticalAlign: 'top', lineHeight: 1.25, containerId: null});
   const a = write('pl.excalidraw', {type: 'excalidraw', elements: [text('t', 'Zażółć gęślą jaźń')], appState: {viewBackgroundColor: '#ffffff'}});
   const b = write('en.excalidraw', {type: 'excalidraw', elements: [text('t', 'Zazolc gesla jazn')], appState: {viewBackgroundColor: '#ffffff'}});
-  const pl = await kit.renderFrames('excalidraw-sketch', {frames: [0, 89], params: {width: 480, height: 270, file: a, length: 3}, once: true});
-  const en = await kit.renderFrames('excalidraw-sketch', {frames: [89], params: {width: 480, height: 270, file: b, length: 3}, once: true});
+  const pl = await kit.renderFrames('excalidraw-sketch', {frames: [0, 89], params: {width: 480, height: 270, file: a, length: 3, ground: 'plain'}, once: true});
+  const en = await kit.renderFrames('excalidraw-sketch', {frames: [89], params: {width: 480, height: 270, file: b, length: 3, ground: 'plain'}, once: true});
+  const board = await kit.renderFrames('excalidraw-sketch', {frames: [89], params: {width: 480, height: 270, file: a, length: 3}, once: true});
+  assert.notEqual(board.frames[0].hash, pl.frames[1].hash, 'the board is paper under a lamp, not the flat colour');
   assert.equal(pl.frames.length, 2);
   assert.ok(pl.frames[0].flat, 'the lead is blank paper');
   assert.ok(!pl.frames[1].flat, 'the words are written');

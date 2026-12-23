@@ -1,16 +1,25 @@
 # Changelog
 
-## 0.39.0 (2026-12-23)
+## 0.41.0 (2026-12-23)
 
-Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 23 engines, weakest first; the list with what was wrong is in the repository's engine review.
+Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 33 engines, weakest first; the list with what was wrong is in the repository's engine review.
 
+- **Words of liquid metal** (`torph-text`, `finish`): the word that melts into the next one is a rounded mirror body in a studio, tinted by `color`; `gloss` is coloured lacquer, `flat` is the old look.
+- **Woven tubes** (`css-doodle`, `doodle: ribbons`): squares turn a quarter at a time and tie the tubes in new ways.
+- **Your sketch is drawn by a pen** (`excalidraw-sketch`): grained paper under a lamp, and a pen that takes the ink of what it draws. `ground: plain` gives the flat colour back.
+- **The pixel car stands on its street** (`sprite-stack`, `ground`): or on a meadow, in any format; the shadow is see-through and the lamps light the road at night.
+- **Engines fill the film's own frame** (`kit/compose.mjs`): a film without a shared look drew each engine at its default size and cropped it, so a square engine lost its sides in a vertical film. It now lays itself out for the film, as films with a look already did.
+- **The talking object stands in a studio of its own colour** (`bot-avatar`, `background: studio`); `none` still gives a clear overlay.
+- **The spice rack has colour:** only the spice in each jar, brightest in the chosen one.
+- **The one-line city stays gold** (`mg-line-art`): the drawn line is thicker and no longer fades to a dim trace.
 - **Lyric film** (`lyric-sync`): words set as a poster that fills the frame, a lit stage, an own picture behind the words (`setting`, `picture`).
-- **Studio light** for 11 flat launch and art scenes: lamp, spill, haze and grain in one shared pass (`light`, 0 turns it off).
+- **Studio light** for 13 flat launch and art scenes: lamp, spill, haze and grain in one shared pass (`light`, 0 turns it off).
 - **Two quiet reels redrawn:** a wooden tree that blossoms, and a ball of light on steps that light up backwards.
 - **Anime hits on manga pages** (`background: manga`): colour field, halftone and speed lines behind each hit, a torn-in page change, negative impact frames.
 - **Pixel effects light their surroundings:** a dungeon hall and a night valley take the place, colour and strength of the lamp from the effect's own pixels.
 - **Stick figures stand somewhere** (`place`): a meadow, a city or a night in painted planes with depth, and a shadow under each figure. Your own films stay bare until you ask.
 - **The walker walks down a street** of inked houses, and the camera goes with him.
+- **An empty frame is still caught under the studio light:** the check now looks at the picture before the light paints it.
 - **Fixed:** grey fog over vertical cartoon reels. The film grain of all later scenes was painted over the current one.
 
 ## 0.38.1 (2026-12-23)

@@ -16,7 +16,7 @@
 // torph (MIT, Lochie Axon) on the FrameMotion clock, used unchanged from node_modules; this page is
 // ours. Settings (JSON in ?params): words (a list), hold (seconds per word), morph (seconds of each
 // change), style (liquid: every letter's shape becomes a letter of the next word, drawn by liquid.mjs, no
-// library; letters: torph, shared letters slide and the others fade), size (px), font (packaged faces), color, background. torph animates with the Web Animations API from the previous word to the
+// library; finish: metal, gloss or flat, see metal.mjs; letters: torph, shared letters slide and the others fade), size (px), font (packaged faces), color, background. torph animates with the Web Animations API from the previous word to the
 // next, so a seek rebuilds that one change from scratch (previous word drawn at once, then the
 // update), pauses its animations and places them at the time since the change began. Nothing
 // depends on what was drawn before.
@@ -24,10 +24,11 @@ import {TextMorph} from 'torph';
 import {defineEngine} from '../../kit/engine-kit.mjs';
 import {readParams, loadFont} from '../library-kit.mjs';
 import {createLiquid} from './liquid.mjs';
+import {createFinish} from './metal.mjs';
 
 const params = readParams();
 const {width = 540, height = 960, words = ['Idea', 'Sketch', 'Motion', 'Film'], hold = 1, morph = 0.6, style = 'liquid',
-  font = 'Inter', color = '#f8fafc', background = '#0d0f14'} = params;
+  font = 'Inter', color = '#f8fafc', background = '#0d0f14', finish = 'metal'} = params;
 if (!Array.isArray(words) || words.length < 1 || !words.every((w) => typeof w === 'string' && w.length > 0)) {
   throw new TypeError('words must be a list of non-empty texts');
 }
@@ -64,8 +65,9 @@ if (style === 'liquid') {
   const canvas = Object.assign(document.createElement('canvas'), {width, height});
   canvas.style.display = 'block';
   element.replaceWith(canvas);
-  const draw = createLiquid({width, height, words, font, weight, size, color, hold, morph}), ctx = canvas.getContext('2d');
-  seek = (t) => draw(ctx, t);
+  const draw = createLiquid({width, height, words, font, weight, size, color, hold, morph}), ctx = canvas.getContext('2d', {willReadFrequently: true});
+  const paint = finish === 'flat' ? null : createFinish({width, height, size, color, background, finish});
+  seek = (t) => { draw(ctx, t); paint?.(ctx, t); };
 }
 const duration = params.duration ?? words.length * hold;
 const engine = defineEngine({id: 'torph-text', width, height, fps: params.fps ?? 30, duration, seek});
