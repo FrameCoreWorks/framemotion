@@ -12,7 +12,8 @@
     "../../skills/framemotion/assets/fluid-engine/framemotion/driver.js",
     "../../skills/framemotion/assets/fluid-engine/framemotion/films/ink-drop.json",
     "../../skills/framemotion/assets/fluid-engine/framemotion/films/smoke-rise.json",
-    "../../skills/framemotion/assets/fluid-engine/framemotion/films/neon-swirl.json"
+    "../../skills/framemotion/assets/fluid-engine/framemotion/films/neon-swirl.json",
+    "../../skills/framemotion/assets/fluid-engine/framemotion/films/one-drop.json"
   ],
   "not_bundled": [
     "index.html (the demo page: Google Analytics, app-store promo)",

@@ -6,6 +6,7 @@
 //   node kit/render-engine.mjs --engine photoreal-demo [--frames 0,30,59] [--out DIR]
 //                              [--params '{"samples":16}'] [--gpu] [--allow-flat] [--allow-critique] [--once]
 //   --frames all renders every frame (for an MP4); --once skips the repeat check.
+//   --blur 8 [--shutter 0.5] averages 8 moments of the open shutter: motion blur for any engine (see BLUR below).
 //   A registry "critique" names a page function that checks the film itself (the launch films);
 //   its FAILs stop the command (exit 5) unless --allow-critique.
 //   A page with checks.brokenPixels (NaN or infinity in its float picture) is asked after every frame: exit 6.
@@ -20,6 +21,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {buildEntry} from './builders.mjs';
+import {subframeTimes} from './engine-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ENGINES_ROOT = path.resolve(here, '..');
@@ -46,6 +48,9 @@ const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
 // level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
 // css-doodle's rings, which repeat only in order, stop repeating with it.
 const CPU_RASTER = ['--disable-gpu-rasterization'];
+
+/** What every page of the kit runs with on a computer without a graphics card: offline, software drawing. */
+export const BROWSER_ARGS = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...SOFTWARE_GL, ...SOFTWARE_2D];
 
 /** True only for the engines folder's own origin: scheme, host and port must all match. */
 export function isEngineUrl(url) {
@@ -273,6 +278,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   }
   await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
   await page.evaluate(COMPOSE);
+  await page.evaluate(AVERAGE);
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
   if (errors.length) { await close(); throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
   // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
@@ -352,12 +358,57 @@ const seekedAnimationPages = new WeakSet();   // pages whose seek sets CSS anima
 /** A short stable id of a frame's pixels (canvas pages hash in the page; screenshots are hashed here). */
 const hashOf = (h) => (h.length <= 16 ? h : crypto.createHash('sha256').update(h).digest('hex').slice(0, 16));
 
-async function capture(page, frame, {png = false} = {}) {
-  const result = await page.evaluate(async ({f, png}) => {
+/**
+ * BLUR: motion blur for any engine, without a change in the engine. A frame is the average, in linear light, of
+ * `samples` moments spread over the open shutter. Drawn moments that all look the same are not averaged (a hold stays
+ * sharp), and a frame inside whose shutter the picture jumps once between two still states (animation on twos, a cut)
+ * keeps the state of its own moment, so stepped work gets no ghosts.
+ */
+const AVERAGE = `window.__fmAverage = (() => {
+  const linear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const srgb = new Uint8ClampedArray(4096).map((_, i) => { const v = i / 4095; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
+  const same = (a, b) => { const p = new Uint32Array(a.data.buffer), q = new Uint32Array(b.data.buffer); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false; return true; };
+  // look(i) resolves to a canvas or image showing moment i of n
+  return async (look, n) => {
+    const read = async (i) => {
+      const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+      g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
+      return g.getImageData(0, 0, pic.width, pic.height);
+    };
+    const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
+    const first = await read(0), last = await read(n - 1);
+    if (same(first, last)) return {picture: out(first), used: 1};
+    // One jump: every moment is the first picture or the last one. Middle moments decide it.
+    const mid = await read(n >> 1), kinds = (d) => same(d, first) || same(d, last);
+    let jump = kinds(mid);
+    const sum = new Float32Array(first.data.length);
+    const add = (d) => { const px = d.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; sum[i] += linear[px[i]] * a; sum[i + 1] += linear[px[i + 1]] * a; sum[i + 2] += linear[px[i + 2]] * a; sum[i + 3] += a; } };
+    add(first); add(last); if (n > 2) add(mid);
+    for (let i = 1; i < n - 1; i++) { if (i === n >> 1) continue; const d = await read(i); if (jump && !kinds(d)) jump = false; add(d); }
+    if (n > 3 && jump) return {picture: out(mid), used: 1};
+    const done = new ImageData(first.width, first.height), px = done.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const a = sum[i + 3]; if (!a) continue;
+      for (let c = 0; c < 3; c++) px[i + c] = srgb[Math.round(Math.min(1, sum[i + c] / a) * 4095)];
+      px[i + 3] = Math.round((a / n) * 255);
+    }
+    return {picture: out(done), used: n};
+  };
+})();`;
+
+async function capture(page, frame, {png = false, times = null} = {}) {
+  const result = await page.evaluate(async ({f, png, times}) => {
     const fm = window.__framemotion;
-    await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
-    if (!fm.canvas) return null;
-    const c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
+    if (!fm.canvas && times) return null;
+    let used = 1, c;
+    if (times) {
+      const average = await window.__fmAverage(async (i) => { await fm.engine.seek(times[i]); return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height); }, times.length);
+      c = average.picture; used = average.used;
+    } else {
+      await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
+      if (!fm.canvas) return null;
+      c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
+    }
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
     ctx.canvas.width = c.width; ctx.canvas.height = c.height; ctx.drawImage(c, 0, 0);
     const px = ctx.getImageData(0, 0, c.width, c.height).data;
@@ -368,9 +419,10 @@ async function capture(page, frame, {png = false} = {}) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), broken: fm.checks?.brokenPixels?.() ?? undefined, png: png ? c.toDataURL('image/png') : null};
-  }, {f: frame, png});
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
+  }, {f: frame, png, times});
   if (result) return result;
+  if (times) return captureBlurredElement(page, frame, times, png);
   const selector = await page.evaluate(() => window.__framemotion.element || 'body');
   const target = page.locator(selector).first();
   // The first screenshot and the first canvas the page makes for measuring change how Chromium
@@ -424,6 +476,33 @@ async function capture(page, frame, {png = false} = {}) {
   return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
 }
 
+/** A blurred frame of a page without a canvas: a screenshot per moment, averaged in the page. */
+async function captureBlurredElement(page, frame, times, png) {
+  const shots = [];
+  // seekFrame takes a whole frame, so the page's clock is handed the exact moment for the length of one capture.
+  const at = async (t) => {
+    await page.evaluate((time) => { const fm = window.__framemotion; fm.whole ??= fm.engine; fm.engine = {...fm.whole, seekFrame: () => fm.whole.seek(time)}; }, t);
+    const shot = await capture(page, frame, {png: true});
+    await page.evaluate(() => { const fm = window.__framemotion; fm.engine = fm.whole; });
+    return shot;
+  };
+  const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
+  for (const t of times) shots.push((await at(t)).png);
+  return page.evaluate(async ({shots, load, png}) => {
+    const open = (0, eval)(load);
+    const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
+    const px = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height).data;
+    const words = new Uint32Array(px.buffer);
+    let h = 0x811c9dc5, sum = 0, min = 255, max = 0, white = 0;
+    for (let i = 0; i < words.length; i++) {
+      h = Math.imul(h ^ words[i], 16777619) >>> 0;
+      const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
+      sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
+    }
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), samples: used, png: png ? picture.toDataURL('image/png') : null};
+  }, {shots, load, png});
+}
+
 /**
  * Frames whose share of pure white stands out from the rest (over 2 % of the picture more than the middle frame):
  * a flash or a white card is fine, a NaN blot in a shader looks the same in the numbers. The list says where to look.
@@ -470,7 +549,9 @@ export function repeatPlan(list, totalFrames, limit = REPEAT_LIMIT) {
  * page's engine differs from its registry entry (id, size, fps). Each frame records whether it
  * repeated byte for byte after another frame was drawn (deterministic; null when it was not checked) and whether it is flat (one colour, usually a failed draw).
  */
-export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false} = {}) {
+export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false, blur = 0, shutter = 0.5, shutterFps = null} = {}) {
+  if (!Number.isInteger(blur) || blur < 0 || blur > 64) throw new RangeError('blur must be a whole number of samples from 0 (off) to 64.');
+  if (!(shutter > 0 && shutter <= 1)) throw new RangeError('shutter must be above 0 and at most 1 (0.5 is a 180 degree shutter).');
   const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root});
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
@@ -490,6 +571,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
     if (outside.length) throw new Error(`${entry.id} has ${info.totalFrames} frames (0 to ${info.totalFrames - 1}); not a frame: ${outside.join(', ')}`);
     const report = {engine: info, frames: []};
+    // The last moment an engine may draw is its last frame: past it a film may already be blank.
+    const moments = (frame) => (blur < 2 ? null : subframeTimes(frame, {fps: info.fps, samples: blur, duration: (info.totalFrames - 1) / info.fps,
+      shutter: Math.min(1, shutter * info.fps / (shutterFps ?? info.fps))}));
     // Moments the engine names for the sound, ready to paste after `footage.py contract film.mp4 --out sound.json`.
     const events = await page.evaluate(() => (window.__framemotion.engine.events ?? []).map(({t, sound, label}) => ({t, sound, label})));
     if (events.length) report.sound = {events, hits: soundHits(events)};
@@ -503,7 +587,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     for (const frame of list) {
       const t0 = Date.now();
-      const {hash, png, ...stats} = await capture(page, frame, {png: Boolean(out)});
+      const {hash, png, ...stats} = await capture(page, frame, {png: Boolean(out), times: moments(frame)});
       const seconds = (Date.now() - t0) / 1000;
       fail(`at frame ${frame}`);
       report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: null, flat: stats.max - stats.min < FLAT_SPREAD,
@@ -517,7 +601,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
       for (const {at, via} of repeatPlan(list, info.totalFrames)) {
         const {frame} = report.frames[at];
         if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);
-        const again = await capture(page, frame);
+        const again = await capture(page, frame, {times: moments(frame)});
         fail(`at frame ${frame} (repeat)`);
         report.frames[at].deterministic = hashOf(again.hash) === report.frames[at].hash;
       }
@@ -546,6 +630,7 @@ function parseArgs(argv) {
     const value = argv[++i];
     if (key === 'frames') o.frames = value === 'all' ? 'all' : value.split(',').map(Number);
     else if (key === 'params') o.params = JSON.parse(value);
+    else if (key === 'blur' || key === 'shutter') o[key] = Number(value);
     else o[key] = value;
   }
   return o;
@@ -553,7 +638,7 @@ function parseArgs(argv) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const o = parseArgs(process.argv.slice(2));
-  if (!o.engine) { console.error('Usage: node kit/render-engine.mjs --engine <id> [--frames 0,30] [--out DIR] [--params JSON] [--gpu] [--allow-flat] [--allow-critique] [--once]'); process.exit(2); }
+  if (!o.engine) { console.error('Usage: node kit/render-engine.mjs --engine <id> [--frames 0,30] [--out DIR] [--params JSON] [--gpu] [--allow-flat] [--allow-critique] [--blur 8] [--once]'); process.exit(2); }
   if (!o.gpu) {
     const entry = JSON.parse(fs.readFileSync(path.join(ENGINES_ROOT, 'engines.json'), 'utf8')).engines.find((e) => e.id === o.engine);
     if (entry?.gpu_recommended) console.error(`${o.engine} is heavy in software rendering (from about 30 s to minutes a frame); pass --gpu on a machine with a graphics card.`);

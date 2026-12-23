@@ -1,0 +1,179 @@
+{
+  "schema": "film-plan/1",
+  "fps": 30,
+  "size": {
+    "width": 1080,
+    "height": 1920
+  },
+  "look": {
+    "ground": "#f4efe4",
+    "ink": "#1b1a22",
+    "accent": "#d7262b",
+    "grain": 0.3
+  },
+  "blur": 8,
+  "carriers": [
+    {
+      "shape": "dot",
+      "color": "accent",
+      "keys": [
+        [
+          2.1,
+          0.5,
+          0.55,
+          0.02,
+          0.02,
+          0,
+          0
+        ],
+        [
+          2.55,
+          0.5,
+          0.55,
+          0.09,
+          0.09,
+          0,
+          1
+        ],
+        [
+          3.05,
+          0.118,
+          0.588,
+          0.028,
+          0.028,
+          0,
+          1
+        ],
+        [
+          3.25,
+          0.118,
+          0.588,
+          0.02,
+          0.02,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "shape": "dot",
+      "color": "accent",
+      "keys": [
+        [
+          10.1,
+          0.727,
+          0.302,
+          0.03,
+          0.03,
+          0,
+          0
+        ],
+        [
+          10.25,
+          0.727,
+          0.302,
+          0.036,
+          0.036,
+          0,
+          1
+        ],
+        [
+          10.85,
+          0.4426,
+          0.4766,
+          0.077
+        ],
+        [
+          14.5,
+          0.4426,
+          0.4766,
+          0.077
+        ]
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "engine": "fluid-ink",
+      "duration": 3.1,
+      "params": {
+        "film": "one-drop"
+      },
+      "beat": "one drop falls: the idea"
+    },
+    {
+      "engine": "reels-graph",
+      "duration": 4.4,
+      "params": {
+        "values": {
+          "label": "Monthly listeners"
+        }
+      },
+      "transition_in": {
+        "type": "match",
+        "duration": 0.5,
+        "from": [
+          0.5,
+          0.55,
+          0.12
+        ],
+        "to": [
+          0.118,
+          0.588,
+          0.05
+        ]
+      },
+      "beat": "it becomes the first listener, and the line grows"
+    },
+    {
+      "engine": "reels-map-route",
+      "duration": 4.4,
+      "params": {
+        "values": {
+          "destination": "Riverside Studio"
+        }
+      },
+      "transition_in": {
+        "type": "match",
+        "duration": 0.5,
+        "from": [
+          0.89,
+          0.432,
+          0.05
+        ],
+        "to": [
+          0.425,
+          0.563,
+          0.05
+        ]
+      },
+      "beat": "the last point is where the route starts: they come"
+    },
+    {
+      "engine": "launch-type",
+      "duration": 2.8,
+      "start": 7,
+      "params": {
+        "replace": {
+          "ACME": "KROPLA",
+          "EXAMPLE.COM": "ONE DROP, ONE LINE"
+        }
+      },
+      "transition_in": {
+        "type": "match",
+        "duration": 0.6,
+        "from": [
+          0.727,
+          0.302,
+          0.04
+        ],
+        "to": [
+          0.4426,
+          0.4766,
+          0.077
+        ]
+      },
+      "beat": "the pin lands as a letter of the name"
+    }
+  ]
+}

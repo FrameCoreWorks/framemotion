@@ -6378,7 +6378,7 @@
           "type": "string",
           "default": "ink-drop",
           "timing": true,
-          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, one-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
         },
         "look": {
           "type": "string",
@@ -6459,7 +6459,7 @@
           "type": "string",
           "default": "smoke-rise",
           "timing": true,
-          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, one-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
         },
         "look": {
           "type": "string",
@@ -6540,7 +6540,7 @@
           "type": "string",
           "default": "neon-swirl",
           "timing": true,
-          "about": "a film in fluid-engine/framemotion/films (ink-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
+          "about": "a film in fluid-engine/framemotion/films (ink-drop, one-drop, smoke-rise, neon-swirl) or the path to your own film of emitters and bursts (see the README)"
         },
         "look": {
           "type": "string",
