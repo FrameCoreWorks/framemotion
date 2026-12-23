@@ -30,7 +30,7 @@ class LineArtEngineTest(unittest.TestCase):
                     self.assertEqual(path.read_text(encoding='utf-8').count('FrameMotion:'), 1)
         for path in ENGINE.rglob('*'):
             rel = path.relative_to(ENGINE).as_posix()
-            if path.is_file() and rel != 'README.md':
+            if path.is_file() and rel != 'README.md' and not rel.startswith('framemotion/'):
                 self.assertIn(path.resolve(), listed, f'{rel} is not in the source manifest')
 
     def test_left_out_files_stay_out(self):

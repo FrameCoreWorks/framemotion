@@ -47,6 +47,8 @@ test('three engines with different clocks join into one film at the film size an
     {engine: 'paper-shader', duration: 0.5, transition_in: {type: 'fade', duration: 0.2}},
     {engine: 'launch-type', duration: 0.5, fit: 'contain'}], {background: '#101010'}), {out, work: path.join(dir, 'work')});
   assert.equal(report.scenes[2].engine_fps, 60);
+  // an engine that can lay itself out draws at the film's own frame instead of being cropped into it
+  assert.deepEqual(report.scenes[0].engine_size, [540, 960]);
   assert.equal(report.film.frames, 39);   // 15 + 15 + 15 frames, minus a 0.2 s (6 frame) crossfade
   const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames', '-of', 'json', out], {encoding: 'utf8'});
   const s = JSON.parse(probe.stdout).streams[0];

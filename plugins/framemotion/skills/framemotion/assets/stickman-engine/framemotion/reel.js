@@ -169,7 +169,7 @@
 
   /** Vignette and seeded grain over the whole frame (screen space, above the camera). */
   S.reelLook = function (o) {
-    o = Object.assign({ vignette: 0.35, grain: 0.06 }, o || {});
+    o = Object.assign({ vignette: 0.35, grain: 0.14 }, o || {});
     if (o.vignette) {
       SM.div("fm-vignette", this.stage, { position: "absolute", inset: "0", pointerEvents: "none",
         background: `radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,10,20,${o.vignette}) 100%)` });
@@ -177,12 +177,17 @@
     if (o.grain) {
       const svg = SM.el("svg", { class: "sm-layer", width: this.W, height: this.H, viewBox: `0 0 ${this.W} ${this.H}` }, this.stage);
       svg.style.opacity = o.grain; svg.style.mixBlendMode = "overlay"; svg.style.pointerEvents = "none";
-      const id = "fm-grain-" + this.id, f = SM.el("filter", { id }, SM.el("defs", {}, svg));
+      const id = "fm-grain-" + this.id, f = SM.el("filter", { id, x: "0", y: "0", width: "1", height: "1", "color-interpolation-filters": "sRGB" }, SM.el("defs", {}, svg));
       // a new grain pattern every two frames at 30 fps, seeded by the scene and the step; the page starts
       // on the first pattern, so frame 0 is the same whether it is drawn first or after a later frame
       const base = SM.hash(String(this.id)) % 1000;
       const turb = SM.el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.9", numOctaves: "2", seed: String(base) }, f);
+      // opaque grey around the middle: overlay then adds texture only (coloured, half-clear noise washed the picture grey)
+      SM.el("feColorMatrix", { type: "matrix", values: "1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" }, f);
       SM.el("rect", { width: this.W, height: this.H, filter: `url(#${id})` }, svg);
+      // a filter paints even inside a hidden scene: without this the grain of every later scene lay over the picture
+      if (this.t0 > 0) { svg.style.display = "none"; this.tl.set(svg, { display: "block" }, this.T(0)); }
+      this.tl.set(svg, { display: "none" }, this.T(this.dur + 0.001));
       for (let t = 2 / 30, i = 1; t < this.dur; t += 2 / 30, i++) this.tl.set(turb, { attr: { seed: base + i } }, this.T(t));
     }
     return this;

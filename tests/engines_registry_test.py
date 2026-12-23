@@ -73,7 +73,7 @@ class EnginesRegistryTest(unittest.TestCase):
     def test_shared_settings_belong_to_builders_and_words_to_films(self):
         used = {e['build']['tool'] + ('/spec' if e['build'].get('spec') or e['build'].get('clip') else '')
                 for e in REGISTRY['engines'] if 'build' in e}
-        self.assertLessEqual(set(REGISTRY['settings']) - {'all', 'fitted'}, used)
+        self.assertLessEqual(set(REGISTRY['settings']) - {'all', 'fitted', 'lit'}, used)
         for e in REGISTRY['engines']:
             with self.subTest(e['id']):
                 frame = e.get('frame')

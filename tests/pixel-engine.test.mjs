@@ -39,3 +39,17 @@ for (const [id, frames] of [['pixel-torch', [0, 31, 77]], ['pixel-big-explosion'
     assert.deepEqual(first.blocked, []);
   });
 }
+
+test('a room is lit by the effect: its colour, and dark without it', async () => {
+  const {ROOMS, room} = await import('../plugins/framemotion/skills/framemotion/assets/pixel-engine/framemotion/rooms.js');
+  const w = 96, h = 96, mean = (p, c) => { let s = 0; for (let i = c; i < p.length; i += 4) s += p[i]; return s / (w * h); };
+  for (const kind of ROOMS) {
+    const light = room(kind, w, h, 74, 48), fx = new Uint8ClampedArray(w * h * 4), dark = new Uint8ClampedArray(w * h * 4), warm = new Uint8ClampedArray(w * h * 4);
+    light(fx, dark);
+    for (let y = 60; y < 72; y++) for (let x = 42; x < 54; x++) fx.set([255, 140, 40, 255], (y * w + x) * 4);
+    light(fx, warm);
+    const patch = 144 / (w * h);   // the flame's own pixels do not count
+    assert.ok(mean(warm, 0) - 255 * patch > mean(dark, 0) + 3, `${kind}: the flame lights the room`);
+    assert.ok(mean(warm, 0) - mean(dark, 0) > mean(warm, 2) - mean(dark, 2), `${kind}: in the flame's colour`);
+  }
+});

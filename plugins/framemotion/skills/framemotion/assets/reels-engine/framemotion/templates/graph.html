@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- FrameMotion's look for the graph reel: same spec fields and 4 s as styles/graph (whose upstream template stays
-     unchanged), drawn large enough for a phone, in one accent colour. Extra optional fields: "accent" (#rrggbb),
+     unchanged), drawn large enough for a phone, in one accent colour: the values stand in a lit room as a solid wall whose
+     ridge is the graph, and a ball rolls up it while the number counts. One canvas, every frame from its time alone. Extra optional fields: "accent" (#rrggbb),
      "change" (a short line under the number), "locale" (how numbers are written, such as "pl-PL").
      Original FrameCore Works code (Apache-2.0). -->
 <html lang="en"><head><meta charset="utf-8">
@@ -11,36 +12,24 @@
 :root{--bg:#f5f2ec;--bg2:#e9e4da;--fg:#15171c;--mute:#6d6a64;--grid:#15171c1c;--card:#fff}
 .dark{--bg:#14171f;--bg2:#090b10;--fg:#f6f4ef;--mute:#9a9da6;--grid:#ffffff1f;--card:#14171f}
 html,body{width:1080px;height:1920px;overflow:hidden}
-#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(120% 80% at 50% 38%,var(--bg),var(--bg2));color:var(--fg)}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--fg)}
 #stage{position:absolute;inset:0;transform-origin:540px 800px}
 #lab{position:absolute;left:96px;top:290px;width:888px;font:600 50px/1.15 'Inter';letter-spacing:-.015em;color:var(--mute)}
 #num{position:absolute;left:88px;top:372px;font:800 250px/1 'Inter Tight';letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin:0 60%}
 #chg{position:absolute;left:96px;top:648px;height:74px;padding:0 30px;border-radius:37px;font:600 38px/74px 'Inter';letter-spacing:-.01em;color:#fff;background:var(--ac);white-space:nowrap;transform-origin:0 50%}
 #chg:empty{display:none}
-svg{position:absolute;left:0;top:0;overflow:visible}
-.mo{font:600 38px 'Inter';text-anchor:middle}
+canvas{position:absolute;left:0;top:0}
 </style></head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<canvas id="art" width="1080" height="1920"></canvas>
 <div id="stage">
 <div id="lab"></div><div id="num">0</div><div id="chg"></div>
-<svg width="1080" height="1920" viewBox="0 0 1080 1920">
-  <defs>
-    <linearGradient id="fill" x1="0" y1="800" x2="0" y2="1190" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--ac)" stop-opacity=".42"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></linearGradient>
-  </defs>
-  <g id="grid" stroke="var(--grid)" stroke-width="3"></g>
-  <path id="area" fill="url(#fill)"/>
-  <line id="drop" stroke="var(--ac)" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 16"/>
-  <path id="line" fill="none" stroke="var(--ac)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-  <g id="dots"></g><g id="months"></g>
-  <circle id="halo" fill="var(--ac)"/>
-  <circle id="tip" fill="var(--card)" stroke="var(--ac)" stroke-width="13"/>
-</svg>
 </div>
 <script src="vendor/gsap.min.js"></script>
 <script>
 (function () {
-const SPEC = __SPEC__, DUR = __DURATION__, NS = 'http://www.w3.org/2000/svg';
+const SPEC = __SPEC__, DUR = __DURATION__;
 const $ = (id) => document.getElementById(id);
 if (SPEC.dark) document.documentElement.classList.add('dark');
 if (SPEC.accent != null && !/^#[0-9a-fA-F]{6}$/.test(SPEC.accent)) throw new RangeError('spec: "accent" must be a #rrggbb colour');
@@ -52,7 +41,7 @@ const out = (x) => 1 - (1 - clamp(x)) ** 3;
 const inOut = (x) => { const k = clamp(x); return k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2; };
 const back = (x) => { const k = clamp(x) - 1; return 1 + 2.4 * k ** 3 + 1.4 * k ** 2; };
 const V = SPEC.values.map(Number), M = SPEC.labels || [], n = V.length, vmax = Math.max(...V);
-const X0 = 120, X1 = 950, Y0 = 1190, Y1 = 830;   // 0 stands at Y0, the highest value at Y1
+const X0 = 104, X1 = 890, Y0 = 1180, Y1 = 812, DX = 84, DY = -50;   // 0 stands at Y0, the highest value at Y1; DX, DY lead to the wall's far side
 const px = (i) => X0 + i * (X1 - X0) / (n - 1), py = (v) => Y0 - v / vmax * (Y0 - Y1);
 // One smooth line through every value that never swings past them (a monotone cubic).
 const step = V.slice(1).map((v, i) => v - V[i]);
@@ -69,15 +58,82 @@ const fmt = (x) => (SPEC.prefix || '') + x.toLocaleString(SPEC.locale || 'en-US'
   for (const ch of widest) em += /[0-9]/.test(ch) ? .6 : /[,.]/.test(ch) ? .28 : /\s/.test(ch) ? .25 : ch === '%' ? .85 : .66;
   $('num').style.fontSize = Math.min(250, 880 / em).toFixed(0) + 'px';
 }
-const make = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
-const grid = [0, .5, 1].map((k) => make('line', {x1: X0 - 24, y1: Y0 - k * (Y0 - Y1), y2: Y0 - k * (Y0 - Y1)}, $('grid')));
-const every = Math.ceil(M.length / 7);
-const months = M.map((m, i) => { if (i >= n || (n - 1 - i) % every) return null; const e = make('text', {class: 'mo', x: px(i), y: 1262}, $('months')); e.textContent = m; return e; });
-const dots = V.map((v, i) => make('circle', {cx: px(i), cy: py(v), fill: 'var(--card)', stroke: 'var(--ac)', 'stroke-width': 6}, $('dots')));
+const dark = Boolean(SPEC.dark), g = $('art').getContext('2d');
+const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)), AC = hex(SPEC.accent || '#e8501f');
+const rgb = (c, a = 1) => `rgba(${c.map((x) => Math.round(Math.min(255, Math.max(0, x)))).join()},${a})`;
+// k below 1 darkens, above 1 leads to the lamp's warm white
+const tone = (k) => (k <= 1 ? AC.map((x) => x * k) : AC.map((x, i) => x + ([255, 250, 240][i] - x) * (k - 1)));
+const FG = dark ? [246, 244, 239] : [21, 23, 28], MUTE = dark ? [154, 157, 166] : [109, 106, 100];
+const grad = (x0, y0, x1, y1, stops) => { const q = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+const glow = (x, y, r, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgb(c, a)); q.addColorStop(.45, rgb(c, a * .32)); q.addColorStop(1, rgb(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+const every = Math.ceil(M.length / 7), BALL = 38;
+// fine grain, new on every frame: without it the long soft gradients of the room show steps
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{ const q = grain.getContext('2d'), d = q.createImageData(256, 256); let z = 9187;
+  for (let i = 0; i < d.data.length; i += 4) { z = (Math.imul(z, 1103515245) + 12345) >>> 0; const v = z >>> 24; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 0; d.data[i + 3] = Math.abs(v - 127) >> 4; }
+  q.putImageData(d, 0, 0); }
+
+function room(x, y, heat) {
+  const seam = Y0 - 150;
+  g.fillStyle = dark ? grad(0, 0, 0, seam, [[0, '#0a0c12'], [.55, '#171b25'], [1, '#232936']]) : grad(0, 0, 0, seam, [[0, '#e6e0d5'], [.5, '#f6f3ed'], [1, '#fdfbf7']]);
+  g.fillRect(0, 0, 1080, seam + 2);
+  g.fillStyle = dark ? grad(0, seam, 0, 1920, [[0, '#232936'], [.14, '#1b202b'], [.5, '#10131a'], [1, '#07080c']]) : grad(0, seam, 0, 1920, [[0, '#fdfbf7'], [.14, '#efeae1'], [.5, '#ded7ca'], [1, '#c6bdad']]);
+  g.fillRect(0, seam, 1080, 1920 - seam);
+  glow(x + DX, y - 40, 620, AC, (dark ? .26 : .15) * heat);   // the ball lights the room behind it
+}
+function film(t) {
+  const f = Math.round(t * 30), ox = f * 97 % 256, oy = f * 151 % 256;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (let a = -ox; a < 1080; a += 256) for (let b = -oy; b < 1920; b += 256) g.drawImage(grain, a, b);
+}
+function wall(u, on, t, after) {
+  const x = px(u), y = py(value(u)), pts = [];
+  for (let s = 0; s < u; s += .025) pts.push([px(s), py(value(s))]);
+  pts.push([x, y]);
+  const front = () => { g.beginPath(); g.moveTo(X0, Y0); for (const [a, b] of pts) g.lineTo(a, b); g.lineTo(x, Y0); g.closePath(); };
+  g.globalAlpha = on;
+  // shadow on the floor, away from the lamp at the upper left
+  g.save(); g.filter = 'blur(26px)'; g.fillStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(70,52,34,.30)';
+  g.beginPath(); g.moveTo(X0 + 20, Y0 + 6); g.lineTo(x + 24, Y0 + 14); g.lineTo(x + DX + 90, Y0 + DY + 8); g.lineTo(X0 + DX, Y0 + DY); g.closePath(); g.fill(); g.restore();
+  // the wall again in the polished floor
+  g.save(); g.beginPath(); g.rect(0, Y0, 1080, 420); g.clip(); g.translate(0, 2 * Y0); g.scale(1, -1); front();
+  g.fillStyle = grad(0, Y0, 0, Y0 - 250, [[0, rgb(tone(.8), dark ? .34 : .26)], [.35, rgb(tone(.8), dark ? .15 : .12)], [.7, rgb(tone(.8), .03)], [1, rgb(tone(.8), 0)]]); g.fill(); g.restore();
+  // the ridge: each strip is lit by the way it faces; left strips are farther, so they come first
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [a, b] = pts[i], [c, d] = pts[i + 1], up = Math.atan2(b - d, c - a), near = Math.exp(-(((x - c) / 150) ** 2));
+    const sweep = after > 0 ? .7 * Math.exp(-((((c - X0) / (X1 - X0) - 1.15 + after * 1.3) / .1) ** 2)) : 0;   // a light runs back along the ridge when the ball lands
+    g.fillStyle = rgb(tone(Math.min(1.95, 1.36 + .34 * Math.cos(up + .7) + .3 * near + sweep)));
+    g.beginPath(); g.moveTo(a, b); g.lineTo(a + DX, b + DY); g.lineTo(c + DX + .8, d + DY); g.lineTo(c + .8, d); g.closePath(); g.fill();
+  }
+  // the cut end
+  g.fillStyle = grad(0, y, 0, Y0, [[0, rgb(tone(.62))], [1, rgb(tone(.34))]]);
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x + DX, y + DY); g.lineTo(x + DX, Y0 + DY); g.lineTo(x, Y0); g.closePath(); g.fill();
+  // the face: brighter at the top and near the ball, a groove at every value
+  front(); g.fillStyle = grad(0, Y1, 0, Y0, [[0, rgb(tone(1.06))], [.5, rgb(tone(.92))], [1, rgb(tone(.62))]]); g.fill();
+  g.save(); front(); g.clip();
+  glow(x, y, 420, tone(1.6), .5);
+  for (let i = 1; i < n - 1; i++) { const age = out((u - i) * 3); if (u <= i) continue; const top = py(V[i]), len = (Y0 - top) * age;
+    g.fillStyle = rgb(tone(.45), .5); g.fillRect(px(i) - 1.5, top, 3, len); g.fillStyle = rgb(tone(1.6), .35); g.fillRect(px(i) + 1.5, top, 2, len); }
+  g.restore();
+  g.lineWidth = 7; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = rgb(tone(1.72));   // the lit edge is the graph line itself
+  g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke();
+  g.globalAlpha = 1;
+}
+function ball(x, y, u, on, after) {
+  const cx = x + DX / 2 - 4, hop = after > 0 ? 30 * Math.abs(Math.sin(Math.min(Math.PI, after * 9))) * Math.exp(-after * 3) : 0, R = BALL * on, cy = y + DY / 2 - R - hop;
+  if (R < 1) return;
+  g.save(); g.translate(cx, y + DY / 2 + 2); g.scale(1, .42); glow(0, 0, R * 1.05, [0, 0, 0], .6 * (1 - hop / 40)); g.restore();
+  glow(cx, cy, R * 4.2, tone(1.5), dark ? .5 : .34);
+  const q = g.createRadialGradient(cx - R * .38, cy - R * .46, R * .06, cx, cy, R);
+  [[0, '#ffffff'], [.35, '#fdf8ef'], [.72, dark ? '#c9ccd6' : '#e3d9c9'], [.93, rgb(tone(1.25))], [1, rgb(tone(1.05))]].forEach(([k, c]) => q.addColorStop(k, c));
+  g.fillStyle = q; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  if (after > 0) { const k = out(after / .8); g.strokeStyle = rgb(tone(1.3), .7 * (1 - clamp(after / .8))); g.lineWidth = 7 * (1 - k) + 1; g.beginPath(); g.arc(cx, cy, R + 130 * k, 0, 7); g.stroke(); }
+}
 const T0 = .35, TE = 2.65;   // the line starts and lands
 function draw(t) {
   const u = inOut((t - T0) / (TE - T0)) * (n - 1), v = value(u), x = px(u), y = py(v), on = out((t - T0 + .15) / .3), after = t - TE;
-  $('stage').style.transform = `scale(${1 + .035 * inOut(t / 3.2)})`;
+  const push = 1 + .035 * inOut(t / 3.2);
+  $('stage').style.transform = `scale(${push})`;
   $('lab').style.opacity = .55 + .45 * out(t / .35);   // the first frame already says what is counted
   $('lab').style.transform = `translateY(${24 * (1 - out(t / .4))}px)`;
   const num = $('num');
@@ -86,22 +142,20 @@ function draw(t) {
   num.style.transform = `scale(${1 + (after > 0 ? .07 * Math.exp(-after * 6) * Math.sin(Math.min(Math.PI, after * 12)) : 0)})`;
   $('chg').style.opacity = clamp((after - .05) / .12);
   $('chg').style.transform = `scale(${.6 + .4 * back((after - .05) / .4)})`;
-  grid.forEach((g, i) => g.setAttribute('x2', X0 - 24 + (X1 - X0 + 48) * out((t - i * .07) / .5)));
-  let d = '';
-  for (let s = 0; s <= u; s += .02) d += `${d ? 'L' : 'M'}${px(s).toFixed(2)},${py(value(s)).toFixed(2)}`;
-  d += `L${x.toFixed(2)},${y.toFixed(2)}`;
-  $('line').setAttribute('d', d); $('line').style.opacity = on;
-  $('area').setAttribute('d', `${d}L${x.toFixed(2)},${Y0}L${X0},${Y0}Z`); $('area').style.opacity = on;
-  dots.forEach((c, i) => { const age = i === n - 1 ? 0 : i === 0 ? on : (u - i) * 3; c.setAttribute('r', Math.max(0, 11 * back(age))); c.style.opacity = age > 0 ? 1 : 0; });
-  months.forEach((m, i) => { if (!m) return; const near = clamp(1 - Math.abs(u - i) * 1.4); m.style.fill = near > .5 ? 'var(--fg)' : 'var(--mute)'; m.style.opacity = out((t - .1 - i * .04) / .3); });
-  const tip = $('tip'), halo = $('halo');
-  for (const c of [tip, halo]) { c.setAttribute('cx', x); c.setAttribute('cy', y); }
-  tip.setAttribute('r', (21 + (after > 0 ? 9 * Math.exp(-after * 5) * Math.sin(Math.min(Math.PI, after * 10)) : 0)) * on);
-  halo.setAttribute('r', after > 0 ? 24 + 110 * out(after / .8) : 40 * on);
-  halo.setAttribute('opacity', after > 0 ? .3 * (1 - clamp(after / .8)) : .18 * on);
-  const drop = $('drop');
-  drop.setAttribute('x1', x); drop.setAttribute('x2', x); drop.setAttribute('y1', y + 44); drop.setAttribute('y2', y + 44 + Math.max(0, Y0 - y - 44) * inOut((after - .05) / .45));
-  drop.style.opacity = after > .05 ? 1 : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  room(x, y, on * (1 + (after > 0 ? .8 * Math.exp(-after * 4) : 0)));
+  g.setTransform(push, 0, 0, push, 540 * (1 - push), 800 * (1 - push));
+  [.5, 1].forEach((k, i) => { g.fillStyle = rgb(FG, dark ? .13 : .1); g.fillRect(X0 + DX, Y0 + DY - k * (Y0 - Y1) - 1.5, (X1 - X0) * out((t - i * .07) / .5), 3); });
+  wall(u, on, t, after);
+  ball(x, y, u, on, after);
+  film(t);
+  g.setTransform(push, 0, 0, push, 540 * (1 - push), 800 * (1 - push));
+  g.textAlign = 'center'; g.font = "600 38px 'Inter'";
+  M.forEach((m, i) => {
+    if (i >= n || (n - 1 - i) % every) return;
+    const near = clamp(1.2 - Math.abs(u - i) * 1.6);
+    g.fillStyle = rgb(MUTE.map((c, k) => c + (FG[k] - c) * near), out((t - .1 - i * .04) / .3)); g.fillText(m, px(i) + (i === 0 ? 26 : i === n - 1 ? -14 : 0), Y0 + 60);
+  });
 }
 draw(0);
 const tl = window.gsap.timeline({paused: true}), at = {t: 0};

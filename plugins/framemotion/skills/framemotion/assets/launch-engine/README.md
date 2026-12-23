@@ -80,3 +80,7 @@ Not bundled: the captions style (captioned clips belong to FrameCut), the story'
 ## Credit
 
 motion-launch-videos: MIT, Copyright (c) 2026 Marouane Gazouzi. The fonts are not covered by that licence: they are SIL Open Font License 1.1 faces from Fontsource, installed from npm, and the build embeds each one with its OFL text. The globe's map is Natural Earth (public domain), through world-atlas (ISC) and sane-topojson (MIT). All are named in FrameMotion's `NOTICE`.
+
+## Studio light
+
+The flat scenes marked `"light": 1` in the registry get FrameMotion's light pass (`engines/kit/light.mjs`): a slow lamp, its spill on the ground, a falling edge, haze and fine grain. `"light": 0` turns it off, up to `1.5` makes it stronger. A layer cut out with a key and a colour measurement always go without it.

@@ -22,8 +22,11 @@ import {readParams, frames} from '../library-kit.mjs';
 import {DOODLES} from './doodles.mjs';
 
 const params = readParams();
-const {width = 540, height = 960, doodle = 'tiles', seed = 2026} = params;
+const {width = 540, height = 960, doodle = 'ribbons', seed = 2026} = params;
+// a grid of true squares that reaches past the frame on every side: for doodles whose tiles turn and must meet
+const side = Math.round(Math.min(width, height) / 4 / 2) * 2, squares = {side, across: Math.ceil(width / side) + 2, down: Math.ceil(height / side) + 2};
 const rules = (params.rules || DOODLES[doodle])?.replaceAll('var(--w)', `${width}px`).replaceAll('var(--h)', `${height}px`)
+  .replaceAll('var(--squares)', `${squares.across}x${squares.down}`).replaceAll('var(--sw)', `${squares.across * squares.side}px`).replaceAll('var(--sh)', `${squares.down * squares.side}px`)
   .replaceAll('var(--k)', String(Math.min(width, height) / 540));
 if (!rules) throw new Error(`unknown doodle "${doodle}" (known: ${Object.keys(DOODLES).join(', ')})`);
 const stage = document.getElementById('stage');

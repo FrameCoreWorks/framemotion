@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.41.0 (2026-12-23)
+
+Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 36 engines, weakest first; the list with what was wrong is in the repository's engine review.
+
+- **Words of liquid metal** (`torph-text`, `finish`): the word that melts into the next one is a rounded mirror body in a studio, tinted by `color`; `gloss` is coloured lacquer, `flat` is the old look.
+- **Woven tubes** (`css-doodle`, `doodle: ribbons`): squares turn a quarter at a time and tie the tubes in new ways.
+- **Your sketch is drawn by a pen** (`excalidraw-sketch`): grained paper under a lamp, and a pen that takes the ink of what it draws. `ground: plain` gives the flat colour back.
+- **The pixel car stands on its street** (`sprite-stack`, `ground`): or on a meadow, in any format; the shadow is see-through and the lamps light the road at night.
+- **Engines fill the film's own frame** (`kit/compose.mjs`): a film without a shared look drew each engine at its default size and cropped it, so a square engine lost its sides in a vertical film. It now lays itself out for the film, as films with a look already did.
+- **The talking object stands in a studio of its own colour** (`bot-avatar`, `background: studio`); `none` still gives a clear overlay.
+- **The spice rack has colour:** only the spice in each jar, brightest in the chosen one.
+- **The one-line city stays gold** (`mg-line-art`): the drawn line is thicker and no longer fades to a dim trace.
+- **Lyric film** (`lyric-sync`): words set as a poster that fills the frame, a lit stage, an own picture behind the words (`setting`, `picture`).
+- **Studio light** for 13 flat launch and art scenes: lamp, spill, haze and grain in one shared pass (`light`, 0 turns it off).
+- **The graph is a place** (`reels-graph`): the values stand as a solid wall in a lit room, and a ball of light rolls up its ridge while the number counts. Same spec as before.
+- **Two quiet reels redrawn:** a wooden tree that blossoms, and a ball of light on steps that light up backwards.
+- **Anime hits on manga pages** (`background: manga`): colour field, halftone and speed lines behind each hit, a torn-in page change, negative impact frames.
+- **Pixel effects light their surroundings:** a dungeon hall and a night valley take the place, colour and strength of the lamp from the effect's own pixels; the slash cuts from the hall to the valley.
+- **Stick figures stand somewhere** (`place`): a meadow, a city or a night in painted planes with depth, and a shadow under each figure. Your own films stay bare until you ask.
+- **The walker walks down a street** of inked houses, and the camera goes with him.
+- **An empty frame is still caught under the studio light:** the check now looks at the picture before the light paints it.
+- **Fixed:** grey fog over vertical cartoon reels. The film grain of all later scenes was painted over the current one.
+
 ## 0.40.0 (2026-12-23)
 
 Owner request 2026-12-23: better sound effects and music everywhere. The written scores had 51 instruments, played every note alone and knew few effects beyond touch, roll and air.
@@ -20,6 +43,7 @@ Triggers: the plugin stood at 4,882 files with Claude's limit at 5,000, and a fr
 - **Short music no longer cuts the film.** `kit/compose.mjs` ended the film where its sound ended. The picture now decides the length, and the report says when the sound is shorter than the film.
 - **A plain film can use one way of an engine that has several** (for example `launch-shapes` with `way: "mg-flat-vector"`). It stopped with a missing file before.
 - The plugin's description says what you get, in the same form as the other FrameCore Works plugins.
+
 ## 0.38.0 (2026-12-23)
 
 Triggers: the owner could not open a 39 MB demo film on his phone, and a trial in which a fresh session made a whole reel alone.
@@ -337,6 +361,7 @@ Owner request 2026-12-05 ("wprowadź ten React Three Rapier", after the review o
 - **Why not `@react-three/rapier` itself:** its `<Physics>` loop follows wall-clock time and a Remotion render goes out of order, so a film built on it would change between renders. The library stays the recommended tool for a live, interactive page; the README and the 3D workshop say so.
 - **3D workshop (`references/workshop/3d.md`):** new "Physics" paragraph (bake, fixed step, CCD, friction and restitution for cubes, density for weight; Blender's simulation guides for realistic material close-ups). Pointers added in `REMOTION.md` and `first-setup.md`; NOTICE entry. `SKILL.md` untouched (at its byte budget).
 - Evidence: `npm install`, `tsc --noEmit` and six control frames (0, 30, 45, 60, 90, 149) rendered and looked at in the Claude cloud sandbox (software rendering). A full encoded film and a render on a Mac: `NOT_RUN`. Codex and ChatGPT Work `NOT_TESTED (by policy)`.
+
 ## 0.15.0 (2026-12-05)
 
 Owner request 2026-12-05 ("żeby Opus dopracował te etapy, 8 etapów, 8 warstw, a może nawet to rozbudował"): a lesson seen in a film that built a rainy alley in Blender in eight visible steps, all generated by Python (model, base colour, texture, shading, light, fog, rain, post). Taken as knowledge only: no code or text from the film.

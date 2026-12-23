@@ -10,7 +10,7 @@ import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/k
 import {BUILDERS} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs';
 import {Lyrics, BeatGrid, makePages} from '../plugins/framemotion/skills/framemotion/assets/lyric-sync-engine/page/lyrics.mjs';
 import {registerStrokeFont, strokeText, writtenLength, hasGlyph} from '../plugins/framemotion/skills/framemotion/assets/lyric-sync-engine/page/stroke.mjs';
-import {layoutLine, safeArea} from '../plugins/framemotion/skills/framemotion/assets/lyric-sync-engine/page/film.mjs';
+import {layoutLine, layoutPoster, safeArea} from '../plugins/framemotion/skills/framemotion/assets/lyric-sync-engine/page/film.mjs';
 
 const ENGINES = path.resolve(import.meta.dirname, '../plugins/framemotion/skills/framemotion/assets/engines');
 const ENGINE = path.resolve(ENGINES, '../lyric-sync-engine');
@@ -82,6 +82,21 @@ test('layout: balanced rows inside the safe area; a line too long is refused', (
   assert.throws(() => layoutLine([{w: 'x'.repeat(400)}], box, measure), /does not fit/);
 });
 
+test('poster setting: every row fills the measure inside the safe area, no row shouts down the rest', () => {
+  const measure = (text, size) => text.length * size * 0.5;
+  for (const box of [safeArea(1080, 1920), safeArea(1920, 1080)]) {
+    for (const line of ['written', 'a pen of light', 'Every word lands on the beat', 'then the page turns on the bar and we go home']) {
+      const lay = layoutPoster(line.split(' ').map((w) => ({w})), box, measure, {maxSize: 340});
+      const sizes = [...new Set(lay.cells.map((c) => c.size))];
+      assert.ok(Math.max(...sizes) / Math.min(...sizes) <= 2.1 + 1e-6);
+      assert.equal(lay.cells.map((c) => c.word.w).join(' '), line);
+      for (const c of lay.cells) assert.ok(c.x >= box.x - 1e-6 && c.x + c.w <= box.x + box.w + 1e-6 && c.y <= box.y + box.h && c.y - c.size * 0.8 >= box.y - 1e-6, `${c.word.w} in "${line}"`);
+      if (lay.rows > 1) assert.ok(Math.max(...lay.cells.map((c) => c.x + c.w)) > box.x + box.w * 0.9 || lay.height > box.h * 0.9 || sizes.includes(340), 'the line fills the width or the height, or is as large as allowed');
+    }
+  }
+  assert.throws(() => layoutPoster([{w: 'x'.repeat(400)}], safeArea(1080, 1920), measure, {maxSize: 340}), /does not fit/);
+});
+
 test('the builder copies only the timing file and refuses one without lines or beats', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lyric-sync-test-'));
   try {
@@ -114,7 +129,7 @@ test('lyric-sync: a frame does not depend on the frames drawn before it', {skip:
 
 test('lyric-sync: words appear only once sung, and every look renders in 16:9 and 9:16', {skip: browserSkip, timeout: 900000}, async () => {
   // with the post layer off, a frame before the first word is the bare ground; the first word's frames are not
-  const bare = await kit.renderFrames('lyric-sync', {frames: [5, 27], params: {width: 480, height: 270, look: 'pop', layers_off: ['post']}, once: true});
+  const bare = await kit.renderFrames('lyric-sync', {frames: [5, 27], params: {width: 480, height: 270, look: 'pop', layers_off: ['post', 'stage']}, once: true});
   assert.ok(bare.frames[0].max - bare.frames[0].min <= 2, 'nothing before the first word (only the 1-level dither)');
   assert.ok(bare.frames[1].max - bare.frames[1].min > 50, 'the first word is drawn once sung');
   const looks = [{look: 'plotter'}, {look: 'pop', font: 'fraunces'}, {look: 'karaoke', uppercase: true, theme: 'paper'}, {look: 'plotter', stroke_font: 'script', theme: 'paper'}];
@@ -124,6 +139,10 @@ test('lyric-sync: words appear only once sung, and every look renders in 16:9 an
       for (const f of r.frames) assert.ok(f.max - f.min > 50, `${JSON.stringify(look)} ${width}x${height} frame ${f.frame} shows words`);
     }
   }
+  const picture = path.join(ENGINES, '../library/papercut-explainer/upstream/library/papercut/public/bg/backdrops/cafe.jpg');
+  const [plain, over] = await Promise.all([{}, {picture}].map((p) => kit.renderFrames('lyric-sync', {frames: [60], params: {width: 270, height: 480, look: 'pop', ...p}, once: true})));
+  assert.notEqual(plain.frames[0].hash, over.frames[0].hash, 'the picture is behind the words');
+  await assert.rejects(kit.renderFrames('lyric-sync', {frames: [0], params: {picture: '/none.jpg'}}), /no picture/);
   await assert.rejects(kit.renderFrames('lyric-sync', {frames: [0], params: {accent: 'orange'}}), /#rrggbb/);
   await assert.rejects(kit.renderFrames('lyric-sync', {frames: [0], params: {layers_off: ['sky']}}), /unknown layer/);
 });

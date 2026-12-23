@@ -93,3 +93,32 @@ Read: the graph and hairline code in full; the other builders only where a frame
 - Every engine in these groups was drawn at two frames in the order later, earlier, then again: all repeat, `stickman-vertical` after its fix. Papercraft was left to the suite.
 - Read in full: the library pages, the gl-transitions page, the line-art and pixel builders, the Stickman seek. The rest only where a frame looked wrong.
 - `NOT_RUN`: a graphics card, macOS, whole films watched at speed.
+
+## Second round: every engine to a finished look (2026-12-23)
+
+Trigger: the owner asked for the engines that exist to be brought to master level, without new ones. The frames of all of them were looked at again and ordered from the weakest. Where the words above say "stay", this table is newer.
+
+| Engine | Verdict | What was wrong, what changed |
+| --- | --- | --- |
+| `lyric-sync` | improved | Even lines on an empty page. Now a poster setting (rows fill the measure), a lit stage with dust and paper, a line that rises as the next one comes, and an own picture behind the words |
+| `launch-type`, `launch-type-pl`, `launch-charts`, `launch-shapes`, `launch-particles`, `launch-ui`, `launch-ui-vertical`, `launch-cartoon`, `launch-3d`, `art-kinetic-type-pl`, `art-finance-chart-pl` | improved | Flat colour to the edges. One shared studio light (`light`) |
+| `reels-hairline-tree` | redrawn | Hairlines. Now a wooden tree with roots that blossoms on the payoff |
+| `reels-minimal-line-art` | redrawn | A dot on thin lines. Now a ball of light on solid steps that light up backwards on the payoff |
+| `sakuga-fx`, `sakuga-fx-reel` | improved | Small effects on empty cream. A printed manga page behind every hit (`background: manga`), larger moves; `paper` and `none` stay |
+| `pixel-torch`, `pixel-level-up`, `pixel-big-explosion` | improved | Alone in the dark. Now in a hall or over a valley lit by the effect itself |
+| `stickman-hello`, `stickman-vertical`, `stickman-reel` | improved | A line on one flat colour. Painted places with depth (`place`), contact shadows. A bug: the grain of every later scene of a `reelLook` film lay over the picture as grey fog, because a filter paints inside a hidden scene |
+| `lineart-walker` | improved | One lamp, and empty paper when the man had walked out. Now a street, and the camera goes with him |
+| `torph-text` | improved | One flat white word on black. The melting word is now a rounded body of liquid metal or gloss in a studio (`finish`); `flat` stays |
+| `css-doodle` | improved | Scattered flat tiles. A new default pattern: woven tubes on turning squares that always meet (`doodle: ribbons`); `tiles` and `rings` stay |
+| `hairline-spice-rack` | improved | Dim outlines. Each jar holds its spice, the only colour in the picture; the chosen one and its name light up |
+| `excalidraw-sketch` | improved | Lines that appeared by themselves on flat white. A pen draws them on grained paper under a lamp (`ground: board`); `plain` stays |
+| `sprite-stack` | improved | A car on empty pale grey. It stands on the viewer's own street or meadow, which turns with it, with a see-through shadow and lamps that light the ground (`ground`) |
+| `bot-avatar`, `bot-avatar-reel` | improved | An object on pure white. A lit studio in its own colour (`background: studio`) |
+| `kaventro-blank`, `art-flat-science` | improved | Flat colour to the edges. The shared studio light |
+| `mg-line-art` | improved | The drawn city faded to a dim 3-pixel trace. The line is 4.5 pixels, the width the author uses for reels, and stays gold |
+| `reels-graph`, `reels-graph-pl` | redrawn | A small thin line alone on a page. Now a solid wall in a lit room whose ridge is the graph, with a ball of light rolling up it |
+| `pixel-slash-wipe` | improved | A cut from nothing to a starry nothing. It now cuts from a lit hall to a night town, so it shows what a transition does |
+
+Tried and dropped: the studio light on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
+
+Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above). Known to be plainer than the rest and left: `reanimate` (diagrams for formulas, plain by purpose), `meme-inserts` (overlays for other footage), and `photoreal-room` and `photoreal-studio`, where a change of light means a new bake.

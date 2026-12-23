@@ -72,6 +72,15 @@
         "about": "seconds the whole film is fitted into; 0 keeps its own length"
       }
     },
+    "lit": {
+      "light": {
+        "type": "number",
+        "default": 1,
+        "min": 0,
+        "max": 1.5,
+        "about": "studio light on the flat picture: a slow soft lamp, colour spilling onto the ground, soft shadows, air and fine grain; 0 keeps the picture as drawn"
+      }
+    },
     "fitted": {
       "fit": {
         "type": "string",
@@ -167,6 +176,19 @@
         "type": "object",
         "default": {},
         "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      },
+      "place": {
+        "type": "string",
+        "default": "",
+        "enum": [
+          "",
+          "none",
+          "auto",
+          "meadow",
+          "city",
+          "night"
+        ],
+        "about": "a painted place behind the figures, with its own depth: auto (from the theme: meadow in daylight, city at night on dark), meadow, city, night, none (the bare board). The samples use auto; your own film has none until this or \"place\" in its film.json"
       }
     },
     "cutaway": {
@@ -304,7 +326,7 @@
           "black",
           "none"
         ],
-        "about": "the backdrop; none is transparent"
+        "about": "hall or valley (own rooms lit by the effect itself), the backdrop; none is transparent"
       },
       "scale": {
         "type": "integer",
@@ -368,6 +390,16 @@
         "type": "object",
         "default": {},
         "about": "your colours: {\"#rrggbb of the film\": \"#rrggbb yours\"} (see colors)"
+      },
+      "setting": {
+        "type": "string",
+        "default": "",
+        "enum": [
+          "",
+          "street",
+          "bare"
+        ],
+        "about": "lineart-walker only: street (default: a row of ink houses, lamps, falling leaves, the camera walks along) or bare (upstream's kerb and one lamp)"
       }
     },
     "mgstyles": {
@@ -663,7 +695,8 @@
       "colors": [
         "#0f1013",
         "#f4f1ea"
-      ]
+      ],
+      "light": 1
     },
     {
       "id": "kaventro-overlay",
@@ -1201,9 +1234,10 @@
       "params": {
         "doodle": {
           "type": "string",
-          "default": "tiles",
-          "about": "tiles or rings",
+          "default": "ribbons",
+          "about": "ribbons (woven tubes that keep re-tying themselves), tiles or rings",
           "enum": [
+            "ribbons",
             "tiles",
             "rings"
           ]
@@ -1246,7 +1280,7 @@
       "id": "torph-text",
       "title": "Words that melt into each other, or change letter by letter (torph)",
       "group": "text-titles-logos",
-      "about": "One word melts into the next: every letter's shape flows into a letter of the new word.",
+      "about": "One word melts into the next like liquid metal: every letter's shape flows into a letter of the new word.",
       "good_for": [
         "title",
         "logo"
@@ -1296,6 +1330,16 @@
             "letters"
           ],
           "about": "liquid: shapes flow into each other like ink; letters: shared letters slide, the others fade (quiet, for interfaces)"
+        },
+        "finish": {
+          "type": "string",
+          "default": "metal",
+          "enum": [
+            "metal",
+            "gloss",
+            "flat"
+          ],
+          "about": "liquid only: metal (a rounded mirror body in a studio, tinted by color), gloss (a coloured lacquer body) or flat (one colour)"
         },
         "hold": {
           "type": "number",
@@ -1803,7 +1847,7 @@
       "id": "stickman-hello",
       "title": "Stickman engine: the bundled hello-stickman film (16:9, light theme)",
       "group": "characters-stories",
-      "about": "A stick figure tells a simple story, landscape, on a light background.",
+      "about": "A stick figure tells a simple story, landscape, in a sunny meadow.",
       "good_for": [
         "story",
         "explainer"
@@ -1816,7 +1860,8 @@
       "raster": "cpu",
       "build": {
         "tool": "stickman",
-        "film": "../stickman-engine/samples/hello-stickman"
+        "film": "../stickman-engine/samples/hello-stickman",
+        "place": "auto"
       },
       "adapter": "seek",
       "screenshot": "#root",
@@ -1851,7 +1896,7 @@
       "id": "stickman-vertical",
       "title": "Stickman engine: the bundled two-minute-rule short (9:16, dark theme, pop captions)",
       "group": "characters-stories",
-      "about": "A stick figure upright for phones, on dark, with pop-up captions.",
+      "about": "A stick figure upright for phones, in a city at night, with pop-up captions.",
       "good_for": [
         "story",
         "explainer"
@@ -1864,7 +1909,8 @@
       "raster": "cpu",
       "build": {
         "tool": "stickman",
-        "film": "../stickman-engine/samples/two-minute-rule"
+        "film": "../stickman-engine/samples/two-minute-rule",
+        "place": "auto"
       },
       "adapter": "seek",
       "screenshot": "#root",
@@ -1915,7 +1961,8 @@
       "raster": "cpu",
       "build": {
         "tool": "stickman",
-        "film": "../stickman-engine/framemotion/reel-sample"
+        "film": "../stickman-engine/framemotion/reel-sample",
+        "place": "auto"
       },
       "adapter": "seek",
       "screenshot": "#root",
@@ -2078,6 +2125,7 @@
     },
     {
       "id": "launch-type",
+      "light": 1,
       "title": "Launch film, kinetic type: a launch bumper or identity sting, big type on springs",
       "group": "text-titles-logos",
       "about": "Big letters bounce in on springs, like a brand opener.",
@@ -2140,6 +2188,7 @@
     },
     {
       "id": "launch-type-pl",
+      "light": 1,
       "title": "Launch film, the kinetic type bumper with Polish copy, laid out for 9:16 (FrameMotion's sample)",
       "group": "text-titles-logos",
       "about": "The same bouncing opener, laid out upright for phones, with Polish text.",
@@ -2197,6 +2246,7 @@
     },
     {
       "id": "launch-shapes",
+      "light": 1,
       "title": "Launch film, flat 2D shapes: icons, draw-ons, ripples, wipes, an animated logo",
       "group": "text-titles-logos",
       "about": "Flat icons and shapes that draw themselves and ripple out; good for a logo animation.",
@@ -2255,6 +2305,7 @@
     },
     {
       "id": "launch-cartoon",
+      "light": 1,
       "title": "Launch film, an original cartoon mascot on twos that hops, waves and shows a sign",
       "group": "characters-stories",
       "about": "A drawn mascot hops, waves and holds up a sign with your message.",
@@ -2306,6 +2357,7 @@
     },
     {
       "id": "launch-3d",
+      "light": 1,
       "title": "Launch film, extruded 3D type and primitives with soft shadows and a moving camera (WebGL2)",
       "group": "3d-scenes",
       "about": "3D lettering and shapes with soft shadows and a moving camera.",
@@ -2354,6 +2406,7 @@
     },
     {
       "id": "launch-charts",
+      "light": 1,
       "title": "Launch film, animated charts from sourced numbers: counters, bars, lines, donuts",
       "group": "numbers-charts-maps",
       "about": "Counters, bars, lines and pie rings from your data, shown step by step.",
@@ -2473,6 +2526,7 @@
     },
     {
       "id": "launch-particles",
+      "light": 1,
       "title": "Launch film, particle swarms that form a word or logo, burst and reform",
       "group": "text-titles-logos",
       "about": "A cloud of specks forms a word or logo, bursts and forms again.",
@@ -2522,6 +2576,7 @@
     },
     {
       "id": "launch-ui",
+      "light": 1,
       "title": "Launch film, an app UI demo in a device frame with callouts",
       "group": "app-product",
       "about": "An app demo in a device frame, with callouts naming each feature.",
@@ -2794,6 +2849,7 @@
     },
     {
       "id": "launch-ui-vertical",
+      "light": 1,
       "title": "Launch film, the app UI demo laid out for 9:16 (the same film, --format 9:16)",
       "group": "app-product",
       "about": "The same app demo, laid out upright for phones.",
@@ -3315,6 +3371,7 @@
     },
     {
       "id": "art-kinetic-type-pl",
+      "light": 1,
       "title": "Art clip, kinetic type: a counting number, big words with a highlighter, Polish copy (9:16)",
       "group": "text-titles-logos",
       "about": "A number counts up while a highlighter marks the key words.",
@@ -3354,6 +3411,7 @@
     },
     {
       "id": "art-finance-chart-pl",
+      "light": 1,
       "title": "Art clip, finance chart: bars that build to one highlighted result, with source and unit, Polish copy and example data (16:9)",
       "group": "numbers-charts-maps",
       "about": "Bars grow to one highlighted result, with the data source shown.",
@@ -3413,7 +3471,8 @@
       },
       "fps": 30,
       "duration": "page",
-      "readme": "../art-engine/README.md"
+      "readme": "../art-engine/README.md",
+      "light": 1
     },
     {
       "id": "art-keynote-ui",
@@ -3452,7 +3511,7 @@
       "id": "pixel-torch",
       "title": "Pixel effect, a wall torch: a licking flame, smoke and embers, looped twice (1:1)",
       "group": "old-game-look",
-      "about": "A wall torch: flame, smoke and sparks, looping.",
+      "about": "A wall torch that lights its dungeon hall: flame, smoke and sparks, looping.",
       "good_for": [
         "effect"
       ],
@@ -3470,6 +3529,8 @@
       "build": {
         "tool": "pixel",
         "fx": "fire/torch",
+        "bg": "hall",
+        "floor": 0.86,
         "scale": 8
       },
       "size": {
@@ -3484,7 +3545,7 @@
       "id": "pixel-big-explosion",
       "title": "Pixel effect, a big explosion on a stone floor, one shot (16:9)",
       "group": "old-game-look",
-      "about": "A big explosion on a stone floor, one shot.",
+      "about": "A big explosion that lights a small town in a night valley, one shot.",
       "good_for": [
         "effect"
       ],
@@ -3502,7 +3563,7 @@
       "build": {
         "tool": "pixel",
         "fx": "explosions/big-explosion",
-        "bg": "ground",
+        "bg": "valley",
         "scale": 4
       },
       "size": {
@@ -3517,7 +3578,7 @@
       "id": "pixel-level-up",
       "title": "Pixel effect, a level-up burst with its text, one shot (9:16)",
       "group": "old-game-look",
-      "about": "A burst of light with a 'level up' sign, as in a game.",
+      "about": "A burst of light with a 'level up' sign in a castle hall, as in a game.",
       "good_for": [
         "effect",
         "title"
@@ -3536,6 +3597,7 @@
       "build": {
         "tool": "pixel",
         "fx": "ui/level-up",
+        "bg": "hall",
         "scale": 8
       },
       "size": {
@@ -3571,7 +3633,11 @@
       "blocks": [],
       "build": {
         "tool": "pixel",
-        "fx": "transitions/slash-wipe"
+        "fx": "transitions/slash-wipe",
+        "bg": "hall",
+        "bg2": "valley",
+        "swap": 0.76,
+        "floor": 0.8
       },
       "size": {
         "width": 1920,
@@ -4830,7 +4896,8 @@
       "build": {
         "tool": "lineart",
         "example": "walker",
-        "mount": "#stage"
+        "mount": "#stage",
+        "street": true
       },
       "size": {
         "width": 1920,
@@ -5891,7 +5958,7 @@
       "id": "lyric-sync",
       "title": "Lyric sync: a song's words appear word by word as they are sung, cut on the beat grid, with a film look (any format)",
       "group": "text-titles-logos",
-      "about": "A song's words appear one by one as they are sung, or a glowing pen writes them; lines change on the beat.",
+      "about": "A song's words fill the frame as they are sung, or a glowing pen writes them, in moving light or over your picture.",
       "good_for": [
         "title",
         "story"
@@ -5977,6 +6044,20 @@
           "default": "",
           "about": "#rrggbb behind the words; empty keeps the theme's"
         },
+        "setting": {
+          "type": "string",
+          "default": "poster",
+          "enum": [
+            "poster",
+            "even"
+          ],
+          "about": "how plotter and pop set a line: poster fills the measure row by row, so short words come out big; even keeps one size for the whole line (karaoke is always even)"
+        },
+        "picture": {
+          "type": "string",
+          "default": "",
+          "about": "path to a cover, still or photo (JPG, PNG, WebP) that goes soft and dark behind the words, slowly closer; its brightness is post.pictureDim (0.17)"
+        },
         "snap": {
           "type": "string",
           "default": "beat",
@@ -6019,14 +6100,14 @@
         "layers_off": {
           "type": "array",
           "items": "string",
-          "maxItems": 6,
+          "maxItems": 7,
           "default": [],
-          "about": "layers to turn off for a layer check: background, words, highlight, beat, pen, post"
+          "about": "layers to turn off for a layer check: background, stage, words, highlight, beat, pen, post"
         },
         "post": {
           "type": "object",
           "default": {},
-          "about": "film look overrides: bloom, bloomThreshold, halation, ca, grain, vignette, glow, exposure"
+          "about": "film look overrides: bloom, bloomThreshold, halation, ca, grain, vignette, glow, exposure, pictureDim"
         }
       }
     },
@@ -6269,6 +6350,15 @@
           "type": "string",
           "default": "",
           "about": "#rrggbb behind the drawing; empty takes the file's own background"
+        },
+        "ground": {
+          "type": "string",
+          "default": "board",
+          "enum": [
+            "board",
+            "plain"
+          ],
+          "about": "board (grained paper under a lamp, a pen draws the lines) or plain (the flat colour, no pen)"
         }
       }
     },
@@ -6322,7 +6412,7 @@
         "background": {
           "type": "string",
           "default": "paper",
-          "about": "paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
+          "about": "manga (a printed page behind every hit: colour field, halftone, speed lines, a torn-in change and negative impact frames; both sample films use it), paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
         },
         "theme": {
           "type": "string",
@@ -6410,7 +6500,7 @@
         "background": {
           "type": "string",
           "default": "paper",
-          "about": "paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
+          "about": "manga (a printed page behind every hit: colour field, halftone, speed lines, a torn-in change and negative impact frames; both sample films use it), paper (warm white), none (a transparent overlay to put over footage or another engine's film) or a #rrggbb colour"
         },
         "theme": {
           "type": "string",
@@ -6562,6 +6652,17 @@
           "type": "string",
           "default": "scene",
           "about": "scene (the viewer's sky colour for the time of day), none (transparent) or a #rrggbb colour"
+        },
+        "ground": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "street",
+            "meadow",
+            "none"
+          ],
+          "about": "what it stands on, turning with it: street, meadow or none; auto puts the demo car on the street and an object of your own on nothing"
         },
         "scale": {
           "type": "integer",
@@ -6881,8 +6982,8 @@
         },
         "background": {
           "type": "string",
-          "default": "#ffffff",
-          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+          "default": "studio",
+          "about": "studio (a lit studio wall and floor in the bot's own colour), a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
         },
         "voice": {
           "type": "string",
@@ -6997,8 +7098,8 @@
         },
         "background": {
           "type": "string",
-          "default": "#ffffff",
-          "about": "a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
+          "default": "studio",
+          "about": "studio (a lit studio wall and floor in the bot's own colour), a #rrggbb colour, or none for a transparent overlay to lay over footage or another engine's film"
         },
         "voice": {
           "type": "string",

@@ -5,7 +5,8 @@
 // free drawing follow Excalidraw's packages/element/src/shape.ts at commit a0d99e7 so a file looks as it does there.
 // Libraries: rough.js 4.6.4 and perfect-freehand 1.2.0 (both MIT) from the engines folder; Excalifont (OFL).
 //
-// Settings (?params= JSON): width, height, length (seconds; 0 = the drawing's own pace), background (#rrggbb).
+// Settings (?params= JSON): width, height, length (seconds; 0 = the drawing's own pace), background (#rrggbb),
+// ground (board: grained paper under a lamp and a pen that draws; plain: the flat colour, no pen).
 // window.renderFrame(t) draws the frame at t seconds; window.FILM_INFO reports size, fps and length.
 import rough from '/node_modules/roughjs/bundled/rough.esm.js';
 import { getStroke } from '/node_modules/perfect-freehand/dist/esm/index.js';
@@ -58,6 +59,7 @@ const gen = rough.generator();
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = document.createElementNS(svgNS, 'svg'); svg.style.position = 'absolute'; svg.style.width = '0'; svg.style.height = '0';
 document.body.appendChild(svg);
+const penAt = (p, l) => { if (!p.el) { p.el = document.createElementNS(svgNS, 'path'); p.el.setAttribute('d', p.d); svg.appendChild(p.el); } const q = p.el.getPointAtLength(l); return [q.x, q.y]; };
 const lengthOf = (d) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); svg.appendChild(p); const l = p.getTotalLength(); p.remove(); return l || 1; };
 const isTransparent = (c) => !c || c === 'transparent' || /^#[0-9a-f]{6}00$/i.test(c) || /^#[0-9a-f]{3}0$/i.test(c);
 const ROUGHNESS_CARTOONIST = 2;
@@ -205,14 +207,102 @@ const drawItem = (it, p) => {
   }
   g.restore();
 };
+// ---- the board: grained paper under a lamp, and the pen -----------------------------------------------------------
+const board = (given.ground || 'board') === 'board';
+const lum = (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = background; c.fillRect(0, 0, 1, 1); const [r, gr, b] = c.getImageData(0, 0, 1, 1).data; return (0.3 * r + 0.59 * gr + 0.11 * b) / 255; })();
+let paper = null;
+if (board) {
+  paper = document.createElement('canvas'); paper.width = W; paper.height = H;
+  const p = paper.getContext('2d'); p.fillStyle = background; p.fillRect(0, 0, W, H);
+  const px = p.getImageData(0, 0, W, H), D = px.data;
+  const rnd = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const cell = Math.max(2, Math.round(Math.min(W, H) / 360));
+  const soft = (x, y, c) => { const i = Math.floor(x / c), j = Math.floor(y / c), a = x / c - i, b = y / c - j; return (rnd(i, j) * (1 - a) + rnd(i + 1, j) * a) * (1 - b) + (rnd(i, j + 1) * (1 - a) + rnd(i + 1, j + 1) * a) * b; };
+  const lx = W * 0.36, ly = H * 0.26, far = Math.hypot(W, H) * 0.86, deep = lum > 0.5 ? 0.20 : 0.42, lift = lum > 0.5 ? 0 : 0.10;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, d = Math.min(1, Math.hypot(x - lx, y - ly) / far), light = 1 - deep * d * d;
+    // tooth: the paper's fibres catch the light from the upper left
+    const tooth = (soft(x, y, cell) - soft(x + cell * 0.7, y + cell * 0.7, cell)) * 0.022 + (soft(x, y, cell * 9) - 0.5) * 0.014;
+    const add = 255 * (tooth + lift * (1 - d) ** 2);
+    D[i] = D[i] * light * 0.998 + add; D[i + 1] = D[i + 1] * light * 0.992 + add; D[i + 2] = D[i + 2] * (light * 0.985 - 0.012 * (1 - d)) + add;
+  }
+  p.putImageData(px, 0, 0);
+}
+/** Where the pen's tip is on an element drawn up to p, in the drawing's own units; null for a picture. */
+const measure = document.createElement('canvas').getContext('2d');
+const tipOf = (it, p) => {
+  const e = it.e; let at = null;
+  if (it.paths) {
+    const outline = it.paths.filter((x) => x.stroked && !x.fill && x.stroke === (e.strokeColor || '#1e1e1e')), fills = it.paths.filter((x) => !outline.includes(x) && x.stroked);
+    const hasFill = it.paths.length > outline.length, qo = Math.min(1, p / (hasFill ? 0.7 : 1)), qf = hasFill ? Math.max(0, (p - 0.7) / 0.3) : 0;
+    const walk = (list, q) => { let left = q * list.reduce((s, x) => s + x.length, 0); for (const o of list) { if (left <= o.length || o === list.at(-1)) return penAt(o, Math.min(left, o.length)); left -= o.length; } return null; };
+    if (qf > 0 && fills.length) { const f = fills[0]; at = penAt(f, f.length * qf); } else if (outline.length) at = walk(outline, qo);
+  } else if (it.points) { const q = p * (it.points.length - 1), i = Math.floor(q), a = it.points[i], b = it.points[Math.min(i + 1, it.points.length - 1)]; at = [a[0] + (b[0] - a[0]) * (q - i), a[1] + (b[1] - a[1]) * (q - i)]; }
+  else if (it.lines) {
+    const size = e.fontSize || 20, lh = size * (e.lineHeight || 1.25); measure.font = `${size}px ${familyOf(e.fontFamily)}`;
+    let left = it.chars * p;
+    for (let i = 0; i < it.lines.length; i++) {
+      const cs = [...it.lines[i]];
+      if (left > cs.length && i < it.lines.length - 1) { left -= cs.length; continue; }
+      const k = Math.min(cs.length, Math.floor(left)), part = cs.slice(0, k).join(''), full = measure.measureText(it.lines[i]).width, w = measure.measureText(part).width;
+      // the part written so far keeps the text's alignment, so its end is where the pen is; small loops as it writes
+      const align = e.textAlign === 'center' ? (e.width || 0) / 2 + w / 2 : e.textAlign === 'right' ? (e.width || 0) : w, f = left - k;
+      at = [Math.min(align, (e.width || full) + size) + size * 0.12 * Math.sin(f * 2 * Math.PI), i * lh + lh / 2 + size * 0.22 * Math.cos((left) * Math.PI)]; break;
+    }
+  }
+  if (!at) return null;
+  const w = e.width || 0, h = e.height || 0, c = Math.cos(e.angle || 0), s = Math.sin(e.angle || 0), dx = at[0] - w / 2, dy = at[1] - h / 2;
+  return [e.x + w / 2 + dx * c - dy * s, e.y + h / 2 + dx * s + dy * c];
+};
+const penItems = board ? items.filter((it) => !it.image && tipOf(it, 0)) : [];
+/** The pen at t: its tip in the drawing's units, how high it is lifted (0..1) and how far it has left the frame (0..1). */
+const penState = (t) => {
+  if (!penItems.length) return null;
+  let i = penItems.findIndex((it) => t < it.t1);
+  if (i < 0) { const out = Math.min(1, (t - penItems.at(-1).t1) / 0.6); return { at: tipOf(penItems.at(-1), 1), lift: Math.min(1, out * 3), away: ease(out) }; }
+  const it = penItems[i];
+  if (t >= it.t0) return { at: tipOf(it, (t - it.t0) / (it.t1 - it.t0)), lift: 0, away: 0 };
+  if (i === 0) return { at: tipOf(it, 0), lift: Math.min(1, (it.t0 - t) / 0.2), away: ease(Math.min(1, (it.t0 - t) / LEAD)) };
+  const a = tipOf(penItems[i - 1], 1), b = tipOf(it, 0), u = (t - penItems[i - 1].t1) / (it.t0 - penItems[i - 1].t1), k = ease(u);
+  return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], lift: Math.sin(Math.PI * u), away: 0 };
+};
+/** A fineliner, its tip at (x, y) in frame pixels, leaning to the lower right, with its shadow on the paper. */
+const drawPen = (x, y, lift, away, ink) => {
+  const L = Math.min(W, H) * 0.46, w = L * 0.062, off = away * Math.max(W, H) * 0.7;
+  x += off * 0.8; y += off * 0.6 - lift * L * 0.05;
+  const body = (paint) => { g.save(); g.translate(x, y); g.rotate(-Math.PI * 0.27); paint(); g.restore(); };   // the pen's length runs along +y from the tip
+  const outline = () => { g.beginPath(); g.moveTo(-w * 0.09, 0); g.lineTo(w * 0.09, 0); g.lineTo(w * 0.13, L * 0.035); g.lineTo(w * 0.36, L * 0.10); g.lineTo(w * 0.5, L * 0.15); g.lineTo(w * 0.5, L * 0.97); g.quadraticCurveTo(w * 0.5, L, w * 0.3, L); g.lineTo(-w * 0.3, L); g.quadraticCurveTo(-w * 0.5, L, -w * 0.5, L * 0.97); g.lineTo(-w * 0.5, L * 0.15); g.lineTo(-w * 0.36, L * 0.10); g.lineTo(-w * 0.13, L * 0.035); g.closePath(); };
+  // two soft shadows: a close one that meets the tip and a wide one that opens with the pen's height
+  for (const [turn, blur, dark] of [[0.055, 0.010, 0.30], [0.12, 0.030, 0.20]]) {
+    g.save(); g.translate(x + lift * L * 0.05, y + lift * L * 0.10); g.rotate(-Math.PI * 0.27 + turn); g.shadowColor = `rgba(24,20,34,${dark * (1 - 0.4 * lift)})`; g.shadowBlur = L * blur * (1 + lift);
+    g.shadowOffsetX = 10000; g.translate(0, 0); g.setTransform(new DOMMatrix([1, 0, 0, 1, -10000, 0]).multiply(g.getTransform())); outline(); g.fillStyle = '#000'; g.fill(); g.restore();
+  }
+  body(() => {
+    outline(); g.save(); g.clip();
+    const round = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    for (const [at, c] of [[0, '#1b1d24'], [0.16, '#5a606e'], [0.30, '#d9dee8'], [0.40, '#4b505d'], [0.72, '#20232b'], [0.93, '#3a3e49'], [1, '#14151a']]) round.addColorStop(at, c);
+    g.fillStyle = round; g.fillRect(-w, 0, 2 * w, L);
+    const cone = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    for (const [at, c] of [[0, '#7d8591'], [0.3, '#ffffff'], [0.55, '#a9b0bb'], [1, '#5b626e']]) cone.addColorStop(at, c);
+    g.fillStyle = cone; g.fillRect(-w, L * 0.035, 2 * w, L * 0.105);
+    g.globalAlpha = 0.9; g.fillStyle = ink; g.fillRect(-w, 0, 2 * w, L * 0.035); g.fillRect(-w, L * 0.86, 2 * w, L * 0.05);
+    g.globalAlpha = 0.35; g.fillStyle = '#fff'; g.fillRect(-w * 0.24, L * 0.86, w * 0.12, L * 0.05);
+    g.restore();
+  });
+};
 window.renderFrame = (t) => {
   const u = DRAW_END > LEAD ? ease(Math.min(1, Math.max(0, (t - LEAD) / (DRAW_END - LEAD)))) : 1;
   const s = SCALE * (0.94 + 0.06 * u);   // a push-in while it is drawn, then the hold
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = background; g.fillRect(0, 0, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0); if (paper) g.drawImage(paper, 0, 0); else { g.fillStyle = background; g.fillRect(0, 0, W, H); }
   g.setTransform(s, 0, 0, s, CX - MX * s, CY - MY * s);
   for (const it of items) {
     if (t < it.t0) break;
     drawItem(it, it.t1 > it.t0 ? Math.min(1, (t - it.t0) / (it.t1 - it.t0)) : 1);
+  }
+  const pen = penState(t);
+  if (pen && pen.away < 1) {
+    let ink = '#1e1e1e'; for (const it of penItems) if (t >= it.t0) ink = it.e.strokeColor || ink;
+    g.setTransform(1, 0, 0, 1, 0, 0); drawPen(CX + (pen.at[0] - MX) * s, CY + (pen.at[1] - MY) * s, pen.lift, pen.away, ink);
   }
 };
 // The smallest letters on screen, in pixels: a wide drawing in a tall frame shrinks to fit, and its small text can end up

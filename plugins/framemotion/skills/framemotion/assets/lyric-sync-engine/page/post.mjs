@@ -7,9 +7,10 @@
 // (MIT License, Copyright (c) 2026 Giacomo Magnanini; full text in ../LICENSE).
 // Changed for FrameMotion: TypeScript to JavaScript; any frame size instead of a fixed 1920x1080 (the bloom
 // pyramid follows the frame); the output scale, HUD, invert, shake, zoom and flash inputs are left out; a join
-// pass for two Canvas2D layers replaces the scene compositor; grain is seeded by the frame number, so a frame
+// pass for two Canvas2D layers replaces the scene compositor, over a stage of light of our own; grain is seeded by the frame number, so a frame
 // repeats exactly; colours come from the page's theme.
 import * as THREE from 'three';
+import {hexToLinear} from './util.mjs';
 
 const COMMON = /* glsl */ `
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -25,6 +26,70 @@ vec3 shoulder(vec3 x) {
   vec3 y = mix(x, k + (1.0 - k) * (1.0 - exp(-(x - k) / (1.0 - k))), step(k, x));
   float over = max(max(x.r, x.g), x.b);
   return mix(y, vec3(1.0), smoothstep(2.0, 12.0, over) * 0.85);
+}`;
+
+/**
+ * The stage: what is behind the words. FrameCore Works' own code. In the dark, haze lit by one lamp in the accent
+ * colour and a cooler fill, with dust at three depths; on paper, fibres and daylight across the sheet. A picture
+ * (a cover, a still) goes soft, slowly closer and darker, so the words stay readable on it.
+ */
+const STAGE = /* glsl */ `
+uniform vec3 ground, tint; uniform vec2 lamp, size, pictureSize; uniform float beatHit, time, stageOn, paper, pictureDim;
+uniform sampler2D picture;
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);
+}
+float cloud(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; }
+  return s;
+}
+float dust(vec2 p, float scale, float drift, float r) {
+  p = p * scale + vec2(drift * 0.35, -drift);
+  vec2 cell = floor(p), f = fract(p);
+  float h = hash12(cell);
+  vec2 at = 0.25 + 0.5 * vec2(hash12(cell + 11.7), hash12(cell + 31.1));
+  float twinkle = 0.55 + 0.45 * sin(time * (0.7 + h) + h * 40.0);
+  return step(0.8, h) * smoothstep(r, 0.0, length(f - at)) * twinkle;
+}
+vec3 stage(vec2 uv) {
+  float least = min(size.x, size.y);
+  vec2 p = uv * size / least, l = lamp * size / least;
+  vec3 col = ground;
+  if (stageOn < 0.5) return col;
+  if (pictureSize.x > 0.5) {
+    float own = pictureSize.x / pictureSize.y, frame = size.x / size.y;
+    vec2 fit = own > frame ? vec2(frame / own, 1.0) : vec2(1.0, own / frame);
+    vec2 q = (uv - 0.5) * fit * (0.94 - 0.05 * sin(time * 0.05)) + 0.5 + vec2(sin(time * 0.11), cos(time * 0.09)) * 0.008;
+    vec3 sum = vec3(0.0); float w = 0.0;
+    for (int i = 0; i < 24; i++) { // a soft lens: 24 points on a golden spiral
+      float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 24.0) * 0.012;
+      sum += texture(picture, q + vec2(cos(a), sin(a)) * r * fit / vec2(frame, 1.0)).rgb; w += 1.0;
+    }
+    vec3 pic = sum / w;
+    col = paper > 0.5 ? mix(ground, pic, 0.22) : mix(ground, pic, pictureDim) * (0.75 + 0.35 * smoothstep(1.3, 0.1, length(p - l)));
+  }
+  if (paper > 0.5) {
+    float fibre = cloud(p * vec2(90.0, 14.0)) * 0.6 + cloud(p.yx * vec2(120.0, 18.0) + 9.0) * 0.4;
+    float day = smoothstep(1.7, 0.0, length(p - l));
+    return col * (0.93 + 0.05 * fibre + 0.06 * day) + tint * 0.012 * day;
+  }
+  vec2 warp = vec2(cloud(p * 1.3 + time * 0.03), cloud(p * 1.3 + 40.0 - time * 0.025));
+  float haze = cloud(p * 1.7 + warp * 1.6 + vec2(time * 0.04, 0.0));
+  haze = smoothstep(0.25, 0.85, haze);
+  float d = length((p - l) * vec2(1.0, 0.85));
+  float key = exp(-d * d * 2.6) * (0.85 + 0.5 * beatHit);
+  float rim = exp(-pow(length(p - (size / least - l)), 2.0) * 2.0);
+  // the fill is the lamp's opposite temperature: steel blue against a warm accent, ember against a cold one
+  float warm = smoothstep(-0.15, 0.15, tint.r - tint.b);
+  vec3 cool = mix(vec3(1.0, 0.32, 0.12), vec3(0.10, 0.26, 0.80), warm);
+  float has = pictureSize.x > 0.5 ? 0.45 : 1.0;
+  col += tint * key * (0.018 + 0.085 * haze) * has;
+  col += cool * rim * (0.010 + 0.075 * haze) * has;
+  float motes = dust(p, 9.0, time * 0.10, 0.09) * 0.5 + dust(p + 3.7, 17.0, time * 0.16, 0.08) * 0.35 + dust(p + 8.1, 5.0, time * 0.06, 0.16) * 0.22;
+  col += (tint * 0.6 + 0.25) * motes * (0.03 + key * 0.34);
+  return col;
 }`;
 
 let geometry = null;
@@ -86,11 +151,14 @@ export class FilmLook {
     // the page (opaque, background included) plus the glow layer pushed above 1.0 so it blooms
     this.join = new FSPass(/* glsl */ `
       uniform sampler2D page; uniform sampler2D glow; uniform float gain;
+      ${STAGE}
       void main() {
-        vec3 c = texture(page, vUv).rgb;
+        vec4 p = texture(page, vUv);
         vec4 g = texture(glow, vUv);
-        fragColor = vec4(c + g.rgb * g.a * gain, 1.0);
-      }`, {page: {value: null}, glow: {value: null}, gain: {value: 2}});
+        fragColor = vec4(mix(stage(vUv), p.rgb, p.a) + g.rgb * g.a * gain, 1.0);
+      }`, {page: {value: null}, glow: {value: null}, gain: {value: 2}, ground: {value: new THREE.Vector3()}, tint: {value: new THREE.Vector3()},
+      lamp: {value: new THREE.Vector2(0.5, 0.5)}, beatHit: {value: 0}, time: {value: 0}, stageOn: {value: 1}, paper: {value: 0},
+      size: {value: new THREE.Vector2(width, height)}, picture: {value: null}, pictureSize: {value: new THREE.Vector2(0, 0)}, pictureDim: {value: 0.17}});
     this.prefilter = new FSPass(/* glsl */ `
       uniform sampler2D src; uniform vec2 texel; uniform float threshold, knee;
       void main() {
@@ -162,8 +230,16 @@ export class FilmLook {
    * Join the two layer textures and draw the finished frame to the canvas. `on` is false for the post layer's
    * check: the joined frame is then shown with only the tone shoulder and sRGB encoding.
    */
-  render(pageTex, glowTex, p, frameNumber, on = true) {
+  render(pageTex, glowTex, p, frameNumber, on = true, scene = null, picture = null) {
     const r = this.renderer;
+    if (scene) {
+      const u = this.join.u;
+      u.ground.value.set(...hexToLinear(scene.ground)); u.tint.value.set(...hexToLinear(scene.accent));
+      // the page's y runs down, the texture's runs up
+      u.lamp.value.set(scene.lamp[0], 1 - scene.lamp[1]);
+      u.beatHit.value = scene.beat; u.time.value = scene.time; u.stageOn.value = scene.on ? 1 : 0; u.paper.value = scene.paper ? 1 : 0;
+      if (picture) { u.picture.value = picture; u.pictureSize.value.set(picture.image.width, picture.image.height); u.pictureDim.value = p.pictureDim ?? 0.17; }
+    }
     this.join.u.page.value = pageTex;
     this.join.u.glow.value = glowTex;
     this.join.u.gain.value = p.glow;

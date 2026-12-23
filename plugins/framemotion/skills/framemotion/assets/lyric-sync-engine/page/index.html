@@ -20,7 +20,7 @@ import {FilmLook, DEFAULT_POST, PAPER_POST} from './post.mjs';
 
 const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
 const opts = {look: 'plotter', stroke_font: 'readable', theme: 'dark', snap: 'beat', from: 0, length: 0, fps: 30,
-  uppercase: false, layers_off: [], post: {}, accent: '', background: '', ...params};
+  uppercase: false, layers_off: [], post: {}, accent: '', background: '', setting: 'poster', picture: '', ...params};
 const width = params.width ?? 1920, height = params.height ?? 1080;
 for (const key of ['accent', 'background']) {
   if (opts[key] && !/^#[0-9a-f]{6}$/i.test(opts[key])) throw new Error(`${key} must be #rrggbb (got "${opts[key]}")`);
@@ -63,6 +63,14 @@ const layer = () => {
   return {ctx, tex};
 };
 const page = layer(), glow = layer();
+let picture = null;
+if (opts.picture) {
+  const img = new Image();
+  img.src = './picture' + /\.[a-z]+$/i.exec(opts.picture)[0].toLowerCase();
+  await img.decode();
+  picture = new THREE.Texture(img);
+  picture.colorSpace = THREE.SRGBColorSpace; picture.minFilter = THREE.LinearMipmapLinearFilter; picture.needsUpdate = true;
+}
 const film = createFilm({width, height, grid, pages, opts, page2d: page.ctx, glow2d: glow.ctx});
 const look = new FilmLook(renderer, width, height);
 const post = {...(opts.theme === 'paper' ? PAPER_POST : DEFAULT_POST), ...opts.post};
@@ -71,7 +79,7 @@ const postOn = !opts.layers_off.includes('post');
 const drawFrame = (t) => {
   film.draw(from + t);
   page.tex.needsUpdate = true; glow.tex.needsUpdate = true;
-  look.render(page.tex, glow.tex, post, Math.round(t * fps), postOn);
+  look.render(page.tex, glow.tex, post, Math.round(t * fps), postOn, film.scene(from + t), picture);
 };
 window.LYRIC_SYNC = {pages: pages.map((p) => ({text: p.line.text, start: p.start, end: p.end})), bpm: grid.bpm, from, length,
   sizes: film.layouts.map((l) => l.size), box: film.box};

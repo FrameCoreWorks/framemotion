@@ -21,7 +21,7 @@ node kit/render-engine.mjs --engine bot-avatar-reel --params '{"avatar":"cat","v
 | `avatar` | per engine | built in: controller, barbell, mug, lightbulb, chat, sprout, watering-can; gallery: book, brain, bull, bunny, camera, cat, cloud, egg, ghost, magnifier, paint-brush, palette, rocket, shield, star, witch-hat; or the path to a definition JSON |
 | `color`, `eye_color` | the avatar's own, `#151515` | brand colours as `#rrggbb` |
 | `material` | `clay` | `clay` (a soft modelled body under a warm lamp, polished eyes, a shadow that stays on the floor when it jumps; [our own](framemotion/clay.js), no WebGL), `flat` (solid colour, for a brand's flat mark), `glass` (tinted glass with reflections) or `fluffy` (fur); glass and fluffy need WebGL2 and take longer per frame |
-| `background` | `#ffffff` | a colour, or `none` for a transparent overlay (lay it over footage in FrameCut or over another engine's scene) |
+| `background` | `studio` | `studio` (a lit wall and floor in the bot's own colour, by our player), a colour, or `none` for a transparent overlay (lay it over footage in FrameCut or over another engine's scene) |
 | `voice` | none | a WAV voice-over (or an envelope JSON `{rate, values}`): the talking state follows its loudness |
 | `mouth` | `auto` | the mouth FrameMotion draws under the eyes: `auto` (only while talking), `always` or `none` |
 | `depth` | 6 | volume of the outline, 0 (flat) to 14 |

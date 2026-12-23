@@ -11,9 +11,9 @@ The registry has four samples:
 | Registry id | Effect | Film |
 | --- | --- | --- |
 | `pixel-torch` | `fire/torch`, a looping wall torch | 1:1, two loops |
-| `pixel-big-explosion` | `explosions/big-explosion` on the stone floor backdrop | 16:9, one shot |
+| `pixel-big-explosion` | `explosions/big-explosion` over a small town under mountains (`valley`) | 16:9, one shot |
 | `pixel-level-up` | `ui/level-up` | 9:16, one shot |
-| `pixel-slash-wipe` | `transitions/slash-wipe`, a full-screen transition (frames 24 and 25 are one colour by design, listed as `flat_frames`) | 16:9 |
+| `pixel-slash-wipe` | `transitions/slash-wipe`, a full-screen transition from a lit hall to a night town (`"background": "none"` gives the cut alone; frames 24 and 25 are one colour by design, listed as `flat_frames`) | 16:9 |
 
 ## Put an effect in a film
 
@@ -21,7 +21,7 @@ Register it in `engines/engines.json` like the `pixel-*` entries: `"build": {"to
 
 - `options`: the effect's options, as in upstream's `--opts` (`{"palette": ["#102", "#215", "#43a", "#8cf", "#fff"]}`).
 - `seed`: another take of the same effect.
-- `bg`: the backdrop, `dark` (default for most), `ground`, `sky`, `light`, `black`, or `none` for a transparent background.
+- `bg` (`background` in a call): the backdrop. `hall` (a dungeon wall with a niche, columns and flagstones) and `valley` (night sky, mountains, a town, a stone floor) are FrameMotion's own rooms in `framemotion/rooms.js`: the bright pixels of each frame give the lamp its place, colour and strength, so the walls flicker with the flame. The samples use them. Upstream's flat ones: `dark` (default for most), `ground`, `sky`, `light`, `black`, or `none` for a transparent background.
 - `actor`: `false` hides the stand-in character that acts the melee and status effects.
 - `scale`: whole screen pixels per effect pixel. By default the effect fills about 60% of the film's height, and a full-screen transition fills the frame. A large effect (300 px high, such as the big explosion) gets only 2× that way, which reads small on a phone: set `scale` to 3 or more, as `pixel-big-explosion` does.
 - `seconds`: the film's length. By default two loops of a looping effect, or a one-shot plus half a second. Every frame replays the effect from 0, so the work grows with the square of the length: a few seconds cost nothing, a 30-second loop takes minutes. For a long background loop, render one loop and repeat it when encoding.

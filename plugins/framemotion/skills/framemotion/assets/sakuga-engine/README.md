@@ -18,7 +18,7 @@ node kit/render-engine.mjs --engine sakuga-fx-reel --frames all --out frames
 node kit/render-engine.mjs --engine sakuga-fx --params '{"film":"my-film.json","width":1920,"height":1080,"background":"none"}' --frames all --out frames
 ```
 
-Settings: `film`, `zoom` (1 to 2.5, how much larger every effect is drawn), `background` (`paper`, `none` for a transparent overlay, or `#rrggbb`), `theme` (`Classic Paper` lavender and ink, or `Manga Ink`), `accent` (wedges, needles and sparks), `palette` (a brand's `fill`, `shade`, `shadeDeep`, `line` and `ink`), `seed` and `on_twos` (stepped effects on twos, as drawn anime is). A film may set `zoom`, `background`, `theme`, `accent` and `palette` itself; the settings win.
+Settings: `film`, `zoom` (1 to 2.5, how much larger every effect is drawn), `background` (`manga`: behind every hit its own printed page, with a colour field, halftone, speed lines that run with the move, a torn-in page change and two negative impact frames; `paper`, `none` for a transparent overlay, or `#rrggbb`), `theme` (`Classic Paper` lavender and ink, or `Manga Ink`), `accent` (wedges, needles and sparks), `palette` (a brand's `fill`, `shade`, `shadeDeep`, `line` and `ink`), `seed` and `on_twos` (stepped effects on twos, as drawn anime is). A film may set `zoom`, `background`, `theme`, `accent` and `palette` itself; the settings win.
 
 An overlay (`"background": "none"`) keeps its alpha in the PNG frames: encode it as ProRes 4444 for FrameCut or composite it over another engine's frames (see the engine contract).
 
