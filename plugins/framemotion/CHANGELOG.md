@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.0 (2026-12-23)
+
+Trigger: the same owner request as 0.41.0 (bring the engines FrameMotion already has to a finished look, none new). 4 more engines, 40 in the two releases.
+
+- **Meme inserts:** solid block letters with splinters on the hit; a comic card with a clock whose hands race on and brake to a stop; a record dragged back by the needle; veins that swell in from the sides and leave the face free; a marker arrow with an ink edge that reads on any footage; a glint over the pixel shades.
+- **Formulas in chalk** (`reanimate`, `finish: board`, the default): the drawing stands on a lit, wiped blackboard. `finish: plain` is Reanimate's own picture, unchanged. The engine now opens with a formula instead of one circle.
+- **Neon streams** (`fluid-neon`): two streams cross and curl around each other on a dark ground; before, their colour flooded the frame in flat patches.
+- **Paper collage** (`collage`): the colour shapes are torn from thick paper, with a white core at the edge, fibres and a shadow; before, they were flat discs.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames of every insert were looked at in 9:16, some in 16:9.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.41.0 (2026-12-23)
 
 Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 36 engines, weakest first; the list with what was wrong is in the repository's engine review.
