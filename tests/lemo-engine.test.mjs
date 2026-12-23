@@ -49,7 +49,7 @@ test('the build copy drops the authors\' and model\'s credit line from every dem
 });
 
 test('Polish words in a film for a style whose faces lack them stop the build', async () => {
-  const film = path.join(fs.mkdtempSync(path.join(ENGINES, '..', '..', '..', '..', 'tests', '.lemo-')), 'film.js');
+  const film = path.join(fs.mkdtempSync(path.join(import.meta.dirname, '.lemo-')), 'film.js');
   fs.writeFileSync(film, 'export const DUR = 2;\nexport const WORDS = "Zażółć gęślą jaźń";\n');
   try {
     await assert.rejects(BUILDERS.lemo({...base, build: {tool: 'lemo', style: 'glass-product', film: path.relative(ENGINES, film)}}, ENGINES), /no face of the glass-product style/);
@@ -59,7 +59,7 @@ test('Polish words in a film for a style whose faces lack them stop the build', 
 });
 
 test('a film written for the style replaces the demo film; a missing one stops the build', async () => {
-  const film = path.join(fs.mkdtempSync(path.join(ENGINES, '..', '..', '..', '..', 'tests', '.lemo-')), 'film.js');
+  const film = path.join(fs.mkdtempSync(path.join(import.meta.dirname, '.lemo-')), 'film.js');
   fs.writeFileSync(film, 'export const DUR = 2;\nexport function renderFilm(g, t) { g.fillStyle = "#123"; g.fillRect(0, 0, 1920, 1080); }\n');
   try {
     const built = await BUILDERS.lemo({...base, build: {tool: 'lemo', style: 'art-deco', film: path.relative(ENGINES, film)}}, ENGINES);

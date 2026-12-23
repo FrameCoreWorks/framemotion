@@ -115,6 +115,7 @@ function ffmpeg(args) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8'});
   if (r.error) throw new Error(`ffmpeg is not available: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr.trim().slice(-800)}`);
+  return r.stdout;
 }
 
 /** Lay the sound under the film. The picture decides the length: short music ends in silence, long music stops with the film. */
@@ -123,9 +124,8 @@ export function deliver(plan, video, out, planDir, seconds) {
   if (plan.audio) {
     const audio = path.resolve(planDir, plan.audio.file);
     ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac', '-b:a', '256k', '-t', seconds.toFixed(4), out]);
-    const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration:format=duration', '-of', 'json', audio], {encoding: 'utf8'});
-    const seen = probe.status === 0 ? JSON.parse(probe.stdout) : {};
-    const length = Number(seen.streams?.[0]?.duration ?? seen.format?.duration);
+    const heard = ffmpeg(['-i', audio, '-map', '0:a:0', '-progress', 'pipe:1', '-f', 'null', '-']);
+    const length = Number([...heard.matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]) / 1e6;
     if (length < seconds - 0.1) return `the sound ends at ${length.toFixed(2)} s and the film at ${seconds.toFixed(2)} s: the end is silent; write music to the film's length`;
   } else {
     fs.copyFileSync(video, out);
