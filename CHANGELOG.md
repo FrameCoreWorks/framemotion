@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-23
 
+- FrameMotion 0.39.0: 23 existing engines brought to a finished look: a lit stage for lyrics and flat scenes, manga pages behind anime hits, places for stick figures and pixel effects, a street for the walker; grey fog over cartoon reels fixed. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.38.1: the tests moved out of the plugin to `tests/` (188 fewer files to install), and films from several engines keep their full length under short music. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.38.0: a light copy of every heavy film for the phone, a project passport from the first film, and the idea set aside is named. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.37.0: Owner request 2026-12-23: the plugin works like a production company, one agent by default and several agents on request. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
