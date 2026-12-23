@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.40.0 (2026-12-23)
+
+Owner request 2026-12-23: better sound effects and music everywhere. The written scores had 51 instruments, played every note alone and knew few effects beyond touch, roll and air.
+
+- **103 recorded instruments** (51 before), all CC0 and fetched note by note: harp, upright piano, organs, mallets, solo violin, winds, muted trumpet, timpani, congas, sleigh bells and more. Octaves were measured on the recordings.
+- **Voices made in code** (`voices.py`): plucked nylon, steel, muted and koto strings, FM keys and bells, lead, organ, and an electronic drum kit.
+- **Playing, not typing:** slurs, strengths that glide through a phrase, swells inside a held note, one shared groove for the band, tempo changes; slow bows and horns start early, so they are heard on the beat.
+- **`score.py fit`** finds the tempo at which the film's moments fall on beats. `words()` lowers the music while someone speaks, `split=True` writes music and effects as two files for an editor. The report also names what a phone or a single speaker would lose.
+- **Whole events** (`foley.py`): water, breaking, paper, cloth, mechanisms, engines, creaks, sparks, fire, rain on five surfaces, wind, sea, rooms, a layered hit, things that pass the camera.
+- Evidence (Claude cloud sandbox): 33 sound tests; each effect was read by Earshot's local models and the weak ones were tuned against them. Rain, wind, sea, fire, pour, paper, breaking, engine, creak, switch and keys are recognised; a big splash, a door lock, cloth and footsteps are not, and the guide says so.
+- `NOT_RUN`: the sound judged by a person, macOS, a client's film.
+
 ## 0.38.1 (2026-12-23)
 
 Triggers: the plugin stood at 4,882 files with Claude's limit at 5,000, and a fresh-eyes check of the day's work on films from several engines.
@@ -8,7 +20,6 @@ Triggers: the plugin stood at 4,882 files with Claude's limit at 5,000, and a fr
 - **Short music no longer cuts the film.** `kit/compose.mjs` ended the film where its sound ended. The picture now decides the length, and the report says when the sound is shorter than the film.
 - **A plain film can use one way of an engine that has several** (for example `launch-shapes` with `way: "mg-flat-vector"`). It stopped with a missing file before.
 - The plugin's description says what you get, in the same form as the other FrameCore Works plugins.
-
 ## 0.38.0 (2026-12-23)
 
 Triggers: the owner could not open a 39 MB demo film on his phone, and a trial in which a fresh session made a whole reel alone.

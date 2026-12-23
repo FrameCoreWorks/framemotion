@@ -17,6 +17,7 @@ sys.path.insert(0, str(SOUND))
 import matter  # noqa: E402
 import orchestra  # noqa: E402
 import score  # noqa: E402
+import voices  # noqa: E402
 from score import RATE, Score, analog, strike  # noqa: E402
 
 
@@ -36,7 +37,7 @@ class Manifest(unittest.TestCase):
         for source in data['sources'].values():
             self.assertEqual(source['licence'], 'CC0-1.0')
             self.assertRegex(source['raw'], r'/[0-9a-f]{40}/$')
-        self.assertGreaterEqual(len(data['instruments']), 50)
+        self.assertGreaterEqual(len(data['instruments']), 100)
         for name, spec in data['instruments'].items():
             self.assertIn(spec['source'], data['sources'], name)
             for note, dynamic, path, sha, size in spec['zones']:
@@ -88,6 +89,77 @@ class Notation(unittest.TestCase):
         self.assertAlmostEqual(loose.at('1.2'), 0.5)
 
 
+class Performance(unittest.TestCase):
+    def test_a_phrase_grows_and_slurs(self):
+        p = Score(8, 60).part('p', analog())
+        p.notes('1', '@.4~.8 (C4:1 D4 E4) E4 | F4:1@.6 [C4 E4]:3!')
+        self.assertEqual([round(e['velocity'], 3) for e in p.events], [0.4, 0.48, 0.56, 0.64, 0.6, round(0.8 * 1.25 * .82, 3), 1.0])
+        self.assertEqual([e['slur'] for e in p.events[:4]], [(False, True), (True, True), (True, False), (False, False)])
+        p = Score(8, 60).part('p', analog()).notes('1', '(C4:1 C4 _ D4)')
+        self.assertEqual([e['slur'][0] for e in p.events], [False, False, False])   # struck again, and after a rest
+        with self.assertRaisesRegex(ValueError, "without its"):
+            Score(8, 60).part('p', analog()).notes('1', '(C4:1 D4')
+
+    def test_groove_moves_only_the_offbeats_and_every_part_alike(self):
+        film = Score(8, 120, groove='shuffle')
+        a, b = film.part('a', analog()).steps('1', 'xxxx............', note='C4'), film.part('b', analog(), groove='straight').steps('1', 'xx..............', note='C4')
+        n = film.part('n', analog()).notes('1', 'C4:.25 D4 E4 F4 _:3')
+        self.assertEqual([round(e['t'], 4) for e in a.events], [0, 0.155, 0.2537, 0.405])
+        self.assertEqual([e['t'] for e in a.events], [e['t'] for e in n.events])
+        self.assertEqual(b.events[1]['t'], 0.125)
+
+    def test_tempo_slows_and_places_follow(self):
+        film = Score(20, 60).tempo([('1', 60), ('3', 60), ('4', 30)])
+        self.assertAlmostEqual(film.at('3'), 8, places=2)
+        self.assertGreater(film.at('4') - film.at('3'), 5)
+        self.assertAlmostEqual(film.beats_at(film.at('3.3')), 10, places=3)
+        self.assertAlmostEqual(film.lasts(12, 2), 4, places=2)
+        p = film.part('p', analog())
+        p.notes('4', 'C4:4')
+        self.assertAlmostEqual(p.events[0]['seconds'], 8, places=2)
+        with self.assertRaisesRegex(ValueError, 'before the first note'):
+            film.tempo([('1', 60)])
+
+    def test_fit_finds_the_tempo_of_the_picture(self):
+        best = score.fit([1.0, (3.0, 'logo'), (7.0, 'end')], low=100, high=130)[0]
+        self.assertEqual((best['bpm'], best['worst_ms']), (120.0, 0))
+        self.assertTrue(all(m['place'].endswith('.1') for m in best['moments']))
+
+    def test_a_bowed_note_is_heard_on_the_beat(self):
+        slow = np.repeat((np.minimum(1, np.arange(3 * RATE) / (0.16 * RATE)) * np.sin(np.arange(3 * RATE) * 0.0576))[:, None], 2, axis=1)
+        with mock.patch.object(orchestra, 'read', return_value=(slow, 0.0, 0)), mock.patch.dict(orchestra._SPEAKS, clear=True):
+            film = Score(4, 60)
+            x = film.part('v', 'violins', room=0, human=0).notes('2', 'A4:1').render()
+        loud = np.sqrt(np.convolve(x[:, 0] ** 2, np.ones(480) / 480, 'same'))
+        self.assertAlmostEqual(int(np.argmax(loud > loud.max() / 2)) / RATE, film.at('2'), delta=0.045)
+
+
+class Voices(unittest.TestCase):
+    def test_strings_are_in_tune(self):
+        for kind in voices.STRINGS:
+            for hz in (82.4, 220.0, 880.0):
+                x = voices.string(kind)(hz, 1.2, 0.8, 1)[2400:40000]
+                f, s = np.fft.rfftfreq(1 << 19, 1 / RATE), np.abs(np.fft.rfft(x, 1 << 19))
+                near = (f > hz * .97) & (f < hz * 1.03)
+                self.assertLess(abs(1200 * np.log2(f[near][np.argmax(s[near])] / hz)), 3, (kind, hz))
+
+    def test_every_voice_is_repeatable_and_ends_in_silence(self):
+        made = {'string': voices.string(), 'fm': voices.fm(), 'lead': voices.lead(breath=.3, glide=1), 'organ': voices.organ(), 'kick': voices.kick(), 'snare': voices.snare(),
+                'clap': voices.clap(), 'hat': voices.hat(), 'tom': voices.tom(), 'rim': voices.rim()}
+        for name, voice in made.items():
+            x, soft = voice(261.63, .4, .9, 3), voice(261.63, .4, .3, 3)
+            self.assertTrue(np.array_equal(x, voice(261.63, .4, .9, 3)), name)
+            self.assertTrue(np.all(np.isfinite(x)) and 0.1 < np.abs(x).max() < 1.6, name)
+            self.assertGreater(level(x), 1.5 * level(soft), name)
+            self.assertLess(np.abs(x[-1]).max(), 0.01, name)
+
+    def test_a_drum_keeps_its_own_tuning(self):
+        def low(x):
+            return np.fft.rfftfreq(1 << 18, 1 / RATE)[np.argmax(np.abs(np.fft.rfft(x[7200:], 1 << 18)))]
+        self.assertAlmostEqual(low(voices.kick(tune=50)(voices.NO_NOTE, 1, .8, 1)), 50, delta=5)
+        self.assertAlmostEqual(low(voices.kick(tune=50)(65.4, 1, .8, 1)), 65, delta=6)
+
+
 class Mixing(unittest.TestCase):
     def film(self):
         f = Score(seconds=3, bpm=120, key='D minor', space='room', seed=3)
@@ -110,6 +182,40 @@ class Mixing(unittest.TestCase):
         f.part('end', room=0).sound(2.0, ramp, align='end')
         x = f.mix()[0]
         self.assertAlmostEqual(int(np.argmax(x[:, 0])) / RATE, 2.0, places=3)
+
+    def test_lows_go_to_the_middle_and_the_report_names_what_a_phone_loses(self):
+        t = np.arange(2 * RATE) / RATE
+        wide = np.stack([np.sin(2 * np.pi * 50 * t), -np.sin(2 * np.pi * 50 * t)], axis=1)
+        self.assertLess(level(score.low_to_the_middle(wide)), 0.3 * level(wide))
+        bright = np.stack([np.sin(2 * np.pi * 2000 * t), -np.sin(2 * np.pi * 2000 * t)], axis=1)
+        self.assertGreater(level(score.low_to_the_middle(bright)), 0.98 * level(bright))
+        f = Score(3, 120)
+        f.part('sub', score.sub(), level=0, room=0).notes('1', 'E1:4')
+        f.part('warm', score.sub(), level=0, room=0, drive=.8).notes('1', 'E2:4')
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('builtins.print'):
+            self.assertIn('sub', f.render(os.path.join(tmp, 'x.wav'))['nearly_gone_on_a_phone_db'])
+
+    def test_words_push_the_music_down_and_leave_the_effects(self):
+        def film(speak):
+            f = Score(4, 60, space='booth')
+            f.part('pad', analog(), level=0, room=0, human=0).notes('1', 'C4:1 D4 E4 F4')
+            f.part('fx', room=0).sound(2.2, strike('wood', .8))
+            return f.words([(1.5, 3.0)], dip=12) if speak else f
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('builtins.print'):
+            report = film(True).render(os.path.join(tmp, 'x.wav'), split=True)
+            self.assertEqual(sorted(p.name for p in pathlib.Path(tmp).iterdir()), ['x-effects.wav', 'x-music.wav', 'x.wav'])
+        self.assertEqual(report['lead_notes_over_words'], {'part': 'pad', 'notes': 1, 'at': [2.0]})
+        loud, quiet = film(False).mix()[1], film(True).mix()[1]
+        here = slice(int(1.6 * RATE), int(2.9 * RATE))
+        self.assertAlmostEqual(20 * np.log10(level(quiet['pad'][here]) / level(loud['pad'][here])), -12, delta=.1)
+        self.assertTrue(np.array_equal(quiet['fx'], loud['fx']))
+        self.assertTrue(np.array_equal(quiet['pad'][:RATE], loud['pad'][:RATE]))
+
+    def test_force_is_louder_and_brighter(self):
+        def held(force):
+            f = Score(3, 120)
+            return f.part('p', analog(6000), room=0, human=0).notes('1', 'C3:4').move('force', [(0, force), (3, force)])
+        self.assertGreater(centre(held(1)._shape(held(1).render())[:, 0]), centre(held(.3)._shape(held(.3).render())[:, 0]))
 
     def test_report(self):
         f = self.film().expect([(2.01, 'lands')])
