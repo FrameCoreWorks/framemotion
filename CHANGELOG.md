@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-23
 
+- FrameMotion 0.35.0: research of the artist and the song starts by itself before any concept, and an idea room: combining, stepping aside, blind tests of ideas. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.34.0: one film from several engines: a cast per beat, one shared look, seams that carry the movement, layers, motion blur for every engine, and a sheet of all cuts before the film is rendered. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 
 ## 2026-12-22

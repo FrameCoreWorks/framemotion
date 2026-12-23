@@ -17,6 +17,8 @@ At most three messages with questions, one to three questions in each. Every que
 
 **Message 3: only what is still missing** from the [standalone brief](standalone-brief.md) and cannot be proposed: exact names, dates, prices, a word that must appear. Propose length, format and sound yourself. When nothing is missing, skip it.
 
+A song, a music video or an artist's name in any answer: do [the research of the song and the artist](song-and-artist.md) before the three directions; it answers most of these questions better than the user can.
+
 Then say back in up to five lines what you understood: for whom, what they should remember, what must be on screen, what you propose, what you guessed. Go on without waiting, unless something in it cannot be guessed.
 
 ## What the answers tell
@@ -37,7 +39,8 @@ Offer three, different in idea and not only in colour. For each: a name, one sen
 
 1. Turn the talk into two or three searches in English and run `python3 assets/engines/menu.py pick "..."` for each, then the [style finder](../assets/style-finder/README.md) when the look is open.
 2. At least one direction starts from the answer to "what do people not see", even if no engine draws it. Mark it as one made for them.
-3. Show a picture of each when there is a shell: a control frame from the engine with **their** words and colours in it, or a quick still from a [starter](engine-building.md) for an idea nobody has drawn. Without a shell, describe the frame and say that it is a description.
+3. Someone who says "I'm no good at ideas" is often good at combining: deal cards from the things they named ([the idea room](idea-room.md#3-combine)) and ask which two belong together.
+4. Show a picture of each when there is a shell: a control frame from the engine with **their** words and colours in it, or a quick still from a [starter](engine-building.md) for an idea nobody has drawn. Without a shell, describe the frame and say that it is a description.
 
 ## The engine follows from the choice
 

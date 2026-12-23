@@ -12,8 +12,10 @@ The user sees four stages for acceptance, plus the final render on request. Ever
 
 ### Stage 1. Idea and look (one package)
 
+- **A supplied song or a named artist:** the [research of the song and the artist](song-and-artist.md) comes first and its sheet opens this package.
 - **The hook** that stops the scroll in the first second.
 - **The film in two sentences:** what happens, and what is different at the end ("this happens, so that changes"). Write them at the top of the plan and of the critic's `brief.md`. Each scene causes the next: if the scenes could be shuffled without loss, there is a list, not a film, so find the one change the film is about before planning shots. A brand film counts too: the product does something and something is different afterwards. Weigh other ideas briefly in your head; plan one.
+- **Open topic: [the idea room](idea-room.md).** Clear the obvious, combine real parts of the brief, look from another side, and give the ideas to a reader who does not know what you meant. After this stage, stage 3 and stage 4, [step aside](idea-room.md#5-step-aside) once.
 - **The biggest doubt, settled small.** Name the one thing you are least sure will work (often where one thing turns into or meets another: a match cut, a morph, a logo forming, a product meeting a hand) and make the smallest test that settles it: the two sides next to each other as stills, or a clip of a second or two in the chosen runtime, looked at or measured. Write one line: what it confirmed or what it changed. Change the staging or the means, and keep the idea unless nothing makes it read. The test is your own; what the user sees of it is dressed as a key frame, never a raw proof ([process](workshop/process-and-render.md#order-of-work), rule 4).
 - **A short scene plan with times.** The times must be firm: the music in stage 2 is composed to them, and the music's grid becomes the cut.
 - **Two or three fully finished key frames (styleframes):** light, shadow, texture, typography and grain as they will look in the film. A key frame is the target; the build still goes layer by layer and reaches that look in layer 5.
