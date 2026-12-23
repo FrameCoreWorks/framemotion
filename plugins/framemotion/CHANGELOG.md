@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.35.0 (2026-12-23)
+
+Owner requests 2026-12-23. First: when a song or a music video is dropped in, Claude should recognise the artist and the track by itself and study them before it proposes anything. Second: support for someone who finds it hard to invent and easy to combine.
+
+- **The song and the artist** (`references/song-and-artist.md`, a rule in `SKILL.md`): starts unasked. Who it is, their videos, covers, socials, the current era, how fans took the last videos, the genre here and now, this song's words and shape; a twelve-line artist sheet with sources; three concepts at three distances from the artist's own world, each with its evidence.
+- **`assets/artist-research/artist.py`:** `identify` reads tags, cover and file name offline; `lookup` gathers genres, releases, official links, stills and cutting pace of the music videos and the covers on two sheets (MusicBrainz and Apple's public search; only the artist and the title are sent); `watch` does it for YouTube links and own files. The song is never uploaded, an unreleased title is never searched, the pictures never enter a film.
+- **The idea room** (`references/idea-room.md`): clear the obvious, collect real parts, combine, turn the idea round, step aside at three moments and solve it afresh, test the idea on a reader who does not know what was meant.
+- **`assets/idea-room/ideas.py`:** `deal` makes cards from the user's own things, an operation, an engine and a rule; `blind` makes two anonymous packets in opposite orders; `tally` says when a place in the list was chosen instead of an idea.
+- **Trials with fresh sessions** (one each, no hint about the new pages): a tagged file and "make a motion graphic for it" led to the research, a warning that the file was not the song, and three concepts with evidence; "I have no idea, a bakery turns ten" led to three stories from the bakery's own things and the question which two to join.
+- `NOT_RUN`: an unknown artist, a film made from start to end this way, hosts without a shell.
+
 ## 0.34.0 (2026-12-23)
 
 Owner request 2026-12-23: Claude should remember that one reel can use several engines, and the result should hold together. Before: `kit/compose.mjs` joined scenes with cuts and crossfades, each in its own colours, and nothing told a planner when to mix or what to look at.
