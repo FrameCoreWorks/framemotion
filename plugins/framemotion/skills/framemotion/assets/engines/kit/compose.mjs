@@ -115,16 +115,22 @@ function ffmpeg(args) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8'});
   if (r.error) throw new Error(`ffmpeg is not available: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr.trim().slice(-800)}`);
+  return r.stdout;
 }
 
-function deliver(plan, video, out, planDir) {
+/** Lay the sound under the film. The picture decides the length: short music ends in silence, long music stops with the film. */
+export function deliver(plan, video, out, planDir, seconds) {
   fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
   if (plan.audio) {
     const audio = path.resolve(planDir, plan.audio.file);
-    ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', out]);
+    ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac', '-b:a', '256k', '-t', seconds.toFixed(4), out]);
+    const heard = ffmpeg(['-i', audio, '-map', '0:a:0', '-progress', 'pipe:1', '-f', 'null', '-']);
+    const length = Number([...heard.matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]) / 1e6;
+    if (length < seconds - 0.1) return `the sound ends at ${length.toFixed(2)} s and the film at ${seconds.toFixed(2)} s: the end is silent; write music to the film's length`;
   } else {
     fs.copyFileSync(video, out);
   }
+  return null;
 }
 
 /** Where every scene starts and which film frames lie inside a seam, in frames. */
@@ -312,7 +318,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
     }
     const video = path.join(dir, 'video.mp4');
     ffmpeg(['-framerate', String(fps), '-i', path.join(film, '%05d.png'), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(fps), '-movflags', '+faststart', video]);
-    deliver(plan, video, out, planDir);
+    report.audio_note = deliver(plan, video, out, planDir, line.total / fps);
     report.out = path.resolve(out);
     return report;
   } finally { await finisher.close(); }
@@ -338,9 +344,10 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     const unique = [...new Set(map)];
     const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params: scene.params ?? {}, gpu, root, once: true});
     const bad = rendered.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame);
+    const {id} = resolveWay(reg.engines, scene.engine, scene.params ?? {}).entry;   // files carry the name of the way that drew them
     const seq = path.join(sceneDir, 'seq');
     fs.mkdirSync(seq, {recursive: true});
-    map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${scene.engine}-${String(f).padStart(5, '0')}.png`),
+    map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),
       path.join(seq, `${String(k).padStart(5, '0')}.png`)));
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
     ffmpeg(['-framerate', String(fps), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
@@ -371,7 +378,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
   else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), video]);
-  deliver(plan, video, out, planDir);
+  report.audio_note = deliver(plan, video, out, planDir, offset);
   report.film.duration = offset;
   report.film.frames = Math.round(offset * fps);
   report.out = path.resolve(out);
@@ -390,5 +397,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const report = await compose(plan, {out: opt('out'), work: opt('work'), sheet: opt('sheet'), gpu: args.includes('--gpu'), planDir: path.dirname(path.resolve(planPath))});
   console.log(JSON.stringify(report, null, 2));
   if (report.scenes.some((s) => s.flat_frames?.length)) console.error('Some scene frames are flat (one colour): check them before delivery.');
+  if (report.audio_note) console.error(`Sound: ${report.audio_note}.`);
   for (const line of report.cohesion ?? []) console.error(`Cohesion: ${line}`);
 }
