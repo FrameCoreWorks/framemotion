@@ -29,6 +29,8 @@ An ordinary scene of the user's own copy, logo and layout needs none of the thre
 
 The engine is made for one film: no editor, no plug-in system, no options nobody asked for.
 
+For one continuous 3D take, the shape that carries a launch or a brand film best, start from [one shot, one journey](one-shot-journey.md).
+
 **The know-how is in two pages; read both before writing.** [Building an engine](engine-building.md): a working starter in one command (2D, 3D, shader, path tracing), time and repeatability, motion, simulation, text, music and sound, speed, checking, mistakes and their signs, licences. [The picture of an engine](engine-picture.md): light, materials, fog, water, particles, camera, colour. A rebuild of a ready engine uses the same pages.
 
 ## Make it render like the others

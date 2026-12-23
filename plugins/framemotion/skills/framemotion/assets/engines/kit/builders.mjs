@@ -184,10 +184,30 @@ export const BUILDERS = {
     const piece = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.piece);
     const dir = temp(entry.id);
     fs.cpSync(piece, dir, {recursive: true});
+    // FrameMotion's own scenes for the bundled starter, on unless the finish is 'flat'
+    const own = entry.build.finish, finish = own && (params.finish || own.name);
+    if (own && ![own.name, 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is ${own.name} or flat (got ${finish})`);
+    if (own && finish === own.name && !params.film) fs.cpSync(path.join(sibling(enginesRoot, 'animate-engine'), 'framemotion', own.folder), path.join(dir, 'src'), {recursive: true});
     swapFolder(entry, dir, params);
     const run = spawnSync(process.execPath, [tool, dir], {encoding: 'utf8'});
     if (run.status !== 0) throw new Error(`Animate build failed: ${run.stderr || run.stdout}`);
-    return {dir, page: 'index.html'};
+    // the kit letters in whichever handwriting font the computer has; without one (most servers) that was a plain
+    // serif. Outfit (it has the Polish letters) is served beside the page, so the starter looks the same everywhere and a film never falls to serif.
+    const page = path.join(dir, 'index.html'), files = path.join(enginesRoot, 'node_modules/@fontsource/outfit/files');
+    let html = fs.readFileSync(page, 'utf8');
+    if (/\bconst HAND = /.test(html) && fs.existsSync(files)) {
+      const faces = [['latin', 'U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122'], ['latin-ext', 'U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F']].map(([set, range]) => {
+        fs.copyFileSync(path.join(files, `outfit-${set}-600-normal.woff2`), path.join(dir, `fm-hand-${set}.woff2`));
+        return `@font-face{font-family:"FM Hand";src:url(fm-hand-${set}.woff2) format("woff2");unicode-range:${range}}`;
+      }).join('');
+      html = html.replace('</head>', () => `<style>${faces}</style></head>`)
+        .replace(/(<body[^>]*>)/, (m) => `${m}<span style="position:absolute;opacity:0;font-family:'FM Hand'">aą</span>`)
+        .replace(/(\bconst HAND = ')([^']*)'/, (m, a, stack) => (own && !params.film ? `${a}"FM Hand", ${stack}'` : `${a}${stack.replace(/, *cursive$/, '')}, "FM Hand", cursive'`));
+      fs.writeFileSync(page, html);
+    }
+    // a piece laid out in fractions of the frame draws the other formats itself (?format=)
+    const {width: w, height: h} = {...entry.size, ...params}, step = (a, b) => (b ? step(b, a % b) : a), format = `${w / step(w, h)}:${h / step(w, h)}`;
+    return {dir, page: 'index.html', query: entry.frame?.includes(format) ? {format} : {}};
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
   async anatomy(entry, enginesRoot, params = {}) {
@@ -302,7 +322,26 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (at < 0 || html.indexOf(from, at + 1) >= 0) throw new Error(`${entry.id}: the build edit "${from}" must occur exactly once in ${path.join(source, 'film.html')}`);
       html = html.slice(0, at) + to + html.slice(at + from.length);
     }
+    // FrameMotion's own finish on a bundled film: exact edits kept in launch-engine/framemotion, on unless it is 'flat'
+    if (entry.build.finish) {
+      const {name, module} = entry.build.finish, finish = params.finish || name;
+      if (![name, 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is ${name} or flat (got ${finish})`);
+      if (finish === name && !params.film) {
+        const {default: edits} = await import(pathToFileURL(path.join(engine, 'framemotion', module)).href);
+        for (const [from, to] of edits) {
+          if (html.split(from).length !== 2) throw new Error(`${entry.id}: the film has changed; the ${name} finish has no place for "${from.slice(0, 60)}"`);
+          html = html.replace(from, () => to);
+        }
+      }
+    }
     const swaps = swapsOf(entry, params), found = new Set();
+    // a sample word the film sizes, or breaks over two lines, for its own letters: the user's word gets one line that fits
+    for (const [word, {size, broken, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
+      if (!swaps.replace[word] || swaps.replace[word] === word) continue;
+      const lines = html.split('\n'), kept = lines.filter((line) => !line.includes(broken));
+      if (kept.length !== lines.length - 1 || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
+      html = kept.join('\n').replace(size, () => `${size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
+    }
     html = swapSource(html, swaps, found);
     checkFound(entry, swaps, found);
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
@@ -315,6 +354,11 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       fs.copyFileSync(from, path.join(film, 'fonts', file));
       fs.copyFileSync(path.join(fontsource, pkg, 'LICENSE'), path.join(film, 'fonts', `OFL-${pkg}.txt`));
     };
+    // Lilita One and Fredoka have no ą ć ę ń ś ź ż at all, and those letters fell to a serif inside the word: a film
+    // that uses them is lettered in Outfit, which has them, at the nearest weight
+    if (/[ąćęńśźżĄĆĘŃŚŹŻ]/.test(html)) {
+      html = html.replace(/__FONT:(lilita-one|fredoka)-(latin|latin-ext)-(\d+)-normal\.woff2__/g, (m, pkg, set, weight) => `__FONT:outfit-${set}-${pkg === 'fredoka' ? weight : 900}-normal.woff2__`);
+    }
     html = html.replace(/@font-face\s*\{[^}]*__FONT:([a-z0-9-]+?)-latin-(\d+)-(normal|italic)\.woff2__[^}]*\}/g, (rule, pkg, weight, style) => {
       font(pkg, `${pkg}-latin-${weight}-${style}.woff2`);
       if (!extended) return rule;
@@ -548,7 +592,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         const at = 'function renderAt(t) {', draw = '  camera.updateMatrixWorld();\n  renderer.render(scene, camera);';
         if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the map's template has changed; dusk has no place in it`);
         const block = fs.readFileSync(path.join(engine, 'framemotion/dusk.js'), 'utf8');
-        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__dusk(t, k);\n${draw}`)
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__dusk(t, k);\n${draw}\n  window.__duskGlow();`)
           .replace('</style>', () => '.lbl{color:#dfe4f6;text-shadow:0 2px 10px rgba(12,16,34,.9)}#eta,#card{box-shadow:0 18px 50px rgba(8,10,26,.45)}</style>');
       }
       // Upstream's cards are set for a tablet; on a phone their second lines were under 20 pixels.
@@ -1451,8 +1495,9 @@ ${code}
     if (!['ink', 'smoke', 'neon'].includes(look)) throw new Error(`${entry.id}: look is ink, smoke or neon (got ${look})`);
     const background = get('background', film), paper = get('paper', film);
     if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(paper)) throw new Error(`${entry.id}: background and paper are #rrggbb colours`);
+    for (const key of ['light_left', 'light_right']) if (get(key, film) !== undefined && !/^(#[0-9a-fA-F]{6}|none)$/.test(get(key, film))) throw new Error(`${entry.id}: ${key} is a #rrggbb colour or none`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, sim: get('sim'), dye: get('dye')};
+    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, light_left: get('light_left', film), light_right: get('light_right', film), sim: get('sim'), dye: get('dye')};
     const dir = temp(entry.id);
     fs.copyFileSync(path.join(engine, 'src/fluid.js'), path.join(dir, 'fluid.js'));
     fs.copyFileSync(path.join(engine, 'src/LDR_LLL1_0.png'), path.join(dir, 'LDR_LLL1_0.png'));

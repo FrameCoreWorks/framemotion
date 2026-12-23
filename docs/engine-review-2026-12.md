@@ -124,6 +124,12 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `teardown-phone`, `teardown-watch` (0.43.0) | improved | A small object on an empty dark ground. Now a lit, mirroring floor, a larger object and a stack as tall as the frame |
 | `reels-graph`, `reels-graph-pl` | redrawn | A small thin line alone on a page. Now a solid wall in a lit room whose ridge is the graph, with a ball of light rolling up it |
 | `pixel-slash-wipe` | improved | A cut from nothing to a starry nothing. It now cuts from a lit hall to a night town, so it shows what a transition does |
+| `reels-map-route` (0.45.0) | improved | Flat purple roofs and empty streets. Now traffic, shops, brick and plaster, furnished roofs, lamps on the bridges, a river that moves, and bloom |
+| `launch-3d` (0.45.0) | improved | Matte solids on one colour. Now a studio: softboxes, metal, a polished floor that mirrors the letters (`finish: studio`); `flat` stays |
+| `launch-globe` (0.45.0) | improved | Land that could hardly be seen on a dark ball. Now a sun behind the upper right, bright land, a glint on the sea, a burning edge and fixed stars (`finish: sunlit`); `flat` stays |
+| `launch-particles` (0.45.0) | improved | One flat layer of sparse dots. Now twice as dense, with specks near the lens and light in the air (`finish: deep`); a replaced name now shows in 9:16 and fits |
+| `animate-starter` (0.45.0) | improved | Few flat props and a serif caption. Now a lit paper theatre with depth, a story from the drawing to the garden, and its own font (`finish: lit`) |
+| `fluid-smoke` (0.45.0) | improved | Grey smoke. Now lit by a warm and a cool lamp, with its own shadow (`light_left`, `light_right`); `none` for both gives the grey back |
 
 Tried and dropped: the studio light on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

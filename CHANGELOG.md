@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-23
 
+- FrameMotion 0.45.0: the city map, 3D lettering, data globe, particle logo, smoke and the cut-paper starter brought to the level of the owner's reference film, and a recipe for a film in one shot. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.44.0: water drops and pouring rebuilt against real recordings, recordings that follow the picture's own curve, and advice for a groove played by a band. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.43.0: City map at dusk and product teardowns on a lit, polished floor: 3 more existing engines finished. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.42.0: four more existing engines: a collage of torn paper; meme inserts with solid letters, a racing clock and a scratched record; formulas in chalk on a blackboard; neon streams that curl instead of flooding the frame. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

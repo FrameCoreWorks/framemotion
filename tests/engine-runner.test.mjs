@@ -277,6 +277,17 @@ test('every launch build edit matches its bundled film exactly once', () => {
   }
 });
 
+for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]], ['animate-starter', [40, 150]]]) {
+  test(`${id}: its finish repeats whatever was drawn before it, flat is another picture, another word is refused`, {skip: browserSkip, timeout: 240000}, async () => {
+    const first = await kit.renderFrames(id, {frames, once: true}), back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
+    const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
+    for (const f of frames) assert.equal(hash(first, f), hash(back, f), `frame ${f}`);
+    const flat = await kit.renderFrames(id, {frames: frames.slice(0, 1), params: {finish: 'flat'}, once: true});
+    assert.notEqual(hash(flat, frames[0]), hash(first, frames[0]));
+    await assert.rejects(kit.renderFrames(id, {frames: [0], params: {finish: 'glass'}}), /finish/);
+  });
+}
+
 test('a launch film\'s planned one-colour wipe is a listed flat frame, not a failed draw', {skip: browserSkip, timeout: 240000}, async () => {
   const report = await kit.renderFrames('launch-shapes', {frames: [300], once: true});
   assert.ok(report.frames[0].flat && report.frames[0].flatExpected);
@@ -347,4 +358,26 @@ test('every word and colour the registry lists for a film is really in it', {tim
     const built = await buildEntry(e, ENGINES_ROOT, {replace: same(e.words), colors: same(e.colors)});   // throws on one it cannot find
     fs.rmSync(built.dir, {recursive: true, force: true});
   }
+});
+
+test('launch-particles: a word of the user\'s own replaces the sample in the tall film too, on one line', async () => {
+  const {BUILDERS} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs');
+  const {dir, page} = await BUILDERS.launch(kit.registry().engines.find((e) => e.id === 'launch-particles'), ENGINES_ROOT, {width: 1080, height: 1920, replace: {ACME: 'KROPLA'}});
+  const html = fs.readFileSync(path.join(dir, page), 'utf8');
+  assert.match(html, /text: 'KROPLA', font: 'display', cap: 184, fit: 848/);
+  assert.ok(!html.includes("'AC\\nME'"));
+});
+
+test('faces without Polish letters give way to one that has them, never to a serif inside the word', async () => {
+  const {BUILDERS} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs');
+  const entry = kit.registry().engines.find((e) => e.id === 'launch-cartoon');
+  const faces = async (params) => {
+    const {dir} = await BUILDERS.launch(entry, ENGINES_ROOT, params);
+    return fs.readdirSync(path.join(dir, 'film/fonts')).filter((f) => f.endsWith('.woff2')).sort().join(' ');
+  };
+  assert.match(await faces({}), /fredoka-latin-600.*lilita-one-latin-400/);
+  const polish = await faces({replace: {'ACME NOTES': 'ŻÓŁTA GĘŚ'}});
+  assert.match(polish, /outfit-latin-600.*outfit-latin-900/);
+  assert.match(polish, /outfit-latin-ext-900/);
+  assert.doesNotMatch(polish, /fredoka|lilita/);
 });

@@ -596,7 +596,11 @@
       "kind": "canvas",
       "build": {
         "tool": "animate",
-        "piece": "../animate-engine/templates/piece"
+        "piece": "../animate-engine/templates/piece",
+        "finish": {
+          "name": "lit",
+          "folder": "lit-paper"
+        }
       },
       "adapter": "renderFrame",
       "capture": "canvas#c",
@@ -611,10 +615,27 @@
         "animate"
       ],
       "blocks": [],
+      "frame": [
+        "9:16",
+        "4:5",
+        "1:1",
+        "16:9"
+      ],
       "words": [
         "the spark wakes up",
         "and the garden grows"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "lit",
+          "enum": [
+            "lit",
+            "flat"
+          ],
+          "about": "'lit' stages the starter as a paper theatre: a lamp that lights the room, layered hills, soft cutouts near the lens, a slow push; 'flat' is the engine's own starter"
+        }
+      }
     },
     {
       "id": "anatomy-svg",
@@ -2384,7 +2405,11 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-3d"
+        "style": "motion-3d",
+        "finish": {
+          "name": "studio",
+          "module": "studio-3d.mjs"
+        }
       },
       "size": {
         "width": 1080,
@@ -2408,7 +2433,18 @@
       "colors": [
         "#221a3d",
         "#ffc53d"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' lights the solids with softboxes, turns the glossy ones to metal and mirrors them in a polished floor; 'flat' is the film's own matte light on one colour"
+        }
+      }
     },
     {
       "id": "launch-charts",
@@ -2554,7 +2590,19 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-particles"
+        "style": "motion-particles",
+        "finish": {
+          "name": "deep",
+          "module": "deep-particles.mjs"
+        },
+        "own_word": {
+          "ACME": {
+            "size": "text: 'ACME', font: 'display', cap: 184",
+            "broken": "text: 'AC\\nME'",
+            "letter": 200,
+            "most": 848
+          }
+        }
       },
       "size": {
         "width": 1080,
@@ -2578,7 +2626,18 @@
       "colors": [
         "#000000",
         "#f3efe7"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "deep",
+          "enum": [
+            "deep",
+            "flat"
+          ],
+          "about": "'deep' has twice the specks, some out of focus near the lens, and light spreading warm and cool into the air; 'flat' is the film's own single layer of dots"
+        }
+      }
     },
     {
       "id": "launch-ui",
@@ -2770,7 +2829,11 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-globe"
+        "style": "motion-globe",
+        "finish": {
+          "name": "sunlit",
+          "module": "sunlit-globe.mjs"
+        }
       },
       "size": {
         "width": 1920,
@@ -2804,7 +2867,18 @@
       ],
       "colors": [
         "#080b0b"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "sunlit",
+          "enum": [
+            "sunlit",
+            "flat"
+          ],
+          "about": "'sunlit' puts a sun behind the upper right: bright land, a glint on the sea, a burning edge of air and fixed stars; 'flat' is the film's own dark globe"
+        }
+      }
     },
     {
       "id": "launch-story",
@@ -6782,7 +6856,7 @@
       "id": "fluid-smoke",
       "title": "Fluid: a column of smoke rises and curls, with light shafts (9:16)",
       "group": "transitions-effects-backgrounds",
-      "about": "Smoke rising and curling through light shafts on a dark ground.",
+      "about": "Smoke rising and curling between a warm and a cool lamp in the dark.",
       "good_for": [
         "background",
         "effect"
@@ -6835,6 +6909,16 @@
           "type": "string",
           "default": "#f4efe4",
           "about": "ink: the paper colour (#rrggbb)"
+        },
+        "light_left": {
+          "type": "string",
+          "default": "#ff8a4a",
+          "about": "smoke: the lamp outside the left edge (#rrggbb, or none); both none leave plain grey smoke"
+        },
+        "light_right": {
+          "type": "string",
+          "default": "#5aa8ff",
+          "about": "smoke: the lamp outside the right edge (#rrggbb, or none)"
         },
         "seed": {
           "type": "integer",

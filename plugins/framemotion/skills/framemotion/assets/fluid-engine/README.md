@@ -23,7 +23,7 @@ A frame continues the simulation from the frame before it, so render forwards (`
 ## Looks
 
 - `ink`: ink spreading in still water on paper. The simulation runs on black with the complementary colour and the frame is inverted and multiplied by `paper`, so dark ink stays dark.
-- `smoke`: grey smoke on a dark `background`, shaded; light shafts when `SUNRAYS` is on.
+- `smoke`: smoke on a dark `background`, lit by a lamp on each side (`light_left`, `light_right`; `none` turns one off, both off leave plain grey smoke); light shafts when `SUNRAYS` is on.
 - `neon`: upstream's glowing colours with bloom and light shafts, on a dark `background`.
 
 ## A film
