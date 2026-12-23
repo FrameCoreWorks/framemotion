@@ -1,0 +1,155 @@
+// Films from several engines (film-plan/1): the plan check, the retiming, and one real three-engine film.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
+import {validatePlan, frameMap, fitFilter, compose, isMixed, timeline, frameAt, cohesion, deliver} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/compose.mjs';
+import {recolour, groundOf, paletteParams, colorDistance} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/finish.mjs';
+
+const EXAMPLE = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/film-plan.example.json', import.meta.url);
+const plan = (scenes, extra = {}) => ({schema: 'film-plan/1', fps: 30, size: {width: 540, height: 960}, scenes, ...extra});
+
+let ready = true;
+try { await kit.loadPlaywright(); await import('../plugins/framemotion/skills/framemotion/assets/engines/node_modules/torph/dist/index.mjs'); } catch { ready = false; }
+const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+const skip = ready && hasFfmpeg ? false : 'engines: Playwright, the library packages or ffmpeg are not installed';
+
+test('the example plan is valid and a broken plan says what is wrong in plain sentences', () => {
+  assert.deepEqual(validatePlan(JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'))), []);
+  const errors = validatePlan({schema: 'film-plan/1', fps: 0, size: {width: 541, height: 960}, scenes: [
+    {engine: 'no-such-engine', duration: 1},
+    {engine: 'torph-text', duration: 1, transition_in: {type: 'spin', duration: 2}, fit: 'stretch'}]});
+  for (const part of ['fps must be', 'size.width must be an even', 'unknown engine "no-such-engine"', 'transition_in.type must be one of',
+    'shorter than both scenes', 'fit must be cover or contain']) {
+    assert.ok(errors.some((e) => e.includes(part)), `${part}: ${errors.join(' | ')}`);
+  }
+  assert.ok(validatePlan(plan([{engine: 'torph-text', duration: 1, transition_in: {type: 'fade', duration: 0.2}}]))
+    .some((e) => e.includes('first scene has no transition')));
+  assert.ok(validatePlan(plan([{engine: 'photoreal-demo', start: 5, duration: 1}])).some((e) => e.includes('past the end')));
+});
+
+test('retiming takes the nearest engine frame and holds the last one', () => {
+  assert.deepEqual(frameMap({duration: 0.1}, 30, 60, 100), [0, 2, 4]);
+  assert.deepEqual(frameMap({duration: 0.2}, 30, 24, 100), [0, 1, 2, 2, 3, 4]);
+  assert.deepEqual(frameMap({start: 1, duration: 0.1}, 30, 30, 32), [30, 31, 31]);
+  assert.match(fitFilter('contain', 1080, 1920, '#101010'), /pad=1080:1920.*color=0x101010/);
+  assert.match(fitFilter('cover', 1080, 1920), /crop=1080:1920/);
+});
+
+test('three engines with different clocks join into one film at the film size and frame rate', {skip}, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-compose-'));
+  const out = path.join(dir, 'film.mp4');
+  const report = await compose(plan([
+    {engine: 'torph-text', duration: 0.5},
+    {engine: 'paper-shader', duration: 0.5, transition_in: {type: 'fade', duration: 0.2}},
+    {engine: 'launch-type', duration: 0.5, fit: 'contain'}], {background: '#101010'}), {out, work: path.join(dir, 'work')});
+  assert.equal(report.scenes[2].engine_fps, 60);
+  assert.equal(report.film.frames, 39);   // 15 + 15 + 15 frames, minus a 0.2 s (6 frame) crossfade
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames', '-of', 'json', out], {encoding: 'utf8'});
+  const s = JSON.parse(probe.stdout).streams[0];
+  assert.deepEqual([s.width, s.height, s.r_frame_rate, Number(s.nb_frames)], [540, 960, '30/1', 39]);
+  assert.ok(report.scenes.every((sc) => sc.flat_frames.length === 0));
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+const LOOK = {ground: '#f4efe6', ink: '#1b1a22', accent: '#e4482b'};
+
+test('a plan for a mixed film is checked in plain sentences and an old plan stays on the old path', () => {
+  assert.equal(isMixed(JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'))), false);
+  const mixed = plan([
+    {engine: 'fluid-ink', duration: 1, layers: [{engine: 'launch-type', key: 'ground', from: 0.2, fade: 0.1}]},
+    {engine: 'reels-graph', duration: 1, transition_in: {type: 'match', duration: 0.3, from: [0.5, 0.5, 0.2], to: [0.1, 0.6, 0.05]}}],
+  {look: LOOK, blur: 8, carriers: [{shape: 'dot', color: 'accent', keys: [[0, 0.5, 0.5, 0.1], [1, 0.1, 0.6, 0.05]]}]});
+  assert.equal(isMixed(mixed), true);
+  assert.deepEqual(validatePlan(mixed), []);
+  const says = (p, part) => assert.ok(validatePlan(p).some((e) => e.includes(part)), `${part}: ${validatePlan(p).join(' | ')}`);
+  says({...mixed, look: {...LOOK, ink: 'black'}}, 'look.ink must be #rrggbb');
+  says({...mixed, look: {...LOOK, sepia: 1}}, 'look has no setting "sepia"');
+  says({...mixed, blur: 200}, 'blur must be');
+  says({...mixed, carriers: [{shape: 'dot', keys: [[1, 0.5, 0.5, 0.1], [0, 0.1, 0.6, 0.05]]}]}, 'rising times');
+  says(plan([mixed.scenes[0], {...mixed.scenes[1], transition_in: {type: 'match', duration: 0.3}}]), 'transition_in.from must be');
+  says(plan([{engine: 'fluid-ink', clip: 'a.mp4', duration: 1}]), 'give one of engine, clip or image');
+  says(plan([{...mixed.scenes[0], layers: [{engine: 'launch-type', blend: 'burn', to: 0}]}]), 'blend must be one of');
+  says({...mixed, scenes: [mixed.scenes[0], {engine: 'reels-graph', duration: 1, transition_in: {type: 'fade', duration: 0.3}}]}, 'uses the seams');
+});
+
+test('the timeline overlaps two scenes by the seam and says how far through it a frame is', () => {
+  const t = timeline(plan([{engine: 'fluid-ink', duration: 1}, {engine: 'reels-graph', duration: 1, transition_in: {type: 'iris', duration: 0.2}}]));
+  assert.equal(t.total, 54);
+  assert.deepEqual(frameAt(t, 23), {scene: 0});
+  const at = frameAt(t, 24);
+  assert.deepEqual([at.scene, at.next, at.k > 0 && at.k < 0.1], [0, 1, true]);
+  assert.deepEqual(frameAt(t, 30), {scene: 1});
+});
+
+test('a film takes the palette of the whole reel: ground, ink and accent land in place and hues stay apart', () => {
+  const own = ['#111018', '#ffc21a', '#f6f4ee', '#ff4f2e', '#2ec4b6'], out = recolour(own, LOOK, '#111018');
+  assert.equal(out['#111018'], LOOK.ground);
+  assert.ok(colorDistance(out['#f6f4ee'], LOOK.ink) < 0.03);
+  assert.ok(colorDistance(out['#ffc21a'], LOOK.accent) < 0.02);
+  const strong = ['#ffc21a', '#ff4f2e', '#2ec4b6'].map((c) => out[c]);
+  for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) assert.ok(colorDistance(strong[a], strong[b]) > 0.08, `${strong[a]} ${strong[b]}`);
+  assert.ok(colorDistance(recolour(own, {...LOOK, second: '#2438e8'}, '#111018')['#ff4f2e'], '#2438e8') < 0.02);
+  // A film that floods the frame with an accent for one beat still stands on its paper.
+  assert.equal(groundOf(['#f4eee3', '#16151b', '#2438e8'], ['#2438e8', '#2438e8', '#f0eadf']), '#f4eee3');
+  const mine = paletteParams({id: 'reels-graph', params: {}}, LOOK, {values: {label: 'x'}}, undefined, {accent: '#2f7cf6'});
+  assert.deepEqual(mine, {values: {label: 'x', accent: LOOK.accent}});
+  assert.deepEqual(paletteParams({id: 'x', params: {background: {type: 'string', default: '#000000'}}}, LOOK, {background: '#123456'}), {});
+});
+
+test('the cohesion report names a flash on a bare cut, a medium that changes with nothing carried and a foreign ground', () => {
+  const cut = (type, a, b, extra = {}) => ({scene: 2, type, before: {light: a}, after: {light: b}, ...extra});
+  assert.equal(cohesion([cut('cut', 0.9, 0.85)], []).length, 0);
+  assert.match(cohesion([cut('cut', 0.1, 0.9)], [])[0], /brightness jumps/);
+  assert.match(cohesion([cut('cut', 0.9, 0.9, {media: ['fluid', 'launch'], carried: false})], [])[0], /medium changes/);
+  assert.equal(cohesion([cut('match', 0.9, 0.9, {media: ['fluid', 'launch'], carried: false})], []).length, 0);
+  assert.match(cohesion([], [{ground: '#2ec4b6', share: 0.6}], LOOK)[0], /none of the film's own colours/);
+});
+
+test('a mixed film: layers, a seam, a carrier and the shared look come out as one MP4, and its sheet without one', {skip}, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-mixed-')), out = path.join(dir, 'film.mp4');
+  const film = plan([
+    {engine: 'launch-shapes', start: 1, duration: 0.4, layers: [{engine: 'launch-type', start: 2, key: 'ground', box: [0.1, 0.05, 0.8, 0.3], opacity: 0.9}]},
+    {engine: 'launch-charts', start: 3, duration: 0.4, transition_in: {type: 'match', duration: 0.2, from: [0.5, 0.45, 0.2], to: [0.5, 0.5, 0.3]}}],
+  {size: {width: 270, height: 480}, look: LOOK, carriers: [{shape: 'dot', color: 'accent', keys: [[0, 0.2, 0.2, 0.1], [0.6, 0.8, 0.8, 0.1]]}]});
+  const report = await compose(film, {out, work: path.join(dir, 'work')});
+  assert.equal(report.film.frames, 18);
+  assert.deepEqual(report.scenes.map((s) => s.recoloured), [true, true]);
+  assert.equal(report.scenes[0].layers[0].engine, 'launch-type');
+  assert.ok(report.cuts[0].light.every((l) => l > 0.7), JSON.stringify(report.cuts));   // dark films stand on the light ground now
+  const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,nb_frames', '-of', 'json', out], {encoding: 'utf8'});
+  const s = JSON.parse(probe.stdout).streams[0];
+  assert.deepEqual([s.width, s.height, Number(s.nb_frames)], [270, 480, 18]);
+  const sheet = path.join(dir, 'seams.png'), seams = await compose(film, {sheet, work: path.join(dir, 'sheet')});
+  assert.ok(fs.statSync(sheet).size > 10000);
+  assert.equal(seams.out, undefined);
+  // The same frame comes out the same whichever of the two asked for it.
+  assert.ok(fs.readFileSync(path.join(dir, 'work/film/00008.png')).equals(fs.readFileSync(path.join(dir, 'sheet/film/00008.png'))));
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('music shorter than the film never cuts the picture, and longer music stops with it', {skip: hasFfmpeg ? false : 'ffmpeg is not installed'}, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-audio-')), video = path.join(dir, 'video.mp4');
+  spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=64x64:r=30:d=2', '-pix_fmt', 'yuv420p', video]);
+  for (const [seconds, short] of [[0.5, true], [4, false]]) {
+    const file = `music-${seconds}.wav`, out = path.join(dir, `film-${seconds}.mp4`);
+    spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `sine=d=${seconds}`, path.join(dir, file)]);
+    const note = deliver({audio: {file}}, video, out, dir, 2);
+    assert.equal(Boolean(note), short, String(note));
+    const seen = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,nb_read_frames,duration', '-of', 'json', out], {encoding: 'utf8'}).stdout).streams;
+    assert.equal(Number(seen.find((x) => x.codec_type === 'video').nb_read_frames), 60);
+    assert.ok(Math.abs(Number(seen.find((x) => x.codec_type === 'audio').duration) - 2) < 0.05);
+  }
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('a plain film can use one way of an engine that has several', {skip}, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-way-'));
+  const report = await compose(plan([{engine: 'launch-shapes', start: 1, duration: 0.1, params: {way: 'mg-flat-vector'}}], {size: {width: 270, height: 480}}),
+    {out: path.join(dir, 'film.mp4'), work: path.join(dir, 'work')});
+  assert.equal(report.film.frames, 3);
+  fs.rmSync(dir, {recursive: true, force: true});
+});

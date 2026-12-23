@@ -1,0 +1,122 @@
+"""The welcome menu comes from the registry: ten plain-language groups, every engine in exactly one."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1] / 'plugins/framemotion'
+ENGINES = ROOT / 'skills/framemotion/assets/engines'
+REGISTRY = json.loads((ENGINES / 'engines.json').read_text())
+GOOD_FOR = {'logo', 'title', 'app', 'product', 'data', 'explainer', 'story', 'effect', 'transition', 'background'}
+INPUTS = {'none', 'text', 'image', 'screenshots', 'logo', 'clip', 'data'}
+JARGON = re.compile(r'three\.js|webgl|shader|lemo|kaventro|pixi|p5|svg|canvas|risograph|ukiyo|isometric|css', re.I)
+
+
+def menu(*args):
+    out = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), *args, '--json'], capture_output=True, text=True,
+                         check=True).stdout
+    return json.loads(out)
+
+
+class EngineMenuTest(unittest.TestCase):
+    def test_groups_are_plain_and_filled(self):
+        groups = REGISTRY['groups']
+        self.assertEqual(len(groups), 10)
+        ids = [g['id'] for g in groups]
+        self.assertEqual(len(ids), len(set(ids)))
+        for g in groups:
+            with self.subTest(g['id']):
+                self.assertTrue(g['title'] and g['about'].endswith('.'))
+                self.assertNotRegex(g['title'] + ' ' + g['about'], JARGON)
+                self.assertTrue(any(e['group'] == g['id'] for e in REGISTRY['engines']), 'empty group')
+
+    def test_every_engine_has_menu_fields(self):
+        groups = {g['id'] for g in REGISTRY['groups']}
+        for e in REGISTRY['engines']:
+            with self.subTest(e['id']):
+                self.assertIn(e['group'], groups)
+                self.assertTrue(e['about'].endswith('.') and len(e['about']) <= 140)
+                self.assertNotRegex(e['about'], JARGON)
+                self.assertTrue(e['good_for'] and set(e['good_for']) <= GOOD_FOR, e['good_for'])
+                self.assertTrue(e['inputs'] and set(e['inputs']) <= INPUTS, e['inputs'])
+
+    def test_menu_equals_registry(self):
+        full = menu()
+        self.assertEqual([g['id'] for g in full], [g['id'] for g in REGISTRY['groups']])
+        listed = [e['id'] for g in full for e in g['engines']] + [w['id'] for g in full for e in g['engines'] for w in e['ways']]
+        self.assertEqual(sorted(listed), sorted(e['id'] for e in REGISTRY['engines']))
+        self.assertEqual(len(listed), len(set(listed)), 'an engine sits in two groups')
+        self.assertEqual(menu('2'), menu(full[1]['id']))
+
+    def test_ways_belong_to_an_engine_of_the_same_group(self):
+        by_id = {e['id']: e for e in REGISTRY['engines']}
+        for e in REGISTRY['engines']:
+            if 'method_of' in e:
+                with self.subTest(e['id']):
+                    parent = by_id[e['method_of']]
+                    self.assertNotIn('method_of', parent, 'a way of a way')
+                    self.assertEqual(e['group'], parent['group'])
+                    self.assertTrue(e['about'].startswith('A second way: '))
+
+    def test_pick_names_an_engine_that_serves_the_task(self):
+        """Forty-six tasks in plain English; at most one miss in each list, and three really different proposals."""
+        cases = json.loads(Path(__file__).with_name('engine_pick_cases.json').read_text())
+        ids = {e['id'] for e in REGISTRY['engines']}
+        for part in ('cases', 'held_out'):
+            missed = []
+            for c in cases[part]:
+                self.assertLessEqual(set(c['any']), ids, c['task'])
+                extra = [x for k in ('format', 'have') if k in c for x in (f'--{k}', c[k])]
+                got = [e['id'] for e in menu('pick', c['task'], *extra)['engines']]
+                if not set(got) & set(c['any']):
+                    missed.append((c['task'], got))
+            self.assertLessEqual(len(missed), 1, missed)
+
+    def test_pick_gives_settings_and_a_ready_command(self):
+        out = menu('pick', 'bar chart of quarterly sales', '--format', '9:16', '--seconds', '6', '--have', 'data')
+        self.assertEqual(len(out['engines']), 3)
+        self.assertIn('own-engine.md', out['otherwise'])
+        by_id = {e['id']: e for e in REGISTRY['engines']}
+        for e in out['engines']:
+            with self.subTest(e['id']):
+                self.assertTrue(e['why'] and e['settings'])
+                self.assertIn(f"--engine {e['id']}", e['command'])
+                self.assertIn('"length": 6', e['command'])
+                self.assertEqual('"width": 1080, "height": 1920' in e['command'], by_id[e['id']]['size'] != {'width': 1080, 'height': 1920})
+
+    def test_show_lists_settings_words_and_values(self):
+        def show(engine):
+            return subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'show', engine], capture_output=True, text=True, check=True).stdout
+        self.assertIn('"DONE."', show('launch-shapes'))
+        self.assertIn('"label": "Monthly listeners"', show('reels-graph'))
+        for e in REGISTRY['engines']:
+            self.assertIn('width, height', show(e['id']))
+
+    def test_skill_uses_the_menu(self):
+        skill = (ROOT / 'skills/framemotion/SKILL.md').read_text()
+        self.assertIn('references/engine-routing.md', skill)
+        self.assertIn('menu.py pick', skill)
+        self.assertIn('references/own-engine.md', skill)
+        self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
+        self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
+
+    def test_cast_gives_one_film_not_a_showreel(self):
+        beats = ('ink spreads in water', 'bar chart of cups per day', 'route on a city map', 'big words title')
+        got = menu('cast', *beats, '--format', '9:16', '--seconds', '3,2,3,2', '--look', '#ffffff,#101010,#e4482b')
+        self.assertEqual([r['beat'] for r in got['cast']], list(beats))
+        self.assertLessEqual(len({r['medium'] for r in got['cast'] if r['medium']}), 3)
+        self.assertEqual([s['duration'] for s in got['plan']['scenes']], [3, 2, 3, 2])
+        self.assertEqual(got['plan']['look'], {'ground': '#ffffff', 'ink': '#101010', 'accent': '#e4482b'})
+        ids = {e['id'] for e in REGISTRY['engines']}
+        self.assertTrue(all(s['engine'] in ids for s in got['plan']['scenes']))
+        one = menu('cast', *beats, '--looks', '1')
+        self.assertEqual(len({r['medium'] for r in one['cast'] if r['medium']}), 1)
+        self.assertFalse(any(r['medium_changes'] for r in one['cast']))
+        bad = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'a title', '--look', 'red'], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -13,4 +13,6 @@ Requirements depend on the host: without code execution FrameMotion writes the s
 
 In Claude Code, install it from one marketplace only: with Creative Studio from Studio's `framecore-works` (`framemotion@framecore-works`, installed with Studio), on its own from `FrameCoreWorks/framemotion` (`framemotion@framemotion`). Details and other hosts: [INSTALL.md](https://github.com/FrameCoreWorks/framemotion/blob/main/INSTALL.md).
 
+The tests named in these pages (`tests/...`) are in the [repository](https://github.com/FrameCoreWorks/framemotion/tree/main/tests), not in the installed plugin.
+
 Licence: Apache-2.0, third-party notices in [NOTICE](NOTICE). Changes: [CHANGELOG](CHANGELOG.md).

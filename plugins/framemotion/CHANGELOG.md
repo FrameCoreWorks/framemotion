@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.1 (2026-12-23)
+
+Triggers: the plugin stood at 4,882 files with Claude's limit at 5,000, and a fresh-eyes check of the day's work on films from several engines.
+
+- **188 fewer files to install, nothing lost.** The tests moved from the plugin to the repository's own `tests/` folder, as in Toolbox. Every engine, library, font, sound and licence stays where it was; pinned copies are still compared byte for byte.
+- **Short music no longer cuts the film.** `kit/compose.mjs` ended the film where its sound ended. The picture now decides the length, and the report says when the sound is shorter than the film.
+- **A plain film can use one way of an engine that has several** (for example `launch-shapes` with `way: "mg-flat-vector"`). It stopped with a missing file before.
+- The plugin's description says what you get, in the same form as the other FrameCore Works plugins.
+
 ## 0.38.0 (2026-12-23)
 
 Triggers: the owner could not open a 39 MB demo film on his phone, and a trial in which a fresh session made a whole reel alone.
