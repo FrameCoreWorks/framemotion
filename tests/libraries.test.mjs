@@ -5,6 +5,7 @@ import {withSeededRandom} from '../plugins/framemotion/skills/framemotion/assets
 import {PRESETS, uniformsFor} from '../plugins/framemotion/skills/framemotion/assets/engines/libraries/paper-shaders/presets.mjs';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {PRESETS as PARTICLES} from '../plugins/framemotion/skills/framemotion/assets/engines/libraries/tsparticles/presets.mjs';
 import {DOODLES} from '../plugins/framemotion/skills/framemotion/assets/engines/libraries/css-doodle/doodles.mjs';
 import {EFFECTS} from '../plugins/framemotion/skills/framemotion/assets/engines/libraries/pixi-filters/effects.mjs';
@@ -163,4 +164,14 @@ test('a drawing may start on blank paper: frame 0 is flat by design, and the reg
 test('css-doodle and torph keep their own CSS animations where seek put them', {skip, timeout: 120000}, () => {
   const entries = kit.registry().engines.filter((e) => ['css-doodle', 'torph-text'].includes(e.id));
   assert.ok(entries.every((e) => e.css_animations === 'seeked'));
+});
+
+test('torph-text takes a font file of the user\'s, served by its own address, and names a missing one', {skip, timeout: 120000}, async () => {
+  const font_file = fileURLToPath(new URL('../fonts/fraunces/Fraunces-Black.ttf', ENGINES));
+  const draw = (params) => kit.renderFrames('torph-text', {frames: [5], once: true, params: {words: ['Żółć', 'Świt'], ...params}});
+  const own = await draw({font_file}), packaged = await draw({});
+  assert.deepEqual(own.errors ?? [], []);
+  assert.deepEqual(own.blocked, []);
+  assert.notEqual(own.frames[0].hash, packaged.frames[0].hash);
+  await assert.rejects(draw({font_file: 'no-such-font.ttf'}), /torph-text\.font_file: no such file/);
 });

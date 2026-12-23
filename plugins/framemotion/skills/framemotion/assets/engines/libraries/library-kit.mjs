@@ -26,8 +26,12 @@ export const frames = (n = 1) => new Promise((resolve) => {
 export const FONTS = {Inter: ['inter', 800], Sora: ['sora', 700], Unbounded: ['unbounded', 700], Fredoka: ['fredoka', 600],
   'Playfair Display': ['playfair-display', 800], 'Bodoni Moda': ['bodoni-moda', 700], 'JetBrains Mono': ['jetbrains-mono', 700], Anton: ['anton', 400]};
 
-/** Load one of FONTS before the first draw, so a frame never shows the system's fallback; returns its weight. */
-export async function loadFont(name) {
+/** Load one of FONTS (or `file`, a font of the user's) before the first draw, so a frame never shows the system's fallback; returns its weight. */
+export async function loadFont(name, file = '') {
+  if (file) {   // a variable font is drawn at 800 where its own range allows it, a single face as it is
+    document.fonts.add(await new FontFace(name, `url(${JSON.stringify(new URL(file, location.href).href)})`, {weight: '100 900'}).load());
+    return 800;
+  }
   if (!FONTS[name]) throw new Error(`unknown font "${name}" (known: ${Object.keys(FONTS).join(', ')})`);
   const [folder, weight] = FONTS[name];
   await Promise.all([['latin-ext', 'U+0100-02BA, U+1E00-1E9F, U+20A0-20C0'], ['latin', 'U+0000-00FF, U+2000-206F, U+20AC, U+2122']].map(async ([set, range]) => {

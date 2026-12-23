@@ -28,20 +28,21 @@ import {createFinish} from './metal.mjs';
 
 const params = readParams();
 const {width = 540, height = 960, words = ['Idea', 'Sketch', 'Motion', 'Film'], hold = 1, morph = 0.6, style = 'liquid',
-  font = 'Inter', color = '#f8fafc', background = '#0d0f14', finish = 'metal'} = params;
+  font = 'Inter', color = '#f8fafc', background = '#0d0f14', finish = 'metal', font_file = ''} = params;
+const face = font_file ? 'Your font' : font;
 if (!Array.isArray(words) || words.length < 1 || !words.every((w) => typeof w === 'string' && w.length > 0)) {
   throw new TypeError('words must be a list of non-empty texts');
 }
 if (!(morph > 0 && morph <= hold)) throw new RangeError(`morph (${morph} s) must be more than 0 and at most hold (${hold} s): a change must end before the next begins`);
-const weight = await loadFont(font);
+const weight = await loadFont(face, font_file);
 // The size that lets the longest text fill 80% of the width, up to 24% of the width per line of text.
 const ruler = document.createElement('canvas').getContext('2d');
-ruler.font = `${weight} 100px "${font}"`;
+ruler.font = `${weight} 100px "${face}"`;
 const widest = Math.max(...words.map((w) => ruler.measureText(w).width - 3 * w.length));
 const size = params.size || Math.round(Math.min(width * 0.24, height * 0.3, (width * 0.8 * 100) / widest));
 const stage = document.getElementById('stage');
 Object.assign(stage.style, {width: `${width}px`, height: `${height}px`});
-for (const [name, value] of Object.entries({'--size': `${size}px`, '--weight': weight, '--face': `"${font}"`, '--ink': color, '--paper': background})) stage.style.setProperty(name, value);
+for (const [name, value] of Object.entries({'--size': `${size}px`, '--weight': weight, '--face': `"${face}"`, '--ink': color, '--paper': background})) stage.style.setProperty(name, value);
 
 let element = document.getElementById('word');
 let morpher = null;
@@ -65,7 +66,7 @@ if (style === 'liquid') {
   const canvas = Object.assign(document.createElement('canvas'), {width, height});
   canvas.style.display = 'block';
   element.replaceWith(canvas);
-  const draw = createLiquid({width, height, words, font, weight, size, color, hold, morph}), ctx = canvas.getContext('2d', {willReadFrequently: true});
+  const draw = createLiquid({width, height, words, font: face, weight, size, color, hold, morph}), ctx = canvas.getContext('2d', {willReadFrequently: true});
   const paint = finish === 'flat' ? null : createFinish({width, height, size, color, background, finish});
   seek = (t) => { draw(ctx, t); paint?.(ctx, t); };
 }

@@ -301,6 +301,8 @@ def pick(menu, key):
 
 
 def main(argv):
+    if argv[:1] in (['-h'], ['--help'], ['help']):
+        return print(__doc__.strip())
     if argv[:1] == ['pick']:
         return cmd_pick(argv[1:])
     if argv[:1] == ['show']:

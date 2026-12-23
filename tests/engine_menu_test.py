@@ -21,6 +21,12 @@ def menu(*args):
 
 
 class EngineMenuTest(unittest.TestCase):
+    def test_help_prints_the_usage(self):
+        for flag in ('--help', '-h'):
+            run = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), flag], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn('menu.py pick', run.stdout)
+
     def test_groups_are_plain_and_filled(self):
         groups = REGISTRY['groups']
         self.assertEqual(len(groups), 10)
