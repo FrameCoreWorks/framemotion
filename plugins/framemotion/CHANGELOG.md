@@ -2,7 +2,7 @@
 
 ## 0.41.0 (2026-12-23)
 
-Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 33 engines, weakest first; the list with what was wrong is in the repository's engine review.
+Trigger: the owner asked for the engines FrameMotion already has to be brought to master level, without adding new ones. 36 engines, weakest first; the list with what was wrong is in the repository's engine review.
 
 - **Words of liquid metal** (`torph-text`, `finish`): the word that melts into the next one is a rounded mirror body in a studio, tinted by `color`; `gloss` is coloured lacquer, `flat` is the old look.
 - **Woven tubes** (`css-doodle`, `doodle: ribbons`): squares turn a quarter at a time and tie the tubes in new ways.
@@ -14,9 +14,10 @@ Trigger: the owner asked for the engines FrameMotion already has to be brought t
 - **The one-line city stays gold** (`mg-line-art`): the drawn line is thicker and no longer fades to a dim trace.
 - **Lyric film** (`lyric-sync`): words set as a poster that fills the frame, a lit stage, an own picture behind the words (`setting`, `picture`).
 - **Studio light** for 13 flat launch and art scenes: lamp, spill, haze and grain in one shared pass (`light`, 0 turns it off).
+- **The graph is a place** (`reels-graph`): the values stand as a solid wall in a lit room, and a ball of light rolls up its ridge while the number counts. Same spec as before.
 - **Two quiet reels redrawn:** a wooden tree that blossoms, and a ball of light on steps that light up backwards.
 - **Anime hits on manga pages** (`background: manga`): colour field, halftone and speed lines behind each hit, a torn-in page change, negative impact frames.
-- **Pixel effects light their surroundings:** a dungeon hall and a night valley take the place, colour and strength of the lamp from the effect's own pixels.
+- **Pixel effects light their surroundings:** a dungeon hall and a night valley take the place, colour and strength of the lamp from the effect's own pixels; the slash cuts from the hall to the valley.
 - **Stick figures stand somewhere** (`place`): a meadow, a city or a night in painted planes with depth, and a shadow under each figure. Your own films stay bare until you ask.
 - **The walker walks down a street** of inked houses, and the camera goes with him.
 - **An empty frame is still caught under the studio light:** the check now looks at the picture before the light paints it.

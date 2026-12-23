@@ -13,7 +13,7 @@ The registry has four samples:
 | `pixel-torch` | `fire/torch`, a looping wall torch | 1:1, two loops |
 | `pixel-big-explosion` | `explosions/big-explosion` over a small town under mountains (`valley`) | 16:9, one shot |
 | `pixel-level-up` | `ui/level-up` | 9:16, one shot |
-| `pixel-slash-wipe` | `transitions/slash-wipe`, a full-screen transition (frames 24 and 25 are one colour by design, listed as `flat_frames`) | 16:9 |
+| `pixel-slash-wipe` | `transitions/slash-wipe`, a full-screen transition from a lit hall to a night town (`"background": "none"` gives the cut alone; frames 24 and 25 are one colour by design, listed as `flat_frames`) | 16:9 |
 
 ## Put an effect in a film
 

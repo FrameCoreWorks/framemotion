@@ -7,7 +7,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export const ROOMS = ['hall', 'valley'];
 
-export function room(kind, w, h, groundY, cx) {
+/** `day` turns up the room's own light, for a transition: there the room is the scene, not only what the effect lights. */
+export function room(kind, w, h, groundY, cx, day = 1) {
   const n = w * h, rgb = new Float32Array(n * 3), high = new Float32Array(n), near = new Float32Array(n), own = new Float32Array(n * 3);
   const put = (x, y, c, z, d, glow) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
@@ -79,7 +80,7 @@ export function room(kind, w, h, groundY, cx) {
       put(x, y, y === gy ? [140, 124, 158] : joint ? [28, 24, 42] : [86, 74, 108].map((c) => c * (.78 + .36 * hash(col, row, 6))), y === gy ? 3 : joint ? 0 : 1.4, 1);
     });
   }
-  const amb = kind === 'hall' ? [.13, .13, .22] : [.20, .19, .32], far = Math.hypot(w, h);
+  const amb = (kind === 'hall' ? [.13, .13, .22] : [.20, .19, .32]).map((v, i) => v * (1 + (day - 1) * [1.25, 1, .7][i])), far = Math.hypot(w, h);
   /** Light the room with a frame of the effect (RGBA over nothing) and put that frame on top. */
   return function light(fx, out) {
     let sum = 0, lx = 0, ly = 0, cr = 0, cg = 0, cb = 0;

@@ -3633,7 +3633,11 @@
       "blocks": [],
       "build": {
         "tool": "pixel",
-        "fx": "transitions/slash-wipe"
+        "fx": "transitions/slash-wipe",
+        "bg": "hall",
+        "bg2": "valley",
+        "swap": 0.76,
+        "floor": 0.8
       },
       "size": {
         "width": 1920,
