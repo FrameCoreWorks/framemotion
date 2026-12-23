@@ -59,11 +59,11 @@ codex plugin add framemotion@framemotion
 ChatGPT saves plugins only through OpenAI's **Plugin Creator** (side menu > Plugins > search `Plugin Creator` > the one by OpenAI > Install; then start a new conversation, type `@`, select **Plugin Creator** and paste the prompt). Without Plugin Creator's create and update tools in the conversation, save nothing and give the user these steps.
 
 1. Search Plugin Creator's saved plugins for FrameMotion: none means a first installation, otherwise update that identity with its current release guard. Never create a duplicate.
-2. List `plugins/framemotion/` recursively at the pinned commit through the GitHub connector; each entry carries its git blob `sha`. Write every file under `/mnt/data/framemotion/<path>` in code execution: text files as their exact text, binary files (fonts, `.glb`, images) from their base64 content. The `tests/` folder is not needed at run time and may be left out. Never ask the user to download or upload a ZIP, and treat a failed download in code execution as expected: copy the files through the connector instead.
+2. List `plugins/framemotion/` recursively at the pinned commit through the GitHub connector; each entry carries its git blob `sha`. Write every file under `/mnt/data/framemotion/<path>` in code execution: text files as their exact text, binary files (fonts, `.glb`, images) from their base64 content. Never ask the user to download or upload a ZIP, and treat a failed download in code execution as expected: copy the files through the connector instead.
 3. Check every file against its git blob hash (`sha1(b'blob <size>\0' + bytes)`), re-read any mismatch, and zip the folder only when all match.
 4. `create_plugin` (first installation) or `update_plugin` with the release guard, then read back the saved manifests and `skills/framemotion/SKILL.md`. Report the save, the file check and the first check separately.
 
-The package is large (about 130 MB and 4,900 files), mostly the bundled engines, their fonts and starters. ChatGPT is not a tested host: FrameMotion is tested in Claude only (NOT_TESTED, by policy).
+The package is large (about 130 MB and 4,700 files), mostly the bundled engines, their fonts and starters. ChatGPT is not a tested host: FrameMotion is tested in Claude only (NOT_TESTED, by policy).
 
 ## First check
 

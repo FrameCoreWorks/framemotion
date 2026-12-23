@@ -11,7 +11,7 @@
   "reviewed": "2026-11-16",
   "rechecked": "2026-11-29: all 28 source files are unchanged in Toolbox 1.18.2 (commit 9782af24acf7b469052d5ebb66e6865364084c7c), so the copy has not drifted (audit F-023)",
   "updated": "2026-12-22: requirements/full.txt follows Toolbox 1.22.1 (filelock 4.7.0); the other files are those of the commit above",
-  "scope": "The Toolbox Earshot launcher, locks, upstream pins, instructions and tests. Files marked changed are adapted to FrameMotion (plugin root, version source, provider name, message prefix, paths); every other file is byte-identical to Toolbox at the commit.",
+  "scope": "The Toolbox Earshot launcher, locks, upstream pins, instructions and tests. Files marked changed are adapted to FrameMotion (plugin root, version source, provider name, message prefix, paths); every other file is byte-identical to Toolbox at the commit. Paths under tests/ are in FrameMotion's repository, outside the plugin folder.",
   "excluded": [
     "Toolbox catalog, index skill and other capabilities",
     "capabilities.json entries other than earshot (FrameMotion keeps its own file)"
@@ -175,42 +175,42 @@
       "source_path": "tests/earshot/capability_test.py",
       "path": "tests/earshot/capability_test.py",
       "source_sha256": "d83a53e09df9b6f0021c07674668e79e38a593e579ab79382365371f9a9bff8f",
-      "sha256": "975d80bd4d61d5c36387671be13d339503a1d3a1c3779adc9d11b1786c0a1e77",
+      "sha256": "151bd60d42ca851daf3432f053a538737aba81900193b9426373109ec7a70ef4",
       "changed": true
     },
     {
       "source_path": "tests/earshot/envelope_test.py",
       "path": "tests/earshot/envelope_test.py",
       "source_sha256": "f66ea0d093c62e7187e9c5b590d109dcabdcff4cdeb91b4d94c8b696a044da21",
-      "sha256": "8cb2d55b7640105e14171648ac3e14e81a981d688406f40bbacdf41ac5e1f50a",
+      "sha256": "1c9408b99e55737bd8cca24fb351725d69f319a6bf0021b5f1991f28149ee50a",
       "changed": true
     },
     {
       "source_path": "tests/earshot/independence_test.py",
       "path": "tests/earshot/independence_test.py",
       "source_sha256": "134b1036acc941fb5c7e002cfa0a461624d8f9a35cc2cce99450774582e1d193",
-      "sha256": "d577e85da0333adefd46436b02fbd150044dfd669b940d81f6d956222930f1c4",
+      "sha256": "16d549249ff91c96ec52cbc22012e9011b695328a10cb1d1887384f970030ad0",
       "changed": true
     },
     {
       "source_path": "tests/earshot/runtime_test.py",
       "path": "tests/earshot/runtime_test.py",
       "source_sha256": "3adc39c89700d893e3c6247fb9655e67d53efcbfb208564ae46f171ebac9247a",
-      "sha256": "c4dd5c422a750eb8d7b9bb1676b8d53193f22238bebdaf28e5ca2fd1d801f1f2",
+      "sha256": "381a3b49f9fe6cf6f415b83e0fb525141090fe03db3240e1769051e75bdfafb1",
       "changed": true
     },
     {
       "source_path": "tests/earshot/source_record_test.py",
       "path": "tests/earshot/source_record_test.py",
       "source_sha256": "ff6e38e2580327b413d51fa22f618bec766519d226029cad5df0710cedfed0ff",
-      "sha256": "76784b0c4f591037c685b96334c4feb7f47518a46030366d8388ab66c775f9d5",
+      "sha256": "59d78170bfd624628bb7c9381a2adb251a29826d297055e4bf4d43dffde837b6",
       "changed": true
     },
     {
       "source_path": "tests/earshot/transformers_compat_test.py",
       "path": "tests/earshot/transformers_compat_test.py",
       "source_sha256": "21e815155bc6291ca5d805a92826b3d83f8b042d00007ae25b219bb2659e8b08",
-      "sha256": "dfcb4003d7ddcef5eb863776a721d8bd2cec4fbe0764f099497df2916e8877d5",
+      "sha256": "6b1c10be0c32b373c227d7c96453960808ec3faf6b3a5f9dedd4ae64e69dd2c7",
       "changed": true
     }
   ]

@@ -125,7 +125,7 @@ def main():
                         and not name.startswith(('integrations/', 'evals/')) and 'formerly' not in text:
                     require(False, f'Old Studio skill path {old} in {name}')
     print(f'Source: {len(files)} files, version {version}', flush=True)
-    for test in sorted((PLUGIN / 'tests').glob('*_test.py')):
+    for test in sorted((ROOT / 'tests').glob('*_test.py')):
         run = subprocess.run([sys.executable, str(test)], cwd=PLUGIN, capture_output=True, text=True)
         if run.returncode != 0:
             print((run.stdout + run.stderr)[-4000:])
@@ -135,7 +135,7 @@ def main():
     py312 = shutil.which('python3.12')
     require(py312 is not None or not os.environ.get('CI'), 'Python 3.12 is needed for tests/earshot')
     if py312:
-        run = subprocess.run([py312, '-m', 'unittest', 'discover', '-s', 'tests/earshot', '-p', '*_test.py'],
+        run = subprocess.run([py312, '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests/earshot'), '-p', '*_test.py'],
                              cwd=PLUGIN, capture_output=True, text=True)
         if run.returncode != 0:
             print((run.stdout + run.stderr)[-4000:])
@@ -144,7 +144,7 @@ def main():
     else:
         print('SKIP tests/earshot: python3.12 not found', flush=True)
     if not fast:
-        run = subprocess.run(['node', '--test', '--test-reporter=tap', *sorted(str(p) for p in (PLUGIN / 'tests').glob('*.test.mjs'))],
+        run = subprocess.run(['node', '--test', '--test-reporter=tap', *sorted(str(p) for p in (ROOT / 'tests').glob('*.test.mjs'))],
                              cwd=PLUGIN, capture_output=True, text=True)
         if run.returncode != 0:
             # The TAP tail alone hides which tests failed: print every failing test with its error first.
