@@ -18,14 +18,16 @@
 // a page update. The background is painted by us (tsParticles would only style the canvas in CSS).
 // The paper-* presets skip the library: paper.mjs draws them as a formula of time.
 // Settings (JSON in ?params): preset, count, at, start, colours (paper only), options (tsParticles options merged over the preset), seed,
-// steps (per frame), background (a CSS colour, or "transparent" for an overlay).
+// steps (per frame), background (a CSS colour, or "transparent" for an overlay), stage (lit: the hall of stage.mjs in that colour; flat), lights.
 import {defineEngine, createRng} from '../../kit/engine-kit.mjs';
 import {readParams} from '../library-kit.mjs';
 import {PRESETS} from './presets.mjs';
 import {createPaper} from './paper.mjs';
+import {createStage, isDark} from './stage.mjs';
 
 const params = readParams();
-const {width = 540, height = 960, preset = 'paper-cannons', seed = 11, background = '#0d0f14'} = params;
+const {width = 540, height = 960, preset = 'paper-cannons', seed = 11, background = '#0d0f14', stage = 'lit', lights} = params;
+if (!['lit', 'flat'].includes(stage)) throw new Error(`stage is lit or flat (got ${stage})`);
 const fps = params.fps ?? 30, steps = params.steps ?? 2;
 if (!PRESETS[preset]) throw new Error(`unknown preset "${preset}" (known: ${Object.keys(PRESETS).join(', ')})`);
 const view = document.getElementById('view');
@@ -34,15 +36,23 @@ const ctx = view.getContext('2d');
 const offscreen = new OffscreenCanvas(width, height);
 const k = Math.min(width, height) / 540, area = (width * height) / (540 * 960);
 
+// Everything is painted here: the place, the pieces' reflection, the pieces, the lens. An overlay has no place.
+const hall = stage === 'lit' && background !== 'transparent' && isDark(background) ? createStage({width, height, seed, background, lights, beams: preset === 'links' ? 0.3 : 1}) : null;
+function paint(pieces, t) {
+  ctx.clearRect(0, 0, width, height);
+  if (hall) hall.behind(ctx, t);
+  else if (background !== 'transparent') { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); }
+  hall?.floor(ctx, pieces);
+  ctx.drawImage(pieces, 0, 0);
+  hall?.front(ctx);
+}
+
 const made = PRESETS[preset](k, area);
 let seek;
 if (made.paper) {   // our own paper: a formula of time, no library step
   const draw = createPaper({mode: made.paper, width, height, seed, count: params.count || undefined, at: params.at, start: params.start, colours: params.colours});
-  seek = async (t) => {
-    ctx.clearRect(0, 0, width, height);
-    if (background !== 'transparent') { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); }
-    draw(ctx, t);
-  };
+  const pieces = offscreen.getContext('2d');
+  seek = async (t) => { pieces.clearRect(0, 0, width, height); draw(pieces, t); paint(offscreen, t); };
 } else {
 const lib = window.__tsParticlesInternals.engine;
 // Our loop: the library asks for its next frame here, and we run it when we step.
@@ -83,9 +93,7 @@ seek = async (t) => {
   const fresh = container === null || target < done;
   if (fresh) await restart();
   while (done < target) step();
-  ctx.clearRect(0, 0, width, height);
-  if (background !== 'transparent') { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); }
-  ctx.drawImage(offscreen, 0, 0);
+  paint(offscreen, t);
 };
 }
 await seek(0);

@@ -16,7 +16,7 @@ node ../kit/render-engine.mjs --engine gl-transition \
 | `settings` | The shader's own values by name, such as `{"bands": 6, "vertical": true}`; each `uniform … // = default` line in the file is one. An unknown name fails. |
 | `hold`, `length` | Seconds on each picture before and after (0.25), and seconds the transition takes (1). The engine lasts `2 × hold + length`. |
 | `ease` | `inOut` (default) or `linear` progress. |
-| `from`, `to` | Pictures inside the engines folder, scaled to cover the frame. Without them two built-in pictures are drawn in code. |
+| `from`, `to` | Pictures inside the engines folder, scaled to cover the frame. Without them two built-in pictures are drawn in code: a mountain lake at sunrise and a city at night by a river. |
 | `width`, `height`, `fps` | Frame size (1080 × 1920) and rate (30). |
 
 Inside a HyperFrames composition, import `createTransition` from `transition.mjs`, pass two canvases or images and the shader source, and register `bindToGsap(made.engine, gsap)`. Each shader's settings become constants, so a frame is exact and seeks in any order.

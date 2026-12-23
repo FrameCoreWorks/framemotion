@@ -277,7 +277,7 @@ test('every launch build edit matches its bundled film exactly once', () => {
   }
 });
 
-for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]], ['animate-starter', [40, 150]]]) {
+for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]], ['launch-particles', [150, 290]], ['animate-starter', [40, 150]], ['kaventro-mobile', [200, 480]], ['kaventro-desktop', [260, 700]]]) {
   test(`${id}: its finish repeats whatever was drawn before it, flat is another picture, another word is refused`, {skip: browserSkip, timeout: 240000}, async () => {
     const first = await kit.renderFrames(id, {frames, once: true}), back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
     const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.46.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 7 engines, 54 in the five engine releases.
+
+- **App in a phone, app on a laptop** (`kaventro-mobile`, `kaventro-desktop`, `finish: studio`, the default): the device has a body, glass and a shadow, and turns slowly in a room lit through a window. `finish: flat` is the old page; a film of your own stays as you wrote it unless you ask for the studio.
+- **Flowing backgrounds** (`paper-shader`, `finish: glass`, the default): fluted glass in front of the shader, with refraction, split colour and highlights. `flutes` and `tilt` set the glass; `finish: plain` is the old look.
+- **Effects on a picture** (`pixi-filter`, `effect: blast`, the default): a flash and a wall of glassy air that bends, splits and lights the picture. The camera leans in slowly (`drift`; 0 holds it still). The plain ring stays as `shockwave`.
+- **Built-in pictures** (`gl-transition`, `pixi-filter`): a mountain lake at sunrise and a night city by a river, both redrawn with depth, mist and light.
+- **Confetti and particles** (`tsparticles`, `stage: lit`, the default): a hall with two spotlights (`lights`) and a floor that mirrors the pieces. `stage: flat` is the bare colour; a pale or transparent background has no hall.
+- **Keynote cards** (`art-keynote-ui`): glass cards over a lit horizon in your accent colour. A `theme` in the spec gives flat cards.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at in 9:16, 1:1 or 16:9.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.45.0 (2026-12-23)
 
 Trigger: the owner named one film (a phone opened in a single 3D shot, a city inside) as the level the engines should reach, and asked for the engines already rated good to be improved too. 6 engines, 47 in the four engine releases.

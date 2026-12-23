@@ -783,7 +783,8 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "mobile"
+        "kind": "mobile",
+        "finish": "studio"
       },
       "adapter": "seek",
       "screenshot": "#stage",
@@ -823,7 +824,18 @@
         "#d8f0d2",
         "#070807",
         "#1a1e1b"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' sets the app in a daylit room: the device turns in space with a real edge, glass and shadow; 'flat' is the film's own even page"
+        }
+      }
     },
     {
       "id": "kaventro-desktop",
@@ -841,7 +853,8 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "desktop"
+        "kind": "desktop",
+        "finish": "studio"
       },
       "adapter": "seek",
       "screenshot": "#stage",
@@ -881,7 +894,18 @@
         "#ffffff",
         "#d9d4cb",
         "#161617"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' sets the app in a daylit room: the device turns in space with a real edge, glass and shadow; 'flat' is the film's own even page"
+        }
+      }
     },
     {
       "id": "kaventro-story",
@@ -1068,7 +1092,7 @@
       "id": "paper-shader",
       "title": "Paper Shaders: mesh gradient, grain gradient, warp and god rays on the clock",
       "group": "transitions-effects-backgrounds",
-      "about": "Flowing backgrounds of blending colours, grain and rays of light.",
+      "about": "Flowing colour, grain and rays of light, seen through fluted glass or bare.",
       "good_for": [
         "background"
       ],
@@ -1089,7 +1113,8 @@
         "paper-shaders"
       ],
       "blocks": [
-        "libraries/paper-shaders/presets.mjs"
+        "libraries/paper-shaders/presets.mjs",
+        "libraries/paper-shaders/glass.mjs"
       ],
       "params": {
         "shader": {
@@ -1137,6 +1162,29 @@
           "max": 120,
           "timing": true,
           "about": "seconds"
+        },
+        "finish": {
+          "type": "string",
+          "default": "glass",
+          "enum": [
+            "glass",
+            "plain"
+          ],
+          "about": "'glass' sets a sheet of fluted glass in front, with refraction, highlights and its own colours; 'plain' is the shader alone"
+        },
+        "flutes": {
+          "type": "number",
+          "default": 13,
+          "min": 2,
+          "max": 80,
+          "about": "glass: flutes across the frame's shorter side"
+        },
+        "tilt": {
+          "type": "number",
+          "default": 0,
+          "min": -90,
+          "max": 90,
+          "about": "glass: angle of the flutes in degrees; 0 stands them upright"
         }
       }
     },
@@ -1174,9 +1222,10 @@
       "params": {
         "effect": {
           "type": "string",
-          "default": "shockwave",
-          "about": "shockwave, godrays, crt or glitch",
+          "default": "blast",
+          "about": "blast (a flash and a wall of glassy air that splits the light), shockwave (the plain ring), godrays, crt or glitch",
           "enum": [
+            "blast",
             "shockwave",
             "godrays",
             "crt",
@@ -1220,6 +1269,13 @@
           "max": 120,
           "timing": true,
           "about": "seconds"
+        },
+        "drift": {
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "max": 5,
+          "about": "how far the camera leans in on the picture; 0 holds it still"
         }
       }
     },
@@ -1460,7 +1516,8 @@
       ],
       "blocks": [
         "libraries/tsparticles/presets.mjs",
-        "libraries/library-kit.mjs"
+        "libraries/library-kit.mjs",
+        "libraries/tsparticles/stage.mjs"
       ],
       "params": {
         "preset": {
@@ -1556,6 +1613,27 @@
           "type": "string",
           "default": "#0d0f14",
           "about": "a CSS colour painted under the particles, or \"transparent\" for an overlay with alpha"
+        },
+        "stage": {
+          "type": "string",
+          "default": "lit",
+          "enum": [
+            "lit",
+            "flat"
+          ],
+          "about": "'lit' is a hall in the background colour, with two spotlights and a polished floor that mirrors the pieces (dark backgrounds only); 'flat' is the plain colour"
+        },
+        "lights": {
+          "type": "array",
+          "default": [
+            "#ff8a4a",
+            "#4a7dff"
+          ],
+          "items": "string",
+          "minItems": 2,
+          "maxItems": 2,
+          "maxLength": 7,
+          "about": "colours of the two spotlights, as #rrggbb"
         }
       }
     },

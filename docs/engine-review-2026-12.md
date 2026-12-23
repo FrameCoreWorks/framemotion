@@ -130,6 +130,12 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `launch-particles` (0.45.0) | improved | One flat layer of sparse dots. Now twice as dense, with specks near the lens and light in the air (`finish: deep`); a replaced name now shows in 9:16 and fits |
 | `animate-starter` (0.45.0) | improved | Few flat props and a serif caption. Now a lit paper theatre with depth, a story from the drawing to the garden, and its own font (`finish: lit`) |
 | `fluid-smoke` (0.45.0) | improved | Grey smoke. Now lit by a warm and a cool lamp, with its own shadow (`light_left`, `light_right`); `none` for both gives the grey back |
+| `kaventro-mobile`, `kaventro-desktop` (0.46.0) | improved | A flat phone and a flat window on an empty pale page. Now a device with a body, glass and a shadow that turns in a daylit room (`finish: studio`); `flat` stays |
+| `paper-shader` (0.46.0) | improved | A soft gradient, as any site has. Now seen through fluted glass with refraction and highlights, in deeper colours (`finish: glass`); `plain` stays |
+| `pixi-filter` (0.46.0) | improved | A faint ripple over a dim picture. Now a flash and a wall of glassy air that splits the light (`effect: blast`), and a camera that leans in; the plain ring stays as `shockwave` |
+| `gl-transition` (0.46.0) | improved | Two simple built-in pictures. Now a lake at sunrise with mist and pines, and a night city with haze, signs and a river that reflects it |
+| `tsparticles` (0.46.0) | improved | Paper on plain black. Now in a hall with two spotlights and a polished floor (`stage: lit`); `flat` stays |
+| `art-keynote-ui` (0.46.0) | improved | Flat navy cards. Now glass cards over a lit horizon; naming a `theme` in the spec gives flat cards |
 
 Tried and dropped: the studio light on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

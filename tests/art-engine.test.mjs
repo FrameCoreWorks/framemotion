@@ -66,6 +66,15 @@ test('the science clip draws its pictures in any order, and names the ones it ha
   await assert.rejects(kit.renderFrames('art-flat-science', {params: {spec: file}, frames: [0]}), /no picture "unicorn" \(known: drop/);
 });
 
+test('the keynote clip gets its lit horizon in the glass look only', async () => {
+  const entry = entries.find((e) => e.id === 'art-keynote-ui'), page = async (params) => {
+    const built = await BUILDERS.art(entry, ENGINES, params), html = fs.readFileSync(path.join(built.dir, 'clip.html'), 'utf8');
+    fs.rmSync(built.dir, {recursive: true, force: true}); return html;
+  };
+  assert.match(await page({}), /UI\.mesh = function/);
+  assert.doesNotMatch(await page({values: {theme: 'navy'}}), /UI\.mesh = function/);
+});
+
 test('the style studies name each painter in English with a bundled face', async () => {
   const built = await BUILDERS.art(entries.find((e) => e.id === 'art-style-studies'), ENGINES);
   const list = fs.readFileSync(path.join(built.dir, 'eras_fm_style_studies.js'), 'utf8');

@@ -4,11 +4,12 @@
   "fps": 30,
   "width": 1920,
   "height": 1080,
-  "theme": "navy",
+  "theme": "",
   "data": {
     "eyebrow": "ACME NOTES",
     "title": "Three things, done for you",
-    "accent": "#ffb02e"
+    "accent": "#ffb02e",
+    "light": 1
   },
   "cues": [
     {
