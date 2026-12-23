@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.38.0 (2026-12-23)
+
+Triggers: the owner could not open a 39 MB demo film on his phone, and a trial in which a fresh session made a whole reel alone.
+
+- **Phone copy** (`kit/phone-copy.mjs`): a light copy of a finished film for the chat preview, at most 720 pixels on the short side and about 2.5 Mbit/s, ready to play at once. The 39 MB film became 4 MB. The film itself is never touched. `SKILL.md` asks for it with every film over about 8 MB.
+- **The project passport starts with the first film**, also when the user approved everything at once; in the trial the session kept none. A second trial on this version kept one, with only its colours, so the rule now names the commands for the idea, the font and the exact words.
+- **What was set aside is said with the film**: the obvious idea that was not made and why, and one other direction. In the trial neither was mentioned.
+- **The second trial** (a watchmaker, 12 s): one missing screw stops the watch and becomes the full stop of the last line; the set-aside idea and another direction were named. 12 minutes, -14.4 LUFS.
+- **The first trial** (a 12 s reel for an invented coffee roaster, only its name, colours and last line given): one 3D shot in which the crease of a coffee bean is the road the parcel travels, with its own music, in 17 minutes. Frames every 0.5 s were looked at and the loudness was measured (-14.3 LUFS).
+- `NOT_RUN`: the sound heard by a person, playback on real phones.
+
 ## 0.37.0 (2026-12-23)
 
 Owner request 2026-12-23: the plugins work like a whole production company; one agent by default, several agents only as an explicit mode, with its cost known.
