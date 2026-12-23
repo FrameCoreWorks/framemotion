@@ -328,6 +328,16 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       fs.writeFileSync(path.join(sim, 'main.js'), `import {runTeardown} from ${teardown};\nimport SPEC from './spec.json';\nrunTeardown(SPEC);\n`);
     } else {
       sim = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.sim);
+      // FrameMotion's own look over an upstream film: a main.js written here runs it with the film's timeline
+      if (entry.build.look && !params.film && params.look !== 'page') {
+        const {name, module, run} = entry.build.look;
+        if (params.look && params.look !== name) throw new RangeError(`${entry.id}: look is ${name} or page (got ${params.look})`);
+        const timeline = fs.readFileSync(path.join(sim, 'timeline.json'), 'utf8');
+        sim = path.join(dir, entry.id);
+        fs.mkdirSync(sim);
+        fs.writeFileSync(path.join(sim, 'timeline.json'), timeline);
+        fs.writeFileSync(path.join(sim, 'main.js'), `import {${run}} from ${JSON.stringify(path.join(engine, 'framemotion', module))};\nimport TL from './timeline.json';\nwindow.__lookReady = false;\n${run}(TL);\n`);
+      }
     }
     if (!fs.existsSync(path.join(sim, 'main.js'))) throw new Error(`${entry.id}: no main.js in ${sim}`);
     const run = spawnSync(process.execPath, [path.join(engine, 'sims/build.mjs'), sim], {encoding: 'utf8', cwd: dir,
@@ -341,7 +351,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     html = html.slice(0, tail) + `<script>
     (function wait() {
       const sim = window.SIM;
-      if (!sim || !sim.ready) return setTimeout(wait, 20);
+      if (!sim || !sim.ready || window.__lookReady === false) return setTimeout(wait, 20);
       window.FILM_INFO = {W: innerWidth, H: innerHeight, FPS: sim.fps, frames: Math.round(sim.duration * sim.fps)};
       window.renderFrame = (t) => sim.render(t);
     })();

@@ -2164,7 +2164,23 @@
       ],
       "build": {
         "tool": "cutaway",
-        "sim": "../cutaway-engine/sims/piranha-film"
+        "sim": "../cutaway-engine/sims/piranha-film",
+        "look": {
+          "name": "deep",
+          "module": "deep.js",
+          "run": "runDeep"
+        }
+      },
+      "params": {
+        "look": {
+          "type": "string",
+          "default": "deep",
+          "about": "deep: the machine at night under water, with beams and plankton; page: the bundled white page",
+          "enum": [
+            "deep",
+            "page"
+          ]
+        }
       },
       "size": {
         "width": 1600,
