@@ -10,6 +10,11 @@ One task in, three engines out, each with its settings and a command that render
   python3 menu.py pick "bar chart of quarterly sales" [--format 9:16] [--seconds 8] [--have data,logo] [--json]
   python3 menu.py show launch-charts   every setting of one engine, and the words and colours its film has
 
+One reel, several engines: a task for every beat in, a cast and a draft film plan out (references/mixing-engines.md):
+
+  python3 menu.py cast "ink spreads in water" "bar chart of cups per day" "logo on the last beat" --format 9:16
+                       [--seconds 2.5,3,2] [--looks 3] [--look "#f4efe6,#1b1a22,#e4482b"] [--have data] [--out plan.json]
+
 The task is a few plain English words: translate the user's sentence first. --have names what the user really
 supplied (text, image, screenshots, logo, clip, data).
 
@@ -17,6 +22,7 @@ Text is English; translate it for the user. Engine ids are for FrameMotion, not 
 """
 import argparse
 import json
+import re
 import shlex
 import sys
 from math import gcd
@@ -181,6 +187,93 @@ def cmd_pick(argv):
     print(ELSE)
 
 
+def family(e):
+    """Engines of one family are drawn by one hand (the launch films, the hairline drawings): one medium for a viewer."""
+    return Path(e['id'] if e['readme'].startswith('libraries/') else e['readme']).parts[-2:][0].removesuffix('-engine')
+
+
+def cast(beats, fmt, have=(), looks=3, depth=6):
+    """One engine per beat for a film of at most `looks` media. The best engine of each beat alone gives a showreel, so a
+    family already in the film gains a little, one more family costs a little, and engines that take the film's colours
+    and its frame come before the ones that cannot."""
+    states = [(0.0, frozenset(), ())]
+    for beat in beats:
+        found = choose(beat, fmt, have, depth)
+        if not found:
+            states = [(s, media, (*row, None)) for s, media, row in states]
+            continue
+        top, grown = found[0]['score'], {}
+        for total, media, row in states:
+            for d in found:
+                e = d['engine']
+                fit = d['score'] / top + (0.1 if e.get('colors') or {'background', 'accent', 'ink'} & set(e.get('params') or {}) else 0)
+                fit += 0.15 if family(e) in media else -0.1 if media else 0
+                now = media | {family(e)}
+                if len(now) > looks:
+                    continue
+                key = (now, tuple(r and r['engine']['id'] for r in row), e['id'])
+                grown[key] = (total + fit, now, (*row, d))
+        if not grown:   # every engine for this beat is a new medium: the beat is left open rather than the limit broken
+            grown = {n: (s, media, (*row, None)) for n, (s, media, row) in enumerate(states)}
+        states = sorted(grown.values(), key=lambda s: -s[0])[:200]
+    return list(states[0][2])
+
+
+def cmd_cast(argv):
+    p = argparse.ArgumentParser(prog='menu.py cast')
+    p.add_argument('beats', nargs='+', help='what each beat shows, in a few English words')
+    p.add_argument('--format', choices=sorted(FORMATS), default='9:16')
+    p.add_argument('--seconds', default='2.5')
+    p.add_argument('--looks', type=int, default=3)
+    p.add_argument('--look', default='')
+    p.add_argument('--have', default='')
+    p.add_argument('--fps', type=int, default=30)
+    p.add_argument('--out', type=Path)
+    p.add_argument('--json', action='store_true')
+    a = p.parse_args(argv)
+    try:
+        seconds = [float(v) for v in a.seconds.split(',')]
+    except ValueError:
+        p.error('--seconds takes one number, or one per beat separated by commas')
+    if len(seconds) == 1:
+        seconds *= len(a.beats)
+    if len(seconds) != len(a.beats) or min(seconds) <= 0:
+        p.error(f'--seconds needs one number or {len(a.beats)}, each more than 0')
+    if a.looks < 1:
+        p.error('--looks must be 1 or more')
+    colours = [c.strip() for c in a.look.split(',') if c.strip()]
+    if colours and (len(colours) not in (3, 4) or not all(re.fullmatch('#[0-9a-fA-F]{6}', c) for c in colours)):
+        p.error('--look takes three or four colours: ground, ink, accent and an optional second accent, as #rrggbb')
+    width, height = FORMATS[a.format]
+    chosen = cast(a.beats, a.format, [h for h in a.have.replace(' ', '').split(',') if h], a.looks)
+    scenes, rows, before = [], [], None
+    for beat, length, d in zip(a.beats, seconds, chosen):
+        e = d and d['engine']
+        change = bool(e and before and family(e) != before)
+        rows.append({'beat': beat, 'seconds': length, 'engine': e and e['id'], 'about': e and e['about'], 'medium': e and family(e),
+                     'medium_changes': change, 'notes': d['notes'] if d else ['no engine fits within the limit: build this beat (references/own-engine.md) or raise --looks']})
+        scenes.append({'beat': beat, 'engine': e and e['id'], 'duration': length, 'params': {}})
+        before = family(e) if e else before
+    plan = {'schema': 'film-plan/1', 'fps': a.fps, 'size': {'width': width, 'height': height},
+            'look': dict(zip(('ground', 'ink', 'accent', 'second'), colours or ('#f4efe6', '#1b1a22', '#e4482b'))), 'blur': 8, 'scenes': scenes}
+    if a.out:
+        a.out.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    if a.json:
+        print(json.dumps({'cast': rows, 'plan': plan}, indent=2, ensure_ascii=False))
+        return
+    for n, r in enumerate(rows, 1):
+        if r['medium_changes']:
+            print('   -- the medium changes here: what does the change say, and what crosses the cut? (transition_in or carriers)')
+        print(f"{n}. {r['beat']} ({r['seconds']:g} s): {r['about'] or 'open'}" + (f"  [{r['engine']}]" if r['engine'] else ''))
+        for note in r['notes']:
+            print(f'   note: {note}')
+    media = sorted({r['medium'] for r in rows if r['medium']})
+    print(f"\n{len(media)} {'medium' if len(media) == 1 else 'media'} in one film: {', '.join(media)}.")
+    if a.out:
+        print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node kit/compose.mjs {a.out} --sheet seams.png')
+    print('The ranking reads words, not pictures: look at every scene on the sheet and swap what does not belong.')
+
+
 def cmd_show(argv):
     e = next((e for e in REGISTRY['engines'] if argv and e['id'] == argv[0]), None)
     if not e:
@@ -212,6 +305,8 @@ def main(argv):
         return cmd_pick(argv[1:])
     if argv[:1] == ['show']:
         return cmd_show(argv[1:])
+    if argv[:1] == ['cast']:
+        return cmd_cast(argv[1:])
     as_json = '--json' in argv
     args = [a for a in argv if a != '--json']
     menu = groups()

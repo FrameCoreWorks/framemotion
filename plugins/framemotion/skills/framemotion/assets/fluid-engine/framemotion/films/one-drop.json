@@ -1,0 +1,42 @@
+{
+  "about": "One red drop falls into still water: the first scene of kit/mixed-film.example.json. 5 s.",
+  "look": "ink",
+  "seconds": 5,
+  "emitters": [
+    {
+      "from": 0,
+      "to": 5,
+      "at": [
+        0.15,
+        0.85
+      ],
+      "angle": 15,
+      "force": 18,
+      "strength": 0,
+      "radius": 0.9,
+      "sway": 40,
+      "sway_hz": 0.15
+    },
+    {
+      "from": 0.1,
+      "to": 0.4,
+      "at": [
+        0.5,
+        0.04
+      ],
+      "to_at": [
+        0.5,
+        0.36
+      ],
+      "angle": -90,
+      "force": 320,
+      "colour": "#d7262b",
+      "strength": 0.6,
+      "radius": 0.1
+    }
+  ],
+  "config": {
+    "VELOCITY_DISSIPATION": 2.2,
+    "CURL": 10
+  }
+}

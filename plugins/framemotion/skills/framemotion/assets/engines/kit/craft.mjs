@@ -204,10 +204,21 @@ const lab = (c) => {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 };
 
+/** A #rrggbb colour as OKLab [lightness 0..1, green-red, blue-yellow]: distances in it are close to what the eye sees. */
+export const okLab = (c) => lab(c);
+
+/** Back from OKLab to #rrggbb. A colour outside sRGB loses strength until it fits, and keeps its lightness and hue. */
+export function okHex([L, p, q]) {
+  for (let k = 1; ; k -= 0.05) {
+    const a = p * Math.max(0, k), b = q * Math.max(0, k);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+    if (k <= 0 || rgb.every((v) => v > -0.002 && v < 1.002)) return `#${rgb.map((v) => Math.round(clamp(toSrgb(clamp(v))) * 255).toString(16).padStart(2, '0')).join('')}`;
+  }
+}
+
 /** Mix two #rrggbb colours the way the eye does (OKLab): no grey mud between blue and yellow. */
 export function mixColor(a, b, k) {
-  const A = lab(a), B = lab(b), [L, p, q] = A.map((v, i) => lerp(v, B[i], k));
-  const l = (L + 0.3963377774 * p + 0.2158037573 * q) ** 3, m = (L - 0.1055613458 * p - 0.0638541728 * q) ** 3, s = (L - 0.0894841775 * p - 1.291485548 * q) ** 3;
-  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
-  return `#${rgb.map((v) => Math.round(clamp(toSrgb(clamp(v))) * 255).toString(16).padStart(2, '0')).join('')}`;
+  const A = lab(a), B = lab(b);
+  return okHex(A.map((v, i) => lerp(v, B[i], k)));
 }

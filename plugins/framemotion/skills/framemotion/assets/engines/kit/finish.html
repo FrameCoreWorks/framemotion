@@ -1,0 +1,5 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FrameMotion finishing pass</title></head><body>
+<script type="module">
+try { window.finish = (await import('./finish-page.mjs')).finish; } catch (e) { window.finishError = String(e); throw e; }
+</script></body></html>

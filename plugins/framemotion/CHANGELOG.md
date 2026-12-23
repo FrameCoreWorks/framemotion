@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0 (2026-12-23)
+
+Owner request 2026-12-23: Claude should remember that one reel can use several engines, and the result should hold together. Before: `kit/compose.mjs` joined scenes with cuts and crossfades, each in its own colours, and nothing told a planner when to mix or what to look at.
+
+- **One film from several engines** (`references/mixing-engines.md`, a rule in `SKILL.md`): a reason for each change of medium, one lead with one or two guests, something that crosses every cut, one look, the seams tested first; pairs that worked, seen on frames.
+- **`menu.py cast`:** the beats in, an engine per beat out, at most three media, with a draft film plan and a mark where the medium changes.
+- **A finishing pass** in `compose.mjs` (`kit/finish.mjs`): engines drawn in the film's own colours or graded towards them, layers of several engines inside one shot, clips and pictures from anywhere as scenes, six seams (`match`, `whip`, `zoom`, `iris`, `ink`, `tear`), shapes that travel across the cuts, one grain, glow and vignette over the whole frame.
+- **`--sheet`:** every cut and three moments of every scene on one picture before the film is rendered, with `Cohesion:` lines for a flash on a bare cut, a change of medium that nothing crosses and a ground that is not the film's.
+- **Motion blur for every engine:** `blur` in a plan or `render-engine.mjs --blur 8`, averaged in linear light; work drawn on twos stays crisp.
+- **Example:** `kit/mixed-film.example.json` (ink, line graph, city map, big type; one red dot goes through all four).
+- Old plans render as before. `NOT_RUN`: a graphics card, macOS, a client film.
+
 ## 0.33.3 (2026-12-22)
 
 Dependency updates for GitHub's security alerts.

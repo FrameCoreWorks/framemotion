@@ -7,7 +7,7 @@ A real fluid simulation (curl, vorticity, pressure, advection on the GPU) from [
 | `src/fluid.js` | Upstream's `script.js`, adapted: the promo section, the settings panel and every Google Analytics call removed, and the page does not start its own loop, random splats or pointer input. The header lists every change; the shaders and the simulation are unchanged. `integrations/webgl-fluid/source-manifest.json` records both hashes |
 | `src/LDR_LLL1_0.png` | Upstream's dithering texture, unchanged |
 | `framemotion/driver.js`, `player.html` | FrameMotion's driver: splats from the film's emitters and bursts and steps the simulation in fixed 1/60 s steps from 0; the looks |
-| `framemotion/films/` | `ink-drop` (1:1), `smoke-rise` (9:16), `neon-swirl` (16:9) |
+| `framemotion/films/` | `ink-drop` (1:1), `one-drop` (one drop, the opening of the mixed-engine example), `smoke-rise` (9:16), `neon-swirl` (16:9) |
 
 ## Render
 

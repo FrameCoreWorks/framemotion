@@ -102,6 +102,21 @@ class EngineMenuTest(unittest.TestCase):
         self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
         self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
 
+    def test_cast_gives_one_film_not_a_showreel(self):
+        beats = ('ink spreads in water', 'bar chart of cups per day', 'route on a city map', 'big words title')
+        got = menu('cast', *beats, '--format', '9:16', '--seconds', '3,2,3,2', '--look', '#ffffff,#101010,#e4482b')
+        self.assertEqual([r['beat'] for r in got['cast']], list(beats))
+        self.assertLessEqual(len({r['medium'] for r in got['cast'] if r['medium']}), 3)
+        self.assertEqual([s['duration'] for s in got['plan']['scenes']], [3, 2, 3, 2])
+        self.assertEqual(got['plan']['look'], {'ground': '#ffffff', 'ink': '#101010', 'accent': '#e4482b'})
+        ids = {e['id'] for e in REGISTRY['engines']}
+        self.assertTrue(all(s['engine'] in ids for s in got['plan']['scenes']))
+        one = menu('cast', *beats, '--looks', '1')
+        self.assertEqual(len({r['medium'] for r in one['cast'] if r['medium']}), 1)
+        self.assertFalse(any(r['medium_changes'] for r in one['cast']))
+        bad = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'a title', '--look', 'red'], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+
 
 if __name__ == '__main__':
     unittest.main()
