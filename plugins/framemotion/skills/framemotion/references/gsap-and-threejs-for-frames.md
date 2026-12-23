@@ -18,6 +18,7 @@ Full API pages: [core](../assets/library/gsap-skills/upstream/skills/gsap-core/S
 
 ### One paused timeline
 
+- **No 3D layers for flat work.** Call `gsap.config({force3D: false})` before the first tween: GSAP otherwise writes `translate3d` while something moves, Chromium turns the part into a texture, and its edges can differ with what was drawn before.
 - **One master timeline, created paused.** The renderer seeks it; nothing plays it. In an own engine that uses GSAP inside, keep one paused master timeline and have `seek(t)` call `master.seek(t)`. To place that engine in HyperFrames, register the timeline returned by `bindToGsap(engine, gsap)`: it is a new timeline that calls `engine.seek(t)`, not a way to attach an existing one ([engine contract](engine-contract.md)). Either way there is only one clock.
 - **Place tweens with the position parameter,** not with `delay`: an absolute time (`1.5`), a label (`"reveal"`, `"reveal+=0.3"`), or relative to the previous tween (`"<"` same start, `">"` its end, `"<0.2"` 0.2 s after its start, `"-=0.2"` overlapping its end). Name sections with `addLabel()` and compute beat times from the beat table, so a change of tempo moves everything together.
 - **Shared values as timeline defaults:** `gsap.timeline({ paused: true, defaults: { duration: 0.5, ease: "power2.out" } })`. A timeline's length comes from its children; there is no timeline duration to set.

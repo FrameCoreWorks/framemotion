@@ -383,7 +383,10 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const fps = entry.fps ?? 30;
     let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
     html = html.replace('<link rel="stylesheet" href=".sm/sm.css">', '<link rel="stylesheet" href=".sm/sm.css">\n  <link rel="stylesheet" href=".sm/fm-reel.css">');
-    html = html.replace('<script src="film.js"></script>', () => '<script src="film.js"></script>\n' +
+    // GSAP writes translate3d while a tween runs, which makes every limb a texture that Chromium turns on the emulated
+    // graphics card. Its edges then depended on what the browser had drawn before (CI on some machines, 2026-12-23).
+    // With plain 2D transforms the figure is drawn in place: the same every time, and sharper.
+    html = html.replace('<script src="film.js"></script>', () => '<script>gsap.config({force3D: false});</script>\n<script src="film.js"></script>\n' +
       (words ? `  <script>window.SM_WORDS = ${JSON.stringify(words).replace(/</g, '\\u003c')};</script>\n` : '') +
       '  <script src=".sm/fm-reel.js"></script>');
     const tail = html.lastIndexOf('</body>');

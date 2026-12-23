@@ -11,6 +11,7 @@ Owner request 2026-12-23: raise the base engines. All 110 contact sheets were lo
 - **The teardown fills the frame** (`teardown-phone`, `teardown-watch`): the camera is fitted to the parts themselves, the stack is taller in 9:16, labels have room and never touch, dark parts have an edge of light.
 - **The object with eyes is modelled** (`bot-avatar`, `bot-avatar-reel`: `material: clay`, the new default): a round body under a warm lamp, polished eyes and a shadow that stays on the floor when it jumps, from any outline and colour, white included. `flat`, `glass` and `fluffy` stay.
 - **The city map speaks the film's language** (`reels-map-route`): `words`, `locale` and `places` in the values, larger cards for a phone, and the travel card leaves when the pin's card comes.
+- **Stick figures are drawn in place** (`stickman-*`): limbs no longer move as textures, so edges are the same on every machine and in every order.
 - **Speed lines reach the edge** in tall frames (`sakuga-fx-reel`, the `entrance` move).
 - **Project passport** (owner request 2026-12-23): `framecore-passport.json`, shared with Creative Studio and FrameCut, is read before the first question and used for colours, fonts, words and the idea; new decisions are written back and locked fields stay the user's (`assets/project-passport`, Studio's `passport.py` byte for byte).
 - **With no idea, the user's own world comes first**: `SKILL.md` now sends an open brief through the idea room's cards and the blind test, not only to ready mechanisms; in a trial the model had skipped both.

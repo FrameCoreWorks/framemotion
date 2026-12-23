@@ -58,3 +58,17 @@ test('stickman-vertical: a frame inside a scene is the same drawn first or after
   const {hash: b, png: _b, ...later} = after.frames[1];
   assert.equal(a, b, `drawn first ${JSON.stringify(alone)}, drawn later ${JSON.stringify(later)}`);
 });
+
+// The cause of the last failure of the test above, checked on every machine: a limb moved with translate3d becomes a
+// texture turned on the emulated graphics card, and its edges then depend on what the browser drew before.
+test('stickman figures move with plain 2D transforms', {skip: browserSkip, timeout: 120000}, async () => {
+  const session = await kit.openEngine('stickman-vertical', {});
+  try {
+    const styles = await session.page.evaluate(async () => {
+      await window.__framemotion.engine.seekFrame(535);
+      return [...document.querySelectorAll('#root *')].map((el) => el.style?.transform ?? '').filter(Boolean);
+    });
+    assert.ok(styles.length > 5, 'the figure is moving');
+    assert.deepEqual(styles.filter((t) => t.includes('3d')), []);
+  } finally { await session.close(); }
+});
