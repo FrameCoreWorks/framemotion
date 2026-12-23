@@ -67,6 +67,23 @@ class Foley(unittest.TestCase):
         self.assertGreater(np.sum(b[:, 1] ** 2), 5 * np.sum(b[:, 0] ** 2))
         self.assertAlmostEqual(int(np.argmax(np.convolve(np.abs(x).sum(axis=1), np.ones(2400), 'same'))) / RATE, 1.0, delta=.12)
 
+    def test_water_ticks_and_does_not_sing(self):
+        """In recordings a drop falls by 20 dB within some 30 to 70 ms and a poured glass is a crowd of events a few ms long.
+        A bubble that rings longer is heard as electronic."""
+        def level(x, frame):
+            n = len(x) // frame
+            return np.sqrt((x[:n * frame].reshape(n, frame) ** 2).mean(axis=1)) + 1e-9
+        for seed in range(12):
+            e = level(foley.drop(1, seed), 480)
+            top = int(np.argmax(e))
+            self.assertLess(e[top + 10:].max(), .1 * e[top], seed)
+        x = foley.pour(2, seed=3)
+        e = level(x, 96)
+        e = e - e.mean()
+        self.assertLess(np.sum(e[8:] * e[:-8]), .5 * np.sum(e * e))
+        spectrum, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / RATE)
+        self.assertLess(spectrum[f < 350].sum(), .05 * spectrum.sum())
+
     def test_material_size_and_the_one_moment_of_a_hit(self):
         self.assertGreater(centre(foley.shatter('glass', .7)), centre(foley.shatter('wood', .7)))
         self.assertGreater(centre(foley.clatter('steel', .6, .5)), centre(foley.clatter('steel', .6, 2)))

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.44.0 (2026-12-23)
+
+Trigger: the owner listened to the sounds made in code: strings and harp are natural, poured water and drops sound electronic, and the groove has no depth of a real one.
+
+- **Water no longer sings:** `drop()` and `pour()` are rebuilt against recordings of real water. A bubble now lives a few thousandths of a second, as its size dictates, instead of ringing with a climbing pitch; a drop starts with a wet tick, differs with every seed and is answered by what stands around it; a pour is a dense, uneven crowd of tiny bubbles. `splash()` and `rain()` use the same bubble. `vessel` is the real height in metres (default now 0.12, a mug).
+- **A band instead of a drum machine:** the guide says which recorded instruments and which room make a groove sound played, and when the electronic kit is right.
+- **A better check:** the local listening model passed the old water, so the guide now asks for a comparison with a real recording for sounds people know by heart.
+- Evidence (Claude cloud sandbox): band levels, length of events and unevenness of the new pour lie near or within the spread of five recordings; a new test fails on the old water and passes on the new. The recordings were used for comparison only and are not in the package.
+- `NOT_RUN`: the owner's ear on the new water and groove, macOS, a client's film.
+
 ## 0.43.0 (2026-12-23)
 
 Trigger: the same owner request as 0.41.0. 3 more engines, 43 in the three releases.

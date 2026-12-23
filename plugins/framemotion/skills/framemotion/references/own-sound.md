@@ -61,6 +61,7 @@ Right notes at one strength sound like a ringtone. This is what a player adds, a
 | leans on some notes | `!` accent, `^` rolled chord, `hold` above 1 sings, below 1 dances |
 | shares one feel with the band | `Score(groove='lazy')` for hip-hop and lo-fi, `shuffle`, `pushed` (drive, funk), `broken`; `swing=.1` to `.2` for loose eighths. One groove for all parts; hits that meet the picture stay exact |
 | slows before the end | `film.tempo([('1', 88), ('6', 88), ('7', 66)])` before the first note; every place, also the picture's, then follows |
+| sounds like a band, not electro | recorded `kick snare side-stick hat hat-open cymbal`, `double-bass-pizz` and `upright-piano`, all in one `space='room'` (kit `room=.16` to `.3`); ghost notes `o` and `.` between the hits, `human=5` to `14` on everyone. The designed `kick() snare() hat()`, `bass()` and `fm()` are for electronic music |
 | is not a machine | `human` in ms: 5 to 12 for players, 0 for the kick and for hits on the picture; repeated notes change takes by themselves |
 
 Bowed and blown notes are started early by themselves, so they are heard on the beat, not after it.
@@ -88,7 +89,7 @@ Whole events are in [`foley.py`](../assets/motion-sound/foley.py): `from foley i
 
 | Happens | Call |
 | --- | --- |
-| Water | `drop(size)`, `pour(flow, vessel=.4)` (its note climbs as the glass fills), `splash(force)` |
+| Water | `drop(size, seed=n)` (a new seed for every drop, uneven gaps), `pour(flow, vessel=.12)` (height in metres; its colour moves as it fills), `splash(force)` |
 | Breaks, tears, folds | `shatter('glass', force)` or `ceramic`, `tear(.5)`, `crumple(speed, 'paper')` (card, foil, plastic, leaves), `cloth(speed)` |
 | Small mechanisms | `mechanism('shutter')`: button, key, toggle, latch, lock, shutter, stamp, ratchet; `clatter('steel', force, size)` for one contact without a pitch |
 | Machines | `motor(speed, 'electric')`, `engine`, `car`, `fan`; `creak(speed)`, `spark(.6)` |
@@ -115,7 +116,7 @@ Do not sound everything. One sound for the action the eye follows, small ones fo
 1. `render()` prints a report. Read it: `heard_db_under_the_loudest` (is the lead first?), `balance_percent` (bass above about 60% or air near 0 is a mix fault), `outside_the_key` (each one on purpose?), `outside_the_range`, `nearly_gone_on_a_phone_db` (a bass in this list needs `drive=.3` or a voice an octave up), `mono_changes_level_db` (below −3 a wide part disappears on one speaker), `level_each_half_second_db` against your energy curve, `picture` (distance to each expected moment, from the placing, not measured from the file), `played_by_a_stand_in` (a recording could not be fetched: say so).
 2. Look at it: `ffmpeg -i sound.wav -lavfi showspectrumpic=s=1400x500:scale=log:fscale=log out.png`. Sections must differ to the eye; a solid block from start to end is a wall of sound.
 3. Measure the finished MP4 with [`listen.py critique` and `sync`](../assets/sound-listen/README.md): −14 LUFS, peak below −1 dB. That is the check of the hits in the real file.
-4. **A second ear without a listener:** Earshot (`assets/sound-listen/README.md`) can say what an isolated effect resembles: render it alone, ask `match effect.wav "glass breaking" --alts "a bell" "a drum hit"`. If the honest alternative wins, change the sound, not the question. It judges resemblance, not beauty.
+4. **A second ear without a listener:** Earshot (`assets/sound-listen/README.md`) can say what an isolated effect resembles: render it alone, ask `match effect.wav "glass breaking" --alts "a bell" "a drum hit"`. If the honest alternative wins, change the sound, not the question. It judges resemblance, not beauty or naturalness: it passed a pour and drops that a listener called electronic. For a sound people know by heart (water, fire, steps), put its spectrogram beside a real recording (Open Assets) and compare how long single events last, how many there are and where their energy lies.
 5. Correct at most two or three things, render again, compare the reports. More rounds without a listener rarely help.
 6. **Give the user a short listening sample early** (10 to 20 s, the fullest place) and ask one thing: what sounds good and what sounds fake. Say that nobody has listened yet.
 

@@ -99,45 +99,70 @@ def clatter(material='steel', force=0.6, size=1.0, seed=1, soft=0.0):
 
 # ---------------------------------------------------------------- water
 
-def _bubble(hz, rise, seed, seconds_=None):
-    """A bubble closing under the surface rings like a small bell whose pitch climbs as it nears the air."""
-    tau = 0.13 * (300 / hz) ** 0.75
-    n = int((seconds_ or min(0.4, 6 * tau)) * RATE)
-    t = seconds(n)
-    x = np.sin(2 * np.pi * hz * (t + rise * t * t / (2 * tau))) * np.exp(-t / tau)
-    x[:24] *= np.linspace(0, 1, 24)
+def _bubble(hz, rise=0.05, phase=0.0, live=1.0):
+    """A bubble closing in water. Its size sets both the pitch and how fast it dies: a few thousandths of a second, which is
+    why water ticks and never sings. `rise` is how far the pitch climbs, `live` stretches the life of a well-formed one."""
+    r = 3 / hz
+    tau = live / (0.13 / r + 0.0072 * r ** -1.5)
+    n = max(96, int(7 * tau * RATE))
+    t, a = seconds(n), int(min(0.0006 * RATE, n / 4)) + 2
+    x = np.sin(2 * np.pi * hz * (t + rise * t * t / (2 * tau)) + phase) * np.exp(-t / tau)
+    x[:a] *= np.hanning(2 * a)[:a]
     return x
 
 
 def drop(size=1.0, seed=1, depth=0.6):
-    """One drop into water: a tick as it lands, then the bubble. `size` 2 is lower; `depth` 0 a puddle, 1 a deep tank."""
+    """One drop into water: the wet tick as it lands, a short bubble or two, the walls around it. `size` 2 is lower, `depth` 0
+    a puddle, 1 a deep tank with more room. No two seeds are alike: some drops only tick, as real ones do."""
     r = rng(seed)
-    out = np.zeros(int((0.35 + 0.35 * depth) * RATE))
-    tick = colored_noise(400, seed, 0.1) * np.exp(-np.arange(400) / 45)
-    _add(out, 0, _filter(tick, lambda f: highpass(f, 2200, 2)), 0.14)
-    gap = 0.012 + 0.03 * depth * r.uniform(0.7, 1.2)
-    _add(out, gap * RATE, _bubble(r.uniform(560, 760) / size ** 0.8, 0.16, seed), 1.0)
-    if depth > 0.3:
-        _add(out, (gap + r.uniform(0.035, 0.08)) * RATE, _bubble(r.uniform(900, 1500) / size ** 0.8, 0.2, seed + 1), 0.3)
+    out = np.zeros(int((0.25 + 0.45 * depth) * RATE))
+    big = size ** 0.7
+    k = int(0.03 * RATE)
+    land = r.standard_normal(k) * (np.exp(-np.arange(k) / (r.uniform(0.0007, 0.0016) * RATE)) + 0.12 * np.exp(-np.arange(k) / (0.006 * RATE)))
+    land[:12] *= np.linspace(0, 1, 12)
+    centre = r.uniform(2600, 5200) / big
+    _add(out, 0, _norm(_filter(land, lambda f: band(f, centre, 1.1) * highpass(f, 700 / big, 2))), r.uniform(0.75, 1))
+    at = r.uniform(0.003, 0.010) + 0.010 * depth * r.uniform(0.2, 1)
+    main = r.uniform(1500, 3300) / big
+    _add(out, at * RATE, _bubble(main, r.uniform(0.01, 0.08), r.uniform(0, 6.28), r.uniform(0.8, 1.7)), r.uniform(0.2, 0.75))
+    for _ in range(int(r.integers(3, 8))):
+        _add(out, (at + r.exponential(0.012)) * RATE, _bubble(main * math.exp(r.uniform(-0.6, 1.0)), r.uniform(0, 0.08), r.uniform(0, 6.28), r.uniform(0.6, 1.3)), 0.45 * r.uniform(0.15, 1) ** 2)
+    # What stands around the water answers: a few close reflections, then a soft tail. Without it a drop sounds like a beep.
+    walls = np.zeros(int((0.05 + 0.4 * depth) * RATE))
+    for _ in range(9):
+        walls[int(r.uniform(0.003, 0.03) * RATE)] += r.choice((-1, 1)) * r.uniform(0.05, 0.16)
+    tail = r.standard_normal(len(walls)) * np.exp(-np.arange(len(walls)) / ((0.012 + 0.06 * depth) * RATE)) * (0.004 + 0.007 * depth)
+    walls += _filter(tail, lambda f: lowpass(f, 3800, 1) * highpass(f, 350, 1))
+    size_ = 1 << (len(out) + len(walls)).bit_length()
+    out += np.fft.irfft(np.fft.rfft(out, size_) * np.fft.rfft(walls, size_), size_)[:len(out)]
+    out[-960:] *= np.linspace(1, 0, 960)
     return _norm(out)
 
 
-def pour(flow, vessel=0.45, fill=(0.1, 0.85), seed=1):
+def pour(flow, vessel=0.12, fill=(0.1, 0.8), seed=1):
     """Liquid running into a vessel: `flow` seconds or a curve, `vessel` its height in metres (0 none), `fill` how full at the
-    start and the end; the note of the air above the surface climbs as it fills."""
+    start and the end; the air above the surface and the walls colour it as it fills. Shaped against recordings of water in a
+    mug: a crowd of tiny bubbles, uneven in time, nearly all of them quiet."""
     v = matter.unit(_length(flow))
     n, r = len(v), rng(seed)
-    kinds = [_norm(_bubble(math.exp(r.uniform(math.log(240), math.log(1550))), 0.22, seed * 60 + i)) for i in range(24)]
-    kinds += [_norm(_filter(colored_noise(600, seed * 60 + i, 0.0) * np.exp(-np.arange(600) / r.uniform(20, 140)), lambda f, c=math.exp(r.uniform(math.log(900), math.log(7000))): band(f, c, 0.8))) for i in range(24)]
-    run = _norm(_filter(colored_noise(n, seed, 0.04), lambda f: band(f, 1280, 1.97)), 99.9)
-    out = (0.10 * run + 0.9 * _norm(_crowd((20 + 110 * v) * (v > 0.02), kinds, r, 0.05, 3.2), 99.9)) * np.minimum(1, v * 2) ** 0.5
+    uneven = _wander(n, r, 0.045, 0.29, 1) * _wander(n, r, 0.4, 0.6, 1) * (v > 0.02)
+    out = np.zeros(n)
+    for low, high, rate, loud in ((554, 2728, 1300, 1.0), (2728, 8171, 3000, 0.5)):
+        kinds = [_bubble(low * (high / low) ** ((i + r.uniform()) / 56), r.uniform(0, 0.08), r.uniform(0, 6.28)) * r.uniform(0.6, 1.2) for i in range(56)]
+        out += loud * _crowd(rate * v * uneven, kinds, r, 0.02, 4.5)
+    spray = [np.diff(r.standard_normal(k + 1)) * np.exp(-np.arange(k) / (k / 5)) for k in r.integers(40, 260, 20)]
+    out += 0.72 * _crowd(112 * v * uneven, spray, r, 0.02, 5.7)
     if vessel:
+        wall = 2050 * (0.12 / vessel) ** 0.5
+        walls = [(wall * m * r.uniform(0.97, 1.03), q) for m, q in ((1, 0.09), (2.32, 0.05), (4.1, 0.04))]
+
         def ring(t, f):
-            k = min(n - 1, max(0, int(t * RATE)))
-            first = 343 / (4 * (vessel * (1 - fill[0] - (fill[1] - fill[0]) * k / n) + 0.02))
-            return 0.5 + 1.3 * (band(f, first, 0.2) + 0.5 * band(f, 3 * first, 0.15))
-        out = shaped(out, ring, 2048, 512)
-    return _norm(out * np.minimum(1, v * 4), 99.8)
+            full = fill[0] + (fill[1] - fill[0]) * min(1, max(0, t * RATE / n))
+            air = 343 / (4 * (vessel * (1 - full) + 0.022))
+            glass = 1 - 0.35 * full ** 2          # a fuller glass rings lower
+            return 0.5 * highpass(f, 300, 2) + 0.6 * band(f, air, 0.16) + 0.95 * highpass(f, 4000, 1) + 1.0 * sum(band(f, h * glass, q) for h, q in walls)
+        out = shaped(out, ring, 1024, 256)
+    return _norm(out * np.minimum(1, v * 4))
 
 
 def splash(force=0.7, size=1.0, seed=1):
@@ -151,7 +176,7 @@ def splash(force=0.7, size=1.0, seed=1):
     out /= np.max(np.abs(out)) + 1e-9
     for _ in range(int(60 + 260 * force)):
         at = 0.02 + r.exponential(0.12 + 0.12 * force)
-        _add(out, at * RATE, _bubble(math.exp(r.uniform(math.log(260), math.log(2600))) / size ** 0.7, r.uniform(0.05, 0.2), int(r.integers(9999))), 0.17 * r.uniform(0.1, 1) ** 1.5 * math.exp(-at), r.uniform(-0.7, 0.7))
+        _add(out, at * RATE, _bubble(math.exp(r.uniform(math.log(260), math.log(2600))) / size ** 0.7, r.uniform(0.02, 0.12), r.uniform(0, 6.28), 1.3), 0.17 * r.uniform(0.1, 1) ** 1.5 * math.exp(-at), r.uniform(-0.7, 0.7))
     for _ in range(int(12 + 40 * force)):
         at = 0.25 + r.uniform(0, 0.5 + 0.9 * force)
         _add(out, at * RATE, drop(r.uniform(0.25, 0.8), int(r.integers(9999)), 0.1), 0.16 * r.uniform(0.2, 1) ** 2, r.uniform(-1, 1))
@@ -389,7 +414,7 @@ def rain(seconds_=8, on='street', density=0.6, seed=1):
     n, r = int(seconds_ * RATE), rng(seed)
     out = np.zeros((n, 2))
     middle, width, touch, what = {'street': (900, 1.4, (900, 7000), None), 'leaves': (1500, 1.3, (700, 4500), None), 'roof': (800, 1.3, (600, 5000), 'grate'), 'glass': (1150, 1.3, (1200, 7000), 'pane'), 'umbrella': (560, 1.2, (300, 2400), 'floor')}[on]
-    kinds = [0.18 * _norm(_bubble(math.exp(r.uniform(math.log(1424), math.log(3390))), 0.13, seed * 70 + i)) for i in range(20 if what is None else 4)]
+    kinds = [0.18 * _norm(_bubble(math.exp(r.uniform(math.log(1424), math.log(3390))), 0.05, r.uniform(0, 6.28), 1.3)) for i in range(20 if what is None else 4)]
     kinds += [0.82 * _norm(_filter(colored_noise(600, seed * 90 + i, 0.0) * np.exp(-np.arange(600) / r.uniform(20, 140)), lambda f, c=math.exp(r.uniform(math.log(touch[0]), math.log(touch[1]))): band(f, c, 0.8))) for i in range(20)]
     if what:
         hits = [clatter(what, 0.4 * r.uniform(0.6, 1.4), r.uniform(0.7, 1.4), seed * 50 + i, 0.12) for i in range(14)]
