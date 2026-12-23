@@ -16,7 +16,7 @@ note, the arrangement, the performance and the mix. The score is a small Python 
     film.render('sound.mp3', video='film.mp4', out='film-sound.mp4')
 
 Places are 'bar', 'bar.beat' or 'bar.beat.part' counted from 1 ('3.2.5' = bar 3, half way through beat 2), or seconds
-as a number. Everything is seeded: the same file gives the same track. The method is in references/own-sound.md.
+as a number. `python score.py fit 2.4 5.2:logo 8` names tempos whose bars fall on the picture's moments. Everything is seeded: the same file gives the same track. The method is in references/own-sound.md.
 """
 import json
 import math
@@ -34,10 +34,19 @@ import orchestra
 import sound
 import synth
 from matter import air, curve, far, grains, roll, slide, strike  # noqa: F401 - for score files
+from voices import clap, fm, hat, kick, lead, organ, rim, snare, string, tom  # noqa: F401
 from synth import RATE, band, colored_noise, fades, highpass, lowpass, midi_hz, rng, saturate, seconds, shaped  # noqa: F401
 
 NOTE = re.compile(r'^([A-Ga-g])([#b]?)(-?\d)$')
 LEAD = -20.0  # the loudness of a part at level 0
+# Where each sixteenth of a beat falls, as (late, in parts of a sixteenth; how strong). The whole band shares one groove.
+GROOVES = {
+    'straight': ((0, 1), (0, 1), (0, 1), (0, 1)),
+    'shuffle': ((0, 1), (0.24, 0.8), (0.03, 0.92), (0.24, 0.8)),
+    'lazy': ((0, 1), (0.16, 0.82), (0.12, 0.95), (0.18, 0.85)),
+    'pushed': ((0, 1), (-0.05, 0.85), (-0.09, 1.0), (-0.05, 0.9)),
+    'broken': ((0, 1), (0.30, 0.7), (-0.06, 0.95), (0.14, 0.8)),
+}
 SCALES = {'major': (0, 2, 4, 5, 7, 9, 11), 'minor': (0, 2, 3, 5, 7, 8, 10), 'dorian': (0, 2, 3, 5, 7, 9, 10), 'mixolydian': (0, 2, 4, 5, 7, 9, 10), 'lydian': (0, 2, 4, 6, 7, 9, 11)}
 
 
@@ -217,44 +226,72 @@ def space_ir(name, seed=9):
 # ---------------------------------------------------------------- the score
 
 class Part:
-    def __init__(self, film, name, instrument, level, pan, width, room, space, low, high, echo, human, octave):
+    def __init__(self, film, name, instrument, level, pan, width, room, space, low, high, echo, human, octave, groove, drive):
+        self.groove, self.drive = GROOVES[groove or 'straight'] if isinstance(groove, (str, type(None))) else groove, drive
         self.film, self.name, self.instrument = film, name, instrument
         self.level, self.pan, self.width, self.room, self.space = level, pan, width, room, space
         self.low, self.high, self.echo, self.human, self.octave = low, high, echo, human, octave
         self.events, self.moves, self.ducks = [], {}, []
         self.takes = 0
 
-    def _add(self, at, length, note, velocity, label=None, clip=None, align='start', pan=0.0, exact=False):
+    def _add(self, at, length, note, velocity, label=None, clip=None, align='start', pan=0.0, exact=False, slur=(False, False)):
         self.events.append({'t': at, 'seconds': length, 'note': note, 'velocity': velocity, 'label': label, 'clip': clip,
-                            'align': align, 'pan': pan, 'exact': exact})
+                            'align': align, 'pan': pan, 'exact': exact, 'slur': slur})
+
+    def _felt(self, beat):
+        """(seconds, strength) of a place as this part's groove plays it."""
+        step = beat * 4
+        near = round(step)
+        late, strong = self.groove[near % len(self.groove)] if abs(step - near) < 1e-3 else (0, 1)
+        return self.film.seconds_at(beat) + late * self.film.beat / 4, strong
 
     def notes(self, start, text, velocity=0.7, hold=1.0):
         """Write notes: `F#4:1.5` (length in beats, default the previous one), `[D3 A3 F4]:2` a chord, `_:1` a rest,
-        `@.9` sets the velocity from here on, `!` after a note is an accent, `^` ties a chord into a quick roll. A `|`
-        must fall on a bar line, which catches counting mistakes. `hold` above 1 overlaps notes, below 1 detaches."""
-        beat, length, v = self.film.beats_at(start), 1.0, velocity
-        for token in re.findall(r'\[[^\]]*\][^\s|]*|\||[^\s|]+', text):
+        `@.9` sets the velocity from here on and `@.4~.9` (alone or on a note) lets it grow from .4 to .9 until the next one, `!` after a note
+        is an accent, `^` ties a chord into a quick roll, `(D4 E4 F4)` is slurred: one bow or one breath. A `|` must fall
+        on a bar line, which catches counting mistakes. `hold` above 1 overlaps notes, below 1 detaches."""
+        beat, length, v, rows, glide, slurred = self.film.beats_at(start), 1.0, (velocity, velocity), [], 0, False
+        for token in re.findall(r'\(?\[[^\]]*\][^\s|]*|\||[^\s|]+', text):
             if token == '|':
                 off = (beat / self.film.meter) % 1.0
                 if min(off, 1 - off) > 1e-3:
                     raise ValueError(f"{self.name}: '|' after {beat % self.film.meter:g} beats of bar {int(beat // self.film.meter) + 1}, not on a bar line")
                 continue
-            if token.startswith('@'):
-                v = float(token[1:])
-                continue
-            m = re.match(r'^(\[[^\]]*\]|_|[^:@!^]+)(?::([\d.]+))?(!?)(\^?)(?:@([\d.]+))?$', token)
+            swell = re.search(r'@([\d.]+)~([\d.]+)', token)
+            if swell or token.startswith('@'):
+                ends = swell.groups() if swell else (token[1:],) * 2
+                v, glide = (float(ends[0]), float(ends[1])), glide + 1
+                if token.startswith('@'):
+                    continue
+                token = token.replace(swell[0], '')
+            opens, closes = token.startswith('('), token.endswith(')')
+            m = re.match(r'^(\[[^\]]*\]|_|[^:@!^]+)(?::([\d.]+))?(!?)(\^?)(?:@([\d.]+))?$', token.strip('()'))
             if not m:
                 raise ValueError(f'{self.name}: cannot read {token!r}')
             length = float(m[2]) if m[2] else length
-            if m[1] != '_':
-                chord = m[1][1:-1].split() if m[1].startswith('[') else [m[1]]
-                strength = min(1.0, (float(m[5]) if m[5] else v) * (1.25 if m[3] else 1))
-                for i, name in enumerate(chord):
-                    at = self.film.seconds_at(beat) + (0.028 * i if m[4] else 0)
-                    # The top note of a chord sings, the inner ones sit back, as under a pianist's hand.
-                    weight = 1.0 if len(chord) == 1 or i == len(chord) - 1 else 0.82
-                    self._add(at, length * self.film.beat * hold, midi(name) + 12 * self.octave, strength * weight)
+            tied = slurred and rows and rows[-1]['names'] and m[1] != '_'
+            slurred = (slurred or opens) and not closes
+            names = [] if m[1] == '_' else m[1][1:-1].split() if m[1].startswith('[') else [m[1]]
+            if tied and names == rows[-1]['names']:
+                tied = False   # the same note again has to be struck again
+            if tied:
+                rows[-1]['out'] = True
+            rows.append({'beat': beat, 'length': length, 'names': names, 'accent': bool(m[3]), 'rolled': bool(m[4]), 'own': m[5] and float(m[5]),
+                         'v': v, 'glide': glide, 'in': bool(tied), 'out': False})
             beat += length
+        if slurred:
+            raise ValueError(f"{self.name}: a '(' without its ')'")
+        for row in rows:
+            same = [q['beat'] for q in rows if q['glide'] == row['glide'] and q['names']]
+            way = (row['beat'] - same[0]) / (same[-1] - same[0]) if len(same) > 1 else 0.0
+            v = row['own'] or row['v'][0] + (row['v'][1] - row['v'][0]) * way
+            at, strong = self._felt(row['beat'])
+            strength = min(1.0, v * strong * (1.25 if row['accent'] else 1))
+            for i, name in enumerate(row['names']):
+                # The top note of a chord sings, the inner ones sit back, as under a pianist's hand.
+                weight = 1.0 if i == len(row['names']) - 1 else 0.82
+                self._add(at + (0.028 * i if row['rolled'] else 0), self.film.lasts(row['beat'], row['length']) * hold, midi(name) + 12 * self.octave,
+                          strength * weight, slur=(row['in'], row['out']))
         return self
 
     def steps(self, bars, pattern, velocity=0.75, note=None, gain=None):
@@ -268,8 +305,9 @@ class Part:
                 if c == '.':
                     continue
                 beat = (bar - 1) * self.film.meter + i * self.film.meter / len(row)
-                self._add(self.film.seconds_at(beat), self.film.meter / len(row) * self.film.beat, midi(note) if note is not None else None,
-                          velocity * {'X': 1.25, 'x': 1.0, 'o': 0.55}[c] * (1 if gain is None else gain))
+                at, strong = self._felt(beat)
+                self._add(at, self.film.lasts(beat, self.film.meter / len(row)), midi(note) if note is not None else None,
+                          velocity * {'X': 1.25, 'x': 1.0, 'o': 0.55}[c] * strong * (1 if gain is None else gain))
         return self
 
     def hit(self, at, velocity=0.8, label=None, note=None, align='start', length=None):
@@ -284,8 +322,8 @@ class Part:
         return self
 
     def move(self, what, points):
-        """Change over time: `what` is 'level' (dB), 'high' (low-pass in Hz) or 'low' (high-pass in Hz); `points` are
-        (place, value), joined smoothly."""
+        """Change over time: `what` is 'level' (dB), 'high' (low-pass in Hz), 'low' (high-pass in Hz) or 'force' (0-1: held
+        strings or winds that swell, louder and brighter together); `points` are (place, value), joined smoothly."""
         self.moves[what] = sorted((self.film.at(p), float(v)) for p, v in points)
         return self
 
@@ -317,7 +355,17 @@ class Part:
                 x = self.instrument(midi_hz(e['note'] if e['note'] is not None else 60), e['seconds'] or 1.0, velocity, self.film.seed * 977 + i)
             else:
                 drum = orchestra.span(self.instrument) is None
-                x = orchestra.play(self.instrument, e['note'], None if drum else e['seconds'] or 2.0, velocity, i)
+                early, skip, after = 0.0, 0.0, 0.25
+                if not drum and not e['exact'] and e['note'] is not None:
+                    speaks = orchestra.speaks(self.instrument, e['note'], velocity, i)
+                    if e['slur'][0]:
+                        early, skip = 0.03, speaks + 0.03
+                    else:
+                        early = max(0.0, speaks - 0.01)   # started early, so it is heard on the beat
+                    if e['slur'][1]:
+                        after = 0.08
+                x = orchestra.play(self.instrument, e['note'], None if drum else (e['seconds'] or 2.0) + early, velocity, i, after, skip)
+                lead = early
                 if x is None:
                     x = self._stand_in(e, velocity, i, drum)
                 elif e['align'] != 'start':
@@ -334,7 +382,9 @@ class Part:
                 x = np.stack([(middle + side) * np.cos(angle), (middle - side) * np.sin(angle)], axis=1) * math.sqrt(2)
             a = int(round((t - lead) * RATE))
             if a < 0:
-                x, a = x[-a:], 0
+                x, a = x[-a:].copy(), 0
+                k = min(len(x), 192)
+                x[:k] *= np.linspace(0, 1, k)[:, None]
             m = min(len(x), n - a)
             if m > 0:
                 out[a:a + m] += x[:m]
@@ -348,6 +398,14 @@ class Part:
 
     def _shape(self, out):
         n = len(out)
+        if self.drive:
+            # Warmth: the wave's tops are rounded, which adds overtones a small speaker can play.
+            top = np.percentile(np.max(np.abs(out), axis=1), 99.9) + 1e-9
+            out = saturate(out / top, 1 + 5 * self.drive) * top
+        if 'force' in self.moves:
+            much = np.clip(self._swept('force', n), 0, 1)
+            out = np.stack([shaped(out[:, c], lambda t, f: lowpass(f, 700 * 26 ** much[min(n - 1, max(0, int(t * RATE)))], 1)) for c in range(2)], axis=1)
+            out *= (10 ** (-26 * (1 - much) / 20))[:, None]
         if self.low or self.high or 'low' in self.moves or 'high' in self.moves:
             low = self._swept('low', n) if 'low' in self.moves else None
             high = self._swept('high', n) if 'high' in self.moves else None
@@ -398,19 +456,79 @@ def balance(x):
     return {name: round(100 * float(spectrum[(f >= a) & (f < b)].sum() / total), 1) for name, (a, b) in BANDS.items()}
 
 
+def one_filter(x, gain):
+    size = 1 << (len(x) + 4096 - 1).bit_length()
+    return np.fft.irfft(np.fft.rfft(x, size) * gain(np.fft.rfftfreq(size, 1 / RATE)), size)[:len(x)]
+
+
+def low_to_the_middle(x, below=110):
+    """Everything under `below` Hz equally on both sides: wide lows are weak on speakers and vanish in mono."""
+    middle, side = x.mean(axis=1), (x[:, 0] - x[:, 1]) / 2
+    side = one_filter(side, lambda f: highpass(f, below, 2))
+    return np.stack([middle + side, middle - side], axis=1)
+
+
+def fit(moments, low=76, high=140, meter=4, count=5):
+    """Tempos on which the picture's moments fall in strong places by themselves. `moments`: seconds, (seconds, label) or
+    (seconds, label, weight). Returns the best: [{bpm, offset, worst_ms, moments: [{label, t, place, off_ms}]}], where
+    a place on a bar line beats one on beat 3, and that one beats 2 and 4. Use bpm and offset in Score(...)."""
+    rows = [(float(m), f'{m:g}s', 1.0) if isinstance(m, (int, float)) else (float(m[0]), m[1], float(m[2]) if len(m) > 2 else 1.0) for m in moments]
+    t, w = np.array([r[0] for r in rows]), np.array([r[2] for r in rows])
+    found = []
+    for bpm in np.arange(low * 2, high * 2 + 1) / 2:
+        beat = 60 / bpm
+        shift = np.arange(0, beat * meter, 0.005)
+        at = (t[None, :] - shift[:, None]) / beat
+        near = np.round(at)
+        off = np.abs(at - near) * beat * 1000
+        place = near % meter
+        weak = np.where(place == 0, 0.0, np.where((meter == 4) & (place == 2), 0.5, 1.0))
+        cost = ((np.minimum(off, 200) / 25) ** 2 + weak) @ w / w.sum()
+        k = int(np.argmin(cost + 0.02 * (shift > 0)))
+        found.append((float(cost[k]), float(bpm), float(shift[k]), near[k], (at[k] - near[k]) * beat * 1000))
+    best = []
+    for cost, bpm, shift, near, off in sorted(found, key=lambda f: f[0]):
+        if all(abs(bpm - b['bpm']) >= 3 for b in best):
+            best.append({'bpm': bpm, 'offset': round(shift, 3), 'worst_ms': round(float(np.max(np.abs(off)))),
+                         'moments': [{'label': r[1], 't': r[0], 'place': f'{int(n // meter) + 1}.{int(n % meter) + 1}', 'off_ms': round(float(o))} for r, n, o in zip(rows, near, off)]})
+        if len(best) == count:
+            break
+    return best
+
+
 class Score:
-    def __init__(self, seconds, bpm=120, key='C major', meter=4, swing=0.0, offset=0.0, seed=1, space='hall', fps=30):
-        """`offset` is the time of bar 1; `swing` 0-0.3 delays every second eighth; `space` is the shared place."""
+    def __init__(self, seconds, bpm=120, key='C major', meter=4, swing=0.0, offset=0.0, seed=1, space='hall', fps=30, groove=None):
+        """`offset` is the time of bar 1; `swing` 0-0.3 delays every second eighth; `space` is the shared place, `groove` the
+        feel of the sixteenths for every part (GROOVES: shuffle, lazy, pushed, broken, or your own list)."""
         self.seconds, self.bpm, self.key, self.meter = seconds, bpm, key, meter
         self.swing, self.offset, self.seed, self.space, self.fps = swing, offset, seed, space, fps
         self.beat = 60 / bpm
         self.n = int(round(seconds * RATE))
         self.parts, self.targets, self.gaps = {}, [], []
+        self.groove, self._map, self.spoken = groove, None, []
+
+    def tempo(self, points):
+        """Let the tempo breathe: [(place, bpm), ...], joined smoothly, e.g. [('1', 96), ('7', 96), ('8', 70)] slows into bar 8.
+        Two points on one place are a jump. Call it before writing notes; places in bars then mean the new times."""
+        if any(p.events for p in self.parts.values()):
+            raise ValueError('tempo() comes before the first note')
+        marks = [(self.beats_at(p), float(b)) for p, b in points]
+        grid = np.arange(-64 * 32, int((self.seconds * max(b for _, b in marks) / 60 + 64) * 32)) / 32
+        rate = np.interp(grid, [b + k * 1e-6 for k, (b, _) in enumerate(marks)], [b for _, b in marks])
+        times = np.concatenate([[0], np.cumsum((60 / rate[1:] + 60 / rate[:-1]) / 2 / 32)])
+        self._map = (grid, times - np.interp(0, grid, times) + self.offset)
+        return self
+
+    def lasts(self, beat, length):
+        """Seconds that `length` beats take from `beat` on."""
+        if self._map is None:
+            return length * self.beat
+        return float(np.interp(beat + length, *self._map) - np.interp(beat, *self._map))
 
     # places
     def beats_at(self, place):
         if isinstance(place, (int, float)):
-            return (place - self.offset) / self.beat
+            return (place - self.offset) / self.beat if self._map is None else float(np.interp(place, self._map[1], self._map[0]))
         bits = str(place).split('.')
         bar, beat = int(bits[0]), (int(bits[1]) if len(bits) > 1 else 1)
         return (bar - 1) * self.meter + beat - 1 + (float('0.' + bits[2]) if len(bits) > 2 else 0.0)
@@ -421,7 +539,7 @@ class Score:
             whole = math.floor(half + 1e-6)
             if whole % 2 and abs(half - whole) < 1e-3:
                 beats += self.swing / 2
-        return self.offset + beats * self.beat
+        return self.offset + beats * self.beat if self._map is None else float(np.interp(beats, *self._map))
 
     def at(self, place):
         """Seconds of a place in the music (a number is already seconds)."""
@@ -430,18 +548,26 @@ class Score:
     def frame(self, place):
         return round(self.at(place) * self.fps)
 
-    def part(self, name, instrument=None, level=-6, pan=0.0, width=1.0, room=0.15, space=None, low=None, high=None, echo=None, human=8, octave=0):
+    def part(self, name, instrument=None, level=-6, pan=0.0, width=1.0, room=0.15, space=None, low=None, high=None, echo=None, human=8, octave=0, groove=None, drive=0.0):
         """One line of the score. `instrument`: a name from `orchestra.py list`, a designed instrument, or None for a part
         that only places sounds. level: dB against the lead (0), as heard while it plays; for placed sounds it is the peak. pan -1..1, room 0..1 (how much goes to the space), low/high cut in Hz, echo
-        (beats, feedback, amount), human (milliseconds of natural unevenness)."""
+        (beats, feedback, amount), human (milliseconds of natural unevenness), groove
+        (instead of the film's), drive 0..1 (warm distortion: a bass a phone can play)."""
         if isinstance(instrument, str) and instrument not in orchestra.data()['instruments']:
             raise ValueError(f'no instrument {instrument!r}; see: python orchestra.py list')
-        self.parts[name] = Part(self, name, instrument, level, pan, width, room, space, low, high, echo, human, octave)
+        self.parts[name] = Part(self, name, instrument, level, pan, width, room, space, low, high, echo, human, octave, groove or self.groove, drive)
         return self.parts[name]
 
     def expect(self, moments):
         """The picture's moments that need a sound: [(seconds, label)]; the report says how close the nearest one is."""
         self.targets += [(float(t), label) for t, label in moments]
+        return self
+
+    def words(self, spans, dip=5):
+        """When someone speaks or a line has to be read: [(from, to)] in seconds. Every part with an instrument steps back by
+        `dip` dB there (effects stay), and the report counts the notes of the lead that still talk over the words. In a
+        FrameCut edit take them from `sound-cues` and set the music's `duck_db` to 0, or it is lowered twice."""
+        self.spoken = [(float(a), float(b), float(dip)) for a, b in spans]
         return self
 
     def silence(self, start, end, floor=-60):
@@ -450,16 +576,22 @@ class Score:
         return self
 
     # output
-    def mix(self):
+    def mix(self, only=None):
         stems, sends = {}, {}
+        parts = {k: p for k, p in self.parts.items() if only is None or only(p)}
         with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
-            played = list(pool.map(lambda part: part.render(), self.parts.values()))
+            played = list(pool.map(lambda part: part.render(), parts.values()))
         cut = np.ones(self.n)
         for start, end, floor in self.gaps:
             t = np.arange(self.n) / RATE
             cut *= 10 ** (np.interp(t, [start - 0.05, start + 0.01, end - 0.006, end - 0.001], [0, floor, floor, 0]) / 20)
-        for (name, part), x in zip(self.parts.items(), played):
+        for (name, part), x in zip(parts.items(), played):
             stems[name] = x
+            if part.instrument is not None:
+                for a, b, dip in self.spoken:
+                    k = slice(max(0, int((a - 0.3) * RATE)), min(self.n, int((b + 0.4) * RATE)))
+                    t = np.arange(k.start, k.stop) / RATE
+                    x[k] *= (10 ** (-dip * np.interp(t, [a - 0.25, a, b, b + 0.4], [0, 1, 1, 0]) / 20))[:, None]
             if part.room:
                 sends.setdefault(part.space or self.space, np.zeros((self.n, 2)))[:] += stems[name] * part.room
         dry = sum(stems.values(), np.zeros((self.n, 2)))
@@ -480,12 +612,15 @@ class Score:
 
     def save_events(self, path):
         with open(path, 'w', encoding='utf-8') as f:
-            json.dump({'bpm': self.bpm, 'meter': self.meter, 'offset': self.offset, 'fps': self.fps, 'seconds': self.seconds, 'events': self.events()}, f)
+            json.dump({'bpm': self.bpm, 'meter': self.meter, 'offset': self.offset, 'fps': self.fps, 'seconds': self.seconds,
+                       'beats': [round(self.seconds_at(b), 4) for b in range(int(self.beats_at(float(self.seconds))) + 1)], 'events': self.events()}, f)
 
-    def render(self, path, video=None, out=None, lufs=-14, ceiling=-1.5, stems=None, tail=0.0):
+    def render(self, path, video=None, out=None, lufs=-14, ceiling=-1.5, stems=None, tail=0.0, split=False):
         """Mix, master, write `path` (WAV or MP3), and with `video` also `out`, the film with this sound. Prints the report
-        and returns it. `tail` fades the last seconds."""
+        and returns it. `tail` fades the last seconds. `split` also writes `<name>-music.wav` and `<name>-effects.wav` (the
+        parts without an instrument) in one balance, unmastered, for an editor's two tracks."""
         mixed, parts = self.mix()
+        mixed = low_to_the_middle(mixed)
         if tail:
             k = int(tail * RATE)
             mixed[-k:] *= (np.cos(np.linspace(0, np.pi / 2, k)) ** 2)[:, None]
@@ -498,6 +633,14 @@ class Score:
                 wav = os.path.join(tmp, 'm.wav')
                 sound.write_wav(mastered, wav)
                 sound.subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-b:a', '256k', path], check=True)
+        if split:
+            groups = {kind: low_to_the_middle(self.mix(lambda p, kind=kind: (p.instrument is None) == (kind == 'effects'))[0]) for kind in ('music', 'effects')}
+            top = max(np.max(np.abs(x)) for x in groups.values()) or 1.0
+            report['split'] = {}
+            for kind, x in groups.items():
+                name = os.path.splitext(path)[0] + f'-{kind}.wav'
+                sound.write_wav(x * db(-3) / top, name)
+                report['split'][kind] = name
         if stems:
             os.makedirs(stems, exist_ok=True)
             for name, x in parts.items():
@@ -530,19 +673,36 @@ class Score:
             reach += [f"{name}: {e['note']} is outside {p.instrument} {span}" for e in p.events if span and e['note'] is not None and not span[0] <= e['note'] <= span[1]][:2]
         if reach:
             report['outside_the_range'] = reach
-        bar, prints = self.meter * self.beat, {}
-        for b in range(int((self.seconds - self.offset) / bar)):
-            prints[b + 1] = tuple(sorted((name, round((e['t'] - self.offset - b * bar) / self.beat, 2), e['note']) for name, p in self.parts.items() for e in p.events
-                                         if e['clip'] is None and b * bar - 1e-3 <= e['t'] - self.offset < (b + 1) * bar - 1e-3))
+        prints = {b + 1: [] for b in range(int(self.beats_at(float(self.seconds)) / self.meter + 1e-6))}
+        for name, p in self.parts.items():
+            for e in p.events:
+                beat = self.beats_at(float(e['t'])) + 1e-3
+                if e['clip'] is None and int(beat // self.meter) + 1 in prints:
+                    prints[int(beat // self.meter) + 1].append((name, round(beat % self.meter, 1), e['note'] or -1))
+        prints = {b: sorted(row) for b, row in prints.items()}
         report['same_as_the_bar_before'] = [b for b in prints if b > 1 and prints[b] and prints[b] == prints[b - 1]]
         level = [round(20 * math.log10(float(np.sqrt(np.mean(mixed[i:i + RATE // 2] ** 2))) + 1e-9), 1) for i in range(0, self.n, RATE // 2)]
         report['level_each_half_second_db'] = level
+        # What a phone and a one-speaker box keep of each part.
+        lost = {}
+        for k, v in stems.items():
+            if np.any(v) and loud.get(k, -99) > top - 25:
+                small = heard(np.stack([one_filter(v[:, c], lambda f: highpass(f, 300, 4)) for c in range(2)], axis=1))
+                if loud[k] - small > 12:
+                    lost[k] = round(small - loud[k], 1)
+        report['nearly_gone_on_a_phone_db'] = lost
+        middle = np.repeat(mixed.mean(axis=1)[:, None], 2, axis=1)
+        report['mono_changes_level_db'] = round(heard(middle) - heard(mixed), 1)
         starts = [(e['t'], name) for name, p in self.parts.items() for e in p.events]
         if self.targets:
             report['picture'] = []
             for t, label in self.targets:
                 near = min(starts, key=lambda s: abs(s[0] - t), default=None)
                 report['picture'].append({'moment': label, 't': round(t, 3), 'off_ms': None if near is None else round(1000 * (near[0] - t), 1), 'part': near and near[1]})
+        if self.spoken:
+            lead_part = max((k for k, p in self.parts.items() if p.instrument is not None and any(e['note'] is not None for e in p.events)), key=lambda k: self.parts[k].level, default=None)
+            over = [e for e in self.parts[lead_part].events if any(a <= e['t'] < b for a, b, _ in self.spoken)] if lead_part else []
+            report['lead_notes_over_words'] = {'part': lead_part, 'notes': len(over), 'at': [round(e['t'], 2) for e in over[:8]]}
         if orchestra.MISSING:
             report['played_by_a_stand_in'] = sorted(orchestra.MISSING)
         if orchestra.FETCHED['files']:
@@ -551,5 +711,9 @@ class Score:
 
 
 if __name__ == '__main__':
-    print(__doc__)
-    sys.exit(0)
+    if len(sys.argv) > 2 and sys.argv[1] == 'fit':
+        asked = [a.partition(':') for a in sys.argv[2:]]
+        for way in fit([(float(a), c or a) for a, _, c in asked]):
+            print(f"bpm {way['bpm']:g}, offset {way['offset']:g}, worst {way['worst_ms']} ms: " + ', '.join(f"{m['label']} at {m['place']} ({m['off_ms']:+d} ms)" for m in way['moments']))
+    else:
+        print(__doc__)

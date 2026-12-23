@@ -17,7 +17,7 @@ Say once, in the user's words, which way you take and what you cannot do: you do
 ## Before the first note
 
 1. **One sentence of intent:** what should be felt at the start, in the middle, at the end. Name three real instruments or materials that belong to this picture. "Modern and dynamic" is not an intent.
-2. **A map in bars.** Pick the tempo so the film's main moments fall on bar lines: a bar lasts `240 / bpm` seconds in 4/4 (120 bpm: 2 s; 96: 2.5 s; 90: 2.67 s). `Score(offset=...)` moves bar 1. If a cut cannot move and no tempo fits, move the music's accent, not the cut.
+2. **A map in bars.** Pick the tempo so the film's main moments fall on bar lines: a bar lasts `240 / bpm` seconds in 4/4 (120 bpm: 2 s; 96: 2.5 s; 90: 2.67 s). `Score(offset=...)` moves bar 1. Do not guess: `python3 assets/motion-sound/score.py fit 2.4 5.2:logo 8 11.5:end` lists the tempos and offsets whose bars fall on these moments and how far each one is off (under 40 ms reads as together). If a cut cannot move and no tempo fits, move the music's accent, not the cut.
 3. **An energy curve**, one number from 0 to 10 for each bar. Two bars with the same number need a reason. Leave a place with almost nothing before the biggest moment.
 
 ```python
@@ -35,7 +35,7 @@ film.save_events('sound.json')
 film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 ```
 
-[`score_example.py`](../assets/motion-sound/score_example.py) is a whole 18 s piece with the reasons beside the parts. Instruments: `python3 assets/motion-sound/orchestra.py list [word]`. The notation and every option are in the docstrings of [`score.py`](../assets/motion-sound/score.py).
+[`score_example.py`](../assets/motion-sound/score_example.py) is a whole 18 s piece with the reasons beside the parts. Recorded instruments (103, from grand piano, harp and strings to trumpet, organ, congas and sleigh bells): `python3 assets/motion-sound/orchestra.py list [word]`. Designed ones, from [`voices.py`](../assets/motion-sound/voices.py): `string('nylon')` (also steel, muted, koto), `fm()` keys, bells and brass, `lead()`, `organ()`, and an electronic kit `kick() snare() clap() hat() tom() rim()`; in `score.py` `analog()`, `bass()`, `sub()`, `choir()`. The notation and every option are in the docstrings of [`score.py`](../assets/motion-sound/score.py).
 
 ## Writing music that is not a loop
 
@@ -46,9 +46,24 @@ film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 - **Parts answer each other.** When the melody holds a note, another part moves; when it moves, they wait. At most three things ask for attention at once.
 - **Arrange by adding and taking away** every two to four bars. A new section needs a joint: a swell placed by its peak (`hit('7', align='peak')`), a two-beat fill, or a gap.
 - **End it.** Last bar on the tonic, low note underneath, everything rings out; use `tail`. A loop that fades sounds unfinished.
-- **Under a voice or text to read:** no melody in the words' time, fewer middle notes, the lead comes back in the pauses.
+- **Under a voice or text to read:** no melody in the words' time, fewer middle notes, the lead comes back in the pauses. `film.words([(1.2, 3.8), (5, 7.4)])` lowers all instruments there by 5 dB (effects stay) and the report names the lead notes that still talk over the words: move those.
+- **For an edit in FrameCut:** its `sound-cues` command gives the cuts, titles, words and gaps in seconds; `render(..., split=True)` writes music and effects as two files for its two buses.
 
-Performance matters as much as notes: give phrases a rise and fall in `@velocity` (0.4 to 0.9 inside one phrase), accents on the note that arrives, `hold` above 1 for singing lines and below 1 for a pulse, `^` for a slightly rolled chord. `human` (ms) is uneven timing: 5 to 12 for players, 0 for hits that meet the picture. `swing=.1` to `.2` for a loose groove. Repeated notes use different takes by themselves.
+### Play it, do not type it
+
+Right notes at one strength sound like a ringtone. This is what a player adds, and how to write it:
+
+| A player | You write |
+| --- | --- |
+| lets a phrase grow and fall | `@.4~.85` on a note: the strength glides until the next `@`; peaks on the note that arrives, then `@.85~.5` |
+| takes a line in one bow or breath | `(A4:1 C5 F5:2)`: strings, winds and brass only start the first note; new bow where a singer would breathe |
+| swells inside a held note | `move('force', [('1', .3), ('2.3', 1), ('3', .5)])` on strings, winds, pads: louder and brighter together; `move('level')` only turns a knob |
+| leans on some notes | `!` accent, `^` rolled chord, `hold` above 1 sings, below 1 dances |
+| shares one feel with the band | `Score(groove='lazy')` for hip-hop and lo-fi, `shuffle`, `pushed` (drive, funk), `broken`; `swing=.1` to `.2` for loose eighths. One groove for all parts; hits that meet the picture stay exact |
+| slows before the end | `film.tempo([('1', 88), ('6', 88), ('7', 66)])` before the first note; every place, also the picture's, then follows |
+| is not a machine | `human` in ms: 5 to 12 for players, 0 for the kick and for hits on the picture; repeated notes change takes by themselves |
+
+Bowed and blown notes are started early by themselves, so they are heard on the beat, not after it.
 
 ## Sound from the picture's numbers
 
@@ -67,9 +82,23 @@ Compute the motion once and give the same numbers to the picture and the sound. 
 | Moves across the frame, goes away | `pan` as an array; `far(x, distance)` and more `room` |
 | Tuned objects (bars, glasses) | `hz=midi_hz(midi('D5'))`, in the key of the music |
 | Tension, a turn back | `riser(seconds, tone=...)` with `align='end'`, `backwards(x)` |
-| Weight under a hit | a drum recording + `sub()` + the object's own material: three layers, one moment |
+| Weight under a hit | `hit('steel', weight=.9, hz=...)` with `align='peak'`: air pulled in, a click, the material, a body, a boom and a tail in one piece; or your own layers: a drum recording + `sub()` + the material |
 
-Materials: steel, glass, ceramic, wood, stone, plastic, rubber, cardboard, skin. A new material is one line in `MATERIALS` copied into the project's file: its partials, how long it rings, how long a contact lasts. The table's values are designed by ear-knowledge and physics, not measured from objects.
+Whole events are in [`foley.py`](../assets/motion-sound/foley.py): `from foley import *`.
+
+| Happens | Call |
+| --- | --- |
+| Water | `drop(size)`, `pour(flow, vessel=.4)` (its note climbs as the glass fills), `splash(force)` |
+| Breaks, tears, folds | `shatter('glass', force)` or `ceramic`, `tear(.5)`, `crumple(speed, 'paper')` (card, foil, plastic, leaves), `cloth(speed)` |
+| Small mechanisms | `mechanism('shutter')`: button, key, toggle, latch, lock, shutter, stamp, ratchet; `clatter('steel', force, size)` for one contact without a pitch |
+| Machines | `motor(speed, 'electric')`, `engine`, `car`, `fan`; `creak(speed)`, `spark(.6)` |
+| Passes the camera | `passing(motor(3, 'car'), 2.4, speed=25)`: Doppler, distance and side in one |
+| Weather and places (quiet beds, −22 to −30) | `rain(8, on='roof')`, `wind(8)`, `sea(12)`, `fire(8)`, `room(8)` |
+| Steps of a drawn figure | `walk(times, 'wood')`, `step('snow')`: take the times from the feet |
+
+`speed` and `flow` take the picture's own curve, or seconds. A pitchless contact (a shard, a pebble, a switch) is `clatter`; a thing that sings (a glass, a bar, a bell) is `strike`. If a small mechanical sound comes out as "ding", you used the wrong one.
+
+Materials: steel, glass, ceramic, wood, stone, plastic, rubber, cardboard, skin. A new material is one line in `MATERIALS` copied into the project's file: its partials, how long it rings, how long a contact lasts. The values come from physics and were partly tuned against a local sound-recognition model, not measured from objects.
 
 Do not sound everything. One sound for the action the eye follows, small ones for its consequences, nothing for decoration. The strongest effect is `silence(start, end)` before the hit: it stops the reverb too.
 
@@ -83,16 +112,18 @@ Do not sound everything. One sound for the action the eye follows, small ones fo
 
 ## Listening by numbers, since you cannot hear
 
-1. `render()` prints a report. Read it: `heard_db_under_the_loudest` (is the lead first?), `balance_percent` (bass above about 60% or air near 0 is a mix fault), `outside_the_key` (each one on purpose?), `outside_the_range`, `level_each_half_second_db` against your energy curve, `picture` (distance to each expected moment, from the placing, not measured from the file), `played_by_a_stand_in` (a recording could not be fetched: say so).
+1. `render()` prints a report. Read it: `heard_db_under_the_loudest` (is the lead first?), `balance_percent` (bass above about 60% or air near 0 is a mix fault), `outside_the_key` (each one on purpose?), `outside_the_range`, `nearly_gone_on_a_phone_db` (a bass in this list needs `drive=.3` or a voice an octave up), `mono_changes_level_db` (below −3 a wide part disappears on one speaker), `level_each_half_second_db` against your energy curve, `picture` (distance to each expected moment, from the placing, not measured from the file), `played_by_a_stand_in` (a recording could not be fetched: say so).
 2. Look at it: `ffmpeg -i sound.wav -lavfi showspectrumpic=s=1400x500:scale=log:fscale=log out.png`. Sections must differ to the eye; a solid block from start to end is a wall of sound.
 3. Measure the finished MP4 with [`listen.py critique` and `sync`](../assets/sound-listen/README.md): −14 LUFS, peak below −1 dB. That is the check of the hits in the real file.
-4. Correct at most two or three things, render again, compare the reports. More rounds without a listener rarely help.
-5. **Give the user a short listening sample early** (10 to 20 s, the fullest place) and ask one thing: what sounds good and what sounds fake. Say that nobody has listened yet.
+4. **A second ear without a listener:** Earshot (`assets/sound-listen/README.md`) can say what an isolated effect resembles: render it alone, ask `match effect.wav "glass breaking" --alts "a bell" "a drum hit"`. If the honest alternative wins, change the sound, not the question. It judges resemblance, not beauty.
+5. Correct at most two or three things, render again, compare the reports. More rounds without a listener rarely help.
+6. **Give the user a short listening sample early** (10 to 20 s, the fullest place) and ask one thing: what sounds good and what sounds fake. Say that nobody has listened yet.
 
 ## What this cannot do
 
-- No sung vocals, no speech, no convincing electric guitar or solo saxophone, no exact copy of a known track or artist (nor should it).
-- Solo strings and long wind lines give themselves away; sections, piano, mallets, plucks and drums do not. Short notes hide more than long ones.
+- No sung vocals, no speech, no convincing electric guitar, no guitar alone in the open, no exact copy of a known track or artist (nor should it).
+- Solo strings, saxophone and long wind lines give themselves away, slurred or not; sections, piano, harp, mallets, plucks and drums do not. Short notes hide more than long ones.
+- Read by the local model, the rain, wind, sea, fire, pour, paper, breaking, engine, creak, switch and keys resemble the real thing; a big splash, a door lock, cloth and footsteps do not yet. Those four, animals and crowds: only in drawn worlds, or take a recording (Open Assets).
 - The first render downloads the notes it uses (often 50 to 300 MB for a full arrangement, 0.1 to 5 MB each) into `~/.cache/framemotion`; tell the user before a large one. Offline, designed sounds stand in.
 - An 18 s piece with 18 parts takes about 20 s to render. Draft with fewer seconds or parts.
 - The recordings are CC0 (VCSL and VSCO 2 Community Edition), so the film needs no credit and no licence. Never commit them to a project's repository.
