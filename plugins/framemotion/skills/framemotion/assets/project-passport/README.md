@@ -18,4 +18,4 @@ What FrameMotion writes, when it knows it: `idea` (the sentence of what we see a
 - **The user's newest words win** over the file: update it, then work.
 - **Only the user locks**, and a locked field changes only on their words: `--user-said "..."`, never invented. A detail of our own craft is noted with `--by framemotion`.
 - `compare` reads text, not pixels: a tint may be right, and the finished frames are still looked at.
-- Start one when the work goes on after the first answer (a direction is chosen, several pieces belong together, another plugin takes over), and say so in one line. Not for one quick piece or a question, and not when the user does not want the file.
+- Start one as soon as a film is being built, also when the user approved everything at once, and say so in one line. Not for a question or a sketch, and not when the user does not want the file.
