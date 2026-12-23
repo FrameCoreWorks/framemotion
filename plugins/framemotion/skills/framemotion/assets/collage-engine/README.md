@@ -20,7 +20,7 @@ Two looks, picked before anything else (ask once when it is not clear: "Vertical
 | --- | --- | --- |
 | `time-zones` (default, 14.3 s, 9:16) | "Why noon moves": a pocket watch drops onto a red paper sun, NOON lands in ransom letters, a navy strip brings MIDNIGHT; a blue sheet slides up, a globe turns 15° while a dotted route draws round it, "15°" and EVERY HOUR land; a warm sheet, the globe and the watch side by side, NEW NOON, a 1.3 s hold | `layers_off` |
 
-The demo has no voice: its word times (`films/time-zones/transcript.json`) are written at a natural speaking pace. Its two pieces are CC0 photographs from The Met (`films/time-zones/CREDITS.txt`). Checked 2026-11-30 in the Claude cloud sandbox: 1080x1920, every frame the same when drawn twice and in any order, frames every 0.5 s looked at, no outside requests, about 2.8 s a frame in software rendering.
+The demo has no voice: its word times (`films/time-zones/transcript.json`) are written at a natural speaking pace. Its colour shapes go through the `torn` filter in `build.mjs` (a rough edge with the white core of the paper, fibres, a shadow): copy it into your own film, and give it to shapes and strips only, not to thin grids and doodles. Its two pieces are CC0 photographs from The Met (`films/time-zones/CREDITS.txt`). Checked 2026-11-30 in the Claude cloud sandbox: 1080x1920, every frame the same when drawn twice and in any order, frames every 0.5 s looked at, no outside requests, about 2.8 s a frame in software rendering.
 
 ## The workflow
 

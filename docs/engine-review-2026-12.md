@@ -118,6 +118,7 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `mg-line-art` | improved | The drawn city faded to a dim 3-pixel trace. The line is 4.5 pixels, the width the author uses for reels, and stays gold |
 | `meme-inserts` (0.42.0) | redrawn | Flat outlined words and small shapes. Now solid letters, a clock that races and stops, a scratched record, veins, an inked arrow |
 | `reanimate` (0.42.0) | new finish | Thin black lines on white. Now chalk on a lit blackboard; `finish: plain` keeps the clean picture |
+| `collage` (0.42.0) | improved | Flat colour discs under the pictures. Now torn from thick paper, with fibres and a shadow |
 | `fluid-neon` (0.42.0) | new film | Two mirrored jets flooded the frame with flat colour. Now the streams cross, curl and fade into the dark |
 | `reels-graph`, `reels-graph-pl` | redrawn | A small thin line alone on a page. Now a solid wall in a lit room whose ridge is the graph, with a ball of light rolling up it |
 | `pixel-slash-wipe` | improved | A cut from nothing to a starry nothing. It now cuts from a lit hall to a night town, so it shows what a transition does |

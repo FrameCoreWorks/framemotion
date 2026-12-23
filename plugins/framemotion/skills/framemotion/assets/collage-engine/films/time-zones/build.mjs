@@ -50,9 +50,25 @@ ${RFONTS}
   html, body { width: 1080px; height: 1920px; overflow: hidden; background: ${RPAL.paper}; }
   ${RCSS}
   .sheet { position: absolute; inset: 0; overflow: hidden; }
+  /* Colour shapes are torn from thick paper: a rough edge with its white core showing, fibres, a shadow on the sheet. */
+  #cA, #cB, #hC, [id^="m"].rk-shape { filter: url(#torn); }
   svg.paths { position: absolute; left: 0; top: 0; }
 </style></head><body>
 ${RDEFS}
+<svg width="0" height="0" style="position:absolute"><filter id="torn" x="-12%" y="-12%" width="124%" height="128%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="7" result="tear"/>
+  <feDisplacementMap in="SourceGraphic" in2="tear" scale="26" xChannelSelector="R" yChannelSelector="G" result="face"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="wide"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="19" result="tear2"/>
+  <feDisplacementMap in="wide" in2="tear2" scale="24" xChannelSelector="G" yChannelSelector="R" result="coreShape"/>
+  <feFlood flood-color="#f5f0e6"/><feComposite in2="coreShape" operator="in" result="core"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="3" result="fibre"/>
+  <feDiffuseLighting in="fibre" surfaceScale="2.5" diffuseConstant="1.12" lighting-color="#ffffff" result="relief"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting>
+  <feMerge result="sheet"><feMergeNode in="core"/><feMergeNode in="face"/></feMerge>
+  <feBlend in="relief" in2="sheet" mode="multiply"/><feComposite in2="sheet" operator="in" result="lit"/>
+  <feDropShadow in="sheet" dx="5" dy="13" stdDeviation="11" flood-color="#1a120a" flood-opacity="0.45" result="shade"/>
+  <feMerge><feMergeNode in="shade"/><feMergeNode in="lit"/></feMerge>
+</filter></svg>
 <div id="root" data-composition-id="main" data-start="0" data-duration="${DUR}" data-width="1080" data-height="1920">
   <div id="film" class="clip" data-start="0" data-duration="${DUR}" data-track-index="0" style="position:absolute; inset:0;">
 
