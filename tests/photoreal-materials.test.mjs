@@ -183,6 +183,35 @@ test('the shipped studio bake matches the studio scene', {skip}, async () => {
   assert.equal(collectScene(THREE, buildStudio(THREE)).warnings.length, 0);
 });
 
+test('the beam of light in the air passes where the window lets it, and nowhere else', {skip}, async () => {
+  const {inBeam, panesOf} = await mod('air.mjs');
+  const win = panesOf({wallX: -2, y: [1, 2], z: [-0.5, 0.5], panes: [2, 1]}), sun = [-0.8, 0.5, 0.1];
+  assert.equal(win.panes.length, 2);
+  const along = (y, z, d) => [win.x - sun[0] * d, y - sun[1] * d, z - sun[2] * d];     // from the window into the room
+  const pane = win.panes[0], mid = [(pane.y[0] + pane.y[1]) / 2, (pane.z[0] + pane.z[1]) / 2];
+  for (const d of [0.1, 1, 2]) assert.ok(inBeam(along(...mid, d), win, sun), `inside at ${d} m`);
+  assert.ok(!inBeam(along(1.5, 0, 1), win, sun), 'the bar between two panes throws its shadow');
+  assert.ok(!inBeam(along(2.3, mid[1], 1), win, sun), 'above the opening it is dark');
+  assert.ok(!inBeam([win.x - 0.5, 1.5, 0], win, sun), 'outside the window there is no beam');
+});
+
+test('the things on the table are seeded, and the leaves move with time only', {skip}, async () => {
+  const THREE = await three();
+  const {branchVase, bookStack, pear, mug} = await mod('still-life.mjs');
+  const m = new THREE.MeshStandardMaterial(), vase = () => branchVase(THREE, {materials: {pot: m, glaze: m, twig: m, leaf: m}});
+  const shape = (g) => { const all = []; g.updateMatrixWorld(true); g.traverse((o) => { if (o.isMesh) all.push(...o.matrixWorld.elements, ...o.geometry.attributes.position.array.slice(0, 60)); }); return all; };
+  const a = vase(), b = vase();
+  assert.deepEqual(shape(a), shape(b));
+  a.userData.sway(1.3); const once = shape(a);
+  a.userData.sway(4); assert.notDeepEqual(shape(a), once);
+  a.userData.sway(1.3); assert.deepEqual(shape(a), once);
+  for (const g of [mug(THREE, {glaze: m, coffee: m}), pear(THREE, {skin: m, stalk: m})]) {
+    const box = new THREE.Box3().setFromObject(g);
+    assert.ok(Math.abs(box.min.y) < 0.004, `stands on the table: ${box.min.y}`);
+  }
+  assert.equal(typeof bookStack, 'function');
+});
+
 test('the studio renders the same frame in any order', {skip, timeout: 900000}, async (t) => {
   const kit = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs');
   try { await kit.loadPlaywright(); } catch { t.skip('engines: Playwright is not installed'); return; }

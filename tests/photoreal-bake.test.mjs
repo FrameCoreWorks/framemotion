@@ -104,8 +104,9 @@ test('the shipped room bake matches the room scene, and a changed mesh is report
   const {bakeSetup} = await import('../plugins/framemotion/skills/framemotion/assets/engines/photoreal/room/scene.mjs');
   assert.deepEqual(result.meta.lights, JSON.parse(JSON.stringify(bakeSetup(THREE).lights)), 'the room lights changed since room.gi.bin was baked: bake it again');
   const changed = buildRoom(THREE);
-  changed.getObjectByName('cube').geometry = new THREE.BoxGeometry(0.16, 0.16, 0.16, 2, 2, 2);
-  assert.deepEqual(createGi(THREE).apply(changed, buffer).stale, ['cube#0']);
+  changed.getObjectByName('pear-body').geometry = new THREE.SphereGeometry(0.05, 5, 4);
+  const stale = createGi(THREE).apply(changed, buffer).stale;
+  assert.equal(stale.length, 1); assert.match(stale[0], /pear-body/);
 });
 
 test('the material patch stops when three.js changed the shader code it edits', {skip}, async () => {

@@ -6,6 +6,8 @@ A film is `templates/shared/` plus one kind folder, the way upstream's `new_film
 
 The bundled `mobile` and `desktop` films stand in a daylit room of our own (`framemotion/studio.js`, added to the page after upstream's files, which stay as they are): the light of a window with a plant in it, a device that turns in space, a real edge, a glass reflection and a shadow. `"finish": "flat"` leaves it out. A film of the user's own (`film`) gets it only when asked for with `"finish": "studio"`.
 
+The bundled `story` film is lit the same way (`framemotion/story.js`): each scene's wall in its own colour, a mascot in soft clay, panels, cards and a phone that stand in space. The bundled `overlay` film gets `framemotion/overlay.js` (`finish: glass`): the name on smoked glass and each spoken word on a coloured chip, over a ground that stays transparent. `finish: flat` leaves either out.
+
 With the [Launch engine](../launch-engine/README.md) they form FrameMotion's one launch-film family; its chooser says when to take a kaventro template and when a launch style. FrameMotion renders them through its shared renderer with the `seek` adapter (registry ids `kaventro-blank`, `kaventro-overlay`, `kaventro-mobile`, `kaventro-desktop`, `kaventro-story`):
 
 ```bash

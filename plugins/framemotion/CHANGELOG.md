@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.47.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 7 engines, 61 in the six engine releases.
+
+- **Photographic room** (`photoreal-room`): a breakfast table by a window in a beam of morning sun, with steam, dust, moving leaves, books and a pear. 5 s.
+- **Photographic studio** (`photoreal-studio`): your `logo` on a steel plaque in low evening sun; the window and the leaves outside it move across the wall. 5 s.
+- **Still life** (`photoreal-demo`): the steel ball now hits the top, which staggers and settles, and flies off towards the lens. 4 s.
+- **New blocks for photographic scenes**: `photoreal/air.mjs` (an exact sunbeam, dust, steam) and `photoreal/still-life.mjs` (cup, branch in a vase, books, pear, lamp).
+- **Ink in water** (`fluid-ink`, `water: deep`, the default): a dish of real water with refraction, the ink's body and shadow, and a web of light. `water: flat` is the old look.
+- **Launch film with a mascot** (`kaventro-story`, `finish: studio`, the default): daylight on each scene's wall, a mascot in soft clay, panels and a phone that stand in space. `finish: flat` is the old page.
+- **Name bar and captions over footage** (`kaventro-overlay`, `finish: glass`, the default): smoked glass and a coloured chip on the word being said; the ground stays transparent. `finish: flat` is the bare text.
+- **An object comes apart** (`anatomy-svg`): a gridded mat, a real shadow, shaded faces, the line the parts slide along, and a light on the part being named.
+- Changed: the objects of the old room and studio (cube, sphere, plate, table, canister) are gone, and both light files are new. A scene of your own that imports `room/scene.mjs` or `studio/scene.mjs` needs a look.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.46.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 7 engines, 54 in the five engine releases.

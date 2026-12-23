@@ -9,6 +9,7 @@
   "own_files": [
     "../../skills/framemotion/assets/fluid-engine/README.md",
     "../../skills/framemotion/assets/fluid-engine/framemotion/player.html",
+    "../../skills/framemotion/assets/fluid-engine/framemotion/dish.js",
     "../../skills/framemotion/assets/fluid-engine/framemotion/driver.js",
     "../../skills/framemotion/assets/fluid-engine/framemotion/films/ink-drop.json",
     "../../skills/framemotion/assets/fluid-engine/framemotion/films/smoke-rise.json",

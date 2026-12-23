@@ -117,14 +117,17 @@
     g.globalCompositeOperation = 'source-over';
   }
 
-  const paper = SPEC.paper;
-  function present() {
+  const paper = SPEC.paper, dish = look === 'ink' && SPEC.water !== 'flat' ? window.inkDish(W, H, paper) : null;
+  function present(t) {
     render(null);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.filter = 'none';
     g.clearRect(0, 0, W, H);
-    if (look === 'ink') {
+    if (dish) {
+      dish.draw(canvas, t);
+      g.drawImage(dish.canvas, 0, 0);
+    } else if (look === 'ink') {
       g.filter = 'invert(1)';
       g.drawImage(canvas, 0, 0, W, H);
       g.filter = 'none';
@@ -150,7 +153,7 @@
     const steps = Math.round(Math.max(0, t) * fps) * sub;
     if (done < 0 || steps < done) reset();
     advanceTo(steps);
-    present();
+    present(steps * dt);
   };
   window.__ready = true;
 })();

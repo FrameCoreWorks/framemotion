@@ -42,6 +42,7 @@ test('the builders stop on a missing film, a bad colour or a bad setting', async
   await assert.rejects(BUILDERS.spritestack(entry('sprite-stack'), ENGINES, {background: 'x'}), /background is scene/);
   await assert.rejects(BUILDERS.fluid(entry('fluid-ink'), ENGINES, {film: 'no-such'}), /no film/);
   await assert.rejects(BUILDERS.fluid(entry('fluid-ink'), ENGINES, {look: 'lava'}), /look is ink, smoke or neon/);
+  await assert.rejects(BUILDERS.fluid(entry('fluid-ink'), ENGINES, {water: 'frozen'}), /water/);
   await assert.rejects(BUILDERS.fluid(entry('fluid-smoke'), ENGINES, {light_left: 'orange'}), /light_left is a #rrggbb colour or none/);
   for (const [id, tool] of [['sakuga-fx', 'sakuga'], ['sprite-stack', 'spritestack'], ['fluid-smoke', 'fluid']]) {
     const built = await BUILDERS[tool](entry(id), ENGINES, {});

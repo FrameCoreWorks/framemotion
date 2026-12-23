@@ -11,14 +11,15 @@ import {createGi} from './gi-material.mjs';
 
 /**
  * createBakedDemo({canvas, id, root, lights, look, bakeUrl, box, probe, shadow, place, focus, width, height,
- * fps, duration, samples, aperture, fov}): `root` is the scene's group (the same meshes the bake saw),
+ * fps, duration, samples, aperture, fov, fog, extras, live}): `root` is the scene's group (the same meshes the bake saw),
  * `lights` the bake's lights (its sun becomes a real-time light), `box` the room's {min, max} for the
  * box-projected reflections, `probe` the reflection probe's position, `shadow` optional {margin, distance}
  * (the shadow map frames the whole box grown by margin, 0.5 m by default), `place(t, camera)` the camera move and `focus`
- * the object kept sharp.
+ * the object kept sharp (or a function (t, target) that moves the point). `fog` from createAir in air.mjs, `extras` objects
+ * added after the reflections were taken (dust, steam) and `live(t, camera)` what else moves, called for every sub-frame.
  */
 export async function createBakedDemo({canvas, id, root, lights, look, bakeUrl, box, probe, shadow = {}, place, focus,
-  width = 540, height = 960, fps = 30, duration = 3, samples = 16, aperture = 0.004, fov = 42}) {
+  width = 540, height = 960, fps = 30, duration = 3, samples = 16, aperture = 0.004, fov = 42, fog = null, extras = [], live = null}) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: false, preserveDrawingBuffer: true});
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
@@ -28,6 +29,7 @@ export async function createBakedDemo({canvas, id, root, lights, look, bakeUrl, 
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color().setRGB(...lights.sky.horizon, THREE.LinearSRGBColorSpace);
+  scene.fog = fog;
   scene.add(root);
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -59,19 +61,20 @@ export async function createBakedDemo({canvas, id, root, lights, look, bakeUrl, 
   if (applied.stale.length) throw new Error(`light bake is stale for ${applied.stale.join(', ')}: bake the scene again`);
   gi.captureEnv(renderer, scene, {position: probe, boxMin: box.min, boxMax: box.max});
 
+  for (const o of extras) scene.add(o);
   const camera = new THREE.PerspectiveCamera(fov, width / height, 0.05, 30);
   renderer.compile(scene, camera);   // compile up front; a broken patched shader stops the page through the guard at the latest on the first frame
   const accum = createAccumCamera({THREE, renderer, width, height});
   const grade = createFilmGrade({THREE, renderer, width, height});
   const eye = new THREE.Vector3(), axis = new THREE.Vector3(), to = new THREE.Vector3(), target = new THREE.Vector3();
-  const prepare = (t) => place(t, camera);
+  const prepare = (t) => { place(t, camera); live?.(t, camera); };
   const engine = defineEngine({
     id, width, height, fps, duration,
     seek(t) {
       const frame = Math.min(Math.round(t * fps), Math.round(duration * fps) - 1);
       prepare(frame / fps);
       camera.updateMatrixWorld(true);
-      focus.getWorldPosition(target);
+      if (typeof focus === 'function') focus(frame / fps, target); else focus.getWorldPosition(target);
       const dist = to.subVectors(target, camera.getWorldPosition(eye)).dot(camera.getWorldDirection(axis));
       const hdr = accum.render({scene, camera, frame, fps, samples, shutter: 0.5, aperture, focus: dist, duration, prepare});
       grade.render(hdr, look, {seed: frame});

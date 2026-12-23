@@ -136,7 +136,14 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `gl-transition` (0.46.0) | improved | Two simple built-in pictures. Now a lake at sunrise with mist and pines, and a night city with haze, signs and a river that reflects it |
 | `tsparticles` (0.46.0) | improved | Paper on plain black. Now in a hall with two spotlights and a polished floor (`stage: lit`); `flat` stays |
 | `art-keynote-ui` (0.46.0) | improved | Flat navy cards. Now glass cards over a lit horizon; naming a `theme` in the spec gives flat cards |
+| `photoreal-room` (0.47.0) | new scene | A cube, a sphere and a plate in a room. Now a breakfast table in a beam of morning sun: steam, dust, leaves, books, a pear |
+| `photoreal-studio` (0.47.0) | new scene | Props on a table. Now a logo plaque in low evening sun, with the window and moving leaves thrown across the wall |
+| `photoreal-demo` (0.47.0) | improved | A ball that only rolled past. Now it hits the top, which staggers and settles |
+| `fluid-ink` (0.47.0) | improved | Ink on even paper. Now in a dish of water, with body, shadow, refraction and a web of light (`water: deep`); `flat` stays |
+| `kaventro-story` (0.47.0) | improved | Flat panels and a flat mascot. Now a daylit set, a clay mascot, panels and a phone in space (`finish: studio`); `flat` stays |
+| `kaventro-overlay` (0.47.0) | improved | Bare text over the footage. Now smoked glass and a chip on the word being said (`finish: glass`); `flat` stays |
+| `anatomy-svg` (0.47.0) | improved | An object on an empty ground. Now on a gridded mat with a real shadow, shaded faces, an assembly line and a light on the part being named |
 
-Tried and dropped: the studio light on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
+Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 
-Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above). Known to be plainer than the rest and left: `photoreal-room` and `photoreal-studio`, where a change of light means a new bake.
+Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above).
