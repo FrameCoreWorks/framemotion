@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.44.0 (2026-12-23)
+
+Trigger: the owner listened to the sounds made in code: strings and harp are natural, poured water and drops sound electronic, and the groove has no depth of a real one.
+
+- **Water no longer sings:** `drop()` and `pour()` are rebuilt against recordings of real water. A bubble now lives a few thousandths of a second, as its size dictates, instead of ringing with a climbing pitch; a drop is two sounds, as in recordings: the low knock of the landing and, a seventh of a second later, the bright bubble of the droplet falling back; every seed is another drop; a pour is a dense, uneven crowd of tiny bubbles. `splash()` and `rain()` use the same bubble. `vessel` is the real height in metres (default now 0.12, a mug).
+- **A real recording that follows the picture** (new `recorded.py`): `follow()` lays the texture of a recording (water, rain, fire, a crowd) along the picture's own curve, for any length, choosing strong moments for a strong flow; `events()` cuts out its single sounds. For close-ups, where a recording is the thing itself.
+- **A band instead of a drum machine:** the guide says which recorded instruments and which room make a groove sound played, and when the electronic kit is right.
+- **A better check:** the local listening model passed the old water, so the guide now asks for a comparison with a real recording for sounds people know by heart.
+- Evidence (Claude cloud sandbox): band levels, length of events and unevenness of the new pour lie near or within the spread of five recordings; a new test fails on the old water and passes on the new. The recordings were used for comparison only and are not in the package.
+- The owner's ear: the groove played by the band is "as it should be"; the first round of water "much better", with a wish for more realism, which the two-part drop and `recorded.py` answer.
+- `NOT_RUN`: the owner's ear on the second round of water, macOS, a client's film.
+
 ## 0.43.0 (2026-12-23)
 
 Trigger: the same owner request as 0.41.0. 3 more engines, 43 in the three releases.
