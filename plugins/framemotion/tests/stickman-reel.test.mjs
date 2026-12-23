@@ -53,5 +53,8 @@ test('a stickman frame does not depend on the frames drawn before it', {skip: br
 test('stickman-vertical: a frame inside a scene is the same drawn first or after another scene', {skip: browserSkip, timeout: 300000}, async () => {
   const first = await kit.renderFrames('stickman-vertical', {frames: [535], once: true});
   const after = await kit.renderFrames('stickman-vertical', {frames: [229, 535], once: true});
-  assert.equal(first.frames[0].hash, after.frames[1].hash);
+  // The numbers tell missing speed lines (mean moves) from a different edge of a stroke (it does not).
+  const {hash: a, png: _a, ...alone} = first.frames[0];
+  const {hash: b, png: _b, ...later} = after.frames[1];
+  assert.equal(a, b, `drawn first ${JSON.stringify(alone)}, drawn later ${JSON.stringify(later)}`);
 });

@@ -20,7 +20,7 @@ node kit/render-engine.mjs --engine bot-avatar-reel --params '{"avatar":"cat","v
 | `film` | per engine | a film in `framemotion/films` or the path to your own (below) |
 | `avatar` | per engine | built in: controller, barbell, mug, lightbulb, chat, sprout, watering-can; gallery: book, brain, bull, bunny, camera, cat, cloud, egg, ghost, magnifier, paint-brush, palette, rocket, shield, star, witch-hat; or the path to a definition JSON |
 | `color`, `eye_color` | the avatar's own, `#151515` | brand colours as `#rrggbb` |
-| `material` | `flat` | `flat` (solid colour), `glass` (tinted glass with reflections) or `fluffy` (fur); glass and fluffy need WebGL2 and take longer per frame |
+| `material` | `clay` | `clay` (a soft modelled body under a warm lamp, polished eyes, a shadow that stays on the floor when it jumps; [our own](framemotion/clay.js), no WebGL), `flat` (solid colour, for a brand's flat mark), `glass` (tinted glass with reflections) or `fluffy` (fur); glass and fluffy need WebGL2 and take longer per frame |
 | `background` | `#ffffff` | a colour, or `none` for a transparent overlay (lay it over footage in FrameCut or over another engine's scene) |
 | `voice` | none | a WAV voice-over (or an envelope JSON `{rate, values}`): the talking state follows its loudness |
 | `mouth` | `auto` | the mouth FrameMotion draws under the eyes: `auto` (only while talking), `always` or `none` |
@@ -92,5 +92,5 @@ writes `site-bot/bot-avatar.js` (the package and a small helper in one file, abo
 
 - `talking`, `listening`, `nodding` and the colour, look, turn and place tracks are ours; upstream marks its interface for own states experimental, so a package update is tested here before the pin moves.
 - `glass` and `fluffy` in a film use the package's canvas painter (`dist/dom/paint.js`), which is not a public entry point; the pin is exact and the engine test renders both, so an update that moves it fails the test, not a delivery.
-- Measured in the Claude cloud sandbox (Chromium, software WebGL): flat about 0.1 s and glass about 0.3 s per 1080×1920 frame. On a graphics card: `NOT_RUN`.
+- Measured in the Claude cloud sandbox (Chromium, software WebGL): clay about 0.4 s, flat about 0.1 s and glass about 0.3 s per 1080×1920 frame. On a graphics card: `NOT_RUN`.
 - One bot per film; for two, render each as an overlay and compose them.

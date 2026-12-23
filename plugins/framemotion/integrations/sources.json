@@ -53,7 +53,7 @@
       "status": "adapted",
       "bundled_commit": "37d2e78dcb333ab30c3338e28ed4a690364ea014",
       "conditions": [
-        "web original bundled in full since 0.4.0 in skills/framemotion/assets/library/hairline/ at 37d2e78"
+        "web original bundled since 0.4.0 in skills/framemotion/assets/library/hairline/ at 37d2e78; its website, fixtures and own tests left out since 0.36.0"
       ]
     },
     {

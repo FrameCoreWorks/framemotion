@@ -3,8 +3,15 @@
 // 1080×1920 reel looks like the 540×960 preview. `options` in the settings replaces any part, in
 // pixels of the real frame. Colours are tsParticles 4's `paint.color`. Interactions are off: a film
 // has no pointer.
+// The paper-* looks are not simulated by the library: paper.mjs draws them (lit, turning paper), see there.
 export const PRESETS = {
-  /** Confetti falling and spinning across the frame. */
+  /** Paper confetti shot up from both lower corners, then fluttering down. */
+  'paper-cannons': () => ({paper: 'cannons'}),
+  /** One pop from a point (`at`), e.g. behind a logo or a number. */
+  'paper-burst': () => ({paper: 'burst'}),
+  /** Paper falling from above all through the film. */
+  'paper-fall': () => ({paper: 'fall'}),
+  /** Flat, graphic confetti falling and spinning across the frame. */
   confetti: (k, a) => ({
     particles: {
       number: {value: Math.round(170 * a)},

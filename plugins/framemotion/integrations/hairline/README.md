@@ -1,6 +1,6 @@
 # hairline: decision map
 
-Reviewed 2026-10-26 at [`37d2e78`](https://github.com/lucasmarkes/hairline/tree/37d2e78dcb333ab30c3338e28ed4a690364ea014) (package `@lucasmarkes/hairline` 0.5.1, MIT, Copyright (c) 2026 Lucas Marques, [licence](LICENSE)) after the owner sent the repository and chose option 3: a registry entry, the method restated, and a seekable video kit written for Studio. The repository was read as data; none of its scripts was run. No file of it is copied into the video kit except the licence. Since FrameMotion 0.4.0 the whole repository (the web original) is also bundled byte for byte in `skills/framemotion/assets/library/hairline/` for web figures (hashes in `source-manifest.json` here).
+Reviewed 2026-10-26 at [`37d2e78`](https://github.com/lucasmarkes/hairline/tree/37d2e78dcb333ab30c3338e28ed4a690364ea014) (package `@lucasmarkes/hairline` 0.5.1, MIT, Copyright (c) 2026 Lucas Marques, [licence](LICENSE)) after the owner sent the repository and chose option 3: a registry entry, the method restated, and a seekable video kit written for Studio. The repository was read as data; none of its scripts was run. No file of it is copied into the video kit except the licence. Since FrameMotion 0.4.0 the web original (without its website, fixtures and own tests since 0.36.0) is also bundled byte for byte in `skills/framemotion/assets/library/hairline/` for web figures (hashes in `source-manifest.json` here).
 
 | Part | Decision | Where in Studio |
 | --- | --- | --- |

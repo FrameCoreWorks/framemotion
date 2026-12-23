@@ -1,6 +1,6 @@
 # Hairline (web original) in FrameMotion
 
-The original Hairline repository by Lucas Marques, bundled in full in [`upstream/`](upstream/) at commit `37d2e78dcb333ab30c3338e28ed4a690364ea014` (Copyright (c) 2026 Lucas Marques, MIT, [licence](upstream/LICENSE)): the `@lucasmarkes/hairline` 0.5.1 library ([`packages/hairline`](upstream/packages/hairline/)), the [create](upstream/skills/hairline-create/SKILL.source.md) skill (one figure as one HTML file, with `build.mjs`, `validate.mjs` and the `look.mjs` check) and the [adopt](upstream/skills/hairline-adopt/SKILL.source.md) skill (the library in an existing project), plus its registry and fixtures.
+The original Hairline repository by Lucas Marques, bundled in [`upstream/`](upstream/) at commit `37d2e78dcb333ab30c3338e28ed4a690364ea014` (Copyright (c) 2026 Lucas Marques, MIT, [licence](upstream/LICENSE)): the `@lucasmarkes/hairline` 0.5.1 library ([`packages/hairline`](upstream/packages/hairline/)), the [create](upstream/skills/hairline-create/SKILL.source.md) skill (one figure as one HTML file, with `build.mjs`, `validate.mjs` and the `look.mjs` check) and the [adopt](upstream/skills/hairline-adopt/SKILL.source.md) skill (the library in an existing project), plus its registry. The upstream's website, consumer fixtures and own test suite are left out since 0.36.0 (nothing here used them); find them at the pinned commit. Its release scripts need them, so run those from the original repository.
 
 ## Which Hairline
 

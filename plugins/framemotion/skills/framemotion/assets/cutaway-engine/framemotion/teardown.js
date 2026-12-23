@@ -262,6 +262,10 @@ function buildLayer(s, L, env, rnd) {
     const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), new THREE.LineBasicMaterial({color: '#FFFFFF', transparent: true, opacity: 0.45}));
     g.add(edges);
   }
+  else if (L.face !== 'frame') {   // a fine line of light around the top edge, so a dark part stands off a dark ground
+    const edge = Math.min(0.09, h * 0.36), at = roundedRect(w + 2 * edge, l + 2 * edge, r + edge).getPoints(20).map((p) => new THREE.Vector3(p.x, h - edge, -p.y));
+    g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(at), new THREE.LineBasicMaterial({color: '#FFFFFF', transparent: true, opacity: s.theme === 'light' ? 0.5 : 0.34})));
+  }
   const k = Math.min(w, l), lift = 0.004;
   const chipMat = new THREE.MeshStandardMaterial({color: '#15171A', roughness: 0.4, metalness: 0.4});
   const shieldMat = new THREE.MeshStandardMaterial({color: '#B9BDC3', roughness: 0.3, metalness: 1});
@@ -341,7 +345,7 @@ function overlay(app, s, wide) {
     .td-lbl { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: opacity; }
     .td-num { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: ${s.accent}; margin-right: 0.6em; }
     .td-name { font-weight: 700; }
-    .td-note { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 0.8em; opacity: 0.75; margin-top: 0.3em; padding-left: 2.7em; }
+    .td-note { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 0.8em; opacity: 0.75; margin-top: 0.3em; padding-left: 2.25em; }
     .td-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }`;
   document.head.appendChild(css);
   const root = document.createElement('div');
@@ -377,7 +381,7 @@ export function runTeardown(spec) {
     scene.background = painted([540, 960], (x, cw, ch) => {   // a pool of light behind the object, not an even wall
       const g = x.createRadialGradient(cw * 0.42, ch * 0.5, 0, cw * 0.42, ch * 0.5, ch * 0.7);
       const tint = (k, li) => `#${new THREE.Color(li).lerp(new THREE.Color(s.accent), k).getHexString()}`;
-      if (light) { g.addColorStop(0, '#FBFAF7'); g.addColorStop(1, tint(0.05, '#CFCCC5')); } else { g.addColorStop(0, tint(0.045, '#24272D')); g.addColorStop(0.55, tint(0.015, '#121419')); g.addColorStop(1, '#08090B'); }
+      if (light) { g.addColorStop(0, '#FBFAF7'); g.addColorStop(1, tint(0.05, '#CFCCC5')); } else { g.addColorStop(0, tint(0.09, '#343942')); g.addColorStop(0.55, tint(0.03, '#171A21')); g.addColorStop(1, '#08090B'); }
       x.fillStyle = g; x.fillRect(0, 0, cw, ch);
     });
     const key = new THREE.DirectionalLight('#FFF3E4', light ? 1.7 : 2.1);
@@ -397,7 +401,7 @@ export function runTeardown(spec) {
     let y = 0;
     for (let j = n - 1; j >= 0; j--) { rest[j] = y; y += levelH[j]; }
     // a tall frame has room for a taller stack, so its levels spread further apart and overlap less
-    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.27 : 0.17);
+    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.38 : 0.17);
     const spread = [...Array(n)].map((_, j) => stackH / 2 + ((n - 1) / 2 - j) * gap);
     for (const Lr of layers) model.add(Lr.group);
     // Parts throw soft shadows on the parts below, which is what tells how far apart they hang.
@@ -463,11 +467,11 @@ export function runTeardown(spec) {
     };
 
     // ---- the camera: orbit values [az, el, dist, tx, ty, tz, cx, cy] fitted to the frame at load
-    const box = new THREE.Box3(), corners = [...Array(8)].map(() => new THREE.Vector3());
+    const corners = [...Array(8)].map(() => new THREE.Vector3());
     // The object's frame keeps clear of the header, the bottom fifth of a tall film and the label column.
     // With labels it is the left part of the frame; the closed object at the start and end sits in the middle,
     // a little looser, so opening the stack does not pull the camera far back.
-    const LABELLED = wide ? {x0: 0.06, x1: 0.58, y0: 0.25, y1: 0.92} : {x0: 0.03, x1: 0.53, y0: 0.21, y1: 0.8};
+    const LABELLED = wide ? {x0: 0.06, x1: 0.58, y0: 0.25, y1: 0.92} : {x0: 0.04, x1: 0.51, y0: 0.24, y1: 0.8};
     const HERO = wide ? {x0: 0.22, x1: 0.78, y0: 0.24, y1: 0.92} : {x0: 0.1, x1: 0.9, y0: 0.24, y1: 0.82};
     let area = LABELLED;
     const place = (o) => {
@@ -482,9 +486,9 @@ export function runTeardown(spec) {
     const fits = (objs) => {
       model.updateMatrixWorld(true);
       for (const o of objs) {
-        box.setFromObject(o);
-        const {min, max} = box;
-        corners.forEach((c, k) => c.set(k & 1 ? max.x : min.x, k & 2 ? max.y : min.y, k & 4 ? max.z : min.z));
+        // the part's own corners, turned with it: a box around the turned part would leave the frame half empty
+        const Lr = layers[all.indexOf(o)];
+        corners.forEach((c, k) => o.localToWorld(c.set((k & 1 ? 1 : -1) * Lr.w / 2, k & 2 ? Lr.h + 0.15 : 0, (k & 4 ? 1 : -1) * Lr.l / 2)));
         for (const c of corners) {
           const p = st.project(c);
           if (p.x < area.x0 * W() || p.x > area.x1 * W() || p.y < area.y0 * H() || p.y > area.y1 * H()) return false;
@@ -508,7 +512,7 @@ export function runTeardown(spec) {
     const centreOf = (i) => [layers[i].L.x, spread[layers[i].L.level] + layers[i].h / 2, layers[i].L.z];
     const middle = [0, stackH / 2, 0];
     const hero = fit(0, 32, 40, middle, all, HERO);
-    const opened = fit(B.exploded, 22, 32, middle, all);
+    const opened = fit(B.exploded, wide ? 22 : 14, 32, middle, all);   // a tall frame looks along the object: narrower, so larger
     const keys = [[0, hero], [B.explode[0][0], hero], [B.exploded, opened], [B.drawn + B.read, [...opened.slice(0, 2), opened[2] * 0.97, ...opened.slice(3)]]];
     // A focus part slides out and the camera turns towards it, with the whole stack kept inside the frame, so
     // nothing runs over the title or the labels.
@@ -564,12 +568,15 @@ export function runTeardown(spec) {
         layout();
         const u = fs / (wide ? 34 : 42);
         // labels: one row per named part in the right column, in screen order, inside the object's band, never overlapping
-        const colX = Math.min((wide ? 0.62 : 0.6) * W(), W() * 0.96 - longest - 22 * u), rowH = (s.layers.some((L) => L.note) ? 2.5 : 1.6) * fs;
+        const colX = Math.min((wide ? 0.62 : 0.6) * W(), W() * 0.96 - longest - 22 * u), rowH = (s.layers.some((L) => L.note) ? (wide ? 3 : 3.2) : 1.6) * fs;
         const top = LABELLED.y0 * H() + 0.75 * fs, bottom = LABELLED.y1 * H() - 1.5 * fs;
         const rows = order.map((i) => ({i, a: anchor(i)}));
         const step = rows.length > 1 ? Math.min(rowH, (bottom - top) / (rows.length - 1)) : rowH;
         let yPrev = -Infinity;
-        for (const r of rows) { r.y = Math.max(r.a.y, top, yPrev + step); yPrev = r.y; }
+        // a tall frame has room to space the labels evenly over the height of the stack; a wide one keeps each by its part
+        const first = rows.length ? Math.max(rows[0].a.y, top) : 0, last = rows.length ? Math.min(rows[rows.length - 1].a.y, bottom) : 0;
+        const even = !wide && rows.length > 1 ? Math.max(step, (last - first) / (rows.length - 1)) : step;
+        for (const r of rows) { r.y = wide ? Math.max(r.a.y, top, yPrev + step) : (yPrev === -Infinity ? first : yPrev + even); yPrev = r.y; }
         const over = yPrev - bottom;
         if (over > 0) for (const r of rows) r.y -= over;
         const fade = 1 - prog(t, ...B.labelsOut);
@@ -577,7 +584,7 @@ export function runTeardown(spec) {
         for (const r of rows) {
           const L = labels[r.i], [a, b] = B.labels[r.i];
           const draw = smooth((t - a) / (b - a));
-          const lit = focusOf(t, r.i), dim = (1 - 0.5 * anyFocus * (1 - lit)) * fade;
+          const lit = focusOf(t, r.i), dim = (1 - 0.4 * anyFocus * (1 - lit)) * fade;
           const x1 = colX - 14 * u, len = Math.hypot(x1 - r.a.x, r.y - r.a.y) + 40 * u;
           L.line.setAttribute('points', `${r.a.x},${r.a.y} ${x1},${r.y} ${x1 + 26 * u},${r.y}`);
           L.line.setAttribute('stroke', lit > 0.5 ? s.accent : ink);

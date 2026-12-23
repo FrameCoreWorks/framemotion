@@ -1,1 +1,1 @@
-{"destination": "Riverside Studio", "minutes": 14, "distance": 4.2, "unit": "km", "accent": "#2f7cf6", "seed": 7}
+{"destination": "Riverside Studio", "minutes": 14, "distance": 4.2, "unit": "km", "accent": "#2f7cf6", "seed": 7, "words": {"arrived": "Arrived", "min": "min", "in": "in", "to_go": "to go"}, "locale": "en-GB", "places": ["North Quay", "Botanic Gardens", "Market Hall", "Elm Park", "The Canal"]}

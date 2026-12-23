@@ -37,7 +37,9 @@ const shapePath = (kind, x, y, R) => { const p = new Path2D();
   else p.arc(x, y, R, 0, Math.PI * 2);
   return p; };
 const dark = (col, k = 0.72) => PAINT.rgb(PAINT.hex(col).map(v => v * k)), light = col => PAINT.rgb(PAINT.hex(col).map(v => v + (255 - v) * 0.4));
-let S, levels, flow;
+// FrameMotion: data.art on the spec (the centre), a point or an enter names a flat picture from framemotion/flat-art.js; with any picture the centre and the points are drawn larger.
+let S, levels, flow, NR = 46;
+const artOf = (q) => q && q.data && q.data.art;
 return {
   fonts: ['PuHui-Heavy', 'PuHui-Medium'],
   safe: true,
@@ -46,27 +48,28 @@ return {
     PL = ctx.pal; if (PL) ({ P, ACC, CPAL } = fromPal(PL)); else { P = P0; ACC = ACC0; CPAL = CPAL0; }
     flow = !!ctx.data.flow;
     const y0 = safe.top + (ctx.of('title').length ? (ctx.portrait ? 300 : 210) * u : 60 * u), y1 = H - safe.bottom - 40 * u;
-    const R = (ctx.portrait ? 160 : 140) * u, cx = W / 2, cy = (y0 + y1) / 2 + (ctx.portrait ? 0 : 30 * u);
+    const arty = !!ctx.data.art || ctx.cues.some(artOf); NR = arty ? (ctx.portrait ? 98 : 88) : 46;
+    const R = (arty ? (ctx.portrait ? 200 : 170) : ctx.portrait ? 160 : 140) * u, cx = W / 2, cy = (y0 + y1) / 2 + (ctx.portrait ? 0 : 30 * u);
     S = { cx, cy, R, stars: Array.from({ length: 160 }, () => ({ x: r() * W * 1.4 - W * 0.2, y: r() * H * 1.4 - H * 0.2, r: (0.8 + r() * r() * 3) * u, ph: r() * 6.28, sp: 1 + r() * 2.5 })),
       bokeh: Array.from({ length: 10 }, () => ({ x: r() * W * 1.3 - W * 0.15, y: r() * H * 1.3 - H * 0.15, r: (60 + r() * 150) * u, ph: r() * 6.28, a: 0.035 + r() * 0.04 })),
       motes: Array.from({ length: 24 }, () => ({ x: r() * W, y: r() * H, ph: r() * 6.28, d: 0.8 + r() * 0.5, s: (2 + r() * 3) * u })) };
     // 分层：enter 把后面的 point 放进新的一层
     const cs0 = styleFor(ctx.data.center || '', ctx.data.center_style || {});
-    levels = [{ start: 0, center: ctx.data.center || '', col: cs0.color, style: cs0, img: ctx.data.image ? ctx.IMG[ctx.data.image] : null, pts: [], hls: [] }];
+    levels = [{ start: 0, center: ctx.data.center || '', col: cs0.color, style: cs0, img: ctx.data.image ? ctx.IMG[ctx.data.image] : null, art: ctx.data.art, pts: [], hls: [] }];
     for (const q of ctx.cues) {
       const L = levels[levels.length - 1];
       if (q.kind === 'point') L.pts.push(q);
       else if (q.kind === 'highlight') L.hls.push(q);
       else if (q.kind === 'enter') { const D = q.dur || 1.6; L.exit = { q, at: q.at, D, sw: q.at + D * 0.55, idx: q.data && q.data.index };
-        levels.push({ start: q.at + D * 0.55, end0: q.at + D, center: '', col: null, pts: [], hls: [], from: L }); }
+        levels.push({ start: q.at + D * 0.55, end0: q.at + D, center: '', col: null, art: artOf(q), pts: [], hls: [], from: L }); }
     }
     // 每层的节点位置（横竖屏同一套角度：≤3 上半圈左→右，≥4 从左边起顺时针一整圈）
-    const lab = 46 * u + 70 * u + 45 * u;                               // 节点半径＋标签偏移＋半个标签高：最下面的标签也要在 y1 之内
-    const rx = ctx.portrait ? W * 0.34 : Math.min(W * 0.32, 640 * u), ryHalf = Math.min(y1 - y0, H) * (ctx.portrait ? 0.3 : 0.42), ryRing = Math.min((y1 - y0) * (ctx.portrait ? 0.34 : 0.36), y1 - cy - lab, cy - y0 - 60 * u);
+    const lab = NR * u + (arty ? 58 : 70) * u + 45 * u;                               // 节点半径＋标签偏移＋半个标签高：最下面的标签也要在 y1 之内
+    const rx = ctx.portrait ? W * 0.34 : Math.min(W * 0.32, 640 * u), ryHalf = Math.min(y1 - y0, H) * (ctx.portrait ? 0.3 : 0.42), ryRing = Math.min((y1 - y0) * (ctx.portrait ? 0.34 : 0.36), y1 - cy - lab, cy - y0 - (arty ? NR : 60) * u);
     levels.forEach((L, li) => {
       const n = L.pts.length, ring = n >= 4;
       L.orbit = { rx, ry: ring ? ryRing : ryHalf, ring };
-      L.nodes = L.pts.map((q, i) => { const ang = ring ? Math.PI + i / n * Math.PI * 2 : Math.PI + (i + 0.5) / n * Math.PI;
+      L.nodes = L.pts.map((q, i) => { const ang = ring ? Math.PI + (i + (arty && !ctx.portrait && n % 2 === 0 ? 0.5 : 0)) / n * Math.PI * 2 : Math.PI + (i + 0.5) / n * Math.PI;
         const ry = ring ? ryRing : ryHalf; return { q, i, x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry, col: (q.data && q.data.color) || ACC[(i + li * 2) % ACC.length] }; });
       if (L.exit) { const nd = L.exit.idx != null ? L.nodes[L.exit.idx] : L.nodes.filter(z => z.q.at <= L.exit.at).pop() || L.nodes[L.nodes.length - 1];
         L.exit.node = nd; const N = levels[li + 1]; N.col = nd ? nd.col : ACC[0]; N.center = L.exit.q.text || (nd && nd.q.text) || '';
@@ -108,7 +111,7 @@ function camAt(L, t, ctx) {
   const ex = L.exit;
   if (ex && t >= ex.at && ex.node) {                                      // 推进：对数缩放，节点平滑移到画面中心，推到它的圆盖满屏
     const base = CAM.track({}, L.events, ex.at), e = MO.cubicIn(clamp((t - ex.at) / (ex.sw - ex.at)) ) * 0.5 + MO.cubicInOut(clamp((t - ex.at) / (ex.sw - ex.at))) * 0.5;
-    return CAM.pushTo(base, ex.node.x, ex.node.y, CAM.coverZoom(46 * ctx.u) * 1.2, e, e);
+    return CAM.pushTo(base, ex.node.x, ex.node.y, CAM.coverZoom(NR * ctx.u) * 1.2, e, e);
   }
   return CAM.track({}, L.events, t);
 }
@@ -141,9 +144,11 @@ function drawLevel(c, k, t, ctx) {
     const breath = 1 + 0.018 * Math.sin(t * 1.7), shape = shapePath(st.shape, cx, cy, R * breath);
     if (!PL) TOON.glow(g, cx, cy, R * 2.4, light(col), 0.28);
     TOON.flat(g, shape, col, dark(col), light(col), [-18 * u, 14 * u], [-6 * u, 5 * u]);
+    const skin = { paper: PL ? PAL.mix(PL.bg, '#FFF8EA', 0.93) : '#FFF8EA', ink: PL ? (PAL.dark(PL) ? PL.bg : PL.ink) : '#1B1A17' }, second = (c0) => ACC.find((a) => a !== c0) || ACC[0];
+    if (L.art) { g.save(); g.globalAlpha = pull; g.clip(shape); FLAT_ART.draw(g, L.art, cx, cy, R * breath * (st.shape === 'circle' ? 1 : 1.25), { col, other: second(col), ...skin }, t); g.restore(); }
     if (L.img) { g.save(); g.clip(shapePath(st.shape, cx, cy, R * 0.9)); MD.cover(g, L.img, { x: cx - R, y: cy - R, w: 2 * R, h: 2 * R }); g.restore(); }
     if (st.ring) { g.save(); g.globalAlpha = pull; g.strokeStyle = P.ring; g.lineWidth = 6 * u; g.beginPath(); g.ellipse(cx, cy, R * 1.55, R * 0.35, -0.25, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.restore(); }
-    if (L.center && !L.img) { const f = TY.fitFloor(g, L.center, R * 1.7, 56 * u, 'PuHui-Heavy', { maxLines: 3, floor: 30 * u, balance: true });   // 名字放进中心物里：先缩字号到下限，再折行，再截断
+    if (L.center && !L.img && !L.art) { const f = TY.fitFloor(g, L.center, R * 1.7, 56 * u, 'PuHui-Heavy', { maxLines: 3, floor: 30 * u, balance: true });   // 名字放进中心物里：先缩字号到下限，再折行，再截断
       g.save(); g.globalAlpha = pull; g.font = `${f.size}px "PuHui-Heavy"`; g.fillStyle = PL ? PAL.on(col, [PL.surface, PL.ink, PL.bg]) : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       f.lines.forEach((ln, i) => g.fillText(ln, cx, cy + (i - (f.lines.length - 1) / 2) * f.size * 1.1)); g.restore(); }
     else if (L.center) { const f = TY.fit(g, L.center, R * 3, 44 * u, 'PuHui-Heavy', { maxLines: 1, min: 0.6 });   // 有图：名字放到下方白胶囊里
@@ -153,10 +158,11 @@ function drawLevel(c, k, t, ctx) {
     for (const nd of L.nodes) {
       const l = ctx.lt(t, nd.q.at); if (l <= 0) continue;
       const on = hNow && hNow.node === nd, a = 1 - 0.65 * dimK * (on ? 0 : 1);
-      const pop = MO.backOut(clamp(l / 0.5), 1.1), fy = l > 0.5 ? MO.float(t, 7 * u, 3.4, nd.i * 1.9) * clamp((l - 0.5) / 0.6) : 0, nr = 46 * u * pop * (on ? 1 + 0.15 * dimK : 1);
+      const pop = MO.backOut(clamp(l / 0.5), 1.1), fy = l > 0.5 ? MO.float(t, 7 * u, 3.4, nd.i * 1.9) * clamp((l - 0.5) / 0.6) : 0, nr = NR * u * pop * (on ? 1 + 0.15 * dimK : 1);
       g.save(); g.globalAlpha = a;
       if (!PL) TOON.glow(g, nd.x, nd.y + fy, nr * (on ? 4.2 : 2.6), nd.col, on ? 0.7 : 0.45);
       TOON.flat(g, TOON.circle(nd.x, nd.y + fy, nr), nd.col, dark(nd.col), PL ? light(nd.col) : '#ffffff', [-8 * u, -8 * u], [-3 * u, -3 * u]);
+      if (artOf(nd.q)) { g.save(); g.globalAlpha = a * (L.exit && L.exit.node === nd ? 1 - clamp((t - L.exit.at) / (L.exit.sw - L.exit.at) * 1.5) : 1); FLAT_ART.draw(g, artOf(nd.q), nd.x, nd.y + fy, nr * 0.985, { col: nd.col, other: second(nd.col), ...skin }, t + nd.i); g.restore(); }
       if (l < 1.0) { const rp = clamp(l / 0.9); g.save(); g.globalAlpha = (1 - rp) * 0.55 * a; g.strokeStyle = nd.col; g.lineWidth = 4 * u * (1 - rp); g.beginPath(); g.arc(nd.x, nd.y + fy, nr * (1.1 + rp * 1.5), 0, 7); g.stroke(); g.restore(); }
       if (flow) { g.font = `${30 * u * pop}px "PuHui-Heavy"`; g.fillStyle = PL ? PAL.on(nd.col, [PL.surface, PL.ink, PL.bg]) : P.pillInk; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(nd.i + 1), nd.x, nd.y + fy + 2 * u); }
       const gone = L.exit ? 1 - clamp((t - L.exit.at) / 0.2) : 1;   // 钻进去时：推进一开始这一层的标签全收掉（不然被放大成半屏白块，邻居的也会）
@@ -164,7 +170,7 @@ function drawLevel(c, k, t, ctx) {
         const sc = lp * (on ? 1 + 0.18 * dimK : 1);
         const lf = TY.fitFloor(g, nd.q.text || '', ctx.W * 0.44 - 56 * u, (ctx.portrait ? 44 : 38) * u, 'PuHui-Medium', { maxLines: 1, floor: 30 * u }), lab = lf.lines[0] || '';   // 长标签先缩到下限，再截断加「…」，不缩到看不清
         g.font = `${lf.size}px "PuHui-Medium"`; const tw = g.measureText(lab).width, bw = tw + 56 * u, bh = 70 * u;
-        const ly = nd.y + fy + (nd.y < cy - R * 0.5 && ctx.portrait ? -nr - 70 * u : nr + 70 * u);   // 标签放节点下方（竖屏上半圈放上方）
+        const ly = nd.y + fy + (nd.y < cy - R * 0.5 && ctx.portrait ? -nr - (NR > 46 ? 58 : 70) * u : nr + (NR > 46 ? 58 : 70) * u);   // 标签放节点下方（竖屏上半圈放上方）
         const z = cam.z || 1, vx0 = cam.x - ctx.W / 2 / z, vx1 = cam.x + ctx.W / 2 / z, hw = bw * sc / 2 + 20 * u / z;   // 当前镜头里看得见的世界范围（慢推会把边上的标签推出画）
         const lx = nd.x > vx0 && nd.x < vx1 ? (vx1 - vx0 > 2 * hw ? clamp(nd.x, vx0 + hw, vx1 - hw) : cam.x) : nd.x;   // 节点在画里，标签就夹回画里
         g.translate(lx, ly); g.scale(sc, sc);

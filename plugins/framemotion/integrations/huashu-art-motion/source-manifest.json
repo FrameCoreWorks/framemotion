@@ -477,7 +477,10 @@
     {
       "source_path": "scripts/engine/clips/y1_kurzgesagt.js",
       "destination_path": "../../skills/framemotion/assets/art-engine/scripts/engine/clips/y1_kurzgesagt.js",
-      "sha256": "5f507ef90222f335048cb167535f910fda789d7cd2fba1fc8695c0c4a1f4c6b6"
+      "sha256": "5f507ef90222f335048cb167535f910fda789d7cd2fba1fc8695c0c4a1f4c6b6",
+      "changed": true,
+      "current_sha256": "92027bc239c49602b3085f202a1800b3bd1203c59459ba75eb3f8e3a8eb7ad30",
+      "change": "marked by a FrameMotion comment: data.art names a flat picture from framemotion/flat-art.js for the centre and the points, which are then drawn larger; an even ring of points in a wide frame starts half a step on, clear of the centre's name"
     },
     {
       "source_path": "scripts/engine/clips/y2_vox.js",

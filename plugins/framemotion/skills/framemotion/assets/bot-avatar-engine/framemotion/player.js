@@ -11,6 +11,7 @@
 import {avatarFrame, renderAvatarSvg} from 'open-bot-avatar';
 import {glass} from 'open-bot-avatar/materials/glass';
 import {fluffy} from 'open-bot-avatar/materials/fluffy';
+import {clay, feet} from './clay.js';
 // The package's own canvas painter (dist/dom/paint.js), which its live avatars use for the glass and fluffy
 // materials. It is not a public entry point: FrameMotion's builder aliases this name to the pinned file, and the
 // engine test renders both materials, so a package update that moves it fails there, not in a delivery.
@@ -156,8 +157,9 @@ function optionsAt(t) {
 }
 
 /** The flat bot at t as an SVG string (200-unit box around its own 0..100 box, so ribbons and turns fit). */
-function svgAt(t) {
-  const {options, ink, talk, open} = optionsAt(t);
+function svgAt(t, eyes = true) {
+  const {options, ink: own, talk, open} = optionsAt(t), ink = eyes ? own : options.color;
+  options.eyeColor = ink;
   let svg = renderAvatarSvg(def, options);
   if (showMouth(talk)) {
     const mo = mouthOf(avatarFrame(def, options), open);
@@ -172,11 +174,51 @@ function clear() {
   if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
 }
 
+const picture = async (svg) => { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); return img; };
+let standing = null;   // where the bot's own bottom edge is when it only stands there, in the units of its 200-unit box
+async function footline() {
+  const c = new OffscreenCanvas(400, 400), k = c.getContext('2d');
+  k.drawImage(await picture(renderAvatarSvg(def, {time: 0, depth: SPEC.depth}).replace('viewBox="0 0 100 100"', 'viewBox="-50 -50 200 200" width="400" height="400"')), 0, 0, 400, 400);
+  return (feet(k.getImageData(0, 0, 400, 400)) + 1) / 2;
+}
+async function drawClay(t, x0, y0, unit, middle) {
+  standing ??= await footline();
+  const rest = y0 + standing * unit;
+  // only the part of the bot's 200-unit box that is on the canvas
+  const left = Math.max(0, Math.floor(x0)), top = Math.max(0, Math.floor(y0)), size = 200 * unit;
+  const w = Math.min(W, Math.ceil(x0 + size)) - left, h = Math.min(H, Math.ceil(y0 + size)) - top;
+  clear();
+  if (w < 2 || h < 2) return;
+  const crop = async (svg) => {
+    const c = new OffscreenCanvas(w, h), k = c.getContext('2d', {willReadFrequently: true});
+    k.imageSmoothingQuality = 'high';
+    k.drawImage(await picture(svg), x0 - left, y0 - top, size, size);
+    return [c, k, k.getImageData(0, 0, w, h)];
+  };
+  const [[, , body], [c, k, full]] = [await crop(svgAt(t, false)), await crop(svgAt(t))];
+  // the shadow stays on the floor: sharp and dark when the bot stands, wide and pale when it is in the air
+  const low = feet(body), air = Math.max(0, Math.min(1, (rest - (top + low)) / (30 * unit)));
+  if (low >= 0) {
+    const rx = (30 + 14 * air) * unit, ry = (4.5 + 2 * air) * unit, dark = 0.34 * (1 - 0.65 * air);
+    g.save();
+    g.translate(middle + 3 * unit, rest + 0.5 * unit);
+    g.scale(1, ry / rx);
+    const soft = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    for (const [at, a] of [[0, 1], [0.3, 0.86], [0.55, 0.5], [0.8, 0.14], [1, 0]]) soft.addColorStop(at, `rgba(20,16,30,${dark * a})`);
+    g.fillStyle = soft;
+    g.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+    g.restore();
+  }
+  k.putImageData(clay(body, full, unit), 0, 0);
+  g.drawImage(c, left, top);
+}
+
 const host = document.createElement('div');
 async function draw(t) {
   const [px, py, size] = place(t);
   const unit = Math.min(W, H) * size / 100;   // canvas pixels per definition unit
   const ox = px * W - 50 * unit, oy = py * H - 50 * unit;   // where the bot's 0..100 box starts
+  if (SPEC.material === 'clay') return drawClay(t, ox - 50 * unit, oy - 50 * unit, unit, px * W);
   if (!MATERIAL) {
     const img = new Image();
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgAt(t));

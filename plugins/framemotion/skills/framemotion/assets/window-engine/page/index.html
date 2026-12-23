@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FrameMotion window engine</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import {createWindow} from './window.mjs';
+const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
+const canvas = document.getElementById('c');
+const picture = params.picture ? await new Promise((ok, no) => {
+  const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('The picture behind the glass could not be read.')); i.src = 'picture' + params.picture.slice(params.picture.lastIndexOf('.')).toLowerCase();
+}) : null;
+const engine = await createWindow({canvas, ...params, picture, fonts: new URL('fonts/', location.href)});
+window.__framemotion = {engine, canvas, ready: true, checks: engine.checks};
+</script></body></html>

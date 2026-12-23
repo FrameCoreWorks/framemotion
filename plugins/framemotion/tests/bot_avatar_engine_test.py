@@ -88,7 +88,7 @@ class BotAvatarEngineTest(unittest.TestCase):
             self.assertEqual(e['sources'], ['open-bot-avatar'])
             self.assertEqual(e['group'], 'characters-stories')
             self.assertIn(e['build']['film'], films)
-            self.assertEqual(e['params']['material']['enum'], ['flat', 'glass', 'fluffy'])
+            self.assertEqual(e['params']['material']['enum'], ['clay', 'flat', 'glass', 'fluffy'])
         self.assertEqual(entries['bot-avatar-reel']['size'], {'width': 1080, 'height': 1920})
         skill = (ROOT / 'skills/framemotion/SKILL.md').read_text()
         self.assertIn('assets/bot-avatar-engine/README.md', skill)
