@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.43.0 (2026-12-23)
+
+Trigger: the same owner request as 0.41.0. 3 more engines, 43 in the three releases.
+
+- **City map** (`reels-map-route`): the city stands at dusk, with lit windows, street lamps, a low warm sun and a route that lights the walls beside it. The layout, camera and timing are unchanged. `"mood": "day"` in the spec gives the white city back.
+- **Teardowns** (`teardown-phone`, `teardown-watch`): the object lies in a pool of light on a polished floor that mirrors its parts. In a tall film it is larger at the start and end, the open stack uses the height of the frame, and the camera makes room before the glass reaches the title. The screen keeps its colours under the lamps.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over the whole length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.42.0 (2026-12-23)
 
 Trigger: the same owner request as 0.41.0 (bring the engines FrameMotion already has to a finished look, none new). 4 more engines, 40 in the two releases.

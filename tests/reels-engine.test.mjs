@@ -47,6 +47,25 @@ test('Polish copy gets Latin Extended faces, English copy does not', {skip: font
   }
 });
 
+test('the city map stands at dusk; "mood": "day" keeps the white city; another word is refused', {skip: python ? false : 'python3 missing'}, async () => {
+  const entry = JSON.parse(fs.readFileSync(path.join(ENGINES, 'engines.json'), 'utf8')).engines.find((e) => e.id === 'reels-map-route');
+  const sample = JSON.parse(fs.readFileSync(path.resolve(ENGINES, entry.build.spec), 'utf8'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-reels-'));
+  const page = async (mood) => {
+    const spec = path.join(dir, `${mood}.json`);
+    fs.writeFileSync(spec, JSON.stringify({...sample, mood}));
+    const built = await BUILDERS.reels({...entry, build: {...entry.build, spec}}, ENGINES);
+    const html = fs.readFileSync(path.join(built.dir, 'index.html'), 'utf8');
+    fs.rmSync(built.dir, {recursive: true, force: true});
+    return html;
+  };
+  const dusk = await page('dusk'), day = await page('day');
+  assert.match(dusk, /window\.__dusk = [\s\S]*function renderAt\(t\) \{[\s\S]*window\.__dusk\(t, k\);/);
+  assert.doesNotMatch(day, /__dusk/);
+  assert.equal(await page(undefined), dusk);
+  await assert.rejects(page('night'), /mood is "dusk" or "day"/);
+});
+
 for (const [id, frames] of [['reels-minimal-line-art', [0, 45, 50, 57, 70, 113]], ['reels-map-route', [0, 60, 119]], ['reels-what-if-3d', [590, 640]],
   ['reels-hairline-tree', [0, 30, 100]], ['reels-voxel-build', [0, 60, 100]], ['reels-ps1-low-poly', [0, 40, 100]]]) {
   test(`${id}: a frame does not depend on the frames drawn before it`, {skip: browserSkip, timeout: 300000}, async () => {

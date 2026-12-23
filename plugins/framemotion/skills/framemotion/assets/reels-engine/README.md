@@ -29,7 +29,7 @@ The six spec styles are single beats to cut into a longer reel. For a launch fil
 
    Then encode with sound as the [engine contract](../../references/engine-contract.md#from-frames-to-an-mp4-with-sound) says.
 
-A spec may name its own copy of a style's template with `"template": "<file next to the spec>"`, as upstream allows. The map's small words follow the film's language without that: `"words": {"arrived": "Na miejscu", "min": "min", "in": "w", "to_go": "do celu"}` and `"locale": "pl-PL"` for the decimal sign.
+A spec may name its own copy of a style's template with `"template": "<file next to the spec>"`, as upstream allows. The map's small words follow the film's language without that: `"words": {"arrived": "Na miejscu", "min": "min", "in": "w", "to_go": "do celu"}` and `"locale": "pl-PL"` for the decimal sign. The city stands at dusk ([`dusk.js`](framemotion/dusk.js), ours: lit windows, lamps, a glowing route); `"mood": "day"` gives upstream's white city. Set it to fit the film: dusk for an evening out, day for a white page.
 
 `reels-hairline-tree` and `reels-minimal-line-art` name FrameMotion's own templates too ([`hairline-tree.html`](framemotion/templates/hairline-tree.html), [`minimal-line-art.html`](framemotion/templates/minimal-line-art.html)): the same fields, timing and length, but a tree of wood that flowers at the payoff and a ball of light whose steps light up behind it, in one `accent`, with words of 80 to 88 px. Upstream's hairlines on black were lost on a phone; leave `template` out of the spec to get them back.
 
