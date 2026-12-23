@@ -33,7 +33,7 @@ Registry id `lemo-<slug>`; all are 1920×1080 at 30 fps (the page body is fixed 
 | `tilt-shift` (3D) | A place from high above with a tilted focus band, so it reads as a model | City promos, real estate, transport | none |
 | `ukiyoe` | A woodblock print come alive, unrolled like a scroll | Travel, Japanese culture, poetry | none (added by the builder) |
 | `urban-sketch` | Sepia fineliner drawn on location, loose watercolour off the lines | City and travel, architecture, lifestyle | none |
-| `whiteboard` | Marker written stroke by stroke on a board, a camera travelling across | Explainers, courses, science | its stroke font has only ó and writes "?" for the others; the builder stops on Polish words |
+| `whiteboard` | Marker written stroke by stroke on a board, a camera travelling across | Explainers, courses, science | none in its stroke font except ó (added by the builder as strokes) |
 
 The [film style library](../../references/film-style-library.md) describes all 66 upstream looks in FrameMotion's words; the 24 above are the ones that can be rendered from this folder.
 

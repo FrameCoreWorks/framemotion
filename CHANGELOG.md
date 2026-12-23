@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-23
 
+- FrameMotion 0.51.0: the 24 films in the Lemo styles take your signature on the end card and Polish letters in every style; a fuller glass product and low-poly island. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.50.0: 9 more engines improved: a cut-paper world, sparks that write your word, a night campfire, watercolour drawings and a piranha under water. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.49.0: 4 more engines improved (71 of 111): ten years at the low-poly station, painting styles in tall frames; the Excalidraw pen draws every stroke with a camera, the spice rack opens its jars. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.48.0: six more engines improved, and wide films follow the action in a tall frame. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

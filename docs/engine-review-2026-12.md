@@ -161,6 +161,9 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `quarks-3d-effects` (0.50.0) | improved | A grey blob of smoke, one burst of sparks, blurry dots for magic, under an empty black sky. Now a night clearing with stars, firs, shadows and bloom; flame tongues, a spark fountain, a rune ring with ribbons |
 | `p5-brush` (0.50.0) | two new drawings | Small sketches in the middle of the page with lines through one another. Now a windowsill and a mountain lake that fill any format, with hidden lines |
 | `cutaway-piranha` (0.50.0) | improved | A white dashboard. Now the machine at night under water, with beams, plankton and a rim light (`look: deep`); `page` stays |
+| 24 `lemo-*` films (0.51.0) | improved | The end card could not carry the client's name and kept the demo's credits; six styles stopped on Polish words. Now `signature` and `line` in the style's lettering, and Polish letters everywhere |
+| `lemo-glass-product`, `lemo-lowpoly-island` (0.51.0) | improved | Mostly empty frame: a product on black, an island on a flat sea. Now a lit backdrop and closer cameras; clouds, islets, glinting water (`look: full`); `author` stays |
+| `lemo-impasto` (0.51.0) | fixed | The end-card lines sat outside the captured canvas and never reached the film |
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

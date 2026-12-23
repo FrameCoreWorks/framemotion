@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.51.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. The 24 films in the Lemo styles, 104 of 111 in the ten engine releases.
+
+- **Your signature on the end card** (all 24 `lemo-*`): `signature` and `line` write the client's name and an address or a date in the style's own lettering. The demos' voice, sample and font credits no longer appear in a film.
+- **Polish letters in every style**: six styles had faces without them and the build stopped. The builder now adds the letters, and Whiteboard writes them by hand, stroke by stroke.
+- **Glass product** (`look: full`, the default): a lit studio backdrop in place of black, closer cameras, room for the end card. `look: author` is the original.
+- **Low-poly island** (`look: full`, the default): clouds and their shadows by day, neighbouring islets with a lamp at night, glinting water, and an end card with the island still in it.
+- **Oil painting** (`lemo-impasto`): its end-card lines were missing from the film; the page is now captured whole.
+- Evidence (Claude cloud sandbox): the engine's own tests pass; the end card of all 24 styles was looked at with a Polish signature, and frames over the length of the glass and island films.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.50.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 9 more engines, 80 of 111 in the nine engine releases.
