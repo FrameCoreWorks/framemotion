@@ -32,11 +32,34 @@ function tools(u, x0 = 0, y0 = 0) {
       b.noStroke(); b.fill(colour, strength * k); b.fillBleed(bleed); b.fillTexture(0.45, 0.35);
       b.polygon(points.map(at)); b.noFill();
     }}),
+    /** A pencil line that goes behind other shapes: only the parts outside every polygon of `behind` are drawn. */
+    hidden(from, to, points, behind, options = {}) {
+      const runs = []; let run = [];
+      for (const p of smooth(points, options.curve === 0 ? 0 : 6)) { if (behind.some((q) => inside(p, q))) { if (run.length > 2) runs.push(run); run = []; } else run.push(p); }
+      if (run.length > 2) runs.push(run);
+      return runs.map((q) => this.line(from, to, thin(q), options));
+    },
     /** Hatching inside a shape, revealed left to right. */
     hatch: (from, to, points, {gap = 8, angle = 35, colour = '#3b4a78', weight = 0.7} = {}) => ({from, to,
       draw: revealed((b) => { b.noFill(); b.noStroke(); b.hatchStyle('2B', colour, weight * u); b.hatch(gap * u, angle); b.polygon(points.map(at)); b.noHatch(); }, box(points))}),
   };
 }
+
+/** Points on a smooth (Catmull-Rom) curve through `points`; n = 0 only fills straight lines in. */
+const smooth = (points, n) => points.flatMap((p1, i) => {
+  if (i === points.length - 1) return [p1];
+  const p0 = points[i - 1] ?? p1, p2 = points[i + 1], p3 = points[i + 2] ?? p2, m = n || 8;
+  return Array.from({length: m}, (_, j) => { const t = j / m; return [0, 1].map((a) => n === 0 ? p1[a] + (p2[a] - p1[a]) * t
+    : 0.5 * (2 * p1[a] + (p2[a] - p0[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t ** 3)); });
+});
+const thin = (points) => points.filter((_, i) => i % 3 === 0 || i === points.length - 1);
+const inside = ([x, y], poly) => poly.reduce((on, [ax, ay], i) => { const [bx, by] = poly[(i + 1) % poly.length]; return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !on : on; }, false);
+/** A pointed leaf from (x, y), `l` long, `w` wide, turned by `a` (0 = up), bent by `bend`; with its middle vein. */
+const leaf = (x, y, l, w, a, bend = 0) => {
+  const rib = Array.from({length: 9}, (_, i) => { const q = i / 8, t = a + bend * q; return [x + Math.sin(t) * l * q, y - Math.cos(t) * l * q, t]; });
+  const side = (sgn) => rib.map(([px, py, t], i) => { const h = sgn * w * Math.sin(Math.PI * (i / 8) ** 0.8); return [px + Math.cos(t) * h, py + Math.sin(t) * h]; });
+  return {shape: [...side(1), ...side(-1).reverse().slice(1)], rib: rib.slice(0, 8).map(([px, py]) => [px, py])};
+};
 
 const ring = (cx, cy, rx, ry, n = 28, from = 0, to = 2 * Math.PI) =>
   Array.from({length: n + 1}, (_, i) => { const a = from + (to - from) * i / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
@@ -54,65 +77,95 @@ const pear = (cx, cy, r, lean = 0) => {
   return [...side(1), ...side(-1).reverse()];
 };
 
+/** The size of one drawing unit and half the page in units: the picture always reaches all four edges. */
+const page = (w, h, tall) => { const u = Math.min(w / 540, h / tall); return {u, X: w / 2 / u, Y: h / 2 / u}; };
+
 export const DRAWINGS = {
-  /** A steaming cup and two pears on a table: pencil lines, watercolour, hatched shadows. */
+  /** A morning windowsill: a steaming cup and two pears on a checked cloth, a plant, hills behind the glass. */
   'still-life'({width: w, height: h}) {
-    const {line, paint, hatch} = tools(Math.min(w / 540, h / 620), 0, Math.min(60, h * 0.05));
-    const cup = [[-205, -70], [-200, 40], [-184, 108], [-150, 140], [-90, 140], [-56, 108], [-40, 40], [-35, -70]];
-    const handle = [[-40, -36], [2, -46], [24, -10], [10, 42], [-48, 66]];
-    const big = pear(96, 58, 82, 0.12), small = pear(196, 92, 50, -0.25);
-    const table = 146;
+    const {u, X, Y} = page(w, h, 800), T = tools(u, 0, 0), {line, paint, hatch} = T;
+    const table = 176, top = -Y + 54, L = -X + 34, R = X - 34, sill = 4;
+    const cup = [[-214, 18], [-210, 120], [-196, 184], [-166, 214], [-98, 214], [-66, 184], [-52, 120], [-48, 18]];
+    const handleOut = [[-52, 48], [-10, 40], [16, 78], [4, 130], [-58, 152]], handleIn = [[-52, 72], [-20, 66], [-6, 86], [-14, 114], [-55, 128]];
+    const big = pear(112, 140, 78, 0.1), small = pear(208, 170, 52, -0.22), pot = [[34, 34], [44, 128], [136, 128], [148, 34]];
+    const leaves = [[84, 34, 210, 25, -0.1, -0.25], [80, 34, 178, 24, -0.55, -0.5], [92, 34, 188, 25, 0.35, 0.45], [74, 36, 140, 22, -1.0, -0.6], [104, 36, 146, 22, 0.85, 0.7], [90, 34, 128, 20, 0.12, 0.3]].map((a) => leaf(...a));
+    const front = [cup, big, small], behind = [...front, pot, ...leaves.map((q) => q.shape)];
+    const hill = (y, a, k, f) => Array.from({length: 17}, (_, i) => { const x = L + (R - L) * i / 16; return [x, y - a * Math.sin(x / k + f) - 8 * Math.sin(x / 31 + f)]; });
+    const far = hill(-130, 34, 120, 0.6), near = hill(-72, 24, 95, 2.4);
+    const checks = [];
+    for (let i = 0; i < 3; i++) checks.push(paint(0.5 + 0.03 * i, 0.68 + 0.03 * i, [[-X - 10, 236 + i * 62], [X + 10, 232 + i * 62], [X + 10, 258 + i * 66], [-X - 10, 262 + i * 66]], '#5b83b5', 95, 0.05));
+    for (let i = -3; i <= 3; i++) checks.push(paint(0.52 + 0.02 * (i + 3), 0.7 + 0.02 * (i + 3), [[i * 88 - 14, 218], [i * 88 + 14, 218], [i * 116 + 20, Y + 10], [i * 116 - 20, Y + 10]], '#5b83b5', 80, 0.05));
     return {paper: '#f6f1e8', items: [
-      paint(0.42, 0.62, [[-262, table - 8], [262, table - 12], [256, table + 96], [-250, table + 104]], '#c79a6b', 70, 0.2),
-      paint(0.34, 0.56, [[-250, -250], [40, -268], [250, -240], [240, -20], [-20, -40], [-255, -20]], '#9fc3cf', 48, 0.35),
-      paint(0.4, 0.6, cup, '#c4573a', 150, 0.08),
-      paint(0.46, 0.64, ring(-120, -70, 82, 17), '#5a3524', 170, 0.04),
-      paint(0.44, 0.66, big, '#a9b43c', 150, 0.1),
-      paint(0.52, 0.72, pear(74, 82, 44, 0.05), '#d9a13a', 95, 0.2),
-      paint(0.5, 0.7, small, '#cfae3e', 150, 0.1),
-      hatch(0.6, 0.8, [[-196, table + 2], [30, table + 2], [66, table + 34], [-150, table + 34]]),
-      hatch(0.64, 0.84, [[40, table + 2], [236, table + 2], [262, table + 30], [84, table + 34]]),
-      hatch(0.6, 0.8, [[-92, -40], [-48, -40], [-60, 96], [-96, 126]], {gap: 7, angle: 60, colour: '#7a2c1c', weight: 0.6}),
-      line(0.0, 0.14, [[-262, table], [-90, table - 3], [80, table + 2], [262, table - 2]], {weight: 1.6}),
-      line(0.05, 0.2, cup, {weight: 1.7, down: true}),
-      line(0.12, 0.24, ring(-120, -70, 85, 19), {weight: 1.4}),
-      line(0.18, 0.28, handle, {weight: 1.7}), line(0.2, 0.3, [[-41, -14], [-8, -22], [2, -4], [-6, 24], [-45, 38]], {weight: 1.2}),
-      line(0.2, 0.36, big, {weight: 1.6, down: true}), line(0.3, 0.36, [[112, -72], [115, -96], [126, -118]], {weight: 2, down: true}),
-      line(0.28, 0.42, small, {weight: 1.5, down: true}), line(0.36, 0.42, [[177, 13], [174, -2], [165, -14]], {weight: 1.8, down: true}),
-      paint(0.66, 0.78, [[126, -120], [160, -146], [196, -138], [166, -116]], '#5f8a4a', 140, 0.08),
-      line(0.36, 0.44, [[126, -120], [158, -144], [196, -138], [164, -116], [126, -120]], {weight: 1.2}),
-      ...[-158, -120, -82].map((x, i) => line(0.66 + 0.04 * i, 0.8 + 0.02 * i, [[x, -106], [x + 13, -138], [x - 10, -172], [x + 9, -208], [x - 2, -236]],
-        {pencil: 'HB', weight: 1.1, colour: '#8d8a86'})),
+      paint(0.2, 0.42, [[L, top], [R, top], [R, -90], [L, -80]], '#7db4d2', 125, 0.05),
+      paint(0.24, 0.44, ring(-120, top + 118, 44, 44), '#f4a94c', 150, 0.1),
+      paint(0.26, 0.46, [[L + 6, -230], [R - 6, -250], [R - 6, -130], [L + 6, -120]], '#f7b98a', 90, 0.12),
+      paint(0.3, 0.5, [...far, ...[...near].reverse()], '#8fae8a', 135, 0.05),
+      paint(0.34, 0.54, [...near, [R, sill], [L, sill]], '#6f9a62', 150, 0.05),
+      paint(0.34, 0.54, [[-X - 10, sill + 6], [X + 10, sill + 2], [X + 10, table + 40], [-X - 10, table + 44]], '#d9b48a', 95, 0.06),
+      ...checks,
+      paint(0.4, 0.6, cup, '#cf5236', 190, 0.05), paint(0.44, 0.62, [[-100, 24], [-52, 24], [-60, 150], [-74, 190], [-104, 206]], '#8a2c22', 110, 0.2),
+      paint(0.44, 0.62, [...handleOut, ...[...handleIn].reverse()], '#cf5236', 190, 0.03),
+      paint(0.46, 0.62, ring(-131, 18, 80, 16), '#4a2a1c', 210, 0.03),
+      ...leaves.flatMap((q, i) => [paint(0.42 + 0.025 * i, 0.58 + 0.025 * i, q.shape, ['#3f7a4e', '#4f8f56', '#356b4c'][i % 3], 175, 0.05)]),
+      paint(0.44, 0.62, pot, '#c98a5a', 170, 0.05), paint(0.48, 0.66, [[104, 40], [146, 40], [134, 124], [108, 126]], '#7d4a30', 100, 0.15),
+      paint(0.48, 0.66, big, '#a9b93a', 190, 0.05), paint(0.54, 0.72, pear(132, 160, 46, 0.05), '#d9762e', 105, 0.25),
+      paint(0.52, 0.7, small, '#e0b23a', 190, 0.05), paint(0.58, 0.74, ring(222, 186, 26, 24), '#c8553a', 95, 0.3),
+      paint(0.56, 0.72, [[-200, 212], [-60, 212], [20, 232], [-120, 240]], '#5a5f86', 120, 0.2), paint(0.58, 0.74, [[60, 212], [250, 214], [X, 236], [120, 238]], '#5a5f86', 120, 0.2),
+      hatch(0.62, 0.8, [[-104, 40], [-58, 40], [-68, 170], [-102, 200]], {gap: 7, angle: 62, colour: '#5c1c14', weight: 0.7}),
+      hatch(0.64, 0.82, [[60, 214], [246, 216], [262, 236], [110, 236]], {gap: 7, angle: 30, colour: '#3b4a78', weight: 0.7}),
+      hatch(0.62, 0.8, [[-196, 214], [-66, 214], [6, 232], [-120, 236]], {gap: 7, angle: 30, colour: '#3b4a78', weight: 0.7}),
+      // the window, then everything in front of it
+      ...[[L, top, L, sill], [R, top, R, sill], [L + 12, top + 12, L + 12, sill], [R - 12, top + 12, R - 12, sill], [-6, top + 12, -6, sill], [6, top + 12, 6, sill]].flatMap(([a, b, c, d], i) =>
+        T.hidden(0.0 + 0.01 * i, 0.14 + 0.01 * i, Array.from({length: 24}, (_, j) => [a + 1.2 * Math.sin(j * 1.3 + i), b + (d - b) * j / 23]), behind, {weight: i < 2 ? 1.7 : 1.1, down: true})),
+      ...[[top, 1.7], [top + 12, 1.1], [-206, 1.1], [-196, 1.1]].flatMap(([y, weight]) => T.hidden(0.02, 0.16, Array.from({length: 20}, (_, j) => [L + (R - L) * j / 19, y + 1.2 * Math.sin(j * 1.1 + y)]), behind, {weight})),
+      ...[sill, sill + 10].flatMap((y) => T.hidden(0.06, 0.18, Array.from({length: 20}, (_, j) => [-X + 2 * X * j / 19, y + Math.sin(j)]), front.concat([pot]), {weight: 1.6})),
+      ...T.hidden(0.1, 0.24, far, behind, {weight: 0.9}), ...T.hidden(0.12, 0.26, near, behind, {weight: 1.1}),
+      line(0.12, 0.26, cup, {weight: 1.9, down: true}), line(0.18, 0.28, ring(-131, 18, 83, 18), {weight: 1.6}), line(0.2, 0.3, handleOut, {weight: 1.8}), line(0.22, 0.3, handleIn, {weight: 1.3}),
+      ...T.hidden(0.16, 0.28, [...pot, pot[0]], [big, small, cup], {weight: 1.6, curve: 0, down: true}),
+      ...leaves.flatMap((q, i) => [...T.hidden(0.2 + 0.02 * i, 0.32 + 0.02 * i, q.shape, [...front, pot, ...leaves.slice(i + 1).map((o) => o.shape)], {weight: 1.3, down: true}),
+        ...T.hidden(0.26 + 0.02 * i, 0.36 + 0.02 * i, q.rib, [...front, pot, ...leaves.slice(i + 1).map((o) => o.shape)], {weight: 0.8, down: true})]),
+      ...T.hidden(0.26, 0.4, big, [small], {weight: 1.8, down: true}), line(0.34, 0.4, [[126, 16], [129, -4], [140, -22]], {weight: 2.4, down: true}),
+      line(0.3, 0.44, small, {weight: 1.7, down: true}), line(0.38, 0.44, [[190, 88], [186, 74], [176, 62]], {weight: 2.1, down: true}),
+      ...[-176, -134, -92].map((x, i) => line(0.68 + 0.03 * i, 0.82 + 0.015 * i, Array.from({length: 9}, (_, j) => [x + (9 + 2 * j) * Math.sin(j * 0.85 + i), -8 - j * 24]), {pencil: 'HB', weight: 1.6, colour: '#fbf7ee', down: true})),
     ]};
   },
-  /** Mountains over a lake with pines and a low sun: loose watercolour, then pencil. */
+  /** Evening by a mountain lake: snow peaks, a cabin with a lit window, its reflection, tall pines in front. */
   landscape({width: w, height: h}) {
-    const u = Math.min(w, h) / 540, half = w / 2 / u - 24;
-    const {line, paint, hatch} = tools(u, 0, h * 0.02);
-    const ridge = (y, tall, seed) => Array.from({length: 23}, (_, i) => {
-      const q = i / 22;
-      return [-half + 2 * half * q, y - tall * (0.55 * Math.abs(Math.sin(q * 5.2 + seed)) + 0.33 * Math.abs(Math.sin(q * 11.7 + 2 * seed)))];
-    });
-    const back = ridge(-10, 190, 0.7), front = ridge(40, 110, 2.6), shore = 70, end = 250;
-    const under = (points, y) => [...points, [half, y], [-half, y]];
-    const pine = (x, y, s) => ({crown: [[x, y - 120 * s], [x + 16 * s, y - 84 * s], [x + 9 * s, y - 84 * s], [x + 27 * s, y - 46 * s], [x + 15 * s, y - 46 * s], [x + 36 * s, y - 6 * s],
-      [x - 36 * s, y - 6 * s], [x - 15 * s, y - 46 * s], [x - 27 * s, y - 46 * s], [x - 9 * s, y - 84 * s], [x - 16 * s, y - 84 * s], [x, y - 120 * s]], trunk: [[x, y - 8 * s], [x, y + 14 * s]]});
-    const pines = [pine(-half + 60, 104, 1.5), pine(-half + 118, 92, 1.05), pine(half - 70, 112, 1.7)];
+    const {u, X, Y} = page(w, h, 800), T = tools(u, 0, 0), {line, paint, hatch} = T, n = 40;
+    const jag = (q, s) => Math.abs(((q * 7 + s) % 2 + 2) % 2 - 1);
+    const range = (y, tall, s, rough) => Array.from({length: n + 1}, (_, i) => { const q = i / n * 2 * X / 540; return [-X - 6 + (2 * X + 12) * i / n, y - tall * (0.72 * jag(q * 0.42, s) ** 0.9 + 0.2 * jag(q * 1.9, s * 2.3) + rough * jag(q * 5.3, s))]; });
+    const shore = 96, peaks = range(-50, 290, 0.35, 0.09), hills = range(20, 110, 1.1, 0.06), bank = range(shore - 6, 34, 0.2, 0.05);
+    const strip = (a, b) => [...a, ...[...b].reverse()];
+    // snow hangs from the ridge: deep on the summits, thin on the saddles, with a torn lower edge
+    const high = Math.min(...peaks.map((p) => p[1])), snow = strip(peaks, peaks.map(([x, y], i) => [x, y + Math.max(2, (1 - (y - high) / 190) * 78) * (0.65 + 0.5 * (i % 2))]));
+    const pine = (x, y, s, tiers = 6) => { const side = (sg) => Array.from({length: tiers}, (_, j) => { const q = (j + 1) / tiers, wd = 11 + 48 * q; return [[x + sg * wd * s, y - (1 - q) * 210 * s - 4 * s], [x + sg * wd * 0.5 * s, y - (1 - q) * 210 * s - 12 * s]]; }).flat();
+      return {crown: [[x, y - 232 * s], ...side(1).slice(0, -1), ...side(-1).slice(0, -1).reverse(), [x, y - 232 * s]]}; };
+    const pines = [pine(-X + 56, Y - 120, 1.9), pine(-X + 158, Y - 84, 1.25), pine(X - 60, Y - 96, 2.15), pine(X - 168, Y - 58, 1.05)], small = [-150, -116, -84, 132, 160].map((x, i) => pine(x, shore - 2, [0.32, 0.42, 0.3, 0.44, 0.33][i], 4));
+    const crowns = pines.map((p) => p.crown), wall = [[-14, 92], [-14, 54], [58, 54], [58, 92]], roof = [[-26, 56], [4, 22], [46, 22], [70, 56]], hut = [wall, roof], sunX = 92, sunY = -Y + 150;
+    const ground = [[-X - 10, Y - 150], [-X + 90, Y - 132], [-60, Y - 84], [40, Y - 70], [X - 120, Y - 92], [X + 10, Y - 128], [X + 10, Y + 10], [-X - 10, Y + 10]];
+    const flip = (points, k = 0.82) => points.map(([x, y], i) => [x + 3 * Math.sin(i * 2.1), shore + (shore - y) * k + 6]);
+    const ripples = Array.from({length: 11}, (_, i) => { const y = shore + 22 + i * (Y - shore - 60) / 10, l = 40 + 13 * i, x = 130 * Math.sin(i * 2.4); return T.hidden(0.62 + 0.012 * i, 0.76 + 0.012 * i, Array.from({length: 9}, (_, j) => [x - l + 2 * l * j / 8, y + 2.2 * Math.sin(j * 1.7 + i)]), crowns, {pencil: 'HB', weight: 1.2, colour: '#3d5f7c'}); }).flat();
     return {paper: '#f7f2e7', items: [
-      paint(0.2, 0.45, [[-half, -330], [half, -340], [half, -120], [-half, -110]], '#8fb7cf', 62, 0.3),
-      paint(0.26, 0.5, [[-half, -170], [half, -180], [half, -40], [-half, -30]], '#f0b27a', 62, 0.3),
-      paint(0.3, 0.48, ring(half * 0.28, -186, 40, 40), '#e8633a', 170, 0.06),
-      paint(0.34, 0.56, under(back, 40), '#7f8fb8', 110, 0.08),
-      paint(0.42, 0.62, under(front, shore), '#4f7f79', 130, 0.08),
-      paint(0.48, 0.68, [[-half, shore], [half, shore], [half, end], [-half, end + 6]], '#6fa3bd', 85, 0.15),
-      paint(0.56, 0.72, [[half * 0.28 - 26, shore + 8], [half * 0.28 + 26, shore + 8], [half * 0.28 + 40, end - 20], [half * 0.28 - 44, end - 26]], '#f0a070', 70, 0.25),
-      ...pines.map((p, i) => paint(0.56 + 0.04 * i, 0.74 + 0.03 * i, p.crown, '#2f5d46', 165, 0.06)),
-      line(0.0, 0.2, back, {weight: 1.5, curve: 0.1}), line(0.1, 0.3, front, {weight: 1.5, curve: 0.1}),
-      line(0.2, 0.32, [[-half, shore], [-60, shore + 3], [90, shore - 2], [half, shore + 1]], {weight: 1.5}),
-      line(0.22, 0.34, ring(half * 0.28, -186, 42, 42), {weight: 1.2}),
-      ...pines.flatMap((p, i) => [line(0.3 + 0.04 * i, 0.44 + 0.04 * i, p.crown, {weight: 1.3, curve: 0, down: true}), line(0.42, 0.5, p.trunk, {weight: 2.4, down: true})]),
-      ...[100, 128, 160, 200].map((y, i) => line(0.6 + 0.04 * i, 0.74 + 0.03 * i, [[-half * (0.5 - 0.1 * i), y], [0, y + 3], [half * (0.3 + 0.13 * i), y - 1]], {pencil: 'HB', weight: 1, colour: '#40607a'})),
-      hatch(0.64, 0.84, under(front.slice(12), shore), {gap: 9, angle: 50, colour: '#24433f', weight: 0.6}),
+      paint(0.14, 0.4, [[-X - 10, -Y - 10], [X + 10, -Y - 10], [X + 10, -Y + 230], [-X - 10, -Y + 250]], '#5f86b8', 125, 0.12),
+      paint(0.18, 0.42, [[-X - 10, -Y + 170], [X + 10, -Y + 130], [X + 10, -110], [-X - 10, -100]], '#f29a6b', 80, 0.35),
+      paint(0.22, 0.44, [[-X - 10, -210], [X + 10, -230], [X + 10, -40], [-X - 10, -30]], '#f7c56a', 85, 0.3),
+      paint(0.24, 0.42, ring(sunX, sunY, 38, 38), '#e8523a', 190, 0.05),
+      paint(0.28, 0.5, strip(peaks, hills), '#7d86b4', 160, 0.04), paint(0.32, 0.52, strip(peaks.map(([x, y], i) => [x, y + 40 + 22 * (i % 3)]), hills), '#4f5c93', 95, 0.12),
+      paint(0.36, 0.56, strip(hills, bank), '#4b7a80', 170, 0.05), paint(0.4, 0.58, [...bank, [X + 6, shore + 4], [-X - 6, shore + 4]], '#2f5a4c', 190, 0.05),
+      paint(0.4, 0.6, [[-X - 10, shore + 4], [X + 10, shore + 4], [X + 10, Y + 10], [-X - 10, Y + 10]], '#5c93b5', 130, 0.06),
+      paint(0.44, 0.64, [...flip(hills, 0.7), [X, shore + 6], [-X, shore + 6]], '#2f5f77', 120, 0.12),
+      ...Array.from({length: 7}, (_, i) => paint(0.46 + 0.02 * i, 0.64 + 0.02 * i, ring(sunX - 60 + 9 * Math.sin(i * 2.3), shore + 40 + i * 24, 34 - 2.5 * i + 8 * (i % 2), 5.5), '#ea7a45', 150, 0.12)),
+      paint(0.44, 0.6, wall, '#8a4a30', 210, 0.02), paint(0.46, 0.62, roof, '#3a2b34', 220, 0.02), paint(0.5, 0.66, flip(wall), '#6b3f34', 110, 0.1),
+      ...small.map((p, i) => paint(0.44 + 0.01 * i, 0.6 + 0.01 * i, p.crown, '#1f4a3c', 210, 0.03)),
+      ...pines.map((p, i) => paint(0.52 + 0.03 * i, 0.7 + 0.03 * i, p.crown, ['#1d4438', '#2a5a45', '#1a3d36', '#2f6249'][i], 230, 0.03)),
+      paint(0.6, 0.76, ground, '#1c3d31', 240, 0.05),
+      ...T.hidden(0.0, 0.18, peaks, [...hut, ...crowns], {weight: 1.7, curve: 0}), ...T.hidden(0.12, 0.3, snow.slice(n + 1), [...hut, ...crowns], {weight: 0.8, curve: 0.05, colour: '#5a628c'}),
+      ...T.hidden(0.08, 0.24, hills, [...hut, ...crowns], {weight: 1.4, curve: 0.05}), ...T.hidden(0.14, 0.26, [[-X, shore + 2], [-X / 2, shore + 5], [0, shore + 2], [X / 2, shore + 5], [X, shore + 2]], crowns, {weight: 1.6}),
+      line(0.16, 0.26, ring(sunX, sunY, 40, 40), {weight: 1.2}), line(0.2, 0.3, [...wall, wall[0]], {weight: 1.5, curve: 0}), line(0.22, 0.32, [...roof, roof[0]], {weight: 1.7, curve: 0}),
+      ...small.flatMap((p, i) => T.hidden(0.24 + 0.01 * i, 0.34 + 0.01 * i, p.crown, [...hut, ...crowns], {weight: 0.9, curve: 0, down: true})),
+      ...pines.flatMap((p, i) => [...T.hidden(0.26 + 0.03 * i, 0.44 + 0.03 * i, p.crown, [...crowns.filter((_, j) => j > i), ground], {weight: 1.6, curve: 0, down: true})]),
+      ...ripples,
+      hatch(0.64, 0.82, strip(hills.slice(24), bank.slice(24)), {gap: 8, angle: 50, colour: '#1f3f4a', weight: 0.7}),
     ]};
   },
 };
