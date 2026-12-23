@@ -36,6 +36,7 @@ class LemoEngineTest(unittest.TestCase):
 
     def test_every_bundled_file_is_listed(self):
         listed = {(INTEGRATION / f['destination_path']).resolve() for f in MANIFEST['retained_files']}
+        listed |= {(INTEGRATION / f).resolve() for f in MANIFEST['own_files']}
         for path in ENGINE.rglob('*'):
             rel = path.relative_to(ENGINE).as_posix()
             if path.is_file() and rel != 'README.md':
@@ -43,7 +44,7 @@ class LemoEngineTest(unittest.TestCase):
 
     def test_left_out_parts_stay_out(self):
         bad = [p.relative_to(ENGINE).as_posix() for p in ENGINE.rglob('*')
-               if p.is_file() and p.suffix in MEDIA and p.relative_to(ENGINE).as_posix() not in {'README.md', 'core/fonts/OFL.md'}]
+               if p.is_file() and p.suffix in MEDIA and p.relative_to(ENGINE).as_posix() not in {'README.md', 'core/fonts/OFL.md', 'framemotion/fonts/OFL.md'}]
         self.assertEqual(bad, [])
         for part in ('prompts', 'stills', 'tools'):
             self.assertEqual([p for p in ENGINE.rglob(part) if p.is_dir()], [], part)

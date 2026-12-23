@@ -862,6 +862,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
    */
   async lemo(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'lemo-engine');
+    const {finish, sign} = await import(pathToFileURL(path.join(engine, 'framemotion/finish.mjs')).href);
     const style = entry.build.style;
     if (typeof style !== 'string' || !/^[a-z0-9-]+$/.test(style) || !fs.existsSync(path.join(engine, 'styles', style, 'demo/index.html'))) {
       throw new Error(`${entry.id}: unknown Lemo style "${style}" (see lemo-engine/README.md)`);
@@ -877,26 +878,18 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
       if (!fs.existsSync(film)) throw new RangeError(`${entry.id}: film "${own}" not found`);
       fs.copyFileSync(film, path.join(demo, 'film.js'));
     }
-    if (own || params.replace) {
-      // None of these styles' faces has the Polish letters (checked 2026-11-16 with fontTools); the browser would fill
-      // them from another font, or Whiteboard's stroke font would write "?". Stop rather than render that.
-      const noPolish = ['backrooms', 'glass-product', 'impasto', 'lowpoly-island', 'ukiyoe', 'whiteboard'];
-      const words = (own ? fs.readFileSync(path.join(demo, 'film.js'), 'utf8') : '') + Object.values(params.replace ?? {}).join('');
-      const letters = words.match(/[ąćęłńśźżĄĆĘŁŃŚŹŻ]/gu);
-      if (letters && noPolish.includes(style)) {
-        throw new RangeError(`${entry.id}: the film has ${[...new Set(letters)].join('')}, which no face of the ${style} style draws; ` +
-          'choose a style whose faces have Polish letters (lemo-engine/README.md) or write the words without them');
-      }
-    }
+    if (params.look && !['full', 'author'].includes(params.look)) throw new RangeError(`${entry.id}: look is full or author (got ${params.look})`);
     swapFolder(entry, path.join(dir, 'styles', style), params);
+    // Clean end cards, Polish letters where the style's faces lack them, and the fuller look (lemo-engine/framemotion/finish.mjs)
+    const words = (own ? fs.readFileSync(path.join(demo, 'film.js'), 'utf8') : '') + Object.values(params.replace ?? {}).join('');
+    const {css} = finish(demo, style, {...params, words, ownFilm: Boolean(own), strict: !params.replace});
     // Upstream serves the library from its own root, so pages ask for /core/...; here the build folder is /_build/.
     const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
     for (const file of walk(dir).filter((f) => /\.(m?js|html|css)$/.test(f))) {
       const text = fs.readFileSync(file, 'utf8');
-      // The demos sign their end cards with the authors' and a model's name; a client film carries neither,
-      // so the build copy drops that credit line (with the separator before it). Upstream files stay unchanged.
-      const moved = text.replace(/(["'`(])\/core\//g, '$1/_build/core/')
-        .replace(/(\s*(?:·|\\u00b7|&nbsp;·&nbsp;|-)\s*)?LemoLab\s+(?:×|\\u00d7)\s+Claude Opus 5\.5/g, '');
+      // The demos sign their end cards with the authors' and a model's name; a client film carries its own signature
+      // or none. Upstream files stay unchanged.
+      const moved = sign(text.replace(/(["'`(])\/core\//g, '$1/_build/core/'), params);
       if (moved !== text) fs.writeFileSync(file, moved);
     }
     const fps = entry.fps ?? 30;
@@ -928,7 +921,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
     {
       const head = html.search(/<head[^>]*>/);
       const at = head < 0 ? 0 : head + html.slice(head).indexOf('>') + 1;
-      html = html.slice(0, at) + seeded + html.slice(at);
+      html = html.slice(0, at) + seeded + (css ? `<style>${css}</style>` : '') + html.slice(at);
     }
     if (entry.kind === 'three') {
       // three.js computes a geometry's bounds on its first draw and culls by them after, so instances and dynamic

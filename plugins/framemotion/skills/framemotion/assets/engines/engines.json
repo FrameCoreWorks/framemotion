@@ -3979,7 +3979,19 @@
         "#221a10",
         "#3a2a14",
         "#5a4420"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-ascii-crt",
@@ -4015,7 +4027,19 @@
       "frame": "fitted",
       "colors": [
         "#000000"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-backrooms",
@@ -4073,7 +4097,19 @@
         "#6b5a26",
         "#7d6a38",
         "#8b856f"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-blueprint",
@@ -4125,7 +4161,19 @@
       ],
       "colors": [
         "#18336b"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-crayon-book",
@@ -4170,7 +4218,19 @@
       "colors": [
         "#f4efe3",
         "#2b2f5e"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-engraving",
@@ -4224,7 +4284,19 @@
         "#e8ddc2",
         "#1c1510",
         "#3e1f0c"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-glass-product",
@@ -4274,7 +4346,28 @@
       "colors": [
         "#000000",
         "#15181c"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        },
+        "look": {
+          "type": "string",
+          "default": "full",
+          "enum": [
+            "full",
+            "author"
+          ],
+          "about": "full: a lit backdrop and closer cameras; author: the darker original"
+        }
+      }
     },
     {
       "id": "lemo-hologram-hud",
@@ -4323,7 +4416,19 @@
         "EUR",
         "Reserve now · ships spring 2027",
         "Seventeen point four kilos. Ready when you are."
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-impasto",
@@ -4340,7 +4445,7 @@
       "status": "ready",
       "kind": "canvas",
       "adapter": "renderFrameAt",
-      "capture": "#c",
+      "screenshot": "body",
       "sources": [
         "lemo-opuscar"
       ],
@@ -4367,7 +4472,19 @@
         "#6e6878",
         "#1c2654",
         "#1e1c22"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-iso-infographic",
@@ -4423,7 +4540,19 @@
         "#c9cfa0",
         "#c4a472",
         "#cfcabf"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-lowpoly-island",
@@ -4466,7 +4595,28 @@
         "Far away, another island hears its first note.",
         "The Island That Grew",
         "a low-poly island film"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        },
+        "look": {
+          "type": "string",
+          "default": "full",
+          "enum": [
+            "full",
+            "author"
+          ],
+          "about": "full: clouds, islets, glinting water and a closer ending; author: the empty sea of the original"
+        }
+      }
     },
     {
       "id": "lemo-midcentury-toon",
@@ -4523,7 +4673,19 @@
         "#f0b4a8",
         "#7f9cc0",
         "#a7ae5b"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-one-line",
@@ -4567,7 +4729,19 @@
         "Your turn now.",
         "The Line That Never Lifted",
         "a one-line drawing"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-papercut-red",
@@ -4620,7 +4794,19 @@
         "#000000",
         "#34437f",
         "#a8111f"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-risograph",
@@ -4669,7 +4855,19 @@
         "overlaps.",
         "Same",
         "print."
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-rubber-hose",
@@ -4724,7 +4922,19 @@
         "#4a4844",
         "#fcfbf7",
         "#726f68"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-shadow-puppet",
@@ -4776,7 +4986,19 @@
         "#c9a877",
         "#46140c",
         "#6a4a2a"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-spy-titles",
@@ -4828,7 +5050,19 @@
         "#9a2a18",
         "#e2a52a",
         "#b3301c"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-stained-glass",
@@ -4882,7 +5116,19 @@
         "#18191c",
         "#2a2a2e",
         "#3a2412"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-swiss-motion",
@@ -4940,7 +5186,19 @@
         "#111111",
         "#e30613",
         "#cfcec9"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-tilt-shift",
@@ -4993,7 +5251,19 @@
         "#c7c3ba",
         "#b7b2a8",
         "#ecebe6"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-ukiyoe",
@@ -5049,7 +5319,19 @@
         "#b08d63",
         "#50703c",
         "#9ea39f"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-urban-sketch",
@@ -5091,7 +5373,19 @@
       "colors": [
         "#f5eede",
         "#d8ccb1"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lemo-whiteboard",
@@ -5146,7 +5440,19 @@
         "#fbfbf9",
         "#d8d3ca",
         "#2e3239"
-      ]
+      ],
+      "params": {
+        "signature": {
+          "type": "string",
+          "default": "",
+          "about": "the client's or author's name on the end card; empty: a card without a signature"
+        },
+        "line": {
+          "type": "string",
+          "default": "",
+          "about": "a second line under the signature, such as an address or a date"
+        }
+      }
     },
     {
       "id": "lineart-walker",
