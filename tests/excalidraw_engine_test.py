@@ -51,7 +51,7 @@ class ExcalidrawEngineTest(unittest.TestCase):
         self.assertEqual(entry['id'], 'excalidraw-sketch')
         self.assertEqual(entry['method_of'], 'lemo-whiteboard')
         self.assertTrue((ENGINE / entry['build']['example']).is_file())
-        self.assertEqual(set(entry['params']), {'file', 'length', 'background', 'ground'})
+        self.assertEqual(set(entry['params']), {'file', 'camera', 'length', 'background', 'ground'})
 
 
 if __name__ == '__main__':
