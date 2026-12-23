@@ -112,29 +112,41 @@ def _bubble(hz, rise=0.05, phase=0.0, live=1.0):
 
 
 def drop(size=1.0, seed=1, depth=0.6):
-    """One drop into water: the wet tick as it lands, a short bubble or two, the walls around it. `size` 2 is lower, `depth` 0
-    a puddle, 1 a deep tank with more room. No two seeds are alike: some drops only tick, as real ones do."""
+    """One drop into water, as recordings show it: the landing with the low knock of the hollow it makes, then, about a seventh
+    of a second later, the droplet thrown up falls back with a bright bubble. `size` 2 is lower, `depth` 0 a puddle (landing
+    only), 1 a deep tank with more room. Every seed is another drop; one tap keeps to seeds close in pitch by its `size`."""
     r = rng(seed)
-    out = np.zeros(int((0.25 + 0.45 * depth) * RATE))
     big = size ** 0.7
-    k = int(0.03 * RATE)
-    land = r.standard_normal(k) * (np.exp(-np.arange(k) / (r.uniform(0.0007, 0.0016) * RATE)) + 0.12 * np.exp(-np.arange(k) / (0.006 * RATE)))
-    land[:12] *= np.linspace(0, 1, 12)
-    centre = r.uniform(2600, 5200) / big
-    _add(out, 0, _norm(_filter(land, lambda f: band(f, centre, 1.1) * highpass(f, 700 / big, 2))), r.uniform(0.75, 1))
-    at = r.uniform(0.003, 0.010) + 0.010 * depth * r.uniform(0.2, 1)
-    main = r.uniform(1500, 3300) / big
-    _add(out, at * RATE, _bubble(main, r.uniform(0.01, 0.08), r.uniform(0, 6.28), r.uniform(0.8, 1.7)), r.uniform(0.2, 0.75))
-    for _ in range(int(r.integers(3, 8))):
-        _add(out, (at + r.exponential(0.012)) * RATE, _bubble(main * math.exp(r.uniform(-0.6, 1.0)), r.uniform(0, 0.08), r.uniform(0, 6.28), r.uniform(0.6, 1.3)), 0.45 * r.uniform(0.15, 1) ** 2)
+    out = np.zeros(int((0.42 + 0.4 * depth) * RATE))
+
+    def wet(at, centre, gain, k=int(0.02 * RATE)):
+        noise = r.standard_normal(k) * (np.exp(-np.arange(k) / (r.uniform(0.0005, 0.0012) * RATE)) + 0.08 * np.exp(-np.arange(k) / (0.005 * RATE)))
+        noise[:12] *= np.linspace(0, 1, 12)
+        _add(out, at * RATE, _norm(_filter(noise, lambda f: band(f, centre, 1.2) * highpass(f, 500 / big, 2))), gain)
+
+    def small(at, around, count, gain):
+        for _ in range(count):
+            _add(out, (at + r.exponential(0.008)) * RATE, _bubble(around * math.exp(r.uniform(-0.7, 1.0)), r.uniform(0, 0.08), r.uniform(0, 6.28), r.uniform(0.6, 1.3)), gain * r.uniform(0.15, 1) ** 2)
+    knock = r.uniform(880, 1080) / big
+    wet(0, r.uniform(2200, 4500) / big, r.uniform(0.35, 0.65))
+    _add(out, 0.002 * RATE, _bubble(knock, r.uniform(-0.02, 0.02), r.uniform(0, 6.28), r.uniform(0.9, 1.5)), 1.0)
+    _add(out, 0.004 * RATE, _bubble(knock * r.uniform(1.7, 2.3), 0.02, r.uniform(0, 6.28), 1.0), r.uniform(0.15, 0.4))
+    small(0.003, knock * 2, int(r.integers(2, 5)), 0.3)
+    if r.uniform() < 0.25 + depth:
+        at = r.uniform(0.115, 0.165) * size ** 0.3
+        bright = r.uniform(1900, 3100) / big
+        wet(at, r.uniform(3500, 7000) / big, r.uniform(0.12, 0.3))
+        # Now and then the bubble closes while it still rises: the "plink" everybody knows.
+        _add(out, at * RATE, _bubble(bright, r.choice((0.02, 0.05, 0.25), p=(0.45, 0.35, 0.2)), r.uniform(0, 6.28), r.uniform(1.6, 3.0)), r.uniform(0.35, 0.95))
+        small(at, bright, int(r.integers(1, 4)), 0.25)
     # What stands around the water answers: a few close reflections, then a soft tail. Without it a drop sounds like a beep.
     walls = np.zeros(int((0.05 + 0.4 * depth) * RATE))
     for _ in range(9):
-        walls[int(r.uniform(0.003, 0.03) * RATE)] += r.choice((-1, 1)) * r.uniform(0.05, 0.16)
-    tail = r.standard_normal(len(walls)) * np.exp(-np.arange(len(walls)) / ((0.012 + 0.06 * depth) * RATE)) * (0.004 + 0.007 * depth)
+        walls[int(r.uniform(0.003, 0.03) * RATE)] += r.choice((-1, 1)) * r.uniform(0.04, 0.12)
+    tail = r.standard_normal(len(walls)) * np.exp(-np.arange(len(walls)) / ((0.012 + 0.06 * depth) * RATE)) * (0.003 + 0.005 * depth)
     walls += _filter(tail, lambda f: lowpass(f, 3800, 1) * highpass(f, 350, 1))
-    size_ = 1 << (len(out) + len(walls)).bit_length()
-    out += np.fft.irfft(np.fft.rfft(out, size_) * np.fft.rfft(walls, size_), size_)[:len(out)]
+    space = 1 << (len(out) + len(walls)).bit_length()
+    out += np.fft.irfft(np.fft.rfft(out, space) * np.fft.rfft(walls, space), space)[:len(out)]
     out[-960:] *= np.linspace(1, 0, 960)
     return _norm(out)
 
@@ -147,11 +159,11 @@ def pour(flow, vessel=0.12, fill=(0.1, 0.8), seed=1):
     n, r = len(v), rng(seed)
     uneven = _wander(n, r, 0.045, 0.29, 1) * _wander(n, r, 0.4, 0.6, 1) * (v > 0.02)
     out = np.zeros(n)
-    for low, high, rate, loud in ((554, 2728, 1300, 1.0), (2728, 8171, 3000, 0.5)):
+    for low, high, rate, loud in ((554, 2728, 1300, 1.0), (2728, 7000, 2600, 0.5), (7000, 15000, 3500, 0.75)):
         kinds = [_bubble(low * (high / low) ** ((i + r.uniform()) / 56), r.uniform(0, 0.08), r.uniform(0, 6.28)) * r.uniform(0.6, 1.2) for i in range(56)]
         out += loud * _crowd(rate * v * uneven, kinds, r, 0.02, 4.5)
     spray = [np.diff(r.standard_normal(k + 1)) * np.exp(-np.arange(k) / (k / 5)) for k in r.integers(40, 260, 20)]
-    out += 0.72 * _crowd(112 * v * uneven, spray, r, 0.02, 5.7)
+    out += 1.1 * _crowd(260 * v * uneven, spray, r, 0.02, 5.7)
     if vessel:
         wall = 2050 * (0.12 / vessel) ** 0.5
         walls = [(wall * m * r.uniform(0.97, 1.03), q) for m, q in ((1, 0.09), (2.32, 0.05), (4.1, 0.04))]

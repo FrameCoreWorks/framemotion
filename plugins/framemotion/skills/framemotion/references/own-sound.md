@@ -89,7 +89,7 @@ Whole events are in [`foley.py`](../assets/motion-sound/foley.py): `from foley i
 
 | Happens | Call |
 | --- | --- |
-| Water | `drop(size, seed=n)` (a new seed for every drop, uneven gaps), `pour(flow, vessel=.12)` (height in metres; its colour moves as it fills), `splash(force)` |
+| Water | `drop(size, seed=n)` (a new seed for every drop, uneven gaps), `pour(flow, vessel=.12)` (height in metres; its colour moves as it fills), `splash(force)`. In a close-up of real footage take a recording and let it follow the picture: `from recorded import follow, events`; `follow('pour.flac', flow)` lays its texture along your curve (also rain, fire, crowds), `events('drops.flac')` cuts out its single sounds to place on your moments. Files: the user's own or Open Assets, CC0 first, never committed |
 | Breaks, tears, folds | `shatter('glass', force)` or `ceramic`, `tear(.5)`, `crumple(speed, 'paper')` (card, foil, plastic, leaves), `cloth(speed)` |
 | Small mechanisms | `mechanism('shutter')`: button, key, toggle, latch, lock, shutter, stamp, ratchet; `clatter('steel', force, size)` for one contact without a pitch |
 | Machines | `motor(speed, 'electric')`, `engine`, `car`, `fan`; `creak(speed)`, `spark(.6)` |

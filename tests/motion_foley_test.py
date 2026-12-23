@@ -75,14 +75,40 @@ class Foley(unittest.TestCase):
             return np.sqrt((x[:n * frame].reshape(n, frame) ** 2).mean(axis=1)) + 1e-9
         for seed in range(12):
             e = level(foley.drop(1, seed), 480)
-            top = int(np.argmax(e))
-            self.assertLess(e[top + 10:].max(), .1 * e[top], seed)
+            e = e / e.max()
+            landing = int(np.argmax(e > .3))
+            self.assertLess(e[landing + 7:landing + 11].max(), .15, seed)       # the landing is over before the droplet falls back
+            self.assertLess(e[landing + 32:].max(), .1, seed)
         x = foley.pour(2, seed=3)
         e = level(x, 96)
         e = e - e.mean()
         self.assertLess(np.sum(e[8:] * e[:-8]), .5 * np.sum(e * e))
         spectrum, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / RATE)
         self.assertLess(spectrum[f < 350].sum(), .05 * spectrum.sum())
+
+    def test_a_recording_follows_the_picture(self):
+        """follow() keeps the curve's length and silences, events() finds each separate sound once."""
+        import recorded
+        water = foley.pour(4, seed=5)
+        t = np.arange(int(3 * RATE)) / RATE
+        flow = np.interp(t, [0, .2, 1.2, 1.3, 1.9, 2.0, 3], [0, 1, 1, 0, 0, .5, .5])
+        x = recorded.follow(water, flow, seed=1)
+        self.assertEqual(len(x), len(flow))
+        self.assertLessEqual(np.abs(x).max(), 1.0001)
+        self.assertTrue(np.array_equal(x, recorded.follow(water, flow, seed=1)))
+        self.assertFalse(np.array_equal(x, recorded.follow(water, flow, seed=2)))
+        rms = lambda a, b: np.sqrt(np.mean(x[int(a * RATE):int(b * RATE)] ** 2))
+        self.assertLess(rms(1.35, 1.85), .001)
+        self.assertGreater(rms(.3, 1.1), 1.3 * rms(2.1, 2.9))
+        tap = .0005 * np.random.default_rng(1).standard_normal(int(5 * RATE))
+        for i in range(5):
+            d = foley.drop(1, i, .3)
+            tap[int((.3 + .9 * i) * RATE):][:len(d)] += d
+        found = recorded.events(tap)
+        self.assertEqual(len(found), 5)
+        self.assertTrue(all(len(f) < .5 * RATE and f[0] == 0 for f in found))
+        with self.assertRaises(ValueError):
+            recorded.follow(water[:RATE // 2], flow)
 
     def test_material_size_and_the_one_moment_of_a_hit(self):
         self.assertGreater(centre(foley.shatter('glass', .7)), centre(foley.shatter('wood', .7)))
