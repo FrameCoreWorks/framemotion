@@ -1,0 +1,202 @@
+{
+ "schema": "framecore-team/1",
+ "plugin": "framemotion",
+ "roles": [
+  {
+   "id": "researcher",
+   "title": "Researcher",
+   "title_pl": "Researcher",
+   "department": "idea",
+   "does": "Studies the song, the artist or the client and says where each fact comes from",
+   "owner": "framemotion",
+   "hands_in": "sheet of facts with sources",
+   "read": [
+    "framemotion/references/song-and-artist.md"
+   ]
+  },
+  {
+   "id": "motion-director",
+   "title": "Motion director",
+   "title_pl": "Reżyser animacji",
+   "department": "idea",
+   "does": "Decides what happens on screen, why now, and what is different at the end",
+   "owner": "framemotion",
+   "hands_in": "film idea in two sentences, scene plan",
+   "read": [
+    "framemotion/references/idea-room.md",
+    "framemotion/references/reel-workflow.md"
+   ]
+  },
+  {
+   "id": "look-designer",
+   "title": "Look designer",
+   "title_pl": "Projektant wyglądu",
+   "department": "idea",
+   "does": "Gives the film one look: ground, ink, accent, type, light, and the thing that returns in every scene",
+   "owner": "framemotion",
+   "hands_in": "look for the passport, one key frame",
+   "read": [
+    "framemotion/references/motion-quality-direction.md",
+    "framemotion/references/engine-picture.md"
+   ]
+  },
+  {
+   "id": "motion-designer",
+   "title": "Motion designer",
+   "title_pl": "Motion designer",
+   "department": "shots",
+   "does": "Animates type, logos, data and graphics from code",
+   "owner": "framemotion",
+   "hands_in": "shot folder with source, check frames and a preview",
+   "read": [
+    "framemotion/references/engine-routing.md",
+    "framemotion/references/motion-craft.md"
+   ]
+  },
+  {
+   "id": "threed-artist",
+   "title": "3D and effects artist",
+   "title_pl": "Artysta 3D i VFX",
+   "department": "shots",
+   "does": "Builds 3D, simulated and composited shots that belong to the film",
+   "owner": "framemotion",
+   "hands_in": "shot folder with source, check frames and a preview",
+   "read": [
+    "framemotion/references/engine-routing.md",
+    "framemotion/references/engine-building.md",
+    "framemotion/references/engine-picture.md"
+   ]
+  },
+  {
+   "id": "character-animator",
+   "title": "Character animator",
+   "title_pl": "Animator postaci",
+   "department": "shots",
+   "does": "Brings a figure to life: weight, poses, looks and pauses",
+   "owner": "framemotion",
+   "hands_in": "shot folder with source, check frames and a preview",
+   "read": [
+    "framemotion/references/engine-routing.md",
+    "framemotion/references/stickman-explainer-craft.md",
+    "framemotion/references/engine-building.md"
+   ]
+  },
+  {
+   "id": "composer",
+   "title": "Composer and sound designer",
+   "title_pl": "Kompozytor i dźwiękowiec",
+   "department": "sound",
+   "does": "Writes the score in code to the times of the plan and gives events their sound",
+   "owner": "framemotion",
+   "hands_in": "music and effects on the plan's times, measured",
+   "read": [
+    "framemotion/references/own-sound.md",
+    "framemotion/references/motion-sound-design.md"
+   ]
+  },
+  {
+   "id": "finisher",
+   "title": "Finisher",
+   "title_pl": "Składanie całości",
+   "department": "finish",
+   "does": "Owns the shared look and the timeline: joins the shots, makes the cuts carry something across and masters the file",
+   "owner": "framemotion",
+   "hands_in": "one joined film and a sheet of the cuts",
+   "read": [
+    "framemotion/references/mixing-engines.md",
+    "framemotion/references/layered-work.md"
+   ]
+  },
+  {
+   "id": "cold-viewer",
+   "title": "Cold viewer",
+   "title_pl": "Zimny widz",
+   "department": "control",
+   "does": "Sees only the finished thing, knows nothing about the intention and says what they understood",
+   "owner": "framemotion",
+   "hands_in": "plain reaction",
+   "read": [
+    "framemotion/references/idea-room.md"
+   ]
+  },
+  {
+   "id": "quality-reviewer",
+   "title": "Quality reviewer",
+   "title_pl": "Kontrola jakości",
+   "department": "control",
+   "does": "Checks the rendered film against the brief, frame by frame, and names the smallest repair",
+   "owner": "framemotion",
+   "hands_in": "numbered findings with times",
+   "read": [
+    "framemotion/references/reel-workflow.md",
+    "framemotion/references/quality-levels.md"
+   ]
+  }
+ ],
+ "rooms": {
+  "idea": {
+   "title": "Idea room",
+   "when": "No idea has been chosen yet",
+   "waves": [
+    [
+     "motion-director",
+     "look-designer",
+     "threed-artist"
+    ],
+    [
+     "cold-viewer"
+    ]
+   ],
+   "note": "Before reading anyone, the lead writes three ideas of its own. The authors work apart and each hands in four ideas of two or three sentences, without polish. The lead compares them all and recommends the strongest single picture with the clearest link to this client, whoever wrote it, and checks the fit to the brief itself. The cold viewer gets the ideas numbered and without authors and says what is unclear; it does not choose."
+  },
+  "music-film": {
+   "title": "Song room",
+   "when": "A song or an artist is given",
+   "waves": [
+    [
+     "researcher"
+    ],
+    [
+     "motion-director",
+     "look-designer",
+     "threed-artist"
+    ],
+    [
+     "cold-viewer"
+    ]
+   ],
+   "note": "The three authors share the research. Then as in the idea room: Before reading anyone, the lead writes three ideas of its own. The authors work apart and each hands in four ideas of two or three sentences, without polish. The lead compares them all and recommends the strongest single picture with the clearest link to this client, whoever wrote it, and checks the fit to the brief itself. The cold viewer gets the ideas numbered and without authors and says what is unclear; it does not choose."
+  },
+  "reel": {
+   "title": "Shots of one reel",
+   "when": "The plan and the look are accepted and the scenes use different engines",
+   "waves": [
+    [
+     "motion-designer",
+     "threed-artist",
+     "character-animator",
+     "composer"
+    ],
+    [
+     "finisher"
+    ],
+    [
+     "cold-viewer",
+     "quality-reviewer"
+    ]
+   ],
+   "note": "One folder and one brief per shot, with its seconds, what comes in at its first frame and what leaves at its last. Take away roles without a shot. The look comes from the passport and nobody changes it alone."
+  },
+  "review": {
+   "title": "Second opinion",
+   "when": "A film is made and needs fresh eyes",
+   "waves": [
+    [
+     "cold-viewer",
+     "quality-reviewer"
+    ]
+   ],
+   "note": "Neither of them made the work. The cold viewer gets the frames or the file and no explanation."
+  }
+ }
+}

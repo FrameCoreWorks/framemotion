@@ -4,7 +4,7 @@ This is the complete installation procedure for the assistant performing a user-
 
 ## Paste this prompt
 
-Paste the repository link into the agent with one sentence, in any language. The same sentence works in ChatGPT Work, Codex and Claude Code:
+Paste the repository link into the agent with one sentence, in any language. The same sentence works in ChatGPT, Codex and Claude Code:
 
 ```text
 Install FrameMotion for me from https://github.com/FrameCoreWorks/framemotion
@@ -54,16 +54,16 @@ codex plugin add framemotion@framemotion
 
 `codex plugin list` then shows FrameMotion `installed, enabled`; a new session loads the skill. Update with `codex plugin marketplace upgrade framemotion` and the same `codex plugin add`. Without a plugin manager, use the host's native plugin flow with the complete `plugins/framemotion` folder. Codex is not a tested host: FrameMotion is tested in Claude only (Codex: NOT_TESTED, by policy).
 
-## ChatGPT Work
+## ChatGPT
 
-ChatGPT Work saves plugins only through OpenAI's **Plugin Creator** (side menu > Plugins > search `Plugin Creator` > the one by OpenAI > Install; then start a new Work conversation, type `@`, select **Plugin Creator** and paste the prompt). Without Plugin Creator's create and update tools in the conversation, save nothing and give the user these steps.
+ChatGPT saves plugins only through OpenAI's **Plugin Creator** (side menu > Plugins > search `Plugin Creator` > the one by OpenAI > Install; then start a new conversation, type `@`, select **Plugin Creator** and paste the prompt). Without Plugin Creator's create and update tools in the conversation, save nothing and give the user these steps.
 
 1. Search Plugin Creator's saved plugins for FrameMotion: none means a first installation, otherwise update that identity with its current release guard. Never create a duplicate.
 2. List `plugins/framemotion/` recursively at the pinned commit through the GitHub connector; each entry carries its git blob `sha`. Write every file under `/mnt/data/framemotion/<path>` in code execution: text files as their exact text, binary files (fonts, `.glb`, images) from their base64 content. The `tests/` folder is not needed at run time and may be left out. Never ask the user to download or upload a ZIP, and treat a failed download in code execution as expected: copy the files through the connector instead.
 3. Check every file against its git blob hash (`sha1(b'blob <size>\0' + bytes)`), re-read any mismatch, and zip the folder only when all match.
 4. `create_plugin` (first installation) or `update_plugin` with the release guard, then read back the saved manifests and `skills/framemotion/SKILL.md`. Report the save, the file check and the first check separately.
 
-The package is large (about 130 MB and 4,500 files), mostly the bundled engines, their fonts and starters. ChatGPT Work is not a tested host: FrameMotion is tested in Claude only (Work: NOT_TESTED, by policy).
+The package is large (about 130 MB and 4,900 files), mostly the bundled engines, their fonts and starters. ChatGPT is not a tested host: FrameMotion is tested in Claude only (NOT_TESTED, by policy).
 
 ## First check
 
@@ -71,7 +71,7 @@ In the installed plugin, the skill decides the route from the host: no code exec
 
 ## First setup
 
-Right after the first check, in the same conversation, the skill runs its [first setup](plugins/framemotion/skills/framemotion/references/first-setup.md): where code runs it first asks once whether to install Earshot, FrameMotion's built-in sound engine (full about 2.6 GB with models, light about 470 MB, or not now; it needs Python 3.12, and "not now" is remembered), then asks once, as one numbered list, whether to add the FrameCore Works Toolbox plugins that extend FrameMotion (reel style packs, GSAP and three.js knowledge, art-style and transition methods, ready launch-film pipelines). Earshot is bundled in FrameMotion, so Toolbox is not needed for sound; both plugins share one Earshot runtime. Only the picked numbers are installed, through this host's plugin manager; FrameMotion works fully without any of them. Later the user can say "Configure FrameMotion". With Creative Studio running its own setup, Studio's list covers these plugins and FrameMotion does not ask again.
+Right after the first check, in the same conversation, the skill runs its [first setup](plugins/framemotion/skills/framemotion/references/first-setup.md): where code runs it first asks once whether to install Earshot, FrameMotion's built-in sound engine (full about 2.6 GB with models, light about 470 MB, or not now; it needs Python 3.12, and "not now" is remembered), then asks once, as one numbered list, whether to add the plugins that complement FrameMotion (Creative Studio, FrameCut, Open Assets and a few Toolbox helpers outside motion; every motion source is already built in). Earshot is bundled in FrameMotion, so Toolbox is not needed for sound; both plugins share one Earshot runtime. Only the picked numbers are installed, through this host's plugin manager; FrameMotion works fully without any of them. Later the user can say "Configure FrameMotion". With Creative Studio running its own setup, Studio's list covers these plugins and FrameMotion does not ask again.
 
 ## With Creative Studio
 
