@@ -511,7 +511,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const dir = temp(entry.id);
     const specFile = path.join(dir, 'spec.json');
     // The map's own small words in the film's language; upstream writes them in English inside its template.
-    const {words, locale, ...rest} = source.spec;
+    const {words, locale, mood = 'dusk', ...rest} = source.spec;
     if (style === 'map-route') source.spec = rest;
     fs.writeFileSync(specFile, JSON.stringify(source.spec));
     const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
@@ -541,6 +541,15 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         ['const W = 1080, H = 1920, DUR', () => `const FM = ${JSON.stringify({...say, locale: locale ?? 'en-GB'}).replace(/</g, '\\u003c')};\nconst W = 1080, H = 1920, DUR`]]) {
         if (!html.includes(was)) throw new Error(`${entry.id}: the map's template no longer holds ${was}`);
         html = html.replace(was, typeof now === 'function' ? now : () => now);
+      }
+      if (!['dusk', 'day'].includes(mood)) throw new Error(`${entry.id}: mood is "dusk" or "day" (got ${JSON.stringify(mood)})`);
+      // Dusk is FrameMotion's light on upstream's city: one block before its renderAt(t), one call inside it.
+      if (!spec.template && mood === 'dusk') {
+        const at = 'function renderAt(t) {', draw = '  camera.updateMatrixWorld();\n  renderer.render(scene, camera);';
+        if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the map's template has changed; dusk has no place in it`);
+        const block = fs.readFileSync(path.join(engine, 'framemotion/dusk.js'), 'utf8');
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__dusk(t, k);\n${draw}`)
+          .replace('</style>', () => '.lbl{color:#dfe4f6;text-shadow:0 2px 10px rgba(12,16,34,.9)}#eta,#card{box-shadow:0 18px 50px rgba(8,10,26,.45)}</style>');
       }
       // Upstream's cards are set for a tablet; on a phone their second lines were under 20 pixels.
       if (!spec.template) html = html.replace('</style>', () => '.lbl{font-size:33px}#eta{top:272px}#eta b{font-size:48px}#eta span{font-size:35px}#card b{font-size:52px}#card span{font-size:38px}</style>');

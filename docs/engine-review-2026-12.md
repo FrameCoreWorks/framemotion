@@ -120,6 +120,8 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `reanimate` (0.42.0) | new finish | Thin black lines on white. Now chalk on a lit blackboard; `finish: plain` keeps the clean picture |
 | `collage` (0.42.0) | improved | Flat colour discs under the pictures. Now torn from thick paper, with fibres and a shadow |
 | `fluid-neon` (0.42.0) | new film | Two mirrored jets flooded the frame with flat colour. Now the streams cross, curl and fade into the dark |
+| `reels-map-route` (0.43.0) | new light | A flat white city. Now dusk with lit windows, lamps and a glowing route; `mood: day` keeps the white one |
+| `teardown-phone`, `teardown-watch` (0.43.0) | improved | A small object on an empty dark ground. Now a lit, mirroring floor, a larger object and a stack as tall as the frame |
 | `reels-graph`, `reels-graph-pl` | redrawn | A small thin line alone on a page. Now a solid wall in a lit room whose ridge is the graph, with a ball of light rolling up it |
 | `pixel-slash-wipe` | improved | A cut from nothing to a starry nothing. It now cuts from a lit hall to a night town, so it shows what a transition does |
 

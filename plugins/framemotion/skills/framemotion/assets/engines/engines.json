@@ -1378,6 +1378,12 @@
           ],
           "about": "a packaged face, Polish letters included"
         },
+        "font_file": {
+          "type": "string",
+          "default": "",
+          "file": true,
+          "about": "your own font (.woff2, .ttf, .otf), so the word matches the rest of the film; used instead of `font`"
+        },
         "color": {
           "type": "string",
           "default": "#f8fafc",

@@ -251,7 +251,7 @@ function buildLayer(s, L, env, rnd) {
   let top = side;
   if (L.face === 'screen') {   // a lit screen: its picture glows through the glass from the first frame
     top = material('gloss', L.color, screenTexture(s, L));
-    top.emissive = new THREE.Color('#FFFFFF'); top.emissiveMap = top.map; top.emissiveIntensity = 0.8;
+    top.emissive = new THREE.Color('#FFFFFF'); top.emissiveMap = top.map; top.emissiveIntensity = 0.95; top.envMapIntensity = 0.3;   // the lamps must not wash the picture out
   }
   if (L.face === 'board') top = material('matte', L.color, boardTexture(s, L, rnd));
   if (L.face === 'battery') top = material('matte', L.color, batteryTexture(s, L));
@@ -401,21 +401,40 @@ export function runTeardown(spec) {
     let y = 0;
     for (let j = n - 1; j >= 0; j--) { rest[j] = y; y += levelH[j]; }
     // a tall frame has room for a taller stack, so its levels spread further apart and overlap less
-    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.38 : 0.17);
+    const stackH = y, gap = Math.max(s.shape.w, s.shape.l) * (innerHeight > innerWidth ? 0.52 : 0.17);
     const spread = [...Array(n)].map((_, j) => stackH / 2 + ((n - 1) / 2 - j) * gap);
     for (const Lr of layers) model.add(Lr.group);
     // Parts throw soft shadows on the parts below, which is what tells how far apart they hang.
     const reach = Math.hypot(s.shape.w, s.shape.l) / 2 + s.shape.w * 0.95, tallest = spread[0] + 2;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
     key.position.normalize().multiplyScalar(reach * 3);
-    key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
     Object.assign(key.shadow.camera, {left: -reach, right: reach, top: reach + tallest / 2, bottom: -reach - tallest / 2, near: reach * 0.5, far: reach * 6});
-    key.shadow.radius = 7; key.shadow.blurSamples = 16; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    key.shadow.radius = 3.5; key.shadow.blurSamples = 10; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(s.shape.w * 1.8, s.shape.l * 1.5), new THREE.MeshBasicMaterial({
       map: painted([256, 256], (x) => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
       transparent: true, depthWrite: false}));
     shadow.rotation.x = -Math.PI / 2;
     model.add(shadow);
+    // A polished floor: the parts again, upside down, under a sheet that lets a little of them through and carries
+    // the pool of light. It sits under the lowest part, so the closed object rests on it and the open stack stands on it.
+    const mirror = new THREE.Group(), twins = layers.map((Lr) => Lr.group.clone(true));
+    twins.forEach((twin) => { twin.traverse((o) => { o.castShadow = false; o.receiveShadow = false; }); mirror.add(twin); });
+    mirror.scale.y = -1;
+    scene.add(mirror);
+    const span = reach * 27, tone = (k, li) => `#${new THREE.Color(li).lerp(new THREE.Color(s.accent), k).getHexString()}`;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(span * 2, span * 2), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, toneMapped: false,
+      map: painted([1024, 1024], (x) => {
+        const g = x.createRadialGradient(512, 512, 0, 512, 512, 512);
+        const stops = light ? [[0, '#FBFAF7', 0.8], [0.12, '#F3F1EC', 0.88], [0.4, tone(0.04, '#D9D6CF'), 1], [1, tone(0.05, '#C9C6BE'), 1]]
+          : [[0, tone(0.1, '#5A616D'), 0.7], [0.07, tone(0.09, '#40464F'), 0.78], [0.17, tone(0.07, '#23272E'), 0.9], [0.36, tone(0.03, '#101217'), 1], [1, '#08090B', 1]];
+        for (const [at, colour, alpha] of stops) g.addColorStop(at < 1 ? at / 3 : 1, colour + Math.round(alpha * 255).toString(16).padStart(2, '0'));
+        x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+      })}));
+    floor.rotation.x = -Math.PI / 2; floor.renderOrder = -2;
+    const cast = new THREE.Mesh(floor.geometry, new THREE.ShadowMaterial({opacity: light ? 0.16 : 0.34}));
+    cast.rotation.x = -Math.PI / 2; cast.receiveShadow = true; cast.renderOrder = -1;
+    scene.add(floor, cast);
 
     st.resize();   // the layout and the fits below measure the real frame
     const W = () => st.size.w, H = () => st.size.h;
@@ -462,7 +481,10 @@ export function runTeardown(spec) {
         Lr.side.emissive?.set(s.accent);
         if (Lr.side.emissiveIntensity !== undefined) Lr.side.emissiveIntensity = 0.35 * f;
       });
-      shadow.position.y = -0.02 - stackH * 0.02;
+      const low = Math.min(...layers.map((Lr) => Lr.group.position.y)) - 0.03 - stackH * 0.02;
+      shadow.position.y = low + 0.012; floor.position.y = low; cast.position.y = low + 0.006;
+      mirror.position.y = 2 * low; mirror.rotation.y = model.rotation.y;
+      twins.forEach((twin, i) => { twin.position.copy(layers[i].group.position); twin.rotation.copy(layers[i].group.rotation); twin.scale.copy(layers[i].group.scale); });
       shadow.material.opacity = 1 - 0.4 * clamp01(prog(t, B.explode[0][0], B.exploded) * (1 - prog(t, B.close[n - 1][0], B.closed)));
     };
 
@@ -472,7 +494,7 @@ export function runTeardown(spec) {
     // With labels it is the left part of the frame; the closed object at the start and end sits in the middle,
     // a little looser, so opening the stack does not pull the camera far back.
     const LABELLED = wide ? {x0: 0.06, x1: 0.58, y0: 0.25, y1: 0.92} : {x0: 0.04, x1: 0.51, y0: 0.24, y1: 0.8};
-    const HERO = wide ? {x0: 0.22, x1: 0.78, y0: 0.24, y1: 0.92} : {x0: 0.1, x1: 0.9, y0: 0.24, y1: 0.82};
+    const HERO = wide ? {x0: 0.22, x1: 0.78, y0: 0.24, y1: 0.92} : {x0: 0.08, x1: 0.92, y0: 0.25, y1: 0.86};
     let area = LABELLED;
     const place = (o) => {
       const [az, el, dist, tx, ty, tz, cx, cy] = o;
@@ -511,9 +533,11 @@ export function runTeardown(spec) {
     const all = layers.map((Lr) => Lr.group);
     const centreOf = (i) => [layers[i].L.x, spread[layers[i].L.level] + layers[i].h / 2, layers[i].L.z];
     const middle = [0, stackH / 2, 0];
-    const hero = fit(0, 32, 40, middle, all, HERO);
+    const [turn, tilt] = wide ? [32, 40] : [20, 50];   // a tall frame looks further down on it, so the object stands tall in it
+    const hero = fit(0, turn, tilt, middle, all, HERO);
     const opened = fit(B.exploded, wide ? 22 : 14, 32, middle, all);   // a tall frame looks along the object: narrower, so larger
-    const keys = [[0, hero], [B.explode[0][0], hero], [B.exploded, opened], [B.drawn + B.read, [...opened.slice(0, 2), opened[2] * 0.97, ...opened.slice(3)]]];
+    const keys = [[0, hero], [B.explode[0][0], hero], [lerp(B.explode[0][0], B.exploded, wide ? 1 : 0.62), opened],   // in a tall frame the camera makes room before the glass reaches the title
+      [B.drawn + B.read, [...opened.slice(0, 2), opened[2] * 0.97, ...opened.slice(3)]]];
     // A focus part slides out and the camera turns towards it, with the whole stack kept inside the frame, so
     // nothing runs over the title or the labels.
     B.focus.forEach((f, k) => {
@@ -524,7 +548,7 @@ export function runTeardown(spec) {
       keys.push([f.out[0] + 0.05, keys[keys.length - 1][1]], [f.out[1] + 0.1, close], [f.back[0], pushed], [f.back[1] + 0.1, opened]);
     });
     // the closed object at the end has turned further: fit it there, at the larger of the two distances
-    const endA = fit(B.closed, 32, 40, middle, all, HERO), endB = fit(B.duration, 32, 40, middle, all, HERO);
+    const endA = fit(B.closed, turn, tilt, middle, all, HERO), endB = fit(B.duration, turn, tilt, middle, all, HERO);
     const end = endA[2] > endB[2] ? endA : endB;
     keys.push([B.close[n - 1][0], keys[keys.length - 1][1]], [B.closed, end], [B.duration, end]);
     keys.sort((a, b) => a[0] - b[0]);

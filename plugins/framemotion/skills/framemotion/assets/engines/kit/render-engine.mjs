@@ -224,9 +224,16 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const params = resolved.params;
   validateParams(resolved.entry, params);
   const entry = resolveStyle(resolved.entry, params, root);
+  // A setting marked "file" names a file of the user's: the page gets an address that serves that one file.
+  const named = Object.entries(entry.params ?? {}).filter(([key, spec]) => spec.file && params[key]);
+  const files = new Map(named.map(([key]) => {
+    const file = path.resolve(params[key]);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new RangeError(`${entry.id}.${key}: no such file: ${file}`);
+    return [`/_file/${key}${path.extname(file)}`, {key, file}];
+  }));
   // The builder and the page see the size the engine draws at; the frame asked for is composed when it is captured.
   const {width, height} = drawSize(entry, params);
-  const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {})};
+  const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, drawn) : null;
   const {chromium} = await loadPlaywright();
@@ -250,7 +257,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
     const url = route.request().url();
     if (!isEngineUrl(url)) { if (!url.startsWith('data:')) blocked.add(url); return route.abort('blockedbyclient'); }
     const urlPath = new URL(url).pathname;
-    const file = built && urlPath.startsWith('/_build/')
+    const file = files.has(urlPath) ? files.get(urlPath).file : built && urlPath.startsWith('/_build/')
       ? resolveInside(built.dir, urlPath.slice('/_build'.length))
       : resolveInside(root, urlPath);
     if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
