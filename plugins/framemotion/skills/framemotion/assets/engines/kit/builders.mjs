@@ -302,6 +302,17 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (at < 0 || html.indexOf(from, at + 1) >= 0) throw new Error(`${entry.id}: the build edit "${from}" must occur exactly once in ${path.join(source, 'film.html')}`);
       html = html.slice(0, at) + to + html.slice(at + from.length);
     }
+    if (entry.build.finish) {
+      const finish = params.finish || 'studio';
+      if (!['studio', 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is studio or flat (got ${finish})`);
+      if (finish === 'studio' && !params.film) {
+        const {STUDIO_3D} = await import(pathToFileURL(path.join(engine, 'framemotion/studio-3d.mjs')).href);
+        for (const [from, to] of STUDIO_3D) {
+          if (html.split(from).length !== 2) throw new Error(`${entry.id}: the film has changed; the studio finish has no place for "${from.slice(0, 60)}"`);
+          html = html.replace(from, () => to);
+        }
+      }
+    }
     const swaps = swapsOf(entry, params), found = new Set();
     html = swapSource(html, swaps, found);
     checkFound(entry, swaps, found);
@@ -548,7 +559,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         const at = 'function renderAt(t) {', draw = '  camera.updateMatrixWorld();\n  renderer.render(scene, camera);';
         if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the map's template has changed; dusk has no place in it`);
         const block = fs.readFileSync(path.join(engine, 'framemotion/dusk.js'), 'utf8');
-        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__dusk(t, k);\n${draw}`)
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__dusk(t, k);\n${draw}\n  window.__duskGlow();`)
           .replace('</style>', () => '.lbl{color:#dfe4f6;text-shadow:0 2px 10px rgba(12,16,34,.9)}#eta,#card{box-shadow:0 18px 50px rgba(8,10,26,.45)}</style>');
       }
       // Upstream's cards are set for a tablet; on a phone their second lines were under 20 pixels.

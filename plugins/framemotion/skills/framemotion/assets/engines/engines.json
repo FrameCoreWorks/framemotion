@@ -2384,7 +2384,8 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-3d"
+        "style": "motion-3d",
+        "finish": true
       },
       "size": {
         "width": 1080,
@@ -2408,7 +2409,18 @@
       "colors": [
         "#221a3d",
         "#ffc53d"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' lights the solids with softboxes, turns the glossy ones to metal and mirrors them in a polished floor; 'flat' is the film's own matte light on one colour"
+        }
+      }
     },
     {
       "id": "launch-charts",

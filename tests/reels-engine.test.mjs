@@ -60,7 +60,7 @@ test('the city map stands at dusk; "mood": "day" keeps the white city; another w
     return html;
   };
   const dusk = await page('dusk'), day = await page('day');
-  assert.match(dusk, /window\.__dusk = [\s\S]*function renderAt\(t\) \{[\s\S]*window\.__dusk\(t, k\);/);
+  assert.match(dusk, /window\.__dusk = [\s\S]*function renderAt\(t\) \{[\s\S]*window\.__dusk\(t, k\);[\s\S]*window\.__duskGlow\(\);/);
   assert.doesNotMatch(day, /__dusk/);
   assert.equal(await page(undefined), dusk);
   await assert.rejects(page('night'), /mood is "dusk" or "day"/);
