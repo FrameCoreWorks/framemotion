@@ -7,6 +7,8 @@ How do you want to start?
 
 One film can mix engines, scene by scene. Sound is made to match the motion.
 
+I work as one agent. For a big film you can say "team mode": several agents, each with one job. It uses several times more tokens, so I show the crew and the cost first.
+
 Examples:
 - "Logo animation, 5 s, white background"
 - "An app film from 4 screenshots, 20 s"

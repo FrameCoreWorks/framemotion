@@ -7,6 +7,8 @@ Jak chcesz zacząć?
 
 Jeden film może łączyć różne silniki, scena po scenie. Dźwięk dopasuję do ruchu.
 
+Pracuję jako jeden agent. Przy dużym filmie możesz napisać „tryb zespołu”: kilku agentów, każdy z jednym zadaniem. Zużywa kilka razy więcej tokenów, więc najpierw pokażę skład i koszt.
+
 Przykłady:
 - „Animacja logo, 5 s, białe tło”
 - „Film o aplikacji z 4 zrzutów ekranu, 20 s”

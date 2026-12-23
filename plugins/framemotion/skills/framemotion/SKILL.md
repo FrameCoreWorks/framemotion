@@ -21,6 +21,8 @@ How do you want to start?
 
 One film can mix engines, scene by scene. Sound is made to match the motion.
 
+I work as one agent. For a big film you can say "team mode": several agents, each with one job. It uses several times more tokens, so I show the crew and the cost first.
+
 Examples:
 - "Logo animation, 5 s, white background"
 - "An app film from 4 screenshots, 20 s"
@@ -41,6 +43,8 @@ Jak chcesz zacząć?
 
 Jeden film może łączyć różne silniki, scena po scenie. Dźwięk dopasuję do ruchu.
 
+Pracuję jako jeden agent. Przy dużym filmie możesz napisać „tryb zespołu”: kilku agentów, każdy z jednym zadaniem. Zużywa kilka razy więcej tokenów, więc najpierw pokażę skład i koszt.
+
 Przykłady:
 - „Animacja logo, 5 s, białe tło”
 - „Film o aplikacji z 4 zrzutów ekranu, 20 s”
@@ -58,6 +62,7 @@ Wpisz 1, 2 albo 3, albo po prostu napisz, co animujemy.
 
 - **Read the project passport first.** At the start look for `framecore-passport.json` in the project's folder and up to four folders above (`python3 assets/project-passport/passport.py show`). What it says about the brief, idea, colours, fonts, words and sound is settled: do not ask it again or design it again. `passport.py look` prints the colours for `--look` and for the film plan's `look`. Write new decisions back (`set`, `decide`); a field the user locked changes only on the user's own words. Before delivery `passport.py compare plan.json page.html` lists foreign colours and missing approved words. Working alone, start one when the work goes on past the first answer, and say so in one line ([passport](assets/project-passport/README.md)).
 - **How to build.** A client reel, ad or film with its own layout, brand and copy is a HyperFrames composition ([client reels](references/claude-code-reels.md)), and an engine draws the scenes it is good at. One self-contained piece (a logo sting, a chart, a loop, a title, a character beat) comes straight from an engine. The user's explicit choice or a working project wins over both.
+- **One agent, or a team on request.** You do every job yourself, one after another; never start helpers because a film looks big. The one standing exception is the blind critic with its verifier in the [reel workflow](references/reel-workflow.md#blind-critic-and-verifier). A team starts only on the user's explicit wish ("team mode", "tryb zespołu", "use several agents"): show the crew card first (who, what each hands in, how many run, the cost: about four times one agent's use for one round of ideas, more for a whole film) and wait for the yes. Three to five helpers at once; you alone talk to the user, change the passport and own the shared look and the timeline; one writer per file. "One agent" ends it at any moment. No helper tool in the host: say so and play the roles in turn. Before the card read [the production team](assets/production-team/README.md).
 - **Ask the engine list first.** Before writing a scene by hand, also a logo or a chart, run `python3 assets/engines/menu.py pick "<task in English>" --format 9:16 --have logo,data`: three engines with their settings and a check-frame command. Take one, or say in a line why none fits. To show the user kinds of film or plan scene by scene: [engine menu and engine choice](references/engine-routing.md), never from memory.
 - **The list is not a limit.** When no engine is the scene, Claude can find another one and rebuild it, or write one for this film: [use, rebuild or write an engine](references/own-engine.md). The full know-how, with working starters: [building an engine](references/engine-building.md) and [its picture](references/engine-picture.md).
 - **One film may use several engines, and should look like one film.** For every reel ask whether a beat would be stronger in another medium (ink, chart, 3D, paper, pixels, big type), also when the user did not ask. If yes, cast it: `python3 assets/engines/menu.py cast "<beat 1>" "<beat 2>" ... --format 9:16 --out plan.json`, then [one film from several engines](references/mixing-engines.md): a reason for each change, one shared look, something that crosses each cut, and the cuts looked at (`compose.mjs --sheet`) before anything is polished. If no, one engine is the right film.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.37.0 (2026-12-23)
+
+Owner request 2026-12-23: the plugins work like a whole production company; one agent by default, several agents only as an explicit mode, with its cost known.
+
+- **Team mode** (`assets/production-team`): ten roles from researcher to cold viewer and four crews (ideas, a song, the shots of one reel, a second opinion). It starts only on the user's explicit wish, shows who does what, how many run and the cost, and waits for the yes. The welcome says that it exists. `team.py` is Creative Studio's file byte for byte; the roles are FrameMotion's own.
+- **One agent stays the default**, now written in `SKILL.md`; the blind critic and its verifier (owner approval 2026-12-03) are the one named exception.
+- **The idea crew works the way that won Studio's blind comparison**: the lead's own ideas first, four short ones from each author, one chooser, and a cold viewer who shows what is unclear but does not pick.
+- **README and installation guide** say what FrameMotion does today; the shared `passport.py` and `team.py` are Creative Studio 1.195.1's (`passport.py` also reads `rgb()` colours and escaped text).
+- **Ready 3D characters and props** (`references/workshop/3d.md`): where Open Assets now has CC0 GLB models, and how to keep them in the film's look.
+- **One trial with a fresh session** (a 15 s café reel, "use team mode"): the crew card with six helpers and the cost came first, a role without work was left out, one agent was offered as enough for 15 s, and nobody was started before the answer.
+- `NOT_RUN`: a film made by a whole crew, hosts without a tool that starts helpers.
+
 ## 0.36.0 (2026-12-23)
 
 Owner request 2026-12-23: raise the base engines. All 110 contact sheets were looked at again; the weakest were rebuilt or repaired, and one engine was added for a look that was missing.

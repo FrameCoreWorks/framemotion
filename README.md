@@ -2,7 +2,7 @@
 
 Motion graphics from code for **Claude**, maintained by FrameCore Works. It also installs in Codex and ChatGPT, where it is not tested. FrameMotion turns an idea into a storyboard, builds the film in code (HyperFrames, canvas, GSAP or Remotion), renders the MP4 and checks it frame by frame, with designed sound when wanted.
 
-**Current plugin version: 0.36.0.** FrameMotion is a complete standalone plugin: it needs no other plugin, starts with its own short brief and takes a film from the idea to the delivered MP4. It also works as the motion companion of [FrameCore Works Creative Studio](https://github.com/FrameCoreWorks/framecore-works-creative-studio) when both are installed: then Studio keeps the brief, idea, copy locks, board approval and delivery, and FrameMotion does the motion plan, build, render and frame QA. Both talk through the shared `framecore-task-result/1` contract also used by Toolbox and Open Assets.
+**Current plugin version: 0.37.0.** FrameMotion is a complete standalone plugin: it needs no other plugin, starts with its own short brief and takes a film from the idea to the delivered MP4. It also works as the motion companion of [FrameCore Works Creative Studio](https://github.com/FrameCoreWorks/framecore-works-creative-studio) when both are installed: then Studio keeps the brief, idea, copy locks, board approval and delivery, and FrameMotion does the motion plan, build, render and frame QA. Both talk through the shared `framecore-task-result/1` contract also used by Toolbox and Open Assets.
 
 ## Watch it
 
@@ -17,9 +17,19 @@ From a chat to a finished reel: a client asks for a motion reel, the creator ask
 
 All of these were made with FrameMotion's motion route ([how they were made](assets/demo/README.md)).
 
+## What it does
+
+- **Finds the idea with you.** Drop in a song and it studies the artist, their videos and the genre before it proposes anything. With no idea at all, the idea room turns your own things into concepts and tests them on a reader who does not know what was meant.
+- **Draws in many hands.** Ready engines for type and logos, app and product films, charts, explainers, characters, paper and ink, 3D, pixel art and more; when none fits, it writes one for your film.
+- **Mixes engines in one film.** One look, one timeline, and something that crosses every cut.
+- **Makes the sound.** Music written in code to the times of the film, and effects on their frames.
+- **Checks what it made.** Frames of the finished file, cuts, text sizes and safe areas, loudness.
+- **Remembers decisions.** One small file in your project keeps the idea, colours and exact words for every FrameCore Works plugin.
+- **Works as one agent, or as a team when you ask.** Team mode shows the crew and the cost first.
+
 ## Start here
 
-- [Installation](INSTALL.md) for Claude Code, the Claude apps, Codex and ChatGPT Work
+- [Installation](INSTALL.md) for Claude Code, the Claude apps, Codex and ChatGPT
 - [The skill](plugins/framemotion/skills/framemotion/SKILL.md) and its [motion workshop and decision table](plugins/framemotion/skills/framemotion/references/workshop/README.md)
 - [Plugin changelog](plugins/framemotion/CHANGELOG.md)
 - [Development rules](AGENTS.md) and the latest [handover](docs/handover-2026-12-23.md)
