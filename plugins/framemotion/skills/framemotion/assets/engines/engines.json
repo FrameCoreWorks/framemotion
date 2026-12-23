@@ -3411,7 +3411,7 @@
       "id": "reels-ps1-low-poly",
       "title": "Reel, a 1990s console-style low-poly 3D scene: a dog waits on a station platform, a train passes, snow falls (9:16, three.js, 4.8 s, your own captions and station names)",
       "group": "old-game-look",
-      "about": "A chunky retro 3D platform scene with a waiting dog, a passing train and small captions.",
+      "about": "A chunky retro 3D platform: a dog waits, a train passes, and behind it it is winter and night. Small captions.",
       "good_for": [
         "story"
       ],
@@ -3499,6 +3499,7 @@
         "tool": "art",
         "film": "gallery"
       },
+      "frame": "fitted",
       "size": {
         "width": 1920,
         "height": 1080
@@ -3552,6 +3553,7 @@
         "tool": "art",
         "film": "speedrun"
       },
+      "frame": "fitted",
       "size": {
         "width": 1920,
         "height": 1080
@@ -3607,6 +3609,7 @@
         "tool": "art",
         "film": "style_studies"
       },
+      "frame": "fitted",
       "size": {
         "width": 1920,
         "height": 1080
@@ -6623,6 +6626,16 @@
             "plain"
           ],
           "about": "board (grained paper under a lamp, a pen draws the lines) or plain (the flat colour, no pen)"
+        },
+        "camera": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "whole",
+            "close"
+          ],
+          "about": "close follows the pen and ends on the whole drawing; auto takes it when the drawing would be a small strip in the frame"
         }
       }
     },

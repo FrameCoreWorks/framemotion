@@ -78,7 +78,7 @@ test('the keynote clip gets its lit horizon in the glass look only', async () =>
 test('the style studies name each painter in English with a bundled face', async () => {
   const built = await BUILDERS.art(entries.find((e) => e.id === 'art-style-studies'), ENGINES);
   const list = fs.readFileSync(path.join(built.dir, 'eras_fm_style_studies.js'), 'utf8');
-  assert.ok(list.includes('"乔托":"Giotto"') && list.includes('NotoSansSC'));
+  assert.ok(list.includes('"乔托":["After Giotto",') && list.includes('NotoSerifJP-600'));
   fs.rmSync(built.dir, {recursive: true, force: true});
 });
 

@@ -150,6 +150,11 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `launch-overlays` (0.48.0) | improved | A flat bar. Now lacquer with shadow, edge, gleam and a travelling light (`finish: lacquer`); `flat` stays |
 | `launch-story` (0.48.0) | improved | Flat sets and a flat map. Now a 3D night city, wet asphalt with neon, lamp light, grain (`finish: noir`); `flat` stays |
 | 35 wide films of the `lemo-*`, `mg-*` and other groups (0.48.0) | framing only | A small picture between two blurred bands in 9:16. Now a window follows the action (`fit: follow`) |
+| `reels-ps1-low-poly` (0.49.0) | improved | One evening light, and the ten years only in the caption. Now they flicker through the train's windows and end in a winter night with lamp light, snow and breath (`mood: years`); `evening` stays |
+| `art-gallery`, `art-speedrun`, `art-style-studies` (0.49.0) | improved | In 9:16 the lower half was empty and the sides cut. Now whole, with a window that follows the scene; the style studies have a museum label in place of a tiny grey strip |
+| `excalidraw-sketch` (0.49.0) | improved again | A small strip in 9:16, and outlines that appeared while the pen was elsewhere. The camera stays near the pen, which draws every stroke |
+| `hairline-spice-rack` (0.49.0) | improved again | Jars that only lifted, a name under the app's buttons, one format. The lid floats and the spice turns in the air; name in the safe area; 9:16, 1:1, 16:9 |
+| `pixel-slash-wipe`, `sakuga-fx-reel` (0.49.0) | other formats | The cut covered a band of a tall frame; sound words left a wide one. Both fixed |
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

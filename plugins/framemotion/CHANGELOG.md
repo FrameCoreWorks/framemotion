@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 4 more engines (71 in the eight engine releases) and 4 improved again.
+
+- **Low-poly station** (`reels-ps1-low-poly`, `mood: years`, the default): ten years flicker through the passing train's windows, from a warm evening to a winter night with lamp light, moonlight, snow and the dog's breath. `mood: evening` is the old light.
+- **Painting styles** (`art-gallery`, `art-speedrun`, `art-style-studies`): whole in 9:16 and 1:1, where the lower half was empty, with a window that follows the scene; the style studies have a museum label.
+- **Excalidraw drawing** (`excalidraw-sketch`): the pen now draws every outline, stroke by stroke. A wide drawing in a tall frame gets a camera that stays near the pen and ends on the whole drawing (`camera`: `auto`, `whole`, `close`).
+- **Spice rack** (`hairline-spice-rack`): the lid floats up and the spice turns in the gap; the name stands in the safe area; 9:16, 1:1 and 16:9.
+- **Other formats**: a full-screen pixel transition covers tall and square frames; the anime moves keep their sound word whole inside the frame.
+- 38 of the 42 wide films now have a follow track.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.48.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 6 engines, 67 in the seven engine releases.

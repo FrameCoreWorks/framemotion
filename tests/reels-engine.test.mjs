@@ -66,6 +66,24 @@ test('the city map stands at dusk; "mood": "day" keeps the white city; another w
   await assert.rejects(page('night'), /mood is "dusk" or "day"/);
 });
 
+test('the station scene passes ten years; "mood": "evening" keeps one light; another word is refused', {skip: python ? false : 'python3 missing'}, async () => {
+  const entry = JSON.parse(fs.readFileSync(path.join(ENGINES, 'engines.json'), 'utf8')).engines.find((e) => e.id === 'reels-ps1-low-poly');
+  const sample = JSON.parse(fs.readFileSync(path.resolve(ENGINES, entry.build.spec), 'utf8'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-reels-'));
+  const page = async (mood) => {
+    const spec = path.join(dir, `${mood}.json`);
+    fs.writeFileSync(spec, JSON.stringify({...sample, mood}));
+    const built = await BUILDERS.reels({...entry, build: {...entry.build, spec}}, ENGINES);
+    const html = fs.readFileSync(path.join(built.dir, 'index.html'), 'utf8');
+    fs.rmSync(built.dir, {recursive: true, force: true});
+    return html;
+  };
+  assert.match(await page('years'), /window\.__years\(t\)/);
+  assert.equal(await page(undefined), await page('years'));
+  assert.doesNotMatch(await page('evening'), /__years/);
+  await assert.rejects(page('noon'), /mood/);
+});
+
 for (const [id, frames] of [['reels-minimal-line-art', [0, 45, 50, 57, 70, 113]], ['reels-map-route', [0, 60, 119]], ['reels-what-if-3d', [590, 640]],
   ['reels-hairline-tree', [0, 30, 100]], ['reels-voxel-build', [0, 60, 100]], ['reels-ps1-low-poly', [0, 40, 100]]]) {
   test(`${id}: a frame does not depend on the frames drawn before it`, {skip: browserSkip, timeout: 300000}, async () => {

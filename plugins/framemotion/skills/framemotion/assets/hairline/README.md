@@ -7,7 +7,7 @@ Use it for a calm object in an explainer, a product or feature film, an app or d
 ## Files
 
 - [`hairline-kit.js`](hairline-kit.js): projection (`frame`, 30 degree or 2:1 view), rounded rings (`rrect`, `ringAt`, `hull`, `nearRun`, `path`), rounded solids (`solid`, `put`) and time functions (`easeOut`, `tweenAt`, `springStep`, `springAt`, `stagger`, `falloff`, `tourAt`, `drive`). No dependencies; also loads in Node for tests.
-- [`examples/spice-rack/`](examples/spice-rack/index.html): two shelves of spice jars, 1080 x 1920, 8 s. A tour visits four jars; the chosen jar lifts and its lid settles on a spring, its neighbours follow less and later, and a read-out in the corner names it. It runs in HyperFrames (GSAP timeline) and through [`capture-html.mjs`](../motion-export/README.md#hand-written-html-to-mp4-without-npm) (`window.renderFrame(t)`, no network); the folder carries its own copy of the kit.
+- [`examples/spice-rack/`](examples/spice-rack/index.html): two shelves of spice jars, 1080 x 1920, 8 s. A tour visits four jars; the chosen jar lifts, its lid floats up and the spice turns in the gap, its neighbours follow less and later, and a read-out names it with two words about the taste. It lays itself out in 9:16, 1:1 and 16:9. It runs in HyperFrames (GSAP timeline) and through [`capture-html.mjs`](../motion-export/README.md#hand-written-html-to-mp4-without-npm) (`window.renderFrame(t)`, no network); the folder carries its own copy of the kit.
 
 ## Find the figure first
 

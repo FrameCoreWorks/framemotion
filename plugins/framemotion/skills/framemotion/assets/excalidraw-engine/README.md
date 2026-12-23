@@ -26,7 +26,9 @@ Colours, stroke widths, dashed and dotted lines, roughness ("sloppiness"), opaci
 ## Timing and framing
 
 - Each element takes time in proportion to how much there is to draw (about 28 letters a second for text); a 0.4 s lead before the first line and a 1.5 s hold on the finished drawing. `length` fits the whole into that many seconds instead.
-- The whole drawing is fitted into the frame's safe area from the first frame (16:9: 7 % at the sides, 8 % top, 10 % bottom; 9:16: 12 % top and 22 % bottom, clear of a platform's bar and captions), with a gentle push-in while it is drawn and none after. Nothing zooms out.
+- The whole drawing is fitted into the frame's safe area from the first frame (16:9: 7 % at the sides, 8 % top, 10 % bottom; 9:16: 12 % top and 22 % bottom, clear of a platform's bar and captions), with a gentle push-in while it is drawn and none after.
+- `camera`: `auto` (default) keeps that view while the drawing fills the frame well. A wide drawing in a tall frame would be a small strip, so there the camera stays near the pen, crosses the board with it, and shows the whole drawing at the end (`close`; about a second longer, and half a second for each move). `whole` never moves.
+- A line is drawn stroke by stroke with the pen at its end: outline first, then the fill.
 - `background` (#rrggbb) replaces the file's background colour.
 - `ground`: `board` (default) is grained paper of that colour under a lamp, and a pen draws the lines, takes the ink of each element and leaves when the drawing is done; `plain` is the flat colour with no pen.
 - Lay the drawing out for the format: a wide diagram in a 9:16 frame fits by shrinking, and its small text can become too small to read on a phone. The page reports the smallest letters on screen (`window.EXCALIDRAW_SKETCH.minTextPx`) and warns under about 28 px at 1080 wide; then rearrange the drawing taller, or write larger.

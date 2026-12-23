@@ -20,6 +20,10 @@ test('sakuga cues: beats, moves and lengths resolve; bad cues are named', () => 
   const r = resolveFilm({seconds: 4, bpm: 120, first_beat: 0.5, cues: [{beat: 2, move: 'impact', at: ['50%w', '50%h']}]}, {w: 400, h: 800});
   assert.ok(r.cues.length >= 1);
   assert.ok(r.cues.every((c) => Math.abs(c.t - 1.5) < 1e-9 || c.t > 1.5), 'beat 2 at 120 bpm from 0.5 s is 1.5 s');
+  for (const stage of [{w: 768, h: 432}, {w: 432, h: 768}, {w: 432, h: 432}]) for (const y of ['4%h', '96%h']) {
+    const word = resolveFilm({seconds: 4, cues: [{t: 1, move: 'impact', at: ['97%w', y], scale: 1.5}]}, stage).cues.find((c) => c.fx === 'sfx');
+    assert.ok(word.args[1] > 60 && word.args[1] < stage.w - 60 && word.args[2] > 60 && word.args[2] < stage.h - 60, `the sound word is whole in ${stage.w}x${stage.h}`);
+  }
   assert.throws(() => resolveFilm({seconds: 4, cues: [{t: 1, move: 'no-such-move', at: [1, 1]}]}, {w: 400, h: 400}), /move/);
   assert.throws(() => resolveFilm({seconds: 4, cues: [{beat: 1, move: 'impact', at: [1, 1]}]}, {w: 400, h: 400}), /bpm|beat/);
   assert.throws(() => resolveFilm({seconds: 4, cues: [{t: 1, move: 'impact'}]}, {w: 400, h: 400}), /point/);

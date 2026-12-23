@@ -572,6 +572,12 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (!['evening', 'day'].includes(hour)) throw new Error(`${entry.id}: mood is "evening" or "day" (got ${JSON.stringify(hour)})`);
       source.spec = cottage;
     }
+    // Behind upstream's train the light stayed a warm evening; FrameMotion lets years pass ("mood": "evening" keeps it).
+    const {mood: season = 'years', ...platform} = source.spec;
+    if (style === 'ps1-low-poly') {
+      if (!['years', 'evening'].includes(season)) throw new Error(`${entry.id}: mood is "years" or "evening" (got ${JSON.stringify(season)})`);
+      source.spec = platform;
+    }
     fs.writeFileSync(specFile, JSON.stringify(source.spec));
     const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
     if (run.status !== 0) throw new RangeError(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
@@ -589,6 +595,12 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the cottage's template has changed; the evening has no place in it`);
         const block = fs.readFileSync(path.join(engine, 'framemotion/day-passes.js'), 'utf8');
         html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__day(t, lit);\n${draw}`);
+      }
+      if (style === 'ps1-low-poly' && !spec.template && season === 'years') {
+        const at = 'function renderAt(t) {', draw = '  camera.updateMatrixWorld();\n  renderer.render(scene, camera);';
+        if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the platform's template has changed; the years have no place in it`);
+        const block = fs.readFileSync(path.join(engine, 'framemotion/years-pass.js'), 'utf8');
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__years(t);\n${draw}`);
       }
       three(dir, []);
       return finish(dir, html, "(t) => { window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent('hf-seek', {detail: {time: t}})); }", 1080, 1920, frames);
@@ -750,20 +762,26 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
         // Chinese corner labels in English (the Chinese faces are not bundled).
         const galleryLabels = {'20_dunhuang': 'Dunhuang mural · Tang', '34_shadowpuppet': 'Shadow puppetry · Song',
           '17_ink': 'Ink wash · Bada Shanren', '18_klimt': 'Klimt · golden phase'};
-        // The style studies draw their painter's name in Chinese with the system font: draw it in English with
-        // Inter (bundled as the NotoSansSC stand-in), so the label is the same on every machine.
-        const studyNames = {'乔托': 'Giotto', '皮耶罗': 'Piero', '拉斐尔': 'Raphael', '米开朗基罗': 'Michelangelo',
-          '瓜尔迪': 'Guardi', '洛伦采蒂': 'Lorenzetti', '科尔托纳': 'Cortona', '雷诺阿': 'Renoir', '毕沙罗': 'Pissarro',
-          '西斯莱': 'Sisley', '高更': 'Gauguin', '马远': 'Ma Yuan', '波斯细密画': 'Persian miniature', '敦煌壁画': 'Dunhuang mural'};
+        // The style studies draw their painter's name in Chinese on a small grey strip: a museum label in English
+        // stands there instead, in the bundled serif, so it is the same on every machine.
+        const studyNames = {'乔托': ['After Giotto', 'Padua, about 1305'], '皮耶罗': ['After Piero della Francesca', 'Urbino, about 1470'], '拉斐尔': ['After Raphael', 'Rome, about 1510'],
+          '米开朗基罗': ['After Michelangelo', 'Red chalk, about 1510'], '瓜尔迪': ['After Guardi', 'Venice, about 1780'], '洛伦采蒂': ['After Lorenzetti', 'Siena, about 1338'],
+          '科尔托纳': ['After Pietro da Cortona', 'Rome, the 1630s'], '雷诺阿': ['After Renoir', 'Paris, the 1870s'], '毕沙罗': ['After Pissarro', 'Pontoise, the 1870s'], '西斯莱': ['After Sisley', 'Port-Marly, 1876'],
+          '高更': ['After Gauguin', 'Brittany, 1888'], '马远': ['After Ma Yuan', 'Song dynasty, about 1200'], '波斯细密画': ['Persian miniature', 'Tabriz, 16th century'], '敦煌壁画': ['Dunhuang mural', 'Tang dynasty']};
         const bundled = new Set(fs.readdirSync(path.join(dir, 'scenes')).map((f) => f.replace(/\.js$/, '')));
         fs.writeFileSync(path.join(dir, `eras_fm_${film}.js`), `document.write('<script src="eras_${film}.js"><\\/script>');
 document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify([...bundled])}.includes(e.id));' +
   'const EN = ${JSON.stringify(galleryLabels)};' +
   'for (const e of window.ERAS) if (EN[e.id] && e.counter && e.counter.label) e.counter.label.text = EN[e.id];' +
+  // these two years were set in the painting's own mid tones: cream over a soft dark halo reads on them
+  'for (const e of window.ERAS) if (/seurat|monet/.test(e.id) && e.counter && !e.counter.draw) for (const o of [e.counter, e.counter.label]) if (o) { o.color = "#fff6e0"; o.shadow = { color: "rgba(24,22,60,.95)", blur: 16, x: 0, y: 2 }; }' +
   'const NAMES = ${JSON.stringify(studyNames)};' +
-  'for (const e of window.ERAS) if (e.counter && typeof e.counter.draw === "function") { const draw = e.counter.draw; e.counter.draw = (c) => {' +
-  ' const fill = c.fillText; c.fillText = (s, ...a) => { if (NAMES[s]) { c.font = c.font.replace("sans-serif", "NotoSansSC"); s = NAMES[s]; } return fill.call(c, s, ...a); };' +
-  ' try { draw(c); } finally { delete c.fillText; } }; }<\\/script>');\n`);
+  'const label = (c, [name, place], lt) => { const u = Math.min(1, Math.max(0, (lt - 0.35) / 0.6)), k = (1 - (1 - u) ** 3) * (1 - Math.min(1, Math.max(0, (lt - 2.9) / 0.35))); if (k <= 0) return; c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 26); c.textAlign = "left"; c.textBaseline = "alphabetic";' +
+  ' c.font = "600 50px NotoSerifJP-600"; const w = Math.max(c.measureText(name).width, (c.font = "32px NotoSerifSC", c.measureText(place).width)) + 68, x = 84, y = 872;' +
+  ' c.shadowColor = "rgba(20,14,8,.5)"; c.shadowBlur = 26; c.shadowOffsetY = 12; c.fillStyle = "#241b15"; c.fillRect(x, y, w, 128); c.shadowColor = "transparent"; c.fillStyle = "#c9a15a"; c.fillRect(x, y, 8, 128);' +
+  ' c.fillStyle = "#f6eeda"; c.font = "600 50px NotoSerifJP-600"; c.fillText(name, x + 36, y + 60); c.fillStyle = "#cdbd9f"; c.font = "32px NotoSerifSC"; c.fillText(place, x + 36, y + 103); c.restore(); };' +
+  'for (const e of window.ERAS) if (e.counter && typeof e.counter.draw === "function") { const draw = e.counter.draw; e.counter.draw = (c, lt) => {' +
+  ' let own = null; const fill = c.fillText, rect = c.fillRect; c.fillText = (s) => { own = NAMES[s]; }; c.fillRect = () => {}; try { draw(c); } finally { delete c.fillText; delete c.fillRect; } if (own) label(c, own, lt ?? 2); }; }<\\/script>');\n`);
         query.film = `fm_${film}`;
       } else if (film !== 'speedrun') query.film = film;
     }

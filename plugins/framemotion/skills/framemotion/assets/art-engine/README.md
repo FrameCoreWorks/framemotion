@@ -49,6 +49,8 @@ In FrameMotion, skip the steps of `method.md` that install or run upstream's own
 
 **Frames.** Every frame is drawn from its time alone, in any order; FrameMotion's renderer keeps the 2D canvas on the CPU without a GPU so that holds byte for byte. Page turns in the clips pass through a black frame on purpose: the registry lists those frames as `flat_frames`, so a full render does not stop on them. A new spec needs its own list: render it with `--frames all --allow-flat` once and copy the frames the report marks flat.
 
+**Tall and square frames.** The three style films are wide paintings: in 9:16 a window follows the scene over a blurred copy (`fit: follow`). In `art-style-studies` a museum label ("After Giotto · Padua, about 1305") says whose manner it is and leaves before the picture moves closer.
+
 **Safe area.** In the 9:16 kinetic sample the small page counter sits at about 92% of the height, inside the band a reel app covers. It is decoration; for a reel, keep the words that matter between 10% and 80% of the height.
 
 ## What is here

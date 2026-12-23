@@ -56,7 +56,9 @@ function expand(move, t, stage, where) {
   const k = (Number(move.scale) || 1) * Math.min(stage.w, stage.h) / 432;
   const [x, y] = point(move.at, stage, where);
   const word = move.word === undefined ? WORDS[move.move] : move.word;
-  const sfx = (dt, wx, wy, size, style) => (word ? [{t: t + dt, fx: 'sfx', args: [word, wx, wy], opts: {size: size * k, life: 0.95, ...(style ? {style} : {})}}] : []);
+  // a sound word stays whole inside the frame, however low or wide the frame is for the move
+  const inside = (v, half, side) => (2 * half > side ? side / 2 : Math.min(side - half, Math.max(half, v)));
+  const sfx = (dt, wx, wy, size, style) => (word ? [{t: t + dt, fx: 'sfx', args: [word, +inside(wx, 0.56 * size * k, stage.w).toFixed(3), +inside(wy, 0.34 * size * k + 8, stage.h).toFixed(3)], opts: {size: size * k, life: 0.95, ...(style ? {style} : {})}}] : []);
   const at = (dt, fx, args, opts = {}) => ({t: t + dt, fx, args, opts});
   switch (move.move) {
     case 'impact': return [
