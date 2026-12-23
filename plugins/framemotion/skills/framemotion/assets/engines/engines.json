@@ -424,9 +424,9 @@
   "engines": [
     {
       "id": "photoreal-demo",
-      "title": "Photoreal still life: a spinning brass top in window light",
+      "title": "Photoreal still life: a steel ball knocks a spinning brass top",
       "group": "3d-scenes",
-      "about": "A brass top spins on a walnut table in evening window light, a steel ball rolls past: a small photographic still life.",
+      "about": "A steel ball hits a brass top spinning in evening light and flies off towards the lens; the top staggers and settles.",
       "good_for": [
         "product",
         "background"
@@ -453,7 +453,7 @@
         "photoreal/film-grade.mjs"
       ],
       "gpu_recommended": true,
-      "duration": 2,
+      "duration": 4,
       "params": {
         "samples": {
           "type": "integer",
@@ -473,9 +473,9 @@
     },
     {
       "id": "photoreal-room",
-      "title": "Photoreal three.js: baked light (room test scene)",
+      "title": "Photoreal three.js: a breakfast table by the window (baked light)",
       "group": "3d-scenes",
-      "about": "A room that looks like a photo: dawn light from a window, wood, soft shadows.",
+      "about": "A table by a window in morning sun: a steaming cup, a branch in a vase, books, dust in the beam. Looks like a photo.",
       "good_for": [
         "background",
         "product"
@@ -504,10 +504,14 @@
         "photoreal/bake.mjs",
         "photoreal/gi-file.mjs",
         "photoreal/gi-material.mjs",
-        "photoreal/baked-demo.mjs"
+        "photoreal/baked-demo.mjs",
+        "photoreal/proc-materials.mjs",
+        "photoreal/props.mjs",
+        "photoreal/air.mjs",
+        "photoreal/still-life.mjs"
       ],
       "gpu_recommended": true,
-      "duration": 3,
+      "duration": 5,
       "params": {
         "samples": {
           "type": "integer",
@@ -518,7 +522,7 @@
         },
         "aperture": {
           "type": "number",
-          "default": 0.004,
+          "default": 0.006,
           "min": 0,
           "max": 0.1,
           "about": "lens radius in metres (0 = no depth of field)"
@@ -527,9 +531,9 @@
     },
     {
       "id": "photoreal-studio",
-      "title": "Photoreal three.js: procedural materials and props (studio test scene)",
+      "title": "Photoreal three.js: a logo plaque in low evening sun (baked light)",
       "group": "3d-scenes",
-      "about": "Objects on a table that look photographed: metal, wood, fabric, shallow focus.",
+      "about": "Your logo on a steel plaque in low evening sun, with the window and moving leaves thrown across the wall.",
       "good_for": [
         "product"
       ],
@@ -559,10 +563,12 @@
         "photoreal/gi-material.mjs",
         "photoreal/baked-demo.mjs",
         "photoreal/proc-materials.mjs",
-        "photoreal/props.mjs"
+        "photoreal/props.mjs",
+        "photoreal/air.mjs",
+        "photoreal/still-life.mjs"
       ],
       "gpu_recommended": true,
-      "duration": 4,
+      "duration": 5,
       "params": {
         "samples": {
           "type": "integer",
@@ -573,7 +579,7 @@
         },
         "aperture": {
           "type": "number",
-          "default": 0.004,
+          "default": 0.009,
           "min": 0,
           "max": 0.1,
           "about": "lens radius in metres (0 = no depth of field)"
@@ -735,9 +741,11 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "overlay"
+        "kind": "overlay",
+        "finish": "glass"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1920,
@@ -765,7 +773,18 @@
       "colors": [
         "#4e574f",
         "#f4f1ea"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "glass",
+          "enum": [
+            "glass",
+            "flat"
+          ],
+          "about": "'glass' sets the name on smoked glass and each spoken word on a coloured chip; 'flat' is the film's own plain text"
+        }
+      }
     },
     {
       "id": "kaventro-mobile",
@@ -783,9 +802,11 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "mobile"
+        "kind": "mobile",
+        "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1440,
@@ -823,7 +844,18 @@
         "#d8f0d2",
         "#070807",
         "#1a1e1b"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' sets the app in a daylit room: the device turns in space with a real edge, glass and shadow; 'flat' is the film's own even page"
+        }
+      }
     },
     {
       "id": "kaventro-desktop",
@@ -841,9 +873,11 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "desktop"
+        "kind": "desktop",
+        "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1440,
@@ -881,7 +915,18 @@
         "#ffffff",
         "#d9d4cb",
         "#161617"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' sets the app in a daylit room: the device turns in space with a real edge, glass and shadow; 'flat' is the film's own even page"
+        }
+      }
     },
     {
       "id": "kaventro-story",
@@ -901,9 +946,11 @@
       "kind": "html",
       "build": {
         "tool": "kaventro",
-        "kind": "story"
+        "kind": "story",
+        "finish": "studio"
       },
       "adapter": "seek",
+      "raster": "cpu",
       "screenshot": "#stage",
       "size": {
         "width": 1920,
@@ -940,7 +987,18 @@
         "#f4f1ea",
         "#d2622a",
         "#17150f"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "studio",
+          "enum": [
+            "studio",
+            "flat"
+          ],
+          "about": "'studio' lights the film like a set: daylight on the wall, a mascot in soft clay, panels and a phone that stand in space; 'flat' is the film's own even page"
+        }
+      }
     },
     {
       "id": "hairline-spice-rack",
@@ -1068,7 +1126,7 @@
       "id": "paper-shader",
       "title": "Paper Shaders: mesh gradient, grain gradient, warp and god rays on the clock",
       "group": "transitions-effects-backgrounds",
-      "about": "Flowing backgrounds of blending colours, grain and rays of light.",
+      "about": "Flowing colour, grain and rays of light, seen through fluted glass or bare.",
       "good_for": [
         "background"
       ],
@@ -1089,7 +1147,8 @@
         "paper-shaders"
       ],
       "blocks": [
-        "libraries/paper-shaders/presets.mjs"
+        "libraries/paper-shaders/presets.mjs",
+        "libraries/paper-shaders/glass.mjs"
       ],
       "params": {
         "shader": {
@@ -1137,6 +1196,29 @@
           "max": 120,
           "timing": true,
           "about": "seconds"
+        },
+        "finish": {
+          "type": "string",
+          "default": "glass",
+          "enum": [
+            "glass",
+            "plain"
+          ],
+          "about": "'glass' sets a sheet of fluted glass in front, with refraction, highlights and its own colours; 'plain' is the shader alone"
+        },
+        "flutes": {
+          "type": "number",
+          "default": 13,
+          "min": 2,
+          "max": 80,
+          "about": "glass: flutes across the frame's shorter side"
+        },
+        "tilt": {
+          "type": "number",
+          "default": 0,
+          "min": -90,
+          "max": 90,
+          "about": "glass: angle of the flutes in degrees; 0 stands them upright"
         }
       }
     },
@@ -1174,9 +1256,10 @@
       "params": {
         "effect": {
           "type": "string",
-          "default": "shockwave",
-          "about": "shockwave, godrays, crt or glitch",
+          "default": "blast",
+          "about": "blast (a flash and a wall of glassy air that splits the light), shockwave (the plain ring), godrays, crt or glitch",
           "enum": [
+            "blast",
             "shockwave",
             "godrays",
             "crt",
@@ -1220,6 +1303,13 @@
           "max": 120,
           "timing": true,
           "about": "seconds"
+        },
+        "drift": {
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "max": 5,
+          "about": "how far the camera leans in on the picture; 0 holds it still"
         }
       }
     },
@@ -1460,7 +1550,8 @@
       ],
       "blocks": [
         "libraries/tsparticles/presets.mjs",
-        "libraries/library-kit.mjs"
+        "libraries/library-kit.mjs",
+        "libraries/tsparticles/stage.mjs"
       ],
       "params": {
         "preset": {
@@ -1556,6 +1647,27 @@
           "type": "string",
           "default": "#0d0f14",
           "about": "a CSS colour painted under the particles, or \"transparent\" for an overlay with alpha"
+        },
+        "stage": {
+          "type": "string",
+          "default": "lit",
+          "enum": [
+            "lit",
+            "flat"
+          ],
+          "about": "'lit' is a hall in the background colour, with two spotlights and a polished floor that mirrors the pieces (dark backgrounds only); 'flat' is the plain colour"
+        },
+        "lights": {
+          "type": "array",
+          "default": [
+            "#ff8a4a",
+            "#4a7dff"
+          ],
+          "items": "string",
+          "minItems": 2,
+          "maxItems": 2,
+          "maxLength": 7,
+          "about": "colours of the two spotlights, as #rrggbb"
         }
       }
     },
@@ -6828,6 +6940,15 @@
           "type": "string",
           "default": "#f4efe4",
           "about": "ink: the paper colour (#rrggbb)"
+        },
+        "water": {
+          "type": "string",
+          "default": "deep",
+          "enum": [
+            "deep",
+            "flat"
+          ],
+          "about": "ink: 'deep' is a dish of real water: ripples, a web of light and the ink's shadow on the paper; 'flat' is the ink alone on even paper"
         },
         "seed": {
           "type": "integer",

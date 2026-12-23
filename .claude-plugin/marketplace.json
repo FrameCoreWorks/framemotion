@@ -11,7 +11,7 @@
       "displayName": "FrameMotion",
       "source": "./plugins/framemotion",
       "description": "Motion graphics from code, from the idea to a finished film: type and logos, product films, charts, characters and sound, checked frame by frame. Works standalone or as Creative Studio's motion companion.",
-      "version": "0.45.0",
+      "version": "0.47.0",
       "category": "productivity"
     }
   ]

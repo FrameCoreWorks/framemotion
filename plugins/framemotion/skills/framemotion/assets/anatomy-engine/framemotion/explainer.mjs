@@ -33,10 +33,13 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
   };
   const pressAt = (t) => (press ? smoothstep(press.at - 0.09, press.at, t) * (t < press.at + 0.3 ? 1 : 1 - spring(t - press.at - 0.3, {hz: 3.2, damping: 0.55})) : 0);
 
+  const first = apart1 - 0.55, gap = Math.min(0.32, (close0 - 1.6 - first) / parts.length);
+  const named = (i, t) => { const at = first + (parts.length - 1 - i) * gap; return smoothstep(at, at + 0.12, t) * (1 - smoothstep(at + 0.3, at + 0.62, t)); };   // names run from the top part down
+
   function seek(t) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.lineJoin = g.lineCap = 'round'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     const light = g.createRadialGradient(area.x + area.w / 2, height * 0.5, 0, area.x + area.w / 2, height * 0.5, Math.hypot(width, height) * 0.62);
-    light.addColorStop(0, mixColor(paper, '#ffffff', 0.55)); light.addColorStop(1, mixColor(paper, ink, 0.09));
+    light.addColorStop(0, mixColor(paper, '#ffffff', 0.62)); light.addColorStop(0.55, mixColor(paper, ink, 0.05)); light.addColorStop(1, mixColor(paper, ink, 0.24));
     g.fillStyle = light; g.fillRect(0, 0, width, height);
 
     // camera: a slow turn, always ahead of the parts; close on the finished object, back far enough for the whole stack when it is apart
@@ -48,9 +51,18 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
     const P = {scale, azimuth: lerp(...film.turn, ease.inOutSine(t / film.seconds)), elevation, origin: [lerp(near.x + near.w / 2, area.x + area.w / 2, wide), area.y + area.h / 2 + mid * rise * scale * unit]};
     const k = scale * unit, line = Math.max(1.6 * u, 0.09 * k), down = pressAt(t) * (press?.by ?? 0);
 
-    // the shadow on the table
-    g.save(); g.filter = `blur(${(1.6 * k).toFixed(1)}px)`; g.fillStyle = ink; g.globalAlpha = 0.3;
-    fillRing(plan(parts[0].shapes[0], 0.4), 0); g.restore();
+    mat();
+    // the lamp stands above, to the left and in front: every part throws its shadow to the right and back, softer the higher it hangs
+    const az = (P.azimuth * Math.PI) / 180, away = [0.62 * Math.sin(az) - 0.3 * Math.cos(az), -0.62 * Math.cos(az) - 0.3 * Math.sin(az)];
+    g.save(); g.fillStyle = mixColor(ink, '#20284a', 0.4);
+    parts.forEach((part, i) => {
+      const s = part.shapes[0]; if (!s.size && !s.radius) return;
+      const z = s.z + part.lift * openAt(i, t) + (i ? 0 : 0.4), soft = 0.5 + z * 0.16;
+      g.filter = `blur(${(soft * k).toFixed(1)}px)`; g.globalAlpha = 0.34 / (1 + z * 0.035);
+      fillRing(plan(s, 0.3).map(([x, y]) => [x + away[0] * (z + (s.h ?? 0) * 0.5), y + away[1] * (z + (s.h ?? 0) * 0.5)]), 0);
+    });
+    g.filter = `blur(${(0.7 * k).toFixed(1)}px)`; g.globalAlpha = 0.5; fillRing(plan(parts[0].shapes[0], 0.15), 0); g.restore();
+    axis();
 
     const anchors = [];
     parts.forEach((part, i) => {
@@ -60,12 +72,43 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
       // a part that sits inside the one below is hidden by its near wall: that wall is drawn again over it
       const below = parts.findLastIndex((q, n) => n < i && q.shapes[0].wall);
       if (below >= 0) { const s = parts[below].shapes[0], l = parts[below].lift * openAt(below, t); if (part.shapes[0].z + lift < s.z + s.h + l && part.shapes[0].size?.[0] !== s.size[0]) nearWall(s, l); }
+      if (named(i, t) > 0.01) glow(part, lift, named(i, t));
       anchors.push(anchorOf(part, lift, P));
     });
     if (title) drawTitle(t);
     labels(t, anchors);
 
     // ---- drawing, in the camera P ----
+    /** The cutting mat the object stands on: a fine grid that turns with the camera and fades into the table. */
+    function mat() {
+      const step = reach / 4, n = 26, at = parts[0].shapes[0].at ?? [0, 0], c = iso([...at, 0], P);
+      g.save();
+      for (const [every, weight, alpha] of [[1, 1, 0.13], [4, 1.8, 0.24]]) {
+        const fade = g.createRadialGradient(...c, 0, ...c, Math.hypot(width, height) * 0.56), tone = mixColor(ink, '#3a5a8c', 0.45);
+        fade.addColorStop(0, tone); fade.addColorStop(1, `${tone.length === 7 ? tone : ink}00`);
+        g.strokeStyle = fade; g.lineWidth = weight * u; g.globalAlpha = alpha; g.beginPath();
+        for (let q = -n; q <= n; q += every) for (const flip of [false, true]) {
+          const a = [at[0] + q * step, at[1] - n * step], b = [at[0] + q * step, at[1] + n * step], turn = ([x, y]) => (flip ? [at[0] + y - at[1], at[1] + x - at[0]] : [x, y]);
+          g.moveTo(...iso([...turn(a), 0], P)); g.lineTo(...iso([...turn(b), 0], P));
+        }
+        g.stroke();
+      }
+      g.restore();
+    }
+    /** A part lights up along its outline while its name is being written. */
+    function glow(part, lift, amount) {
+      const s = part.shapes.find((q) => q.size || q.radius); if (!s) return;
+      const low = plan(s), high = s.top ? plan(s, 0, s.top) : low;
+      g.save(); g.globalAlpha = amount; g.strokeStyle = accent; g.shadowColor = accent; g.shadowBlur = 22 * u; g.lineWidth = line * 1.7;
+      trace(hullOf([...low.map(([x, y]) => iso([x, y, s.z + lift], P)), ...high.map(([x, y]) => iso([x, y, s.z + (s.h ?? 0) + lift], P))])); g.stroke(); g.restore();
+    }
+    /** The line the parts slide along, as in an assembly drawing: only seen between them. */
+    function axis() {
+      if (wide < 0.02) return;
+      const at = parts[0].shapes[0].at ?? [0, 0], a = iso([...at, 0], P), b = iso([...at, lerp(closed, top, openAt(parts.length - 1, t)) + 5], P);
+      g.save(); g.globalAlpha = 0.55 * wide; g.strokeStyle = ink; g.lineWidth = 2 * u; g.setLineDash([16 * u, 7 * u, 3 * u, 7 * u]);
+      g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.restore();
+    }
     function plan(s, grow = 0, size = s.size) {
       if (s.radius) return circleRing(s.at[0], s.at[1], s.radius + grow, 56);
       return roundedPlan({x: s.at[0] - size[0] / 2 - grow, y: s.at[1] - size[1] / 2 - grow, w: size[0] + 2 * grow, d: size[1] + 2 * grow, r: s.r ?? 0}, 7);
@@ -86,7 +129,10 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
         if (nx * vx + ny * vy <= 1e-6) continue;
         const q = [[...low[i], z0], [...low[j], z0], [...high[j], z1], [...high[i], z1]].map((p) => iso(p, P)), c = Math.hypot(1, lean);
         trace(q);
-        g.fillStyle = shade(base, nx / c, ny / c, (inside ? -lean : lean) / c * 0.8); g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.stroke();
+        const face = shade(base, nx / c, ny / c, (inside ? -lean : lean) / c * 0.8), foot = [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2], head = [(q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2];
+        const fall = g.createLinearGradient(...foot, ...head);      // darker towards the foot, with a little light coming back from the table
+        fall.addColorStop(0, mixColor(face, ink, inside ? 0.34 : 0.13)); fall.addColorStop(0.22, mixColor(face, ink, inside ? 0.26 : 0.17)); fall.addColorStop(0.72, face); fall.addColorStop(1, mixColor(face, '#ffffff', inside ? 0 : 0.13));
+        g.fillStyle = fall; g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.stroke();
       }
     }
     function outline(low, high, z0, z1) {        // the outside line of a solid, and a light edge where the top meets the wall
@@ -119,7 +165,10 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
       if (s.type === 'coil') { coil(s, lift, squeeze, base); return; }
       const low = plan(s), high = s.top ? plan(s, 0, s.top) : low, z0 = s.z + lift, z1 = z0 + s.h, topColour = shade(base, 0, 0, 1);
       walls(low, high, z0, z1, base);
-      g.fillStyle = topColour; fillRing(high, z1);
+      const span2 = high.map((p) => iso([...p, z1], P)), x0 = Math.min(...span2.map((p) => p[0])), x1 = Math.max(...span2.map((p) => p[0])), y0 = Math.min(...span2.map((p) => p[1])), y1 = Math.max(...span2.map((p) => p[1]));
+      const sheen = g.createLinearGradient(x0, y0, x1, y1);           // lamp light pools on the near left of a top face
+      sheen.addColorStop(0, mixColor(topColour, '#ffffff', 0.2)); sheen.addColorStop(0.45, topColour); sheen.addColorStop(1, mixColor(topColour, ink, 0.13));
+      g.fillStyle = sheen; fillRing(high, z1);
       if (s.wall || s.hole) {
         const hole = s.hole ? plan({...s, r: 0.5}, 0, s.hole) : plan(s, -s.wall), deep = s.hole ? z0 : z0 + (s.floor ?? 0);
         g.save(); trace(hole.map((p) => iso([...p, z1], P))); g.clip();
@@ -177,7 +226,7 @@ export async function createExplainer({canvas, film, width, height, fps = 30}) {
 
   /** Names appear from the top down, each with a line that grows from its part; they leave before the object closes. */
   function labels(t, anchors) {
-    const n = parts.length, first = apart1 - 0.55, gap = Math.min(0.32, (close0 - 1.6 - first) / n), away = smoothstep(close0 - 0.3, close0, t);
+    const n = parts.length, away = smoothstep(close0 - 0.3, close0, t);
     const pitch = Math.max((nameSize + noteSize) * 1.32, 0), rows = anchors.map(([, y], i) => ({i, y})).sort((a, b) => a.y - b.y);
     for (let pass = 0; pass < 40; pass++) for (let q = 1; q < n; q++) { const miss = pitch - (rows[q].y - rows[q - 1].y); if (miss > 0) { rows[q].y += miss / 2; rows[q - 1].y -= miss / 2; } }
     const shift = Math.max(0, box.y + (tall ? title?.height ?? 0 : 0) + nameSize - rows[0].y) - Math.max(0, rows.at(-1).y + noteSize - (tall ? height * 0.84 : height * 0.94));

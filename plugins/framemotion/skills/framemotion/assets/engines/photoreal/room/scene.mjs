@@ -1,10 +1,15 @@
-// Test scene for baked light: a plain room with one window, low sun through it, a table with a
-// steel plate, a white sphere and an orange cube; a slow push-in. The sun's direct light is drawn
-// by three.js (sharp shadow); the sky through the window and every bounce come from the bake
-// (room.gi.bin, made with photoreal/bake-node.mjs from bakeSetup below).
+// Breakfast by the window, in baked light: a table under a low morning sun, seen towards the window, so the light comes at
+// the lens: the beam hangs in the air with dust in it, steam rises from a mug, a branch sways and the sun shines through
+// its leaves. A slow push-in from the window to the mug, then a hold. The sun's direct light is drawn by three.js (sharp
+// shadow); the sky through the window and every bounce come from the bake (room.gi.bin, made with photoreal/bake-node.mjs
+// from bakeSetup below).
 // Original FrameCore Works teaching asset (Apache-2.0). Everything is a function of time.
 import * as THREE from 'three';
 import {createBakedDemo} from '../baked-demo.mjs';
+import {createAir, panesOf} from '../air.mjs';
+import {createMaterials, metricUV} from '../proc-materials.mjs';
+import {tableTop, windowUnit, portalOf} from '../props.mjs';
+import {bookStack, branchVase, leafMaterial, mug, outside, pear} from '../still-life.mjs';
 
 export const ROOM = Object.freeze({min: [-2, 0, -2], max: [2, 2.8, 2]});
 export const WINDOW = Object.freeze({y: [0.9, 2.1], z: [-0.7, 0.7], depth: 0.15});
@@ -12,15 +17,14 @@ const SUN_DIR = new THREE.Vector3(-1, 0.62, 0.42).normalize();          // towar
 export const LIGHTS = Object.freeze({
   sky: {zenith: [1.4, 1.8, 2.9], horizon: [3.75, 3.5, 3.1], ground: [0.22, 0.2, 0.17]},
   sun: {direction: SUN_DIR.toArray(), irradiance: [7.0, 5.4, 3.7], angle: 0.0047, direct: 'realtime'},
-  portals: [{center: [ROOM.min[0] - WINDOW.depth, 1.5, 0], u: [0, 0, 0.7], v: [0, 0.6, 0]}],
   maxDepth: 5,
 });
-export const LOOK = Object.freeze({exposure: 2.3, vignette: 0.28, bloom: 0.22});
+export const LOOK = Object.freeze({exposure: 2.6, vignette: 0.3, bloom: 0.2, whiteBalance: [1.0, 1.0, 1.0]});
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: 0.85, ...o});
 
-/** The room's meshes. Same names and vertex counts in the bake and on the page. */
-export function buildRoom(T = THREE) {
+/** The empty room: walls, window opening and the black shell outside. The studio scene is built in it too. */
+export function buildShell(T = THREE) {
   const root = new T.Group(); root.name = 'room';
   const plane = (name, w, h, sw, sh, material, place) => {
     const m = new T.Mesh(new T.PlaneGeometry(w, h, sw, sh), material); m.name = name; place(m); root.add(m); return m;
@@ -82,38 +86,86 @@ export function buildRoom(T = THREE) {
   shell('shell-left-back', t, wy1 - wy0, wz0 - z0 + 1, ox, (wy0 + wy1) / 2, (wz0 + z0 - 1) / 2);
   shell('shell-left-front', t, wy1 - wy0, z1 + 1 - wz1, ox, (wy0 + wy1) / 2, (wz1 + z1 + 1) / 2);
 
-  // furniture
-  const oak = mat(0xa27a52, {roughness: 0.5}); oak.userData.albedo = [0.42, 0.29, 0.18];
-  const table = new T.Group(); table.name = 'table'; root.add(table);
-  const top = new T.Mesh(new T.BoxGeometry(1.5, 0.05, 0.85, 24, 1, 14), oak); top.name = 'top'; top.position.y = 0.75; table.add(top);
-  for (const [i, [lx, lz]] of [[-0.68, -0.36], [0.68, -0.36], [-0.68, 0.36], [0.68, 0.36]].entries()) {
-    const leg = new T.Mesh(new T.BoxGeometry(0.05, 0.725, 0.05, 1, 8, 1), oak); leg.name = `leg${i}`; leg.position.set(lx, 0.3625, lz); table.add(leg);
-  }
-  table.position.set(-0.2, 0, -0.6);
-  const steel = new T.MeshPhysicalMaterial({color: 0x9aa0a6, metalness: 1, roughness: 0.28}); steel.userData.albedo = [0.55, 0.56, 0.58];
-  const plate = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.015, 48, 1), steel); plate.name = 'plate'; plate.position.set(-0.45, 0.785, -0.62); root.add(plate);
-  const white = new T.MeshPhysicalMaterial({color: 0xeeeeea, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08});
-  const sphere = new T.Mesh(new T.SphereGeometry(0.13, 48, 24), white); sphere.name = 'sphere'; sphere.position.set(0.05, 0.905, -0.5); root.add(sphere);
-  const orange = mat(0xe8541c, {roughness: 0.45}); orange.userData.albedo = [0.75, 0.18, 0.04];
-  const cube = new T.Mesh(new T.BoxGeometry(0.16, 0.16, 0.16, 4, 4, 4), orange); cube.name = 'cube'; cube.position.set(0.32, 0.855, -0.78); cube.rotation.y = 0.5; root.add(cube);
   root.updateMatrixWorld(true);
   return root;
 }
 
-/** For bake-node.mjs: the meshes and the light. */
-export function bakeSetup(T) { return {root: buildRoom(T), lights: LIGHTS}; }
+/** The window unit in the shell's opening, with glazing bars. */
+export function addWindow(T, root, M) {
+  const [y0, y1] = WINDOW.y, [z0, z1] = WINDOW.z;
+  const glass = new T.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.08, depthWrite: false});
+  const win = windowUnit(T, {width: z1 - z0, height: y1 - y0, panes: [2, 2], depth: 0.07, inset: 0.05,
+    materials: {frame: M.lacquer({color: [0.93, 0.93, 0.91], roughness: 0.4, coatRoughness: 0.12}), glass, sill: M.plastic({color: [0.9, 0.9, 0.88], roughness: 0.3})}});
+  win.rotation.y = Math.PI / 2;                     // room side (+z of the unit) towards +x
+  win.position.set(ROOM.min[0], (y0 + y1) / 2, (z0 + z1) / 2);
+  root.add(win);
+  return win;
+}
+/** The panes the sun comes through, for the air. */
+export const PANES = Object.freeze(panesOf({wallX: ROOM.min[0], y: WINDOW.y, z: WINDOW.z}));
+/** The shell's walls, floor and ceiling in procedural materials. */
+export function finishShell(T, root, M, {wall = M.wall(), ceiling = M.wall({color: [0.92, 0.92, 0.91], relief: 0.5}), floor = M.oakFloor()} = {}) {
+  root.traverse((o) => {
+    if (!o.isMesh || o.userData.gi === false) return;
+    o.geometry = metricUV(o.geometry);
+    o.material = o.name === 'floor' ? floor : o.name === 'ceiling' ? ceiling : wall;
+  });
+}
 
-export async function createRoomDemo({canvas, width = 540, height = 960, fps = 30, duration = 3, samples = 16, aperture = 0.004, bake = 'room.gi.bin'}) {
-  const room = buildRoom();
-  const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+export const TABLE = Object.freeze({at: [-1.12, 0.75, -0.22], size: [0.8, 1.25]});
+
+/** The dressed room. Same names and vertex counts in the bake and on the page. */
+export function buildRoom(T = THREE) {
+  const root = buildShell(T), M = createMaterials(T);
+  finishShell(T, root, M, {wall: M.wall({color: [0.84, 0.82, 0.77]})});
+  addWindow(T, root, M);
+  const [tx, ty, tz] = TABLE.at, [w, d] = TABLE.size;
+  const table = new T.Group(); table.name = 'table'; table.position.set(tx, 0, tz); root.add(table);
+  const oak = M.wood({tone: [0.66, 0.48, 0.32], tile: 1.1, contrast: 1.25, roughness: 0.42});
+  const top = tableTop(T, {width: w, depth: d, thickness: 0.035, radius: 0.05, cell: 0.03, material: oak}); top.position.y = ty; table.add(top);
+  for (const [i, [lx, lz]] of [[-1, -1], [1, -1], [-1, 1], [1, 1]].entries()) {
+    const leg = new T.Mesh(metricUV(new T.BoxGeometry(0.05, ty - 0.035, 0.05, 2, 10, 2)), oak); leg.name = `leg${i}`;
+    leg.position.set(lx * (w / 2 - 0.07), (ty - 0.035) / 2, lz * (d / 2 - 0.07)); table.add(leg);
+  }
+  const put = (o, x, z, turn = 0) => { o.position.x += x; o.position.y += ty; o.position.z += z; o.rotation.y += turn; root.add(o); return o; };
+  const cream = M.lacquer({color: [0.87, 0.83, 0.74], roughness: 0.5, coat: 0.7, coatRoughness: 0.18}), dark = new T.MeshPhysicalMaterial({color: 0x1d0d06, roughness: 0.06});
+  dark.userData.albedo = [0.02, 0.008, 0.004];
+  put(mug(T, {glaze: M.lacquer({color: [0.36, 0.58, 0.6], roughness: 0.42, coatRoughness: 0.12}), coffee: dark}), -0.95, -0.06, -0.75);
+  put(branchVase(T, {height: 0.22, radius: 0.058, reach: 0.5, stems: 5, leaves: 15, leaf: 0.085, lean: [0.12, 0.1], materials: {glaze: cream, twig: M.wood({tone: [0.4, 0.28, 0.18], tile: 0.2}), leaf: leafMaterial(T)}}), -1.2, -0.42);
+  const paper = M.plastic({color: [0.93, 0.91, 0.85], roughness: 0.85});
+  const books = put(bookStack(T, [
+    {size: [0.25, 0.03, 0.18], cover: M.fabric({color: [0.17, 0.25, 0.33], threads: 80, tile: 0.08})},
+    {size: [0.21, 0.022, 0.15], cover: M.fabric({color: [0.68, 0.34, 0.2], threads: 80, tile: 0.08})},
+  ], {paper}), -0.98, 0.18, 1.15);
+  const fruit = pear(T, {size: 0.088, skin: M.lacquer({color: [0.9, 0.79, 0.3], roughness: 0.5, coat: 0.5, coatRoughness: 0.25}), stalk: M.wood({tone: [0.3, 0.2, 0.12], tile: 0.1})});
+  fruit.position.y = books.userData.height; put(fruit, -0.98, 0.17, 0.6);
+  root.updateMatrixWorld(true);
+  return root;
+}
+
+/** The bake's lights: the sky and sun above, with the portal from the window unit. */
+export function roomLights(T, root) { return {...LIGHTS, portals: [portalOf(T, root.getObjectByName('window'))]}; }
+
+/** For bake-node.mjs: the meshes and the light. */
+export function bakeSetup(T) { const root = buildRoom(T); return {root, lights: roomLights(T, root)}; }
+
+export async function createRoomDemo({canvas, width = 540, height = 960, fps = 30, duration = 5, samples = 16, aperture = 0.006, bake = 'room.gi.bin'}) {
+  const air = createAir(THREE, {window: PANES, sun: LIGHTS.sun.direction, colour: LIGHTS.sun.irradiance, density: 0.0065, forward: 0.5});
+  const room = buildRoom(), vase = room.getObjectByName('vase');
+  room.add(outside(THREE, {wallX: ROOM.min[0], y: WINDOW.y, z: WINDOW.z, at: [-3.2, 1.6, -0.6], light: 0.62}));
+  const dust = air.dust({box: {min: [-1.7, 0.6, -0.9], max: [0.5, 1.9, 0.6]}, count: 900, height, brightness: 0.5});
+  const steam = air.steam({at: [-0.95, 0.832, -0.06], strength: 0.12});
+  const ease = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * k * (k * (6 * k - 15) + 10); };
+  const wide = Math.max(1, (width / height) / 0.5625) ** 0.25;
   return createBakedDemo({
-    canvas, width, height, fps, duration, samples, aperture, id: 'photoreal-room', root: room, lights: LIGHTS, look: LOOK,
-    bakeUrl: new URL(bake, import.meta.url), box: ROOM, probe: [0, 1.4, 0.4],
-    focus: room.getObjectByName('sphere'),
+    canvas, width, height, fps, duration, samples, aperture, id: 'photoreal-room', root: room, lights: roomLights(THREE, room), look: LOOK,
+    bakeUrl: new URL(bake, import.meta.url), box: ROOM, probe: [-0.4, 1.35, 0.1], fov: 40, fog: air.fog, extras: [dust.object, steam.object],
+    focus: (t, target) => target.set(-0.95, 0.83, -0.06),
     place(t, camera) {
-      const k = ease(t / (duration * 0.85));
-      camera.position.set(1.15 - 0.35 * k, 1.45 - 0.12 * k, 1.5 - 0.55 * k);
-      camera.lookAt(-0.2, 0.8, -0.66);
+      const k = ease(t / (duration * 0.8));
+      camera.position.set((0.75 - 0.72 * k) * wide, 1.32 - 0.23 * k, 0.62 - 0.17 * k);
+      camera.lookAt(-1.05, 1.13 - 0.18 * k, -0.17 + 0.07 * k);
     },
+    live(t, camera) { vase.userData.sway(t); dust.seek(t); steam.seek(t, camera); },
   });
 }

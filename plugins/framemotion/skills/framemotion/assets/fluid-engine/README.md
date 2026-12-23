@@ -7,6 +7,7 @@ A real fluid simulation (curl, vorticity, pressure, advection on the GPU) from [
 | `src/fluid.js` | Upstream's `script.js`, adapted: the promo section, the settings panel and every Google Analytics call removed, and the page does not start its own loop, random splats or pointer input. The header lists every change; the shaders and the simulation are unchanged. `integrations/webgl-fluid/source-manifest.json` records both hashes |
 | `src/LDR_LLL1_0.png` | Upstream's dithering texture, unchanged |
 | `framemotion/driver.js`, `player.html` | FrameMotion's driver: splats from the film's emitters and bursts and steps the simulation in fixed 1/60 s steps from 0; the looks |
+| `framemotion/dish.js` | The dish of water around the ink: refraction, relief, the ink's shadow on the paper, a web of light |
 | `framemotion/films/` | `ink-drop` (1:1), `one-drop` (one drop, the opening of the mixed-engine example), `smoke-rise` (9:16), `neon-swirl` (16:9) |
 
 ## Render
@@ -22,7 +23,7 @@ A frame continues the simulation from the frame before it, so render forwards (`
 
 ## Looks
 
-- `ink`: ink spreading in still water on paper. The simulation runs on black with the complementary colour and the frame is inverted and multiplied by `paper`, so dark ink stays dark.
+- `ink`: ink spreading in still water on paper. The simulation runs on black with the complementary colour and the frame is inverted and multiplied by `paper`, so dark ink stays dark. `water: deep` (the default) puts it in a dish of real water: ripples bend the paper and the ink, the ink has a body and a shadow, and a web of light moves over the ground. `water: flat` is the ink alone on even paper.
 - `smoke`: smoke on a dark `background`, lit by a lamp on each side (`light_left`, `light_right`; `none` turns one off, both off leave plain grey smoke); light shafts when `SUNRAYS` is on.
 - `neon`: upstream's glowing colours with bloom and light shafts, on a dark `background`.
 

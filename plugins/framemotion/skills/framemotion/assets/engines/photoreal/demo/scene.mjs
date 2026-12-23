@@ -1,5 +1,6 @@
 // Demo scene for the photoreal blocks: a brass top spins on a walnut table in late window light, a steel ball
-// rolls past it and a glazed bowl waits behind; a slow push-in. It shows what the blocks are for: a real shutter
+// rolls in, knocks it and is thrown off towards the lens, and the top staggers and steadies itself; a glazed bowl waits
+// behind. A slow push-in. It shows what the blocks are for: a real shutter
 // (the spin and the ball), a lens (the bowl and the wall go soft), metal that has something to reflect.
 // Original FrameCore Works teaching asset (Apache-2.0). Everything is a function of time.
 import * as THREE from 'three';
@@ -8,9 +9,9 @@ import {createAccumCamera} from '../accum-camera.mjs';
 import {createFilmGrade} from '../film-grade.mjs';
 import {createMaterials, metricUV} from '../proc-materials.mjs';
 
-export const LOOK = Object.freeze({exposure: 1.15, vignette: 0.32, bloom: 0.1, bloomThreshold: 0.8, grain: 0.012});
+export const LOOK = Object.freeze({exposure: 1.3, vignette: 0.3, bloom: 0.1, bloomThreshold: 0.8, grain: 0.012});
 
-export function createDemo({canvas, width = 540, height = 960, fps = 30, duration = 2, samples = 16, aperture = 0.006}) {
+export function createDemo({canvas, width = 540, height = 960, fps = 30, duration = 4, samples = 16, aperture = 0.006}) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: false, preserveDrawingBuffer: true});
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
@@ -61,16 +62,30 @@ export function createDemo({canvas, width = 540, height = 960, fps = 30, duratio
   const camera = new THREE.PerspectiveCamera(26, width / height, 0.05, 30);
   const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
   let sub = 0;
+  /** Turn the ball by the way it has rolled: about the axis across its path, first in, then off again. */
+  const q = new THREE.Quaternion(), across = new THREE.Vector3();
+  function roll(o, from, at, run, gone) {
+    const dx = at[0] - from[0], dz = at[1] - from[1], len = Math.hypot(dx, dz);
+    o.quaternion.setFromAxisAngle(across.set(dz / len, 0, -dx / len), (run * len) / 0.021);
+    if (gone) o.quaternion.premultiply(q.setFromAxisAngle(across.set(1.25, 0, 0.42).normalize(), (gone * Math.hypot(0.42, 1.25)) / 0.021));
+  }
   function place(t) {
     const k = smooth(t / (duration * 0.8)), wide = Math.max(1, (height / width) / 1.78);   // push in, then hold
     const d = (0.98 - 0.12 * k) * wide;
     camera.position.set(-0.17 * d + 0.03 * k, 0.33 * d + 0.03, d);
     camera.lookAt(0.028, 0.062, -0.05);
-    // A top turns fast about itself and slowly about the vertical.
-    const turn = t * 2 * Math.PI * 5.3, sway = t * 2 * Math.PI * 0.55;
-    lean.rotation.set(Math.cos(sway) * 0.07, 0, Math.sin(sway) * 0.07); top.rotation.y = turn;
-    const run = Math.min(1, t / (duration * 0.9)), x = -0.3 + 0.4 * (1 - (1 - run) ** 2);  // it rolls in and slows down
-    ball.position.x = x; ball.position.z = 0.1 - 0.05 * run; ball.rotation.z = -(x + 0.3) / 0.021;
+    // A top turns fast about itself and slowly about the vertical. The knock makes it lean and circle wider; it settles again.
+    const hit = duration * 0.4, after = t - hit, knock = after > 0 ? (1 - Math.exp(-after * 26)) * Math.exp(-after * 1.15) : 0;
+    const turn = t * 2 * Math.PI * 5.3, sway = t * 2 * Math.PI * 0.55 + (after > 0 ? 2.6 * (1 - Math.exp(-after * 1.2)) : 0);
+    const tilt = 0.06 + 0.17 * knock, jolt = 0.02 * (after > 0 ? 1 - Math.exp(-after * 5) : 0);
+    lean.rotation.set(Math.cos(sway) * tilt, 0, Math.sin(sway) * tilt); top.rotation.y = turn;
+    lean.position.set(jolt + 0.006 * knock * Math.sin(after * 9), 0, -0.4 * jolt - 0.006 * knock * Math.cos(after * 7));
+    // The ball rolls in from the left at an even speed that friction takes a little of, touches the rim (their radii apart)
+    // and leaves towards the lens, slower.
+    const from = [-0.42, 0.16], at = [-0.037, 0.03], k1 = Math.min(1, t / hit), run = k1 * (1.12 - 0.12 * k1);
+    const gone = after > 0 ? 0.2 * (1 - Math.exp(-after * 1.1)) / 1.1 : 0;
+    ball.position.x = from[0] + (at[0] - from[0]) * run - gone * 0.42; ball.position.z = from[1] + (at[1] - from[1]) * run + gone * 1.25;
+    roll(ball, from, at, run, gone);
     // The sun is a disc: each sub-frame takes another point of it, and the shadow edges soften with distance.
     const i = ++sub, r = 0.045 * Math.sqrt(halton(i, 2)), a = halton(i, 3) * 2 * Math.PI;
     sun.position.set(sunAt[0] + Math.cos(a) * r, sunAt[1] + Math.sin(a) * r, sunAt[2] + Math.cos(a) * r);

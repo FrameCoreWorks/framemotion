@@ -9,7 +9,7 @@
 <body>
 <script type="module">
 // PixiJS filters (MIT) on the FrameMotion clock, used unchanged from node_modules; this page is ours.
-// Settings (JSON in ?params): effect, picture, title, color, seed. Pixi's own ticker never runs: seek(t) sets every
+// Settings (JSON in ?params): effect, picture, title, color, seed, drift. Pixi's own ticker never runs: seek(t) sets every
 // time-driven setting from t and renders once. The glitch's random slices and the CRT noise come
 // from the seed and change 12 and 24 times a second, counted from the frame number, so a frame
 // always shows the same picture. Pixel sizes scale with the frame (shorter side / 540).
@@ -21,7 +21,7 @@ import {drawDefaultPicture, drawPictureFile} from '../../gl-transitions/transiti
 import {EFFECTS} from './effects.mjs';
 
 const params = readParams();
-const {width = 540, height = 960, effect = 'shockwave', seed = 7, title = '', color = '#ffffff', picture = ''} = params;
+const {width = 540, height = 960, effect = 'blast', seed = 7, title = '', color = '#ffffff', picture = '', drift = 1} = params;
 const make = EFFECTS[effect];
 if (!make) throw new Error(`unknown effect "${effect}" (known: ${Object.keys(EFFECTS).join(', ')})`);
 
@@ -36,7 +36,9 @@ const sheet = Object.assign(document.createElement('canvas'), {width, height});
 if (picture) await drawPictureFile(sheet, new URL(`../../${picture}`, import.meta.url));
 else drawDefaultPicture(sheet, 'to');
 const scene = new PIXI.Container();
-scene.addChild(new PIXI.Sprite(PIXI.Texture.from(sheet)));
+const shot = new PIXI.Sprite(PIXI.Texture.from(sheet));   // the camera leans in on it, slowly, all film long
+shot.anchor.set(0.5); shot.position.set(width / 2, height / 2);
+scene.addChild(shot);
 if (title) {
   await loadFont('Inter');
   const label = new PIXI.Text({text: title, style: {fontFamily: 'Inter', fontWeight: '800', fontSize: Math.round(width * 0.14),
@@ -48,11 +50,12 @@ if (title) {
 app.stage.addChild(scene);
 
 const fps = params.fps ?? 30, k = Math.min(width, height) / 540;
-const fx = withSeededRandom(seed, () => make(F, {width, height, k, fps, seed}));
+const fx = withSeededRandom(seed, () => make(F, {width, height, k, fps, seed, PIXI}));
 scene.filters = fx.filters;
 const engine = defineEngine({id: 'pixi-filter', width, height, fps, duration: params.duration ?? 4,
   seek(t) {
     const f = Math.round(t * fps);   // the runner seeks f / fps; counting from f keeps random steps exact
+    shot.scale.set(1 + drift * (0.015 + 0.02 * t / (params.duration ?? 4)));
     withSeededRandom(seed + Math.floor((f * 12) / fps) * 7919, () => fx.at(t, f));
     app.renderer.render(app.stage);
   }});

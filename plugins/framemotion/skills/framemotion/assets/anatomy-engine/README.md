@@ -27,7 +27,7 @@ All outputs are standalone HTML with inline scripts and styles, an accessible na
 
 ## An explainer film from one JSON file
 
-`framemotion/` draws a finished film from a description: an isometric object comes apart upwards, each part gets its name and note, everything closes, and (optionally) one part is pressed and another lights up. It is registered as `anatomy-svg`, so it renders like any other engine, at 16:9 and 9:16, about 0.15 s a frame.
+`framemotion/` draws a finished film from a description: an isometric object comes apart upwards, each part gets its name and note, everything closes, and (optionally) one part is pressed and another lights up. It is registered as `anatomy-svg`, so it renders like any other engine, at 16:9 and 9:16. It stands on a mat with a grid that turns with the camera, throws a shadow, shows the line the parts slide along while it is apart, and lights each part up while its name is written. About 0.15 s a frame.
 
 Copy [`framemotion/key-switch.json`](framemotion/key-switch.json), change the object and register the copy with `"build": {"tool": "anatomy", "spec": "..."}`. `parts` run from the bottom up; each has a `name`, a `note`, a `lift` and `shapes` (`block`, `cylinder`, `coil`, `line`, `text`) placed in table units, coloured by a name from `materials`. `turn`, `apart` and `close` are times in seconds. [`framemotion/check.mjs`](framemotion/check.mjs) refuses a wrong file and says what to change. For a drawing these shapes cannot make, use the kit below.
 

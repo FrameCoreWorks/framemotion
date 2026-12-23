@@ -407,6 +407,15 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     fs.cpSync(params.film ? given(enginesRoot, params.film) : path.join(templates, kind), path.join(dir, 'src'), {recursive: true});
     swapFolder(entry, dir, params);
     fs.mkdirSync(path.join(dir, 'audio'));   // the film's music goes here; a silent render needs none
+    // FrameMotion's studio around the bundled app films (kaventro-engine/framemotion), on unless the finish is 'flat'
+    const own = entry.build.finish, finish = own && (params.finish || (params.film ? 'flat' : own));
+    if (own && ![own, 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is ${own} or flat (got ${finish})`);
+    if (own && finish === own) {
+      fs.copyFileSync(path.join(templates, '../framemotion', {story: 'story.js', overlay: 'overlay.js'}[kind] ?? 'studio.js'), path.join(dir, 'src/fm-studio.js'));
+      const page = path.join(dir, 'src/index.html'), html = fs.readFileSync(page, 'utf8'), tag = '<script src="scenes.js"></script>';
+      if (html.split(tag).length !== 2) throw new Error(`${entry.id}: the page has no place for the studio (it does not load scenes.js once)`);
+      fs.writeFileSync(page, html.replace(tag, `${tag}\n<script src="fm-studio.js"></script>`));
+    }
     return {dir, page: 'src/index.html', query: {render: '1'}};
   },
   /**
@@ -694,6 +703,7 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
       if (params.spec) size = {width: spec.width ?? size.width, height: spec.height ?? size.height};
       Object.assign(size, params.width ? {width: params.width} : {}, params.height ? {height: params.height} : {});
       Object.assign(spec, size);
+      if (spec.theme === '') delete spec.theme;   // the sample names the setting, so `values` can set it; upstream takes none, or a name
       // Pictures a spec names are relative to the spec file, as in upstream's render.py.
       // Only the files the spec names are copied, so a spec in a large workspace folder does not copy the folder.
       const media = (v) => typeof v === 'string' && /\.(png|jpe?g|webp|gif|svg|mp4|webm)$/i.test(v) && !/^[a-z]+:/i.test(v) && !path.isAbsolute(v);
@@ -716,7 +726,7 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
       }
       html = html.replace('<script src="clip.js"></script>', () => `<script>\n${flat}</script>\n<script src="clip.js"></script>`);
       html = html.replace('<script src="clip.js"></script>', () =>
-        `<script>window.CLIP_SPEC = ${JSON.stringify(walk(spec)).replace(/</g, '\\u003c')};</script>\n<script src="clip.js"></script>`);
+        `<script>window.CLIP_SPEC = ${JSON.stringify(walk(spec)).replace(/</g, '\\u003c')};</script>\n${spec.grammar === 't2_keynote_ui' && !spec.theme ? `<script>\n${fs.readFileSync(path.join(engine, '../../framemotion/keynote-light.js'), 'utf8')}</script>\n` : ''}<script src="clip.js"></script>`);
     } else {
       const film = entry.build.film ?? 'speedrun';
       // The 2026 scene signs its painting with window.SIGNATURE, and upstream's fallback is a model's name: sign
@@ -1496,12 +1506,14 @@ ${code}
     const background = get('background', film), paper = get('paper', film);
     if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(paper)) throw new Error(`${entry.id}: background and paper are #rrggbb colours`);
     for (const key of ['light_left', 'light_right']) if (get(key, film) !== undefined && !/^(#[0-9a-fA-F]{6}|none)$/.test(get(key, film))) throw new Error(`${entry.id}: ${key} is a #rrggbb colour or none`);
+    const water = get('water', film);
+    if (water !== undefined && !['deep', 'flat'].includes(water)) throw new RangeError(`${entry.id}: water is deep or flat (got ${water})`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, light_left: get('light_left', film), light_right: get('light_right', film), sim: get('sim'), dye: get('dye')};
+    const spec = {film, width, height, fps: entry.fps ?? 30, seed: get('seed'), look, background, paper, water, light_left: get('light_left', film), light_right: get('light_right', film), sim: get('sim'), dye: get('dye')};
     const dir = temp(entry.id);
     fs.copyFileSync(path.join(engine, 'src/fluid.js'), path.join(dir, 'fluid.js'));
     fs.copyFileSync(path.join(engine, 'src/LDR_LLL1_0.png'), path.join(dir, 'LDR_LLL1_0.png'));
-    fs.copyFileSync(path.join(engine, 'framemotion/driver.js'), path.join(dir, 'driver.js'));
+    for (const f of ['driver.js', 'dish.js']) fs.copyFileSync(path.join(engine, 'framemotion', f), path.join(dir, f));
     const html = fs.readFileSync(path.join(engine, 'framemotion/player.html'), 'utf8')
       .replace('<canvas id="fluid"></canvas>', () => `<canvas id="fluid" width="${width}" height="${height}" style="width:${width}px;height:${height}px"></canvas>`)
       .replace('<script src="fluid.js"></script>', () => `<script>window.FLUID_SPEC = ${JSON.stringify(spec).replace(/</g, '\\u003c')};</script>\n<script src="fluid.js"></script>`);

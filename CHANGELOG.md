@@ -4,6 +4,8 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-23
 
+- FrameMotion 0.47.0: seven more engines improved: two photographic rooms rebuilt around morning and evening sun, a still life with a real hit, ink in a dish of water, a lit launch film with a clay mascot, glass captions and a richer exploded view. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+- FrameMotion 0.46.0: seven existing engines improved: app in a phone and on a laptop, flowing backgrounds under glass, a blast on a picture, new built-in pictures, lit confetti and glass keynote cards. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.45.0: the city map, 3D lettering, data globe, particle logo, smoke and the cut-paper starter brought to the level of the owner's reference film, and a recipe for a film in one shot. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.44.0: water drops and pouring rebuilt against real recordings, recordings that follow the picture's own curve, and advice for a groove played by a band. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.43.0: City map at dusk and product teardowns on a lit, polished floor: 3 more existing engines finished. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

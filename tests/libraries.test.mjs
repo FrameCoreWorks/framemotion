@@ -63,6 +63,8 @@ const CASES = [
   ['paper-shader', {shader: 'god-rays'}, [0, 90, 0]],
   ['paper-shader', {shader: 'grain-gradient'}, [10, 70, 10]],
   ['paper-shader', {shader: 'warp'}, [10, 70, 10]],
+  ['paper-shader', {finish: 'plain'}, [0, 60, 0]],
+  ['pixi-filter', {}, [4, 14, 4]],
   ['pixi-filter', {effect: 'glitch'}, [15, 45, 15]],
   ['pixi-filter', {effect: 'shockwave'}, [10, 30, 10]],
   ['pixi-filter', {effect: 'crt'}, [10, 30, 10]],
@@ -78,6 +80,7 @@ const CASES = [
   ['tsparticles', {}, [12, 40, 90, 40]],
   ['tsparticles', {preset: 'paper-burst', background: '#ffffff', colours: ['#0044ff']}, [12, 40, 12]],
   ['tsparticles', {preset: 'paper-fall'}, [0, 60, 0]],
+  ['tsparticles', {preset: 'paper-fall', stage: 'flat'}, [0, 60, 0]],
   ['tsparticles', {preset: 'links'}, [30, 90, 30]],
   ['tsparticles', {preset: 'drift', options: {particles: {number: {value: 40}}}}, [30, 90, 30]],
   ['p5-brush', {}, [50, 119, 50]],
@@ -137,7 +140,7 @@ async function canvasAt(id, params, frame) {
 }
 
 test('tsParticles keeps its colours and paints its background, or leaves it clear for an overlay', {skip, timeout: 120000}, async () => {
-  const confetti = await canvasAt('tsparticles', {preset: 'confetti'}, 60);
+  const confetti = await canvasAt('tsparticles', {preset: 'confetti', stage: 'flat'}, 60);
   assert.deepEqual(confetti.most, [13, 15, 20, 255], 'the background is in the pixels');
   assert.ok(confetti.colours >= 5, `confetti has its colours (saw ${confetti.colours})`);
   const overlay = await canvasAt('tsparticles', {preset: 'drift', background: 'transparent'}, 60);
@@ -147,6 +150,8 @@ test('tsParticles keeps its colours and paints its background, or leaves it clea
 test('paper confetti keeps to the colours it is given, and an overlay stays clear', {skip, timeout: 120000}, async () => {
   const one = await canvasAt('tsparticles', {preset: 'paper-burst', background: 'transparent', colours: ['#0044ff']}, 30);
   assert.equal(one.corner[3], 0);
+  const pale = await canvasAt('tsparticles', {preset: 'paper-burst', background: '#ffffff'}, 30);
+  assert.deepEqual(pale.most, [255, 255, 255, 255], 'a pale ground is not turned into a hall');
   await assert.rejects(kit.renderFrames('tsparticles', {params: {colours: ['orange']}, frames: [0]}), /is not a colour like/);
 });
 
