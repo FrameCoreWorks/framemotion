@@ -2662,7 +2662,10 @@
       "build": {
         "tool": "launch",
         "style": "motion-pixel",
-        "finish": {"name": "dusk", "module": "dusk-pixel.mjs"}
+        "finish": {
+          "name": "dusk",
+          "module": "dusk-pixel.mjs"
+        }
       },
       "size": {
         "width": 1080,
@@ -2852,7 +2855,10 @@
       "build": {
         "tool": "launch",
         "style": "motion-photo",
-        "finish": {"name": "lit", "module": "lit-photo.mjs"}
+        "finish": {
+          "name": "lit",
+          "module": "lit-photo.mjs"
+        }
       },
       "size": {
         "width": 1080,
@@ -5220,7 +5226,7 @@
       ]
     },
     {
-      "about": "A style showcase film: hand-drawn cel animation on paper, lines that tremble like a classic animation desk; its words can be changed.",
+      "about": "Hand-drawn cel animation on trembling paper: a flame dances on a matchbox, bursts, and its sparks write your word.",
       "adapter": "renderFrame",
       "blocks": [],
       "build": {
@@ -5259,6 +5265,9 @@
       "frame": "fitted",
       "words": [
         "SPARK",
+        "HAND MADE",
+        "frame by",
+        "frame",
         "S A F E T Y",
         "on 1s",
         "on 2s",
@@ -5316,7 +5325,7 @@
       ]
     },
     {
-      "about": "A style showcase film: one shape changes into picture after picture and ends as a wordmark (fixed sample words).",
+      "about": "One shape turns into picture after picture inside a cut-paper world that changes with it, and ends as a wordmark.",
       "adapter": "renderFrame",
       "blocks": [],
       "build": {
@@ -5349,20 +5358,14 @@
       "title": "MG style film, shape morph: one shape turns into icon after icon and ends as the wordmark (16:9)",
       "frame": "fitted",
       "words": [
-        "早安",
-        "日出",
-        "日落",
-        "海风",
-        "远行",
-        "抵达",
-        "心动",
-        "GOOD MORNING",
-        "SUNRISE",
-        "SUNSET",
-        "SEA BREEZE",
-        "TAKE OFF",
-        "ARRIVAL",
-        "LOVE"
+        "Good morning",
+        "Sunrise",
+        "Sunset",
+        "Sea breeze",
+        "Take off",
+        "Arrival",
+        "Love",
+        "One shape, every story"
       ],
       "colors": [
         "#16151b",
@@ -5370,7 +5373,18 @@
         "#f4eee3",
         "#ff4f2b",
         "#ffb627"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "layered",
+          "enum": [
+            "layered",
+            "flat"
+          ],
+          "about": "layered: a cut-paper world behind the shape, a closer camera and large captions; flat: the author's empty fields"
+        }
+      }
     },
     {
       "about": "A style showcase film: the 1980s, a neon road into a sunset, chrome letters and glowing handwriting; the title can be changed.",
@@ -5472,12 +5486,19 @@
       ]
     },
     {
-      "about": "A second way: a style showcase film where one bouncing dot builds a flat-colour world (fixed sample words, partly Chinese).",
+      "about": "A second way: a style showcase film where one bouncing dot builds a flat-colour world; its words can be changed.",
       "adapter": "renderFrame",
       "blocks": [],
       "build": {
         "tool": "mgstyles",
-        "film": "01-flat-vector"
+        "film": "01-flat-vector",
+        "replace": {
+          "进步": "Progress",
+          "搞定": "Done",
+          "心动": "Love it",
+          "攒钱": "Savings",
+          "每天 聪明一点点": "Small steps"
+        }
       },
       "duration": 10,
       "fps": 30,
@@ -5506,11 +5527,11 @@
       "frame": "fitted",
       "words": [
         "popwıse",
-        "进步",
-        "搞定",
-        "心动",
-        "攒钱",
-        "每天 聪明一点点",
+        "Progress",
+        "Done",
+        "Love it",
+        "Savings",
+        "Small steps",
         "EVERY DAY, A LITTLE WISER"
       ],
       "colors": [
@@ -5664,8 +5685,9 @@
         "tool": "mgstyles",
         "film": "20-pixel",
         "replace": {
-          "欢迎来到像素世界！": "Welcome to the pixel world!",
-          "神秘宝箱 像素冒险": "Mystery chest"
+          "欢迎来到像素世界！": "You found me, hero!",
+          "神秘宝箱 像素冒险": "Mystery chest",
+          "神秘宝箱": "Chest"
         }
       },
       "capture": "#c",
@@ -5695,8 +5717,9 @@
       "frame": "fitted",
       "words": [
         "SCORE",
-        "神秘宝箱",
-        "像素冒险"
+        "Chest",
+        "You found me, hero!",
+        "ADVENTURE"
       ],
       "colors": [
         "#ffffff",
@@ -5711,7 +5734,28 @@
         "tool": "mgstyles",
         "film": "22-hud",
         "replace": {
-          "目标锁定": "LOCK ON"
+          "目标锁定": "LOCK ON",
+          "隼眼-9 · 轨道光学系统": "KESTREL-9 · ORBITAL OPTICS",
+          "系统自检": "SELF CHECK",
+          "扫描中": "SCANNING",
+          "信号捕获": "SIGNAL",
+          "等效距离": "EFFECTIVE",
+          "斜距": "RANGE",
+          "导航遥测": "NAVIGATION",
+          "雷达": "RADAR",
+          "信号分析": "SIGNALS",
+          "候选目标": "TARGETS",
+          "频谱": "BANDS",
+          "数据上传": "UPLOAD",
+          "已传送": "DONE",
+          "警报 · ALERT 03": "WARNING · ALERT 03",
+          "COORD · 坐标": "COORDINATES",
+          "隼眼-9 · 512 KM": "KESTREL-9 · 512 KM",
+          "扬州": "YANGZHOU",
+          "盐城": "YANCHENG",
+          "金华": "JINHUA",
+          "台州": "TAIZHOU",
+          "温州": "WENZHOU"
         }
       },
       "capture": "body > canvas",
@@ -5740,20 +5784,18 @@
       "title": "MG style film, cyberpunk HUD: a 3D globe, target lock and readouts in neon (16:9)",
       "frame": "fitted",
       "words": [
-        "YTY",
-        "扬州",
-        "YNZ",
-        "盐城",
-        "JHA",
-        "金华",
-        "HYN",
-        "台州",
-        "WNZ",
-        "温州",
-        "TRK 11",
-        "TRK 12",
-        "TRK 14",
-        "KESTREL-9"
+        "TARGET",
+        "LOCKED",
+        "LOCK ON",
+        "WARNING · ALERT 03",
+        "KESTREL-9",
+        "KESTREL-9 · ORBITAL OPTICS",
+        "SCANNING",
+        "YANGZHOU",
+        "YANCHENG",
+        "JINHUA",
+        "TAIZHOU",
+        "WENZHOU"
       ],
       "colors": [
         "#000000"

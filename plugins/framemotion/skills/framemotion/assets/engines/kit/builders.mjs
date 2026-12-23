@@ -135,6 +135,57 @@ function wordTimes(dir) {
  * after the clear resolves the target; a flash under 0.001 is zero.
  */
 const MG_FIXES = {
+  // 01-flat-vector: the coral spark landed on the dots of one Chinese sign, so any other tagline broke the film. It now
+  // lands behind the last word as a full stop.
+  '01-flat-vector': [
+    ['index.html', "const enG = G(enClipG);", "if (!CNDOTS.length) { const g = G(tagG), inner = G(g), sx = xx - CNLS + 16, sy = CNB - 9; el('circle', { cx: sx, cy: sy, r: 9.5, fill: C.CO }, inner); CNDOTS.push({ g, inner, cx: sx, cy: sy, sx, sy, t0: T('cnFlip') }); }\nconst enG = G(enClipG);"],
+  ],
+  // 20-pixel and 09-bauhaus: labels that were drawn as Chinese signs only.
+  '20-pixel': [
+    ['film.js', "if (V5) { const str = 'PIXEL ART',", "{ const str = V5 ? 'PIXEL ART' : 'ADVENTURE',"],
+    ['film.js', "text('欢迎来到像素世界！', x0 + 34, y0 + 22, 'Fusion Pixel 12', 12, M(8), M(1), 1, n);", "((s) => text(s, x0 + 34, y0 + 22, 'Fusion Pixel 12', 12, M(8), M(1), 1, Math.ceil(n * s.length / 9)))('欢迎来到像素世界！');"],
+  ],
+  '09-bauhaus': [
+    ['film.js', "[['GELB', '黄', 360], ['ROT', '红', 960], ['BLAU', '蓝', 1560]]", "[['GELB', '4', 360], ['ROT', '4 × 4', 960], ['BLAU', 'Ø 4', 1560]]"],
+    ['film.js', "[['形', '式'], ['色', '彩'], ['功', '能']]", '[]'],
+  ],
+  // 05-cel-boil: the sparks wrote two Chinese characters that nobody could replace. They write your word now, with
+  // FrameMotion's own stroke alphabet (mg-styles-engine/framemotion/spark-letters.js); the line under it is yours too.
+  '05-cel-boil': [
+    ['js/scene.js', "import * as G from './engine.js';", "import * as G from './engine.js';\nimport { LETTERS as FM_LET, wordStrokes, lineSize } from './framemotion-scenes.js';"],
+    ['js/scene.js', 'function charXf(i) {\n', 'const FM_WORD = wordStrokes("SPARK");\nTITLE.S = FM_WORD.S; TITLE.w = 0.21; TITLE.ink = 7.4;\nfunction charXf(i) {\n  if (!V5) return FM_WORD.places[i];\n'],
+    ['js/scene.js', 'let STROKES = strokeList();', 'let STROKES = FM_WORD.strokes;'],
+    ['js/scene.js', 'const prog = V5 ? STROKES.map((S) => inv(S.t0, S.t0 + S.dur, t1)) : STROKES.map((S, i) => inv(st[i] - 0.04, st[i] + (S.k === \'p\' ? 0.1 : 0.14), t1));', 'const prog = STROKES.map((S) => inv(S.t0, S.t0 + S.dur, t1));'],
+    ['js/scene.js', 'const tS = V5 ? S.t0 : st[i] - 0.04, tA', 'const tS = S.t0, tA'],
+    ['js/scene.js', '(V5 ? !S.first || S.ci === 0 : i === 0)', '(!S.first || S.ci === 0)'],
+    ['js/scene.js', "    drawWord(c, 'HAND MADE', BADGE.x, 716, 78, D, { center: true, pop,", "    drawWord(c, 'HAND MADE'.toUpperCase(), BADGE.x, 686, FM_LINE, D, { center: true, pop,"],
+    ['js/scene.js', 'function drawWord(c, word,', "Object.assign(LET, FM_LET);\nconst FM_LINE = lineSize('HAND MADE');\nfunction drawWord(c, word,"],
+    ['js/scene.js', "c.font = '400 86px \"Long Cang\"'; c.fillText('张', x1, yb + 2);", "c.font = '700 92px \"Caveat\"';"],
+    ['js/scene.js', "const zw = c.measureText('张').width;", 'const zw = -14;'],
+    ['js/scene.js', "c.font = '400 86px \"Long Cang\"'; c.fillText('第', x1", "c.fillText('No.', x1"],
+    ['js/scene.js', "const tw = c.measureText('第').width", "const tw = c.measureText('No.').width"],
+  ],
+  // 08-morph: a small shape on an empty field, with Chinese captions. FrameMotion's paper world (mg-styles-engine/
+  // framemotion/morph-scenes.js) stands behind the shape, the camera is closer, the shape casts a shadow and one large
+  // caption names the picture. The fixes marked 'layered' are left out with `finish: "flat"` (the author's film).
+  '08-morph': [
+    ['index.html', "const WORDS = ['早安', '日出', '日落', '海风', '远行', '抵达', '心动'];", "const WORDS = ['Good morning', 'Sunrise', 'Sunset', 'Sea breeze', 'Take off', 'Arrival', 'Love'];"],
+    ['index.html', "    ctx.font = '500 34px \"HarmonyOS Sans SC\"'; ctx.letterSpacing = '4px'; ctx.fillText(WORDS[k], x + 104, y + dy);\n", "    ctx.font = '600 76px \"Outfit Morph\"'; ctx.letterSpacing = '-1px'; ctx.fillText(WORDS[k], x + 112, y + dy); };\n"],
+    ['index.html', "    const w = ctx.measureText(WORDS[k]).width; ctx.font = '500 14px \"IBM Plex Mono\"'; ctx.letterSpacing = '2.5px'; ctx.globalAlpha = a * al * 0.6; ctx.fillText(EN[k], x + 104 + w + 16, y + dy - 3); };\n", ''],
+    ['index.html', "ctx.font = '500 19px \"IBM Plex Mono\"'; ctx.letterSpacing = '1px';", "ctx.font = '500 24px \"IBM Plex Mono\"'; ctx.letterSpacing = '0px';"],
+    ['index.html', "ctx.fillText('/07', x + 26,", "ctx.fillText('/07', x + 30,"],
+    ['index.html', 'ctx.rect(x - 6, y - 44, 720, 58); ctx.clip();', 'ctx.rect(x - 6, y - 72, 1000, 98); ctx.clip();'],
+    ['index.html', "if (i === 0) draw(0, 46 * (1 - e), e); else if (p < 1) { draw(i - 1, -46 * e, 1 - e); draw(i, 46 * (1 - e), e); }", "if (i === 0) draw(0, 96 * (1 - e), e); else if (p < 1) { draw(i - 1, -96 * e, 1 - e); draw(i, 96 * (1 - e), e); }"],
+    ['index.html', "  ctx.font = '500 40px \"HarmonyOS Sans SC\"'; const TR", "  { const e = EO(clamp((t - t0) / 0.5)); ctx.textAlign = 'center'; ctx.font = '600 46px \"Outfit Morph\"'; ctx.globalAlpha = e * 0.94; ctx.fillText('One shape, every story', 960, 716 + 22 * (1 - e)); ctx.restore(); return; }\n  const TR"],
+    ['index.html', '<svg id="svg"', '<script src="framemotion-scenes.js"></script>\n<svg id="svg"', 'layered'],
+    ['index.html', 'let CAM = null;', 'let CAM = null;\nconst FM = window.FM_MORPH({C, mix: mixC, W, H, cues});\nconst fmZoom = (m, k) => ({ a: m.a * k, b: m.b * k, c: m.c * k, d: m.d * k, e: W / 2 + (m.e - W / 2) * k, f: H / 2 + (m.f - H / 2) * k });', 'layered'],
+    ['index.html', '  CAM = camAt(t); applyCam(ctx, CAM);\n  drawFields(t);', '  CAM = fmZoom(camAt(t), FM.zoom(t)); applyCam(ctx, CAM);\n  drawFields(t);', 'layered'],
+    ['index.html', 'ctx.fillStyle = fields[i].c; ctx.fillRect(-400, -400, W + 800, H + 800); drawDecor(fields[i].ink, t); ctx.restore(); }', 'ctx.fillStyle = fields[i].c; ctx.fillRect(-400, -400, W + 800, H + 800); FM.scene(i, t, ctx); drawDecor(fields[i].ink, t); ctx.restore(); }', 'layered'],
+    ['index.html', 'ctx.fillStyle = f.c; ctx.fillRect(-400, -400, W + 800, H + 800); drawDecor(f.ink, t);', 'ctx.fillStyle = f.c; ctx.fillRect(-400, -400, W + 800, H + 800); FM.scene(fields.indexOf(f), t, ctx); drawDecor(f.ink, t);', 'layered'],
+    ['index.html', '  const gr = ctx.createLinearGradient(0, y0, 0, y1); const gk = gradK;', '  if (parts.M) FM.shadow(ctx, FMT, path);\n  const gr = ctx.createLinearGradient(0, y0, 0, y1); const gk = gradK;', 'layered'],
+    ['index.html', 'gradK = 1 - smooth(8.1, 8.5, t); const h = heroAt(t);', 'FMT = t; gradK = 1 - smooth(8.1, 8.5, t); const h = heroAt(t);', 'layered'],
+    ['index.html', 'let gradK = 1;\n', 'let gradK = 1, FMT = 0;\n', 'layered'],
+  ],
   // 02-line-art: the drawn line faded to a dim 3 px trace that a phone hardly shows. It is now 4.5 px (the width the
   // film's author uses for reels) and keeps most of its gold after the pen has passed.
   '02-line-art': [
@@ -162,6 +213,9 @@ const MG_FIXES = {
     ['main.js', '    c.draw(c, t); upload(c.tex, c.cv, true);', '    c.g.reset(); c.draw(c, t); upload(c.tex, c.cv, true);'],
   ],
 };
+
+/** FrameMotion's own scenes for a bundled film (mg-styles-engine/framemotion/), left out with `finish: "flat"`. */
+const MG_SCENES = {'08-morph': ['morph-scenes.js', ''], '05-cel-boil': ['spark-letters.js', 'js']};
 
 /**
  * FrameMotion's fixes to bundled anidoodle files, as {path under src/: [[upstream text, fixed text]]}, applied by
@@ -1085,7 +1139,10 @@ ${code}
     } };
     walk(path.join(dir, 'demos', film));
     // FrameMotion fixes, applied to the built copy (the bundled files stay byte-identical to upstream).
-    for (const [file, from, to] of MG_FIXES[film] ?? []) {
+    const scenes = MG_SCENES[film], flat = params.finish === 'flat' || Boolean(params.film);
+    if (scenes && !flat) fs.copyFileSync(path.join(engine, 'framemotion', scenes[0]), path.join(dir, 'demos', film, scenes[1], 'framemotion-scenes.js'));
+    for (const [file, from, to, only] of MG_FIXES[film] ?? []) {
+      if (only === 'layered' && flat) continue;
       const f = path.join(dir, 'demos', film, file), text = fs.readFileSync(f, 'utf8');
       if (params.film && !text.includes(from)) continue;   // the user's copy may have changed that line
       if (!text.includes(from)) throw new Error(`${entry.id}: FrameMotion fix no longer matches ${film}/${file}`);
