@@ -2,7 +2,7 @@
 // with one matte light on a flat ground. These edits, made while the page is built, give the same film a studio:
 // softboxes that every surface reflects, metal where the film asks for high gloss, a polished floor that mirrors
 // the objects, a pool of light and soft shadows. Geometry, springs, camera, words and palette stay the film's.
-export const STUDIO_3D = [
+export default [
   ['uniform sampler2DShadow uSh;\nout vec4 o;', `uniform sampler2DShadow uSh; uniform sampler2D uRef; uniform vec2 uSize; uniform float uMirror;
 out vec4 o;
 float slab(vec2 p, vec2 at, vec2 half_, float soft){ vec2 d = abs(p - at) - half_; return (1.0 - smoothstep(-soft, soft, d.x)) * (1.0 - smoothstep(-soft, soft, d.y)); }

@@ -302,13 +302,14 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (at < 0 || html.indexOf(from, at + 1) >= 0) throw new Error(`${entry.id}: the build edit "${from}" must occur exactly once in ${path.join(source, 'film.html')}`);
       html = html.slice(0, at) + to + html.slice(at + from.length);
     }
+    // FrameMotion's own finish on a bundled film: exact edits kept in launch-engine/framemotion, on unless it is 'flat'
     if (entry.build.finish) {
-      const finish = params.finish || 'studio';
-      if (!['studio', 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is studio or flat (got ${finish})`);
-      if (finish === 'studio' && !params.film) {
-        const {STUDIO_3D} = await import(pathToFileURL(path.join(engine, 'framemotion/studio-3d.mjs')).href);
-        for (const [from, to] of STUDIO_3D) {
-          if (html.split(from).length !== 2) throw new Error(`${entry.id}: the film has changed; the studio finish has no place for "${from.slice(0, 60)}"`);
+      const {name, module} = entry.build.finish, finish = params.finish || name;
+      if (![name, 'flat'].includes(finish)) throw new RangeError(`${entry.id}: finish is ${name} or flat (got ${finish})`);
+      if (finish === name && !params.film) {
+        const {default: edits} = await import(pathToFileURL(path.join(engine, 'framemotion', module)).href);
+        for (const [from, to] of edits) {
+          if (html.split(from).length !== 2) throw new Error(`${entry.id}: the film has changed; the ${name} finish has no place for "${from.slice(0, 60)}"`);
           html = html.replace(from, () => to);
         }
       }

@@ -2385,7 +2385,10 @@
       "build": {
         "tool": "launch",
         "style": "motion-3d",
-        "finish": true
+        "finish": {
+          "name": "studio",
+          "module": "studio-3d.mjs"
+        }
       },
       "size": {
         "width": 1080,
@@ -2782,7 +2785,11 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-globe"
+        "style": "motion-globe",
+        "finish": {
+          "name": "sunlit",
+          "module": "sunlit-globe.mjs"
+        }
       },
       "size": {
         "width": 1920,
@@ -2816,7 +2823,18 @@
       ],
       "colors": [
         "#080b0b"
-      ]
+      ],
+      "params": {
+        "finish": {
+          "type": "string",
+          "default": "sunlit",
+          "enum": [
+            "sunlit",
+            "flat"
+          ],
+          "about": "'sunlit' puts a sun behind the upper right: bright land, a glint on the sea, a burning edge of air and fixed stars; 'flat' is the film's own dark globe"
+        }
+      }
     },
     {
       "id": "launch-story",

@@ -73,6 +73,7 @@ Upstream's own tools are kept unchanged for reference: `shared/scripts/fonts.mjs
 | `styles/<style>/method.md` | The style's upstream `SKILL.md`, renamed so no host loads it as a skill | unchanged |
 | `styles/<style>/reference/`, `scripts/`, `templates/` | The style's own engine and craft docs (with its copies of the shared ones and scripts), its `film.html` demo (a fictional product), `DESIGN.md` and assets | unchanged |
 | `README.md` (this file) | These notes | ours |
+| `framemotion/studio-3d.mjs`, `framemotion/sunlit-globe.mjs` | FrameMotion's finishes of `launch-3d` and `launch-globe`: exact edits applied while the page is built, so upstream's films stay as they are. `"finish": "flat"` leaves them out; a film of the user's own (`film`) never gets them |
 | `framemotion/type-pl/film.html` | FrameMotion's sample: the kinetic type template with Polish copy, opened letter pairs, one 9:16 baseline moved for accents and its small print lifted and enlarged for phones (registry `launch-type-pl`) | ours, from the MIT template |
 
 Not bundled: the captions style (captioned clips belong to FrameCut), the story's example voice recording and `voice.mjs`, the 109 MB of rendered examples, and the upstream README, CI and repository tools. Each style keeps its own synced copies of the shared docs and scripts, as upstream ships it, so its links work. Every bundled file and its upstream path and SHA-256 are in [`integrations/motion-launch-videos/source-manifest.json`](../../../../integrations/motion-launch-videos/source-manifest.json).

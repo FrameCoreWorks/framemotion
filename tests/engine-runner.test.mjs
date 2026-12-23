@@ -277,14 +277,16 @@ test('every launch build edit matches its bundled film exactly once', () => {
   }
 });
 
-test('launch-3d: the studio finish repeats whatever was drawn before it, flat is another picture, another word is refused', {skip: browserSkip, timeout: 240000}, async () => {
-  const first = await kit.renderFrames('launch-3d', {frames: [110, 330], once: true}), back = await kit.renderFrames('launch-3d', {frames: [330, 110], once: true});
-  const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
-  for (const f of [110, 330]) assert.equal(hash(first, f), hash(back, f), `frame ${f}`);
-  const flat = await kit.renderFrames('launch-3d', {frames: [110], params: {finish: 'flat'}, once: true});
-  assert.notEqual(hash(flat, 110), hash(first, 110));
-  await assert.rejects(kit.renderFrames('launch-3d', {frames: [0], params: {finish: 'glass'}}), /finish/);
-});
+for (const [id, frames] of [['launch-3d', [110, 330]], ['launch-globe', [240, 700]]]) {
+  test(`${id}: its finish repeats whatever was drawn before it, flat is another picture, another word is refused`, {skip: browserSkip, timeout: 240000}, async () => {
+    const first = await kit.renderFrames(id, {frames, once: true}), back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
+    const hash = (r, f) => r.frames.find((x) => x.frame === f).hash;
+    for (const f of frames) assert.equal(hash(first, f), hash(back, f), `frame ${f}`);
+    const flat = await kit.renderFrames(id, {frames: frames.slice(0, 1), params: {finish: 'flat'}, once: true});
+    assert.notEqual(hash(flat, frames[0]), hash(first, frames[0]));
+    await assert.rejects(kit.renderFrames(id, {frames: [0], params: {finish: 'glass'}}), /finish/);
+  });
+}
 
 test('a launch film\'s planned one-colour wipe is a listed flat frame, not a failed draw', {skip: browserSkip, timeout: 240000}, async () => {
   const report = await kit.renderFrames('launch-shapes', {frames: [300], once: true});
