@@ -408,9 +408,9 @@ export function runTeardown(spec) {
     const reach = Math.hypot(s.shape.w, s.shape.l) / 2 + s.shape.w * 0.95, tallest = spread[0] + 2;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
     key.position.normalize().multiplyScalar(reach * 3);
-    key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
     Object.assign(key.shadow.camera, {left: -reach, right: reach, top: reach + tallest / 2, bottom: -reach - tallest / 2, near: reach * 0.5, far: reach * 6});
-    key.shadow.radius = 7; key.shadow.blurSamples = 16; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+    key.shadow.radius = 3.5; key.shadow.blurSamples = 10; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(s.shape.w * 1.8, s.shape.l * 1.5), new THREE.MeshBasicMaterial({
       map: painted([256, 256], (x) => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
       transparent: true, depthWrite: false}));
