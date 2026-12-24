@@ -66,3 +66,12 @@ test('lineart-walker walks along a street; an unknown setting stops the build', 
   await assert.rejects(BUILDERS.lineart(walker, ENGINES, {setting: 'beach'}), /setting is street or bare/);
   for (const b of [built, bare]) fs.rmSync(b.dir, {recursive: true, force: true});
 });
+
+test('lineart-village: season, time of day and camera; an unknown one stops the build', {skip: buildSkip}, async () => {
+  const village = JSON.parse(fs.readFileSync(path.join(ENGINES, 'engines.json'), 'utf8')).engines.find((e) => e.id === 'lineart-village');
+  for (const params of [{}, {season: 'winter', time: 'night'}, {season: 'rain', camera: 'still'}]) {
+    const b = await BUILDERS.lineart(village, ENGINES, params);
+    fs.rmSync(b.dir, {recursive: true, force: true});
+  }
+  for (const [k, v] of [['season', 'autumn'], ['time', 'noon'], ['camera', 'orbit']]) await assert.rejects(BUILDERS.lineart(village, ENGINES, {[k]: v}), new RegExp(k));
+});

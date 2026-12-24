@@ -220,3 +220,17 @@ test('scene: drawn thing after thing, the same frame in any order, the file stay
     } finally { await browser.close(); fs.rmSync(built.dir, {recursive: true, force: true}); }
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
+
+test('motif words: letters become closed outlines, Polish ones too; what cannot be written stops the build', {skip: browserSkip, timeout: 300000}, async () => {
+  const motif = kit.resolveStyle(engine, {style: 'motif'}, ENGINES, '');
+  const built = await BUILDERS.anidoodle(motif, ENGINES, {words: 'Zażółć\ngęślą', medium: 'pencil'});
+  const page = fs.readFileSync(path.join(built.dir, built.page), 'utf8');
+  fs.rmSync(built.dir, {recursive: true, force: true});
+  const open = [...page.matchAll(/ d=\\?"(M[^"\\]*)\\?" fill=\\?"#/g)].map((m) => m[1]);
+  assert.equal(open.length, 11, 'one path per letter');
+  for (const d of open) assert.equal(d.match(/M/g).length, d.match(/Z/g)?.length, 'every contour is closed');
+  await assert.rejects(BUILDERS.anidoodle(motif, ENGINES, {words: 'a', motif: 'b.svg'}), /not both/);
+  await assert.rejects(BUILDERS.anidoodle(motif, ENGINES, {words: 'a\nb\nc\nd'}), /one to three lines/);
+  await assert.rejects(BUILDERS.anidoodle(motif, ENGINES, {words: '漢'}), /has no 漢/);
+  await assert.rejects(BUILDERS.anidoodle(motif, ENGINES, {words: 'a', word_colors: ['red']}), /#rrggbb/);
+});

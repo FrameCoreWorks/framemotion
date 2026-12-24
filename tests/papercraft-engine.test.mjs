@@ -44,7 +44,7 @@ test('the build stops on an unknown film and points every import map at the bund
 test('papercraft harbour: a frame does not depend on the frames drawn before it', {skip: browserSkip, timeout: 900000}, async () => {
   const seen = new Map();
   for (const frames of [[210, 90, 150], [90, 150, 210], [150]]) {
-    const r = await kit.renderFrames('papercraft', {frames, params: {width: 480, height: 270}});
+    const r = await kit.renderFrames('papercraft', {frames, params: {width: 480, height: 270, time: 'night'}});
     assert.deepEqual(r.blocked, []);
     for (const f of r.frames) {
       assert.equal(f.deterministic, true, `frame ${f.frame} drawn twice`);
@@ -59,5 +59,7 @@ test('papercraft harbour: the title card takes the user\'s words', {skip: browse
   const own = await kit.renderFrames('papercraft', {frames: [299], params: {width: 480, height: 270}, once: true});
   const words = await kit.renderFrames('papercraft', {frames: [299], params: {width: 480, height: 270, title: 'Zażółć gęślą', subtitle: 'jaźń'}, once: true});
   assert.notEqual(words.frames[0].hash, own.frames[0].hash);
+  const night = await kit.renderFrames('papercraft', {frames: [299], params: {width: 480, height: 270, time: 'night'}, once: true});
+  assert.notEqual(night.frames[0].hash, own.frames[0].hash);
   assert.equal(own.engine.duration ?? 10, 10);
 });

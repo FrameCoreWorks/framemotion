@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-24
+
+- FrameMotion 0.52.0: the last seven engines: names of any length in the liquid, glass and isometric films, a city and a paper harbour at night, a Japanese street in snow and rain, and your own words drawn by hand. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+
 ## 2026-12-23
 
 - FrameMotion 0.51.0: the 24 films in the Lemo styles take your signature on the end card and Polish letters in every style; a fuller glass product and low-poly island. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

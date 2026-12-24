@@ -88,6 +88,15 @@ test('mg-synthwave: replace swaps a sample text, and an unknown one stops the bu
   await assert.rejects(BUILDERS.mgstyles(synth, ENGINES, {replace: {'NO SUCH TEXT': 'x'}}), /no sample text or colour "NO SUCH TEXT"/);
 });
 
+test('mg films take names of other lengths, and the isometric city has a night', async () => {
+  for (const [id, params] of [['mg-liquid', {replace: {drop: 'kawiarnia'}}], ['mg-aurora-glass', {replace: {Aurora: 'Źródło'}}], ['mg-isometric', {time: 'night', replace: {ISOPOLIS: 'ŻÓŁTA ŁÓDŹ'}}]]) {
+    const built = await BUILDERS.mgstyles(entries.find((e) => e.id === id), ENGINES, params), word = Object.values(params.replace)[0];
+    let found = false;
+    const walk = (d) => { for (const e of fs.readdirSync(d, {withFileTypes: true})) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(html|js)$/.test(e.name) && fs.readFileSync(p, 'utf8').includes(word)) found = true; } };
+    try { walk(path.join(built.dir, 'demos')); assert.ok(found, `${id}: ${word}`); } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+  }
+});
+
 test('every default replacement in the registry still matches its film', async () => {
   for (const e of entries.filter((x) => x.build?.tool === 'mgstyles' && x.build.replace)) {
     const built = await BUILDERS.mgstyles(e, ENGINES);
