@@ -101,6 +101,13 @@ export function sign(text, {signature = '', line = ''} = {}) {
     .replace(new RegExp(`${sep}${GONE}`, 'g'), '').replace(new RegExp(`${GONE}${sep}`, 'g'), '').replaceAll(GONE, '');
 }
 
+// A sentence longer than Art Deco's caption card ran out over both ends of its gold frame: the letters shrink to fit.
+const FITS = {
+  'art-deco': [['engine/type.js', '  const tw = measure(g, text, size, FONTS.sans, 1, 600), icon', `  const need = measure(g, text, size, FONTS.sans, 1, 600) + size * (speaker ? 3.5 : 2.2);
+  if (need > maxW) size *= .985 * maxW / need;
+  const tw = measure(g, text, size, FONTS.sans, 1, 600), icon`]],
+};
+
 /**
  * Finish the build copy of one style. `words` is every text the user brought in; `strict` is false when the user's
  * own replacements may already have changed a line this file looks for. Returns {css, wait}: rules for the page head.
@@ -116,6 +123,7 @@ export function finish(demo, style, {signature = '', line = '', look = 'full', w
     }
   };
   edit(CREDITS[style], strict);
+  edit(FITS[style], true);
   if (style === 'spy-titles' && !ownFilm) {
     // "A <name> picture" opens the film word by word, the name in capitals about seven letters wide
     const name = (signature || 'motion').toLocaleUpperCase();

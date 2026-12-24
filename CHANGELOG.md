@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-24
 
+- FrameMotion 0.52.1: all 111 engines were run on a Mac and what failed there is fixed; `--gpu` uses the Mac's graphics card. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.52.0: the last seven engines: names of any length in the liquid, glass and isometric films, a city and a paper harbour at night, a Japanese street in snow and rain, and your own words drawn by hand. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 
 ## 2026-12-23

@@ -34,7 +34,7 @@ import {fitScreenA} from './core/formats.mjs';
 
 await useMathJax();
 const params = JSON.parse(new URLSearchParams(location.search).get('params') || '{}');
-const {width = 1920, height = 1080, fps = 30, example = 'drawCircle'} = params;
+const {width = 1920, height = 1080, fps = 30, example = 'latex_basic'} = params;
 if (!Object.hasOwn(EXAMPLES, example)) throw new Error(`unknown example "${example}" (known: ${Object.keys(EXAMPLES).join(', ')})`);
 const screen = params.screen ?? (width >= height ? [9 * width / height, 9] : [9, 9 * height / width]);
 if (!Array.isArray(screen) || screen.length !== 2 || !(screen[0] > 0 && screen[1] > 0)) throw new Error('screen must be [width, height] in units');

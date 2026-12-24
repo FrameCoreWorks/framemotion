@@ -61,6 +61,13 @@ test('every end card takes the client\'s signature, and without one carries nobo
   }
 });
 
+test('Art Deco\'s caption card shrinks a long sentence instead of letting it run over the frame', async () => {
+  const built = await BUILDERS.lemo(base, ENGINES);
+  try {
+    assert.match(fs.readFileSync(path.join(built.dir, 'styles/art-deco/demo/engine/type.js'), 'utf8'), /if \(need > maxW\) size \*= /);
+  } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+});
+
 test('Polish words bring their letters to the six styles whose faces lack them, and only then', async () => {
   for (const style of ['backrooms', 'glass-product', 'impasto', 'lowpoly-island', 'ukiyoe', 'whiteboard']) for (const signature of ['Studio', 'Źródło']) {
     const built = await BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES, {signature});

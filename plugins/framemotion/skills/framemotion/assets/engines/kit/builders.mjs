@@ -299,6 +299,11 @@ const AD_FIXES = {
   ]],
 };
 
+// Math.random at load (three.js draws its GTAO noise with it: Lemo's Tilt-Shift, the cutaway films) differed on every
+// page load, so a frame depended on which load drew it: a page given this draws from a fixed seed instead.
+const SEEDED_RANDOM = `<script>(() => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
+let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();</script>`;
+
 export const BUILDERS = {
   /** Animate engine: copy a piece and assemble its single index.html with the engine's own build tool. */
   async animate(entry, enginesRoot, params = {}) {
@@ -414,7 +419,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const page = `dist/${path.basename(sim)}.html`;
     let html = fs.readFileSync(path.join(dir, page), 'utf8');
     // capture mode: the page draws only when asked; renderFrame waits for the sim's setup to finish
-    html = html.replace('<script type="module">', () => '<script>window.__CAPTURE = true;</script>\n<script type="module">');
+    html = html.replace('<script type="module">', () => `${SEEDED_RANDOM}\n<script>window.__CAPTURE = true;</script>\n<script type="module">`);
     const tail = html.lastIndexOf('</body>');
     html = html.slice(0, tail) + `<script>
     (function wait() {
@@ -982,14 +987,10 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
 </script>`;
     const page = `styles/${style}/demo/index.html`;
     let html = fs.readFileSync(path.join(dir, page), 'utf8');
-    // Math.random at load (three.js GTAO's noise texture in Tilt-Shift) differed on every page load, so a frame
-    // depended on which load drew it: here it is a fixed-seed generator, the same on every load.
-    const seeded = `<script>(() => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
-  let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();</script>`;
     {
       const head = html.search(/<head[^>]*>/);
       const at = head < 0 ? 0 : head + html.slice(head).indexOf('>') + 1;
-      html = html.slice(0, at) + seeded + (css ? `<style>${css}</style>` : '') + html.slice(at);
+      html = html.slice(0, at) + SEEDED_RANDOM + (css ? `<style>${css}</style>` : '') + html.slice(at);
     }
     if (entry.kind === 'three') {
       // three.js computes a geometry's bounds on its first draw and culls by them after, so instances and dynamic

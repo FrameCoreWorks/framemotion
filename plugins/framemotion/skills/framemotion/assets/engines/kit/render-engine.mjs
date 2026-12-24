@@ -48,8 +48,13 @@ const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
 // An engine whose registry entry says "raster": "cpu" also has its page rastered on the CPU: emulated-GPU raster
 // caches path masks, and the edges of rotated or clipped shapes (the collage engine's torn paper) then came out a
 // level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
-// css-doodle's rings, which repeat only in order, stop repeating with it.
-const CPU_RASTER = ['--disable-gpu-rasterization'];
+// css-doodle's rings, which repeat only in order, stop repeating with it. Tiles are also drawn whole each time: with
+// partial raster a phone's or a laptop's frame (kaventro) came out differently in 3 of 6 repeats on an M4 Mac.
+const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster'];
+
+// Playwright's headless Chromium on a Mac keeps drawing with SwiftShader until Metal is named (measured on an M4).
+/** Flags that put the drawing on this computer's graphics card. */
+export const gpuArgs = (platform = process.platform) => (platform === 'darwin' ? ['--use-angle=metal'] : []);
 
 /** What every page of the kit runs with on a computer without a graphics card: offline, software drawing. */
 export const BROWSER_ARGS = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...SOFTWARE_GL, ...SOFTWARE_2D];
@@ -238,7 +243,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, drawn) : null;
   const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
+  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? gpuArgs() : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
   const browser = await chromium.launch({args});
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
   // Any failure from here on closes the browser: one left open keeps the whole process alive.
@@ -673,6 +678,8 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
         fs.writeFileSync(path.join(out, `${entry.id}-${String(frame).padStart(5, '0')}.png`), Buffer.from(png.split(',')[1], 'base64'));
       }
     }
+    // An overlay is empty between its titles; only one that draws in none of the frames asked for has failed.
+    if (entry.transparent && report.frames.some((f) => !f.flat)) for (const f of report.frames) if (f.flat) f.flatExpected = true;
     if (!once) {
       for (const {at, via} of repeatPlan(list, info.totalFrames)) {
         const {frame} = report.frames[at];
