@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.4 (2026-12-24)
+
+Trigger: the owner asked about motion.dev and chose to add its patterns.
+
+- **[Motion for frames](skills/framemotion/references/motion-library-for-frames.md)**: how to drive the MIT library `motion@15.0.3` from `seek(t)`, what not to take from motion.dev (paid and unlicensed example code, the live AI kit), and five patterns: a grid wave from the centre, both ends to the middle, a seeded random order, a segment running along a shape and a curtain between scenes. GSAP stays the default; nothing new is bundled.
+
 ## 0.53.3 (2026-12-24)
 
 Trigger: FrameCut's review of the MediaPipe package found that it sends usage statistics to Google with no way to turn them off, and FrameMotion still recommended it for cutting a person out of the background.

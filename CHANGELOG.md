@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-24
 
+- FrameMotion 0.53.4: a page on using the Motion library (motion.dev) for frames, with five tested patterns. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.3: cutting a person out of the background no longer recommends a Google package that sends usage statistics. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.2: phone and laptop films no longer keep old pieces of the screen in a frame on a Mac. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.1: every engine with links to the original projects, authors and licences on one page (SOURCES.md), guarded by a test. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
