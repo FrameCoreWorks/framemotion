@@ -48,9 +48,16 @@ const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
 // An engine whose registry entry says "raster": "cpu" also has its page rastered on the CPU: emulated-GPU raster
 // caches path masks, and the edges of rotated or clipped shapes (the collage engine's torn paper) then came out a
 // level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
-// css-doodle's rings, which repeat only in order, stop repeating with it. Tiles are also drawn whole each time: with
-// partial raster a phone's or a laptop's frame (kaventro) came out differently in 3 of 6 repeats on an M4 Mac.
-const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster'];
+// css-doodle's rings, which repeat only in order, stop repeating with it. Tiles are drawn whole and by one thread:
+// with several threads a phone's or a laptop's frame (kaventro) kept black or old tiles from another moment on an M4
+// Mac (12 of 12 runs, each a fresh process); with one thread none of 12 did, and the picture is the same. The graphics
+// card did not cure it (laptop, 5 of 6 runs), and these pages have no WebGL to speed up, so --gpu leaves them here.
+const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster', '--num-raster-threads=1'];
+/** Chromium flags that decide where an engine's page is drawn. */
+export const drawingArgs = (entry, gpu = false, platform = process.platform) => {
+  if (entry.raster === 'cpu') return [...SOFTWARE_GL, ...SOFTWARE_2D, ...CPU_RASTER];
+  return gpu ? gpuArgs(platform) : [...SOFTWARE_GL, ...SOFTWARE_2D];
+};
 
 // Playwright's headless Chromium on a Mac keeps drawing with SwiftShader until Metal is named (measured on an M4).
 /** Flags that put the drawing on this computer's graphics card. */
@@ -243,7 +250,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, drawn) : null;
   const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? gpuArgs() : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
+  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
   const browser = await chromium.launch({args});
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
   // Any failure from here on closes the browser: one left open keeps the whole process alive.
