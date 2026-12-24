@@ -48,9 +48,17 @@ const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
 // An engine whose registry entry says "raster": "cpu" also has its page rastered on the CPU: emulated-GPU raster
 // caches path masks, and the edges of rotated or clipped shapes (the collage engine's torn paper) then came out a
 // level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
-// css-doodle's rings, which repeat only in order, stop repeating with it. Tiles are also drawn whole each time: with
-// partial raster a phone's or a laptop's frame (kaventro) came out differently in 3 of 6 repeats on an M4 Mac.
-const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster'];
+// css-doodle's rings, which repeat only in order, stop repeating with it. The page is also put
+// together on the CPU: on an M4 Mac the GPU compositor kept black, noisy or old tiles from another moment in a phone's
+// or a laptop's frame (kaventro) and, with one raster thread alone, in a Stickman film. The graphics card did not cure
+// it (laptop, 5 of 6 runs), and these pages have no WebGL to speed up, so --gpu leaves them here. One thread and whole
+// tiles keep single edge pixels from differing by a level. On Linux these two flags change no pixel.
+const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster', '--num-raster-threads=1', '--disable-gpu-compositing'];
+/** Chromium flags that decide where an engine's page is drawn. */
+export const drawingArgs = (entry, gpu = false, platform = process.platform) => {
+  if (entry.raster === 'cpu') return [...SOFTWARE_GL, ...SOFTWARE_2D, ...CPU_RASTER];
+  return gpu ? gpuArgs(platform) : [...SOFTWARE_GL, ...SOFTWARE_2D];
+};
 
 // Playwright's headless Chromium on a Mac keeps drawing with SwiftShader until Metal is named (measured on an M4).
 /** Flags that put the drawing on this computer's graphics card. */
@@ -243,7 +251,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, drawn) : null;
   const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? gpuArgs() : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
+  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
   const browser = await chromium.launch({args});
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
   // Any failure from here on closes the browser: one left open keeps the whole process alive.
@@ -691,6 +699,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // A blocked request may change the picture (a missing library, font or image), so it fails
     // the render unless the registry entry lists it as known and harmless (allowed_blocked).
+    // The browser reports requests in turn and a little later than the page makes them: one more request, for the
+    // page itself, comes back only after those before it, so the last of them is not missed on a busy machine.
+    await page.evaluate(() => fetch(location.href, {cache: 'no-store'}).then(() => {}, () => {}));
     report.blocked = [...blocked];
     const allowed = new Set(entry.allowed_blocked ?? []);
     const unexpected = report.blocked.filter((url) => !allowed.has(url));

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.2 (2026-12-24)
+
+Trigger: the second run on the owner's Mac (M4) showed that 0.52.1 had not cured the phone and laptop films.
+
+- **Phone and laptop films** (`kaventro-*`), and the stickman, graph and collage films that share the setting: on a Mac a frame could keep black or old pieces of the screen from another moment. They are now drawn and put together on the processor, also with `--gpu`. Measured there in fresh processes: phone and laptop 12 of 12 runs faulty before, 0 of 12 after; on Linux no pixel changes. A phone or laptop film rendered on a Mac with an earlier version should be rendered again.
+
 ## 0.53.1 (2026-12-24)
 
 Trigger: the owner asked whether all 111 engines still point to the original projects after this month's improvements.
