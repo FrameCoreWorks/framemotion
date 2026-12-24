@@ -19,7 +19,7 @@ Hand-inked line art in SVG: thin ink on paper, people and animals who walk, run,
 | Id | What | Size |
 | --- | --- | --- |
 | `lineart-walker` | The walker example, a man with a briefcase, on FrameMotion's street (`framemotion/street.ts`: inked houses with lit windows, shops, lamps, trees, falling leaves; the camera walks along). `"setting": "bare"` gives upstream's kerb and one lamp. 12 s. | 1920×1080, 30 fps |
-| `lineart-village` | The village from 16:33 to about 21:00 in 20 s (`start=0.69`, `day=108`): sunset, lamps and windows come on. | 1920×1080, 30 fps |
+| `lineart-village` | The village from 16:33 to about 21:00 in 20 s (`start=0.69`, `day=108`): sunset, lamps and windows come on. `season`: `spring` (default; blossom), `winter` (snow on the roofs and in the air) or `rain` (showers, rings on the canal, light on the wet street); `time`: `evening` (default), `dawn`, `day` or `night`; `camera`: `push` (default; from the whole street in to the tea house) or `still` (upstream's fixed view). The weather and the camera are FrameMotion's own ([`framemotion/season.ts`](framemotion/season.ts)); the street is upstream's. | 1920×1080, 30 fps |
 
 ## How FrameMotion renders it
 

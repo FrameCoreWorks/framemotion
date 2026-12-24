@@ -22,6 +22,7 @@ let given = {};
 try { given = JSON.parse(new URLSearchParams(location.search).get('params') || '{}'); } catch { given = {}; }
 const TITLE = (given.title || 'Good morning, harbour').trim();
 const SUBTITLE = (given.subtitle ?? 'a pop-up world folded from paper').trim();
+const NIGHT = given.time === 'night';   // the same harbour from dusk into a moonlit night: lit windows, the lighthouse at work
 // Layers (FrameMotion's layered work): each is its own block with a switch, so a render can turn layers off and show
 // the one below without them. layers_off: any of 'type' (the title card), 'motion' (choreography: everything rises at
 // once at the start, the camera holds its last framing), 'depth' (life and lens blur), 'look' (the dawn light:
@@ -55,6 +56,8 @@ const TARGET = [-7, 2.2, -6];   // between the lighthouse and the houses: what t
 const H = createHarness({ ground: C.ground, stock: '#f6efe0', bounds: BOUNDS, autoOpen: false, roam: true, crossTurn: 40, mood: LAYER.look ? 'dusk' : null,
   view: { pitch: 46, dist: 70, target: TARGET }, subject: [POINT.x + 4, POINT.z], focus: TARGET,
   lens: { focusBand: 0.8, ramp: 0.45, maxBlur: LAYER.depth ? 4.5 : 0 } });
+
+const TALL = H.frame.aspect < 1.3;   // square and upright frames (H.frame.tall is a ratio, 1 for a wide frame, so it is no switch)
 
 // ---- 2. the printed ground: washes, the sea with its foam line, a sand rim, the quay path, meadow drifts -------------
 const PATH = P2.pathLine([[shore(12) + 3, 12], [-1, 5], [2, -1], [4, -8], [3, -16], [6, -26]]).pts;
@@ -128,11 +131,12 @@ HOMES.forEach(([x, z, roof, wall], i) => {
   const h = H.popup(null, null, { node, x, z, height: 6, yaw: between(-0.35, 0.15), solid: w * 0.5 });
   if (node.userData.chimneyTop) chimneys.push(node.userData.chimneyTop);
   H.glowing(h.group); WAVES.houses.push(h); placed.push([x, z, w * 0.62]);
+  if (NIGHT && i % 2 === 0) H.lamp(x - 0.6, 1.5, z + 2.6, 0.8, 8);   // light from the doors on the path
 });
 
 // the jetty: a plank deck on posts from the sand into the sea, and three boats that bob on the water
 {
-  const z = 11, x = shore(z) - 1.5;
+  const z = 16.5, x = shore(z) - 1.5;   // clear of the title card, which stands at z 7 to 8
   const deck = platform({ ...fold, w: 7.5, d: 2.4, h: 0.9, paints: { face: EX.paintWood({ wood: C.wood }, { planks: 2 }), deck: EX.paintWood({ wood: '#b88452' }, { planks: 6, vertical: true }), support: EX.paintWood({ wood: C.wood }, { planks: 1 }) }, print: H.cardOpts(x, z) });
   WAVES.shore.push(H.popup(null, null, { node: deck, x, z, height: 0.9, yaw: Math.PI / 2 - 0.1 }));
 }
@@ -141,7 +145,7 @@ const boatPaint = (hull) => (P) => {
   P.gradient(C.sail, P2.shade(C.sail, -0.08), 0.5); P.felt(0.3);
   P.draw((g) => { const { box } = P; g.fillStyle = hull; g.fillRect(box.x0 - 1, box.y0 + box.h * 0.84, box.w + 2, box.h * 0.17); g.fillStyle = C.ink; g.fillRect(box.x0 + box.w * 0.46, box.y0, box.w * 0.035, box.h * 0.85); });
 };
-for (const [z, dx, hull] of [[3, -6, C.hull], [-2, -10, C.hullB], [17, -8, C.hull]]) {
+for (const [z, dx, hull] of [[0.5, -5, C.hull], [-2, -10, C.hullB], [TALL ? 17 : 25, -8, C.hull]]) {
   const x = shore(z) + dx;
   WAVES.boats.push(H.popup(boat(), boatPaint(hull), { x, z, yaw: between(-0.5, 0.5), scale: between(0.95, 1.15) }));
 }
@@ -181,9 +185,9 @@ const titleCard = () => {
 };
 if (LAYER.type) {
   // the card's width follows the words: a long title prints smaller, so it stays inside a 9:16 frame too
-  const art = titleCard(), height = 4.6 * Math.min(1, 4.9 / (art.width / art.height)) * (H.frame.tall ? 1 : 1.45);
+  const art = titleCard(), height = 4.6 * Math.min(1, 4.9 / (art.width / art.height)) * (TALL ? 1 : 1.05);
   const card = imageCard(art, { height, paper: H.paper, contact: 0.2, maxPx: 2048 });
-  WAVES.title = H.popup(null, null, { node: card, height, x: TARGET[0] + (H.frame.tall ? -1.5 : 3), z: TARGET[2] + 13, yaw: 0.05 });
+  WAVES.title = H.popup(null, null, { node: card, height, x: TARGET[0] + (TALL ? -1.5 : -5.4), z: TARGET[2] + (TALL ? 13 : 12), yaw: 0.05 });
 }
 
 // ---- 4. life: gulls over the water, smoke from the chimneys, boats that bob, cloud shadows --------------------------
@@ -211,23 +215,38 @@ H.cue(T.houses, () => WAVES.houses.forEach((h, i) => H.fold(h, true, i * 0.16 * 
 H.cue(T.light, () => WAVES.light.forEach((h, i) => H.fold(h, true, i * 0.35 * T.stagger)));
 if (WAVES.title) H.cue(T.title, () => H.fold(WAVES.title));
 
+// ---- the lighthouse's beam: two long cones of light that turn with the film's clock, strong at night, a last glimmer
+// at dawn. They belong to the look layer and open out only when the lantern has stood up.
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+if (LAYER.look) {
+  const LEN = 46, geo = new THREE.ConeGeometry(3.1, LEN, 40, 1, true); geo.translate(0, -LEN / 2, 0); geo.rotateZ(Math.PI / 2);   // from the lantern out along +x
+  const beam = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { k: { value: 0 }, tint: { value: new THREE.Color('#ffd58a') } },
+    vertexShader: 'varying float d; varying vec3 n, v; void main() { d = position.x / ' + LEN.toFixed(1) + '; n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float k; uniform vec3 tint; varying float d; varying vec3 n, v; void main() { float edge = pow(abs(dot(normalize(n), v)), 1.6); gl_FragColor = vec4(tint * k * edge * pow(1.0 - clamp(abs(d), 0.0, 1.0), 1.7), 1.0); }' });
+  const lamp = new THREE.Group(); lamp.position.set(POINT.x, 9.5, POINT.z);
+  for (const a of [0, Math.PI]) { const m = new THREE.Mesh(geo, beam); m.rotation.y = a; m.renderOrder = 9; m.castShadow = m.receiveShadow = false; lamp.add(m); }
+  H.scene.add(lamp);
+  const turn = (t) => { const up = LAYER.motion ? smooth(3.6, 4.6, t) : 1; lamp.rotation.y = 0.5 + t * 0.62; beam.uniforms.k.value = up * (NIGHT ? 0.62 : 0.3 * (1 - smooth(4.6, 7.4, t))); lamp.visible = beam.uniforms.k.value > 0.001; };
+  H.onStep(turn); H.onRestart(() => turn(0)); turn(0);
+}
+
 // ---- 6. camera: one committed push-in from the wide to the harbour, eased, then a hold; dawn warms the light ------
 const glide = glideSchedule({ duration: DURATION, fps: 60, holdStart: 0.6, easeIn: 2.2, easeOut: 2.2, holdEnd: 1.5 });
 const cam = (t) => {
   // a tall frame (9:16) is narrower: it stands further back and a little toward the lighthouse, so the point, the
   // houses and the title card all stay inside it
-  const u = LAYER.motion ? glide(t) : 1, tall = H.frame.tall, tgt = [TARGET[0] + (tall ? -1.5 : 2) * u, TARGET[1], TARGET[2] + 2.5 * u];
-  const azim = -0.22 + 0.3 * u, dist = (tall ? 116 : 74) - (tall ? 34 : 22) * u, pitchDeg = 50 - 7 * u;
+  const u = LAYER.motion ? glide(t) : 1, tall = TALL, tgt = [TARGET[0] + (tall ? -1.5 : 2) * u, TARGET[1], TARGET[2] + 2.5 * u];
+  const azim = -0.22 + 0.3 * u, dist = (tall ? 116 : 80) - (tall ? 34 : 19) * u, pitchDeg = 50 - 7 * u;
   return { tgt, yaw: azim, dist, pitchDeg, pos: polarCameraPos({ target: tgt, azim, pitchDeg, dist, time: t, drift: 0.15 }) };
 };
 const check = checkContinuity(cam, { duration: DURATION, fps: 60 });
 if (!check.ok) console.warn('papercraft harbour: the camera path jumps', check.issues);
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 H.setCameraController((t, dt, ctx) => {
   const c = cam(t);
   ctx.target.set(...c.tgt); ctx.camera.position.set(...c.pos); ctx.camera.lookAt(ctx.target);
   ctx.setFocus(c.tgt[0], c.tgt[1], c.tgt[2]);
-  if (LAYER.look) H.mixMood('dusk', 'golden', smooth(0.4, 7, t));   // layer 5, look: dawn warming to golden light
+  if (LAYER.look) H.mixMood('dusk', NIGHT ? 'night' : 'golden', smooth(0.4, NIGHT ? 4.5 : 7, t));   // layer 5, look: dawn warming to golden light
   ctx.fitShadow(ctx.lights, ctx.target);
 });
 H.start();

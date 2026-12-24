@@ -53,14 +53,15 @@ These are the author's showcase films. The `replace` setting swaps a sample text
 
 | Film | Sample texts you can replace | Notes |
 | --- | --- | --- |
-| `mg-synthwave` | `NEON DRIVE` (default title), `Midnight` (script), `SUMMER 1986  ·  IN HI-FI STEREO` | checked: `{"replace": {"NEON DRIVE": "FRAMECORE"}}` |
-| `mg-liquid` | `drop` (the wordmark), `万物始于一滴` (tagline; default English) | the wordmark must keep four letters (one per bead); checked with `kawa` |
+| `mg-synthwave` | `NEON DRIVE` (default title), `Midnight` (script; a word with Polish letters is written in Kaushan Script, because Mr Dafoe has none), `SUMMER 1986  ·  IN HI-FI STEREO` | checked: `{"replace": {"NEON DRIVE": "FRAMECORE"}}` |
+| `mg-liquid` | `drop` (the wordmark), `万物始于一滴` (tagline; default English) | the wordmark takes 3 to 14 letters, shared among the four drops; checked with `kot.` and `kawiarnia` |
 | `mg-hud` | `TARGET`, `LOCKED`, `目标锁定` (default `LOCK ON`) | checked |
 | `mg-cel-boil` | `SPARK` (the word the sparks write), `HAND MADE`, `一帧一帧`, `亲手点亮` (tagline), `星火牌`, `安 全 火 柴` (matchbox) | the sparks know A to Z, Polish letters, digits and `! ? . - & '`; another sign stops the build; checked with `Żółć!` and `Ręczna robota 2027` |
 | `mg-line-art` | `始于一线` (tagline; default `one line`) | |
-| `mg-isometric` | `让城市自己生长` (tagline; default `A city grows`), `CITY OS · 144 TILES · ONLINE` | |
+| `mg-isometric` | `ISOPOLIS` (the city's name; a longer one is set smaller), `让城市自己生长` (tagline; default `A city grows`), `CITY OS · 144 TILES · ONLINE` | `"time": "night"` turns the lights on; checked with `KAWIARNIA` and `ŻÓŁTA ŁÓDŹ` |
+| `mg-aurora-glass` | `Aurora` (the name), `Think in light.`, the chat: `Plan a slow Sunday for me.`, `Slow breakfast at ten.`, `The lake path at four,`, `when the light turns gold.`, `I’ve cleared the rest.`, the chips `Focus`, `Glow`, `Listening` | the ring takes the place of the `o` nearest the middle of the name, or becomes its full stop; checked with `Źródło` and `FrameCut` |
 | `mg-pixel` | `欢迎来到像素世界！`, `神秘宝箱 像素冒险` (dialogue; English defaults) | the `PIXEL QUEST` logo is built letter by letter: not replaceable |
-| `mg-flat-vector`, `mg-morph`, `mg-bauhaus`, `mg-aurora-glass` | none | letters are choreographed one by one; new words need an edited copy of the film (`build.folder`) |
+| `mg-flat-vector`, `mg-morph`, `mg-bauhaus` | none | letters are choreographed one by one; new words need an edited copy of the film (`build.folder`) |
 
 ## Left out
 

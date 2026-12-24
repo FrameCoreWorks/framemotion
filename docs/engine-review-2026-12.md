@@ -164,7 +164,16 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | 24 `lemo-*` films (0.51.0) | improved | The end card could not carry the client's name and kept the demo's credits; six styles stopped on Polish words. Now `signature` and `line` in the style's lettering, and Polish letters everywhere |
 | `lemo-glass-product`, `lemo-lowpoly-island` (0.51.0) | improved | Mostly empty frame: a product on black, an island on a flat sea. Now a lit backdrop and closer cameras; clouds, islets, glinting water (`look: full`); `author` stays |
 | `lemo-impasto` (0.51.0) | fixed | The end-card lines sat outside the captured canvas and never reached the film |
+| `mg-aurora-glass` (0.52.0) | improved | The name was fixed and a Chinese line stayed. Now any name, with the ring in place of its "o", and your own chat lines |
+| `mg-liquid` (0.52.0) | improved | Only four-letter names. Now 3 to 14 letters, shared among the drops |
+| `mg-isometric` (0.52.0) | improved | One flat daylight and one name. Now a night with lit windows (`time: night`) and names of any length; `day` stays |
+| `mg-synthwave` (0.52.0) | improved | The script line lost Polish letters. Now it is written whole |
+| `lineart-village` (0.52.0) | improved | One evening from one fixed view. Now spring, snow or rain, four times of day, and a camera that moves in (`camera: still` keeps the author's view) |
+| `papercraft` (0.52.0) | improved | One dawn; a wide film was framed as a tall one, far away. Now closer, and a night with the lighthouse beam (`time: night`) |
+| `anidoodle` (0.52.0) | improved | The hand could draw only a file. Now also your own words (`words`); a stray line across small counters is gone |
+
+`fogged-window` was built in 0.36.0, on the day this round began, and was not changed again.
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 
-Not touched in this round: every engine not named here. Most of them were judged finished in the first round (above).
+After 0.52.0 every engine in the registry has been improved in this round or, for `fogged-window`, newly built in it.

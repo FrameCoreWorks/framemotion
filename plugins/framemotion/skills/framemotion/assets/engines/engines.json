@@ -5501,7 +5501,7 @@
       "id": "lineart-village",
       "title": "Line art: an ink Japanese street from late afternoon to night, with villagers, birds and lit windows (16:9)",
       "group": "characters-stories",
-      "about": "An ink Japanese street from afternoon to night: people, birds, windows lighting up.",
+      "about": "An ink Japanese street from sunset to night, in spring, snow or rain: people, a boat, windows lighting up.",
       "good_for": [
         "story",
         "explainer"
@@ -5529,7 +5529,8 @@
         "query": {
           "start": 0.69,
           "day": 108
-        }
+        },
+        "seasons": true
       },
       "size": {
         "width": 1920,
@@ -5545,7 +5546,39 @@
         "#0d1222",
         "#5d5571",
         "#fbf3e6"
-      ]
+      ],
+      "params": {
+        "season": {
+          "type": "string",
+          "default": "spring",
+          "enum": [
+            "spring",
+            "winter",
+            "rain"
+          ],
+          "about": "spring: blossom drifts down; winter: snow on the roofs and in the air; rain: showers, rings on the water, light on the wet street"
+        },
+        "time": {
+          "type": "string",
+          "default": "evening",
+          "enum": [
+            "evening",
+            "dawn",
+            "day",
+            "night"
+          ],
+          "about": "evening: sunset to night, the windows come on; dawn: night to morning; day; night"
+        },
+        "camera": {
+          "type": "string",
+          "default": "push",
+          "enum": [
+            "push",
+            "still"
+          ],
+          "about": "push: from the whole street in to the tea house; still: the author's fixed view"
+        }
+      }
     },
     {
       "about": "Hand-drawn cel animation on trembling paper: a flame dances on a matchbox, bursts, and its sparks write your word.",
@@ -5917,7 +5950,10 @@
         "tool": "mgstyles",
         "film": "03-isometric",
         "replace": {
-          "让城市自己生长": "A city grows"
+          "让城市自己生长": "A city grows",
+          "清洁能源": "Clean energy",
+          "平均通勤": "Average commute",
+          "数据吞吐": "Data traffic"
         }
       },
       "capture": "#c",
@@ -5954,7 +5990,18 @@
         "#b9a8f3",
         "#ece8fb",
         "#a58cf0"
-      ]
+      ],
+      "params": {
+        "time": {
+          "type": "string",
+          "default": "day",
+          "about": "day: the light film. night: lit windows, street lamps, a light column and the name as a glowing sign.",
+          "enum": [
+            "day",
+            "night"
+          ]
+        }
+      }
     },
     {
       "about": "A second way: a style showcase film of circles, squares and bars in primary colours on the beat (fixed sample words).",
@@ -6202,6 +6249,18 @@
           "type": "string",
           "default": "",
           "about": "for the style \"motif\": the path to your SVG (a logo, an icon or line art, drawn line by line and coloured in) or PNG/JPG (revealed by hand strokes)"
+        },
+        "words": {
+          "type": "string",
+          "default": "",
+          "about": "for the style \"motif\": words drawn by hand instead of a picture, one to three lines (\\n) of up to 16 letters, Polish letters included"
+        },
+        "word_colors": {
+          "type": "array",
+          "items": "string",
+          "maxItems": 8,
+          "default": [],
+          "about": "#rrggbb colours of the letters, in turn; empty: red, ochre, teal, blue"
         },
         "scene": {
           "type": "string",
@@ -6512,6 +6571,15 @@
           "type": "string",
           "default": "",
           "about": "the smaller line under the title (harbour); empty keeps the film's own"
+        },
+        "time": {
+          "type": "string",
+          "default": "dawn",
+          "enum": [
+            "dawn",
+            "night"
+          ],
+          "about": "dawn: dusk light warming to gold; night: moonlight, lit windows and the lighthouse beam turning (harbour)"
         },
         "layers_off": {
           "type": "array",

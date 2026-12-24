@@ -55,6 +55,7 @@ node ../engines/kit/render-engine.mjs --engine anidoodle --params '{"style":"cha
 | `length` | 0 | render length in seconds; the drawing is fitted into it (faster or slower). 0 keeps the film's pace. A reel: `"length": 6` |
 | `brightness`, `contrast` | 1 | on top of the style's own tone: `oil` is lifted (1.25) and `ballpoint` and `stipple` are firmer (brightness 0.92, contrast 1.2) so they read on a phone; the paper keeps its tone |
 | `motif`, `medium` | `""`, `pencil` | the style `motif` only: your picture and what it is drawn with |
+| `words`, `word_colors` | `""`, four colours | the style `motif` only: your own words in place of a picture, one to three lines of up to 16 letters (`\n` between lines), outlined and coloured in by hand; `word_colors` is a list of `#rrggbb`, one per letter in turn. Polish letters work; a letter the font lacks stops the build |
 | `scene` | `""` | a scene of your own (a layered SVG written from a description) drawn in the chosen style's way; see A scene from words |
 | `width`, `height` | the style's | any frame size (see Formats) |
 

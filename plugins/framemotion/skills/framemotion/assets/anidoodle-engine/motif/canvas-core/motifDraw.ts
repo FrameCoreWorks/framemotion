@@ -52,18 +52,33 @@ const parse = (): Shape[] => {
   if (svg) host.appendChild(svg);
   document.body.appendChild(host);
   const raw: { subs: P[][]; fill: string | null; stroke: string | null }[] = [];
+  // one point about every 1/400 of the drawing, whatever units the file is in (an icon can be 24 wide)
+  const all = svg?.getBBox(), fine = all && all.width + all.height > 0 ? Math.max(all.width, all.height) / 400 : 2;
   if (svg) for (const el of Array.from(svg.querySelectorAll("path,circle,ellipse,rect,line,polyline,polygon"))) {
     const geo = el as SVGGeometryElement, len = geo.getTotalLength(), m = geo.getCTM();
     if (!len || !m) continue;
-    const n = Math.max(12, Math.min(2400, Math.ceil(len / 2))), step = len / n, subs: P[][] = [];
-    let cur: P[] = [], last: DOMPoint | null = null;
-    for (let i = 0; i <= n; i++) {
-      const q = geo.getPointAtLength(Math.min(len, i * step)).matrixTransform(m);
-      // A jump far longer than one step is a new subpath (a letter's counter, a second part of an icon).
-      if (last && Math.hypot(q.x - last.x, q.y - last.y) > step * 4 * Math.max(1, Math.abs(m.a) + Math.abs(m.b))) { if (cur.length > 1) subs.push(cur); cur = []; }
-      cur.push([q.x, q.y]); last = q;
+    // Each contour of a path on its own (a letter's counter, a second part of an icon). Where one ends is the length of
+    // the path up to the next move, measured on a copy: guessing it from a jump missed the counters of small letters,
+    // and a stray line ran from the outer edge to the inner one.
+    const d = el.tagName === "path" ? el.getAttribute("d") ?? "" : "", ends: number[] = [], subs: P[][] = [];
+    if (d) {
+      const probe = document.createElementNS("http://www.w3.org/2000/svg", "path"); svg.appendChild(probe);
+      const at = [...d.matchAll(/[Mm]/g)].map((q) => q.index!).slice(1);
+      for (const p of at) { probe.setAttribute("d", d.slice(0, p)); ends.push(probe.getTotalLength()); }
+      probe.remove();
     }
-    if (cur.length > 1) subs.push(cur);
+    ends.push(len);
+    let from = 0;
+    for (const to of ends) {
+      const own = to - from, n = Math.max(12, Math.min(2400, Math.ceil(own / fine))), cur: P[] = [];
+      if (own > fine * 0.01) for (let i = 0; i <= n; i++) {
+        // the exact start of a contour still counts as the end of the one before it
+        const q = geo.getPointAtLength(Math.min(len, from + Math.max(own * i / n, from ? own * 1e-3 : 0))).matrixTransform(m);
+        cur.push([q.x, q.y]);
+      }
+      if (cur.length > 1) subs.push(cur);
+      from = to;
+    }
     const cs = getComputedStyle(el);
     raw.push({ subs, fill: el.tagName === "line" || el.tagName === "polyline" ? null : colourOf(cs.fill), stroke: colourOf(cs.stroke) });
   }

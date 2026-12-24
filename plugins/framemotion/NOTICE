@@ -225,7 +225,7 @@ a source-manifest.json with the pinned commit):
   License 1.1 (texts in mg-styles-engine/fonts/licences/): Caveat, Long Cang, LXGW Marker Gothic, Noto Sans SC and Noto
   Serif SC (subset), Fraunces and Outfit (static instances), Michroma, Archivo, Mr Dafoe, Instrument Serif, IBM Plex Mono,
   Inter, VT323, Fredoka, Cormorant Garamond, Unbounded (also a static 800 instance), Poppins, Press Start 2P, Chakra
-  Petch, JetBrains Mono, Rajdhani. Not bundled: the photo-based films, videos, site, harness and audio samples. Hashes in
+  Petch, JetBrains Mono, Rajdhani, Sora, Kaushan Script. Not bundled: the photo-based films, videos, site, harness and audio samples. Hashes in
   integrations/mg-styles-15/source-manifest.json; the builder (kit/builders.mjs, mgstyles), README, grain plate and
   tools/make_grain.py are FrameCore Works' own.
 - Anidoodle engine (skills/framemotion/assets/anidoodle-engine): alexgreensh/anidoodle (commit

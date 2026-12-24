@@ -193,7 +193,81 @@ const MG_FIXES = {
     ['film.js', '  else FLOOR[i] = 0.4;', '  else FLOOR[i] = 0.78;'],
     ['film.js', 'FLOOR[i] = lerp(0.4, 0.96,', 'FLOOR[i] = lerp(0.78, 0.96,'],
   ],
+  // 12-aurora-glass: the name could only be Aurora (the glass ring is its "o") and a Chinese line stood beside the tagline.
+  // Any name works now: the ring takes the "o" nearest the middle, and a name without one gets the ring as its full stop.
+  '12-aurora-glass': [
+    // A card's 2D canvas kept drawing state from the last frame that drew it, so a card frame drawn after another one
+    // differed (2,016 pixels by up to 2 levels at frame 120 after 60; order sweep, 2026-11-20).
+    ['main.js', '    c.draw(c, t); upload(c.tex, c.cv, true);', '    c.g.reset(); c.draw(c, t); upload(c.tex, c.cv, true);'],
+    ['main.js', "const WORD = 'Aurora';", "const WORD = 'Aurora';\nconst FM_L = [...WORD], FM_MID = (FM_L.length - 1) / 2;\nconst FM_O = FM_L.flatMap((c, i) => (/o/i.test(c) ? [i] : [])).sort((a, b) => Math.abs(a - FM_MID) - Math.abs(b - FM_MID))[0] ?? FM_L.length;\nconst FM_DOT = FM_O === FM_L.length, FM_R = 19;"],
+    ['main.js', 'const WORD_SIZE = 178,', "const WORD_SIZE = (() => { wg.font = `200 178px ${FONT_WORD}`; return Math.min(178, 178 * 1380 / wg.measureText(WORD).width); })(),"],
+    ['main.js', 'const WX0 = 960 - wordW / 2;', 'const WX0 = 960 - wordW / 2 - (FM_DOT ? FM_R + 9 : 0);'],
+    ['main.js', 'const KERN = [8, 0, 0, 0, 6, 6];', 'const KERN = FM_L.map((c, i) => (i === 0 && c === "A" ? 8 : i > FM_O ? 6 : 0));'],
+    ['main.js', 'LETTER_X = [...WORD].map((_, i) => WX0 + wg.measureText(WORD.slice(0, i)).width + KERN[i] - (KERN[0] + KERN[5]) / 2);', 'LETTER_X = FM_L.map((_, i) => WX0 + wg.measureText(FM_L.slice(0, i).join("")).width + KERN[i] - (KERN[0] + KERN.at(-1)) / 2);'],
+    ['main.js', "const oM = wg.measureText('o');", "const oM = wg.measureText(FM_DOT ? 'o' : FM_L[FM_O]);\nconst FM_END = LETTER_X.at(-1) + wg.measureText(FM_L.at(-1)).width;"],
+    ['main.js', 'V5L.cx : LETTER_X[3] +', 'V5L.cx : FM_DOT ? FM_END + 16 + FM_R : LETTER_X[FM_O] +'],
+    ['main.js', 'V5L.cy : WORD_BASE -', 'V5L.cy : FM_DOT ? WORD_BASE - FM_R : WORD_BASE -'],
+    ['main.js', 'V5L.R : (oM', 'V5L.R : FM_DOT ? FM_R : (oM'],
+    ['main.js', 'const LETTER_T = [0.3, 0.15, 0.0, null, 0.02, 0.17].map((d) =>', 'const LETTER_T = FM_L.map((_, i) => (i === FM_O ? null : (Math.abs(i - FM_O) - 1) * Math.min(0.15, 0.6 / FM_L.length) + (i > FM_O ? 0.02 : 0))).map((d) =>'],
+    ['main.js', 'for (let i = 0; i < WORD.length; i++) {\n    if (LETTER_T[i] === null)', 'for (let i = 0; i < FM_L.length; i++) {\n    if (LETTER_T[i] === null)'],
+    ['main.js', 'g.fillText(WORD[i], LETTER_X[i], WORD_BASE + r.dy);\n    if (ck > 0.01) { g.globalCompositeOperation = \'lighter\'; g.globalAlpha = r.a * 0.35 * ck; g.fillText(WORD[i],', 'g.fillText(FM_L[i], LETTER_X[i], WORD_BASE + r.dy);\n    if (ck > 0.01) { g.globalCompositeOperation = \'lighter\'; g.globalAlpha = r.a * 0.35 * ck; g.fillText(FM_L[i],'],
+    ['main.js', "for (const ch of '思考，自有光') {", "for (const ch of '') {"],
+    ['main.js', 'total = ew + gap * 2 + 1 + cw, x0', 'total = ew, x0'],
+    ['main.js', 'g.fillStyle = WHITE(0.32); g.fillRect(Math.round(x0 + ew + gap), y - 23, 1, 27);', ''],
+  ],
+  // 07-liquid: the wordmark had to have four letters, one for each drop. A word of 3 to 14 letters is now shared out
+  // among the four drops by width; three letters take a full stop as the fourth.
+  '07-liquid': [
+    ['js/textsdf.js', '  const { word, family,', `  const { word: given, family,`],
+    ['js/textsdf.js', "  const cx = c0.getContext('2d');\n", `  const cx = c0.getContext('2d');
+  const word = opts.fit ? fourParts(given, cx, opts) : [...given];
+`],
+    ['js/textsdf.js', 'size, tracking = 0, pad = 170, sigma = 5.0, variation = \'\' } = opts;', "size: most, tracking = 0, pad = 170, sigma = 5.0, variation = '' } = opts;"],
+    ['js/textsdf.js', '  const fontStr = `${weight} ${size}px ${family}`;\n  cx.font = fontStr;\n', "  const full = word.join(''), size = opts.fit ? wordSize(full, cx, opts) : most;\n  const fontStr = `${weight} ${size}px ${family}`;\n  cx.font = fontStr;\n  if (opts.fit) cx.letterSpacing = `${tracking * size / most}px`;\n"],
+    ['js/textsdf.js', 'const pre = cx.measureText(word.slice(0, i + 1)).width,', "const pre = cx.measureText(word.slice(0, i + 1).join('')).width,"],
+    ['js/textsdf.js', 'xs.push(pre - one + tracking * i);\n    total = pre + tracking * i;', 'xs.push(pre - one + (opts.fit ? 0 : tracking * i));\n    total = pre + (opts.fit ? 0 : tracking * i);'],
+    ['js/textsdf.js', 'const m = cx.measureText(word);', 'const m = cx.measureText(full);'],
+    ['js/textsdf.js', "g.font = fontStr; g.fillStyle = '#fff';", "g.font = fontStr; g.letterSpacing = cx.letterSpacing; g.fillStyle = '#fff';"],
+    ['js/textsdf.js', 'return { W, H, data: out, letters,', 'return { size, W, H, data: out, letters,'],
+    ['js/textsdf.js', '// opts: { word, font', `/** FrameMotion: the size at which a word fits the frame, and its letters shared out among the four drops. */
+function wordSize(text, cx, o) { cx.font = \`\${o.weight} \${o.size}px \${o.family}\`; return Math.min(o.size, o.size * 1380 / (cx.measureText(text).width + o.tracking * text.length)); }
+function fourParts(given, cx, o) {
+  const l = [...given.trim()]; if (l.length === 3) l.push('.');
+  if (l.length < 4 || l.length > 14) throw new Error(\`mg-liquid: the word is 3 to 14 letters long, "\${given}" has \${[...given.trim()].length}\`);
+  cx.font = \`\${o.weight} \${o.size}px \${o.family}\`;
+  const w = (a, b) => cx.measureText(l.slice(a, b).join('')).width, n = l.length;
+  let best = null, least = Infinity;
+  for (let a = 1; a < n - 2; a++) for (let b = a + 1; b < n - 1; b++) for (let c = b + 1; c < n; c++) {
+    const most = Math.max(w(0, a), w(a, b), w(b, c), w(c, n)); if (most < least - 0.01) { least = most; best = [a, b, c]; }
+  }
+  const [a, b, c] = best; return [l.slice(0, a), l.slice(a, b), l.slice(b, c), l.slice(c)].map((x) => x.join(''));
+}
+
+// opts: { word, font`],
+    ['index.html', "buildLetterSDF({ word: 'drop',", "buildLetterSDF({ fit: true, word: 'drop',"],
+    ['index.html', '  if (V5) word.massY =', '  if (!V5) word.massY = word.baseY - 100 * sdf.size / 400;\n  if (V5) word.massY ='],
+  ],
+  // 03-isometric: a longer name is set smaller. \`time: night\` plays the film's own night grade (js/night5.js, which its
+  // author made for another cut) with this title, lit like a sign.
+  '03-isometric': [
+    ['js/main.js', "size: 2.2, depth: 0.36, bevel: 0.035, text: 'ISOPOLIS',", "size: 2.2 * ([...'ISOPOLIS'].length > 8 ? 7.4 / [...'ISOPOLIS'].length : 1), depth: 0.36, bevel: 0.035, text: 'ISOPOLIS',"],
+    ['js/main.js', "const NIGHT = V5 && q.get('day5') !== '1';", 'const NIGHT = true;', 'night'],
+    ['js/main.js', 'const title = await buildTitle(', 'fmTitle = await buildTitle(', 'night'],
+    ['js/main.js', 'let title5 = null,', 'let fmTitle = null, title5 = null,', 'night'],
+    ['js/main.js', 'title5.root.traverse((o) => s.add(o)); s.add(title5.ball); return s;', '(title5 ?? fmTitle).root.traverse((o) => s.add(o)); if (title5) s.add(title5.ball); return s;', 'night'],
+    ['js/main.js', 'if (night) t5o.colA =', 'if (night && t5o) t5o.colA =', 'night'],
+    ['js/title.js', "const inkMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(PAL.ink), roughness: 0.55, metalness: 0, envMapIntensity: 0.5 });", "const inkMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#FFF2D6'), emissive: new THREE.Color('#FFE6BC'), emissiveIntensity: 0.78, roughness: 0.55, metalness: 0, envMapIntensity: 0.5 });", 'night'],
+    ['js/title.js', "new THREE.Color('#4B45A0')", "new THREE.Color('#3A40A0')", 'night'],
+    ['js/title.js', '    ctx.fillStyle = PAL.ink;', "    ctx.fillStyle = '#F4F1FF';", 'night'],
+    ['js/title.js', "ctx.fillStyle = '#4A4394';", "ctx.fillStyle = '#A9B2F5';", 'night'],
+    ['js/title.js', 'new THREE.MeshStandardMaterial({ color: new THREE.Color(PAL.ink), roughness: 0.6 })', "new THREE.MeshStandardMaterial({ color: new THREE.Color('#7DF6F7'), emissive: new THREE.Color('#7DF6F7'), emissiveIntensity: 0.5, roughness: 0.6 })", 'night'],
+  ],
   '10-synthwave': [
+    // A short title is no taller than the sky allows, a long script line is set smaller, and Polish letters (which
+    // Mr Dafoe lacks) are written in Kaushan Script.
+    ['index.html', ': 200 * TITLE_W * TS / m.width;', ': Math.min(200 * TITLE_W * TS / m.width, 200 * 215 * TS / m.actualBoundingBoxAscent);'],
+    ['index.html', "fetch('/_build/demos/10-synthwave/assets/fonts/MrDafoe-Regular.ttf')", "fetch(/[ąćęńśźżĄĆĘŃŚŹŻ]/.test('Midnight') ? '/_build/demos/10-synthwave/assets/fonts/KaushanScript-Regular.ttf' : '/_build/demos/10-synthwave/assets/fonts/MrDafoe-Regular.ttf')"],
+    ['index.html', 'const sPath = dafoe.getPath(SCRIPT, 0, 0, SFS);', 'const FM_BB = dafoe.getPath(SCRIPT, 0, 0, SFS).getBoundingBox();\nconst sPath = dafoe.getPath(SCRIPT, 0, 0, SFS * Math.min(1, 860 / (FM_BB.x2 - FM_BB.x1), 300 / (FM_BB.y2 - FM_BB.y1)));'],
     ['index.html', 'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear();',
       'renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(new THREE.Scene(), ocam);'],
     ['index.html', 'window.renderAt = async (t) => {\n', 'window.renderAt = async (t) => {\n  for (const g of [sctx, tctx, fctx, octx]) g.reset();\n'],
@@ -205,12 +279,6 @@ const MG_FIXES = {
   '22-hud': [
     ['js/hud.js', '  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = \'none\';\n  ctx.clearRect(0, 0, W, H);\n  if (TXT_ON) { tctx',
       '  ctx.reset(); LGX.reset(); LTX.reset(); if (TXT_ON) tctx.reset();\n  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.filter = \'none\';\n  ctx.clearRect(0, 0, W, H);\n  if (TXT_ON) { tctx'],
-  ],
-  // 12-aurora-glass: a card's 2D canvas kept drawing state (text alignment, letter spacing, line style) from
-  // the last frame that drew it, so a card frame drawn after another one differed (2,016 pixels by up to 2
-  // levels at frame 120 after 60; found by FrameMotion's order sweep, 2026-11-20). reset() before each card.
-  '12-aurora-glass': [
-    ['main.js', '    c.draw(c, t); upload(c.tex, c.cv, true);', '    c.g.reset(); c.draw(c, t); upload(c.tex, c.cv, true);'],
   ],
 };
 
@@ -966,8 +1034,13 @@ Object.defineProperty(THREE.Object3D.prototype, 'frustumCulled', {get: () => fal
     // the walker's street (framemotion/street.ts) is added to the example's own page, whose file stays as upstream wrote it
     const street = entry.build.street && !params.film && params.setting !== 'bare';
     if (params.setting && !['street', 'bare'].includes(params.setting)) throw new RangeError(`${entry.id}: setting is street or bare (got ${params.setting})`);
-    const entryFile = street
-      ? {stdin: {contents: `import ${JSON.stringify(path.join(source, tag[1]))};\nimport ${JSON.stringify(path.join(engine, 'framemotion/street.ts'))};`, resolveDir: source, loader: 'ts'}}
+    // the village's seasons, hours and camera (framemotion/season.ts), left out when everything is as upstream drew it
+    const HOURS = {evening: {}, dawn: {start: 0.2, day: 125}, day: {start: 0.42, day: 420}, night: {start: 0.82, day: 420}};
+    const village = entry.build.seasons && !params.film ? {season: params.season ?? 'spring', camera: params.camera ?? 'push', time: params.time ?? 'evening'} : null;
+    if (village) for (const [k, all] of [['season', ['spring', 'winter', 'rain']], ['camera', ['push', 'still']], ['time', Object.keys(HOURS)]]) if (!all.includes(village[k])) throw new RangeError(`${entry.id}: ${k} is ${all.join(', ')} (got ${village[k]})`);
+    const added = street ? 'street.ts' : village && (village.season !== 'spring' || village.camera !== 'still') ? 'season.ts' : '';
+    const entryFile = added
+      ? {stdin: {contents: `import ${JSON.stringify(path.join(source, tag[1]))};\nimport ${JSON.stringify(path.join(engine, 'framemotion', added))};`, resolveDir: source, loader: 'ts'}}
       : {entryPoints: [path.join(source, tag[1])]};
     const out = await build({...entryFile, bundle: true, write: false, format: 'iife', target: 'es2020', logLevel: 'silent'});
     const code = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
@@ -1056,7 +1129,7 @@ ${code}
     const dir = temp(entry.id);
     fs.writeFileSync(path.join(dir, 'index.html'), html);
     swapFolder(entry, dir, params);
-    const query = {debug: '', capture: '', ...Object.fromEntries(Object.entries(entry.build.query ?? {}).map(([k, v]) => [k, String(v)]))};
+    const query = {debug: '', capture: '', ...Object.fromEntries(Object.entries({...entry.build.query, ...(village ? {...HOURS[village.time], season: village.season, camera: village.camera, length: entry.duration} : {})}).map(([k, v]) => [k, String(v)]))};
     return {dir, page: 'index.html', query};
   },
   /**
@@ -1087,6 +1160,7 @@ ${code}
       [`../../demos/07-liquid/assets/Fraunces-Liquid-72-900-Soft.ttf`]: 'Fraunces-Liquid-72-900-Soft.ttf',
       [`../../demos/08-morph/assets/fonts/Outfit-SemiBold.ttf`]: 'Outfit-SemiBold.ttf',
       [`../../demos/10-synthwave/assets/fonts/MrDafoe-Regular.ttf`]: 'MrDafoe-Regular.ttf',
+      [`../../demos/10-synthwave/assets/fonts/KaushanScript-Regular.ttf`]: 'KaushanScript-Regular.ttf',
       [`../../demos/03-isometric/assets/fonts/Unbounded-800-static.ttf`]: 'Unbounded-800-static.ttf',
       'cjk/alimamashuheiti/AlimamaShuHeiTi-Bold.ttf': 'NotoSansSC-Black.subset.ttf',   // read by opentype.js: a static black cut
     };
@@ -1113,6 +1187,7 @@ ${code}
       face('Instrument Serif', 'InstrumentSerif-Regular.ttf'),
       face('Instrument Serif', 'InstrumentSerif-Italic.ttf', 'font-weight: 1 1000; font-style: italic;'),
       face('IBM Plex Mono', 'IBMPlexMono-Medium.ttf', 'font-weight: 400 700; font-style: normal;'),
+      face('Sora', 'Sora-VF.ttf', 'font-weight: 100 800; font-style: normal;'),
       face('Michroma', 'Michroma-Regular.ttf'),
       face('Archivo', 'Archivo-Italic-VF.ttf', 'font-weight: 100 900; font-style: italic; font-stretch: 62% 125%;'),
       face('VT323', 'VT323-Regular.ttf'),
@@ -1128,6 +1203,10 @@ ${code}
       face('Rajdhani', 'Rajdhani-Bold.ttf', 'font-weight: 700; font-style: normal;'),
       face('Rajdhani', 'Rajdhani-SemiBold.ttf', 'font-weight: 600; font-style: normal;'),
       ...Object.entries(STAND_IN).map(([family, file]) => face(family, file, 'font-weight: 100 900; font-style: normal;')),
+      // The subset CJK faces have no Polish letters: a film with Polish words takes the whole Latin alphabet from a face
+      // that has them, so that no letter inside a word comes from another font.
+      ...(/[ąćęłśźżĄĆĘŁŚŹŻ]/u.test(JSON.stringify(params.replace ?? {})) ? [...['Noto Sans SC', ...Object.keys(STAND_IN)].map((family) => [family, 'Inter-VF.ttf']), ['Noto Serif SC', 'InstrumentSerif-Regular.ttf']]
+        .map(([family, file]) => face(family, file, 'font-weight: 100 900; font-style: normal; unicode-range: U+0020-024F, U+2010-2026;')) : []),
     ].join('\n');
     fs.writeFileSync(path.join(dir, 'assets', 'fonts', 'fonts.css'), `/* FrameMotion mg-styles fonts (generated by the builder) */\n${css}\n`);
     // Absolute upstream paths point into the build folder; /node_modules/ stays on the engines folder.
@@ -1145,7 +1224,7 @@ ${code}
     const scenes = MG_SCENES[film], flat = params.finish === 'flat' || Boolean(params.film);
     if (scenes) fs.copyFileSync(path.join(engine, 'framemotion', scenes[0]), path.join(dir, 'demos', film, scenes[1], 'framemotion-scenes.js'));
     for (const [file, from, to, only] of MG_FIXES[film] ?? []) {
-      if (only === 'layered' && flat) continue;
+      if ((only === 'layered' && flat) || (only === 'night' && params.time !== 'night')) continue;
       const f = path.join(dir, 'demos', film, file), text = fs.readFileSync(f, 'utf8');
       if (params.film && !text.includes(from)) continue;   // the user's copy may have changed that line
       if (!text.includes(from)) throw new Error(`${entry.id}: FrameMotion fix no longer matches ${film}/${file}`);
@@ -1174,7 +1253,7 @@ ${code}
    * Three.js films are not bundled: a film that imports "three" fails the build with a clear error.
    */
   async anidoodle(entry, enginesRoot, params = {}) {
-    const motif = entry.build.film === 'motifDraw' ? readMotif(entry, params) : null;
+    const motif = entry.build.film === 'motifDraw' ? (params.words ? await wordMotif(entry, enginesRoot, params) : readMotif(entry, params)) : null;
     const scene = entry.build.film === 'sceneDraw' ? readScene(entry, params) : null;
     const engineSrc = path.join(sibling(enginesRoot, 'anidoodle-engine'), 'upstream/engine/src');
     const film = String(entry.build.film ?? '');
@@ -1689,6 +1768,36 @@ function readMotif(entry, params) {
   const type = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}[ext];
   if (!type) throw new RangeError(`${entry.id}: the motif must be .svg, .png or .jpg (got ${ext || 'no extension'}).`);
   return {assets: {motif: `data:${type};base64,${fs.readFileSync(file).toString('base64')}`}, spec: {kind: 'image', medium}};
+}
+
+/**
+ * Words for the anidoodle motif style, drawn by hand like any other picture: `words` (up to three lines) set in the
+ * bundled Fraunces Black (every letter is one clean outline; Inter's D is two overlapping shapes), every letter a shape of its own, the colours going round, with a wavy line under them.
+ */
+async function wordMotif(entry, enginesRoot, params) {
+  const lines = String(params.words).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (params.motif) throw new RangeError(`${entry.id}: give "words" or "motif", not both.`);
+  if (!lines.length || lines.length > 3 || lines.some((l) => [...l].length > 16)) throw new RangeError(`${entry.id}: words is one to three lines of up to 16 letters.`);
+  const {parse} = await import(pathToFileURL(path.join(enginesRoot, 'node_modules/opentype.js/dist/opentype.mjs')).href);
+  const data = fs.readFileSync(path.join(sibling(enginesRoot, 'fonts'), 'fraunces/Fraunces-Black.ttf'));
+  const font = parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+  const missing = [...new Set(lines.join('').replace(/\s/g, ''))].filter((c) => !font.charToGlyphIndex(c));
+  if (missing.length) throw new RangeError(`${entry.id}: the lettering has no ${missing.join(' ')}; draw those words as an SVG (motif).`);
+  const colours = params.word_colors?.length ? params.word_colors : ['#d8503f', '#e2a02f', '#2f8f83', '#3a6ea8'];
+  for (const c of colours) if (!/^#[0-9a-f]{6}$/i.test(c)) throw new RangeError(`${entry.id}: word_colors are #rrggbb (got ${c}).`);
+  const AIR = 0.11, width = (l, at) => font.getAdvanceWidth(l, at) + ([...l].length - 1) * AIR * at;   // room between the letters: a drawn outline is thick
+  const wide = Math.max(...lines.map((l) => width(l, 100))), size = Math.min(130, 400 / wide * 100), gap = size * 1.08;
+  let n = 0;
+  const closed = (d) => d.replace(/Z/g, '').replace(/(?!^)M/g, 'ZM') + 'Z';   // opentype.js leaves the last side of a letter open
+  const letters = lines.flatMap((l, i) => {
+    let x = 200 - width(l, size) / 2; const y = i * gap, out = [];
+    for (const c of l) { if (c.trim()) out.push(`<path d="${closed(font.getPath(c, x, y, size).toPathData(2))}" fill="${colours[n++ % colours.length]}"/>`); x += font.getAdvanceWidth(c, size) + AIR * size; }
+    return out;
+  });
+  const under = (lines.length - 1) * gap + size * 0.42, half = Math.min(150, wide * size / 200 * 0.8);
+  let wave = `M${200 - half} ${under}`; for (let i = 0; i < 6; i++) wave += `q${half / 6} ${i % 2 ? size * 0.09 : -size * 0.09} ${half / 3} 0`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${-size} 400 ${under + size * 1.2}">${letters.join('')}<path d="${wave}" fill="none" stroke="${colours[n % colours.length]}" stroke-width="4"/></svg>`;
+  return {assets: {}, spec: {kind: 'svg', medium: params.medium ?? 'pencil', svg}};
 }
 
 /**

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.52.0 (2026-12-24)
+
+Trigger: the owner asked for every engine to be improved. These are the last seven; `fogged-window`, the remaining one of 111, was new in 0.36.0.
+
+- **Liquid, Aurora glass, isometric city, synthwave** (`mg-*`): names of other lengths and Polish letters. Four drops share 3 to 14 letters; the glass ring takes the place of an "o" in any name; the city has a night with lit windows (`time: night`).
+- **Japanese street** (`lineart-village`): `season` (spring, winter, rain), `time` (evening, dawn, day, night) and a camera that moves in; `camera: still` keeps the author's view.
+- **Paper harbour** (`papercraft`): `time: night` with a turning lighthouse beam and door lamps. A wide film is framed closer: it was using the framing for tall ones.
+- **Drawn by hand** (`anidoodle`, style `motif`): `words` draws your own words, one to three lines. Small counters in letters and icons no longer get a stray line across them.
+- Fonts added: Sora and Kaushan Script (OFL 1.1).
+- Evidence (Claude cloud sandbox): frames of each film looked at, 16:9 and 9:16 for the harbour; the same frames in either order; the engines' own tests.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.51.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. The 24 films in the Lemo styles, 104 of 111 in the ten engine releases.
