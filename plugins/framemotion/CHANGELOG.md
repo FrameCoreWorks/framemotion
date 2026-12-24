@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.0 (2026-12-24)
+
+Trigger: the owner sent a short reel in which phone controls act out one word per scene, with "learn this". FrameMotion had phones and single glass effects, but no method for a word performed by a control and no scene with glass that bends the letters behind it.
+
+- **[The word does what it says](skills/framemotion/references/word-acts.md)**: how to pair a verb with a control, the order inside one board, how the gesture becomes the transition, what makes glass look like glass, and sound on the frame of the touch.
+- **`word-acts` starter**: 13 s, 9:16, four gestures of our own (key, toggle, lens, two drops) and an end card, drawn by one shader with refraction, liquid joins and motion blur; `make_sound.py` reads its moments from the page. Nothing from the reference is copied.
+- `NOT_RUN`: HyperFrames render, a Mac, 16:9, a human listener.
+
 ## 0.53.3 (2026-12-24)
 
 Trigger: FrameCut's review of the MediaPipe package found that it sends usage statistics to Google with no way to turn them off, and FrameMotion still recommended it for cutting a person out of the background.

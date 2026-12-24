@@ -146,7 +146,8 @@
       "use": "Use the real interface states supplied or approved; simplify, do not invent.",
       "avoid": "Fake screens or functionality the product does not have.",
       "reel_starters": [
-        "device-showcase"
+        "device-showcase",
+        "word-acts"
       ]
     },
     {
@@ -218,7 +219,8 @@
       "avoid": "Dense layouts or invented platform safe zones.",
       "reel_starters": [
         "frame-break",
-        "device-showcase"
+        "device-showcase",
+        "word-acts"
       ]
     },
     {
