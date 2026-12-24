@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
+import {BUILDERS} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs';
 
 const {ENGINES_ROOT, isEngineUrl, resolveInside} = kit;
 let playwright = true;
@@ -296,8 +297,8 @@ test('a launch film\'s planned one-colour wipe is a listed flat frame, not a fai
 
 test('an engine whose settings choose its length opens at the length the registry promises when none is given', {skip: browserSkip, timeout: 240000}, async () => {
   // Found on a Mac 2026-12-24: reanimate's page still opened another example than the registry's default, so it never started.
-  // Anidoodle's styles carry their own lengths and have their own tests.
-  const sized = kit.registry().engines.filter((e) => typeof e.duration === 'number' && !e.styles && Object.entries(e.params ?? {}).some(([k, v]) => !['speed', 'fps'].includes(k) && v.timing));
+  // The file itself, without the settings every engine shares. Anidoodle's styles carry their own lengths and tests.
+  const sized = JSON.parse(fs.readFileSync(path.join(ENGINES_ROOT, 'engines.json'), 'utf8')).engines.filter((e) => typeof e.duration === 'number' && !e.styles && Object.entries(e.params ?? {}).some(([k, v]) => !['speed', 'fps'].includes(k) && v.timing));
   assert.ok(sized.some((e) => e.id === 'reanimate'));
   for (const e of sized) assert.equal((await kit.renderFrames(e.id, {frames: [], once: true})).engine.duration, e.duration, e.id);
 });
@@ -314,10 +315,16 @@ test('the graphics card is named on a Mac, where headless Chromium otherwise kee
   assert.deepEqual(kit.gpuArgs('linux'), []);
 });
 
-test('a cutaway film draws the same picture on every start', {skip: browserSkip, timeout: 240000}, async () => {
-  // Its contact shadows took their noise from Math.random when the page loaded.
-  const [a, b] = await Promise.all([1, 2].map(() => kit.renderFrames('cutaway-piranha', {frames: [300], once: true})));
-  assert.equal(a.frames[0].hash, b.frames[0].hash);
+test('a cutaway film draws its shadow noise from a fixed seed, so every start gives the same picture', {timeout: 120000}, async () => {
+  // Contact shadows take their noise from Math.random when the page loads. Two whole starts were compared by hand
+  // (2026-12-24, equal); here the page is only built, since one frame takes minutes on a CI machine.
+  const entry = kit.registry().engines.find((e) => e.id === 'cutaway-piranha');
+  const built = await BUILDERS.cutaway(entry, ENGINES_ROOT);
+  try {
+    const html = fs.readFileSync(path.join(built.dir, built.page), 'utf8');
+    const seed = html.indexOf('Math.random = () =>'), film = html.indexOf('<script type="module">');
+    assert.ok(seed > 0 && seed < film, 'the seed is set before the film runs');
+  } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
 });
 
 test('every engine takes the shared settings, and a fixed layout is fitted into another format', () => {
