@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.0 (2026-12-24)
+
+Trigger: the owner asked for a memory of a user's taste and for directions with a named wow moment, for everyone who installs the plugins.
+
+- **Taste memory** (`assets/taste`): what a user chose, rejected and already made shapes the next ideas. One file on their own computer, written only after a yes, never sent, and deletable. The tool is Creative Studio's (1.196.0), byte for byte, and both read the same file.
+- **Wow moment**: each of the three directions names the one second a viewer would tell a friend about, and the frame shown before the choice is that second. A direction already chosen in Creative Studio is built, not asked again.
+- Evidence: two fresh sessions on one brief (a small solar plant) both read the memory before the first idea and named a wow moment in every direction; the one with a stored rejection left that idea out and said so.
+- `NOT_RUN`: long use of the memory, a film built from a chosen frame.
+
 ## 0.52.1 (2026-12-24)
 
 Trigger: all 111 engines were run on the owner's Mac (M4, macOS); six stopped or failed a check there, and reading the frames found two more faults.

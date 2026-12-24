@@ -35,12 +35,14 @@ Then say back in up to five lines what you understood: for whom, what they shoul
 
 ## Three directions
 
-Offer three, different in idea and not only in colour. For each: a name, one sentence of what happens (this happens, so that changes), why it fits what they said, and one risk. Say which one you recommend.
+Offer three, different in idea and not only in colour. For each: a name, one sentence of what happens (this happens, so that changes), **the wow moment** (the one second a viewer would tell a friend about, as a thing seen: "the whole street folds shut like a book", not "a dynamic transition"), why it fits what they said, and one risk. A direction whose moment you cannot name is not ready. Say which one you recommend.
+
+When Creative Studio hands over a direction the user already chose, with its frame or its wow moment, do not offer three again: build that one and keep its moment.
 
 1. Turn the talk into two or three searches in English and run `python3 assets/engines/menu.py pick "..."` for each, then the [style finder](../assets/style-finder/README.md) when the look is open.
 2. At least one direction starts from the answer to "what do people not see", even if no engine draws it. Mark it as one made for them.
 3. Someone who says "I'm no good at ideas" is often good at combining: deal cards from the things they named ([the idea room](idea-room.md#3-combine)) and ask which two belong together.
-4. Show a picture of each when there is a shell: a control frame from the engine with **their** words and colours in it, or a quick still from a [starter](engine-building.md) for an idea nobody has drawn. Without a shell, describe the frame and say that it is a description.
+4. Show a picture of each when there is a shell, **at its wow moment**, before they choose: a control frame from the engine with **their** words and colours in it, or a quick still from a [starter](engine-building.md) for an idea nobody has drawn. Without a shell, describe the frame and say that it is a description.
 
 ## The engine follows from the choice
 
