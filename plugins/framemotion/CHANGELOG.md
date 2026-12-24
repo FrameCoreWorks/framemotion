@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.51.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. The 24 films in the Lemo styles, 104 of 111 in the ten engine releases.
+
+- **Your signature on the end card** (all 24 `lemo-*`): `signature` and `line` write the client's name and an address or a date in the style's own lettering. The demos' voice, sample and font credits no longer appear in a film.
+- **Polish letters in every style**: six styles had faces without them and the build stopped. The builder now adds the letters, and Whiteboard writes them by hand, stroke by stroke.
+- **Glass product** (`look: full`, the default): a lit studio backdrop in place of black, closer cameras, room for the end card. `look: author` is the original.
+- **Low-poly island** (`look: full`, the default): clouds and their shadows by day, neighbouring islets with a lamp at night, glinting water, and an end card with the island still in it.
+- **Oil painting** (`lemo-impasto`): its end-card lines were missing from the film; the page is now captured whole.
+- Evidence (Claude cloud sandbox): the engine's own tests pass; the end card of all 24 styles was looked at with a Polish signature, and frames over the length of the glass and island films.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
+## 0.50.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 9 more engines, 80 of 111 in the nine engine releases.
+
+- **Shape morph** (`mg-morph`, `finish: layered`, the default): a cut-paper world stands behind each shape, with a closer camera and shadows. `finish: flat` is the old look.
+- **Hand-drawn sparks** (`mg-cel-boil`): the sparks write your word (A to Z, Polish letters, digits), not only the sample.
+- **English by default** (`mg-hud`, `mg-pixel`, `mg-bauhaus`, `mg-flat-vector` and the two above): no Chinese lines are left in the picture.
+- **Fire, smoke, sparks, magic** (`quarks-3d-effects`): a night clearing with stars, firs, shadows and bloom; flame tongues, drifting smoke, a spark fountain, a rune ring with ribbons of light.
+- **Watercolour drawing** (`p5-brush`): two new drawings, a morning windowsill and a mountain lake, that fill 9:16, 1:1 and 16:9.
+- **Robotic piranha** (`cutaway-piranha`, `look: deep`, the default): shot at night under water. `look: page` is the author's white page.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
+## 0.49.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 4 more engines (71 in the eight engine releases) and 4 improved again.
+
+- **Low-poly station** (`reels-ps1-low-poly`, `mood: years`, the default): ten years flicker through the passing train's windows, from a warm evening to a winter night with lamp light, moonlight, snow and the dog's breath. `mood: evening` is the old light.
+- **Painting styles** (`art-gallery`, `art-speedrun`, `art-style-studies`): whole in 9:16 and 1:1, where the lower half was empty, with a window that follows the scene; the style studies have a museum label.
+- **Excalidraw drawing** (`excalidraw-sketch`): the pen now draws every outline, stroke by stroke. A wide drawing in a tall frame gets a camera that stays near the pen and ends on the whole drawing (`camera`: `auto`, `whole`, `close`).
+- **Spice rack** (`hairline-spice-rack`): the lid floats up and the spice turns in the gap; the name stands in the safe area; 9:16, 1:1 and 16:9.
+- **Other formats**: a full-screen pixel transition covers tall and square frames; the anime moves keep their sound word whole inside the frame.
+- 38 of the 42 wide films now have a follow track.
+- Evidence (Claude cloud sandbox): the engines' own tests pass and frames over their length were looked at.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
+## 0.48.0 (2026-12-23)
+
+Trigger: the owner asked for every engine to be improved, those rated good included. 6 engines, 67 in the seven engine releases.
+
+- **Wide films in a tall frame** (`fit: follow`, chosen by `auto` where a film has a track): a window moves with the action, so the picture is drawn larger than with `contain`. 35 of the 39 wide films have a track; the others keep the whole picture over a blurred copy. `track` takes a file for your own film.
+- **3D explainer** (`reels-what-if-3d`): people with a sculpted face, a moving jaw, lids and brows, bent fingers and folded sleeves, in place of the ones put together from capsules.
+- **Block cottage** (`reels-voxel-build`, `mood: evening`, the default): the day passes into dusk while the house is built, and its windows light the grass. `mood: day` is the old look.
+- **8-bit teaser** (`launch-pixel`, `finish: dusk`, the default): a dithered sunset with a low sun, stars, layered hills and pines. `finish: flat` is the old look.
+- **Product reel from photos** (`launch-photo`, `finish: lit`, the default): a lit room, a floor that mirrors the cards, light that moves over the photos. `finish: flat` is the old look.
+- **Lower third and end card** (`launch-overlays`, `finish: lacquer`, the default): a bar with a shadow, an edge, a gleam and light that travels round its rim; the ground stays transparent. `finish: flat` is the old look.
+- **Story told to the viewer** (`launch-story`, `finish: noir`, the default): the plan is a night city in 3D, neon lies in the wet asphalt, lamps light the doors and the hero, with bloom and film grain. `finish: flat` is the old look.
+- Changed: a wide film rendered in 9:16 without `fit` is now followed; `fit: contain` gives the earlier framing.
+- Fixed: a setting that failed after the browser had started (such as `fit: follow` in a wide frame) left the browser running, so the command never ended.
+- Evidence (Claude cloud sandbox): the engines' own tests pass, frames over their length were looked at, and each track was checked on a grid of frames.
+- `NOT_RUN`: a person watching whole films, a graphics card, a client's film.
+
 ## 0.47.0 (2026-12-23)
 
 Trigger: the owner asked for every engine to be improved, those rated good included. 7 engines, 61 in the six engine releases.

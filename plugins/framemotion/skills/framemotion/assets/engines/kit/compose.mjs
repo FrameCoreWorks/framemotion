@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {registry, renderFrames, resolveWay, ENGINES_ROOT} from './render-engine.mjs';
+import {registry, followTrack, renderFrames, resolveWay, ENGINES_ROOT} from './render-engine.mjs';
 import {SEAMS, groundOf, openFinisher, paletteParams, colorDistance, lookProblems, seamProblems, layerProblems, carrierProblems} from './finish.mjs';
 
 export const SCHEMA = 'film-plan/1';
@@ -171,7 +171,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   }
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
-  let params = framed(entry, {width, height}, s.params);
+  let params = framed(entry, {width, height}, s.params, s);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
   let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
@@ -325,7 +325,11 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
 }
 
 /** A scene's settings with the film's frame, for every engine that can lay itself out for it. */
-const framed = (entry, {width, height}, params = {}) => ({...(entry.frame === 'fitted' ? {} : {width, height}), ...params});
+/** A fixed wide film with a follow track comes framed by its track, unless the scene says how it is fitted. */
+const framed = (entry, {width, height}, params = {}, scene = {}) => {
+  const follows = entry.frame === 'fitted' && scene.fit === undefined && !scene.box && !scene.key && followTrack(entry, params, {width, height});
+  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...params};
+};
 
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
 export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null} = {}) {
@@ -342,7 +346,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     fs.mkdirSync(sceneDir, {recursive: true});
     // Probe the engine's real clock (bundled engines take theirs from the page) with one frame.
     const {entry} = resolveWay(reg.engines, scene.engine, scene.params ?? {}), {id} = entry;   // files carry the name of the way that drew them
-    const params = framed(entry, plan.size, scene.params);
+    const params = framed(entry, plan.size, scene.params, scene);
     const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
     const {fps: efps, totalFrames} = probe.engine;
     const map = frameMap(scene, fps, efps, totalFrames);

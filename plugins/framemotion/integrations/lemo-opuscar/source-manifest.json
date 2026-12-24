@@ -3647,5 +3647,33 @@
       "sha256": "63d63af2f3a88af1f1ada8e0545539617cf4e142ace15f94358709d7efda2c4f",
       "license": "MIT"
     }
+  ],
+  "own_files": [
+    "../../skills/framemotion/assets/lemo-engine/framemotion/finish.mjs",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fm-sky.js",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/OFL.md",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/architects-daughter-latin-ext-400-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/cormorant-garamond-latin-ext-wght-italic.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/cormorant-sc-latin-ext-500-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/eb-garamond-latin-500-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/eb-garamond-latin-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/eb-garamond-latin-ext-500-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/eb-garamond-latin-ext-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-mono-latin-ext-500-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-mono-latin-ext-600-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-sans-condensed-latin-ext-600-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-sans-condensed-latin-ext-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-sans-latin-ext-400-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-sans-latin-ext-600-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/ibm-plex-sans-latin-ext-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/inter-tight-latin-ext-wght-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/josefin-sans-latin-ext-300-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/josefin-sans-latin-ext-600-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/josefin-sans-latin-ext-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/quicksand-latin-ext-500-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/quicksand-latin-ext-600-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/fonts/quicksand-latin-ext-700-normal.woff2",
+    "../../skills/framemotion/assets/lemo-engine/framemotion/polish-strokes.js",
+    "../../skills/framemotion/assets/lemo-engine/README.md"
   ]
 }

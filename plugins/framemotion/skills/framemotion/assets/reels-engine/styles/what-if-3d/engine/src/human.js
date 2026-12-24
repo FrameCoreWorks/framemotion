@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { materials } from './materials.js';
+import { buildFace, buildHand, buildLimb, buildNeck, buildShoe } from '../framemotion/people.js'; // FrameMotion: faces, hands, sleeves and shoes
 
 // ---------- torso profile (radius by height in spine space) ----------
 const KEYS = [
@@ -92,6 +93,7 @@ function buildHead(M, { helmet = false, hood = false } = {}) {
     shadowAll(head);
     return { head, jaw, setMouth() {} };
   }
+  return buildFace(M, { hood }); // FrameMotion: one sculpted face; upstream's built-up one follows, unused
   const skull = sph(0.1, M.skin, [0, 0.095, 0], [0.88, 1.1, 1.0], 48); head.add(skull);
   const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [1.05, 0.85, 1.0], 40); head.add(cheeks);
   const chin = sph(0.05, M.skin, [0, -0.04, 0.06], [1.0, 0.9, 0.85], 32); jaw.add(chin);
@@ -154,6 +156,7 @@ function buildHead(M, { helmet = false, hood = false } = {}) {
 }
 
 function fist(M, mat, side) {
+  return buildHand(mat, side, mat === M.skin ? 0 : 0.003); // FrameMotion
   const g = new THREE.Group();
   g.add(sph(0.045, mat, [0, -0.055, 0.005], [0.85, 1.05, 0.62]));
   for (let i = 0; i < 4; i++) g.add(sph(0.014, mat, [-0.027 + i * 0.018, -0.1, 0.022], [1, 1, 1.2]));
@@ -188,7 +191,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
   const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 24), knight ? M.steelDark : M.skin);
-  neckM.position.y = 0.04; neck.add(neckM);
+  neckM.position.y = 0.04; neck.add(knight ? neckM : buildNeck(M.skin)); // FrameMotion
   const H = buildHead(M, { helmet: knight, hood: outfit === 'archer' });
   H.head.position.y = 0.085; neck.add(H.head);
   j.neck = neck; j.head = H.head;
@@ -198,25 +201,29 @@ export function makeHuman(outfit = 'plate', opts = {}) {
     const k = s > 0 ? 'l' : 'r';
     const sh = new THREE.Group(); sh.position.set(s * 0.205, 0.26, -0.005); chest.add(sh);
     sh.add(sph(0.062 + thick, limbMat, [0, -0.01, 0]));
-    sh.add(cap(0.052 + thick, 0.24, limbMat));
+    // FrameMotion: turned sleeves and trouser legs with folds in place of capsules, shoes in place of bare feet
+    const limb = (rows, seed) => buildLimb(rows.map(([y, r]) => [y, r + thick]), limbMat === M.steel ? M.steel : limbMat, { seed, folds: knight ? 0 : 0.0022 });
+    sh.add(limb([[0, 0.058], [-0.1, 0.055], [-0.2, 0.049], [-0.31, 0.047]], 1 + s));
+    if (!knight) chest.add(sph(1, limbMat, [s * 0.135, 0.283, -0.008], [0.092, 0.04, 0.056]));
     const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
     el.add(sph(0.046 + thick, limbMat));
-    el.add(cap(0.043 + thick, 0.21, limbMat));
+    el.add(limb([[0, 0.046], [-0.07, 0.047], [-0.16, 0.041], [-0.255, 0.035]], 4 + s));
     const wr = new THREE.Group(); wr.position.y = -0.27; el.add(wr);
     wr.add(fist(M, handMat, s));
     j[k + 'Sh'] = sh; j[k + 'El'] = el; j[k + 'Wr'] = wr;
     // legs
     const hip = new THREE.Group(); hip.position.set(s * 0.095, -0.06, 0); pelvis.add(hip);
-    hip.add(cap(0.078 + thick, 0.34, legMat));
+    hip.add(limb([[0, 0.086], [-0.12, 0.083], [-0.3, 0.068], [-0.45, 0.061]], 7 + s));
     const kn = new THREE.Group(); kn.position.y = -0.44; hip.add(kn);
     kn.add(sph(0.06 + thick, legMat));
-    kn.add(cap(0.056 + thick, 0.36, legMat));
+    kn.add(limb([[0, 0.061], [-0.1, 0.062], [-0.26, 0.053], [-0.435, 0.052]], 10 + s));
     const an = new THREE.Group(); an.position.y = -0.45; kn.add(an);
     const footMat = knight ? M.steel : (outfit === 'archer' ? M.cloth : M.skin);
     const ank = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.11, 20), footMat); ank.position.y = 0.0; an.add(ank);
     if (!knight) { const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), legMat); cuff.position.y = 0.045; an.add(cuff); }
-    const foot = sph(0.05, footMat, [0, -0.035, 0.05], [0.95, 0.62, 2.3]); an.add(foot);
-    if (!knight && outfit !== 'archer') for (let t = 0; t < 5; t++) an.add(sph(0.011 - t * 0.0008, M.skin, [s * (-0.03 + t * 0.014), -0.055, 0.155 - t * 0.008]));
+    if (!knight) { an.add(buildShoe(M.leather, M.gunDark)); ank.visible = false; } // FrameMotion
+    const foot = sph(0.05, footMat, [0, -0.035, 0.05], [0.95, 0.62, 2.3]); if (knight) an.add(foot);
+    if (false) for (let t = 0; t < 5; t++) an.add(sph(0.011 - t * 0.0008, M.skin, [s * (-0.03 + t * 0.014), -0.055, 0.155 - t * 0.008]));
     j[k + 'Hip'] = hip; j[k + 'Kn'] = kn; j[k + 'An'] = an;
   }
 

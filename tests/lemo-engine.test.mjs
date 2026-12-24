@@ -48,14 +48,46 @@ test('the build copy drops the authors\' and model\'s credit line from every dem
   }
 });
 
-test('Polish words in a film for a style whose faces lack them stop the build', async () => {
-  const film = path.join(fs.mkdtempSync(path.join(import.meta.dirname, '.lemo-')), 'film.js');
-  fs.writeFileSync(film, 'export const DUR = 2;\nexport const WORDS = "Zażółć gęślą jaźń";\n');
-  try {
-    await assert.rejects(BUILDERS.lemo({...base, build: {tool: 'lemo', style: 'glass-product', film: path.relative(ENGINES, film)}}, ENGINES), /no face of the glass-product style/);
-    const built = await BUILDERS.lemo({...base, build: {tool: 'lemo', style: 'spy-titles', film: path.relative(ENGINES, film)}}, ENGINES);
-    fs.rmSync(built.dir, {recursive: true, force: true});
-  } finally { fs.rmSync(path.dirname(film), {recursive: true, force: true}); }
+test('every end card takes the client\'s signature, and without one carries nobody\'s', async () => {
+  const styles = fs.readdirSync(path.join(ENGINES, '..', 'lemo-engine', 'styles'));
+  const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  for (const style of styles) for (const params of [{}, {signature: "Q'x", line: 'Zq9'}]) {
+    const built = await BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES, params);
+    try {
+      const code = walk(built.dir).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n').replace(/\/\*[^]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+      assert.doesNotMatch(code, /['"`][^'"`\n]*(Lemo-Opuscar|LemoLab)/i, style);
+      if (params.signature) assert.match(code, /Q\\u0027x/i, `${style} signs`);
+    } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+  }
+});
+
+test('Polish words bring their letters to the six styles whose faces lack them, and only then', async () => {
+  for (const style of ['backrooms', 'glass-product', 'impasto', 'lowpoly-island', 'ukiyoe', 'whiteboard']) for (const signature of ['Studio', 'Źródło']) {
+    const built = await BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES, {signature});
+    try {
+      const html = fs.readFileSync(path.join(built.dir, built.page), 'utf8'), main = fs.readFileSync(path.join(built.dir, `styles/${style}/demo/main.js`), 'utf8');
+      const files = [...html.matchAll(/url\((fonts\/fm-[^)]+)\)/g)].map((m) => m[1]);
+      assert.equal(files.length > 0, signature === 'Źródło', style);
+      assert.equal(/await Promise\.all\(\[.*document\.fonts\.load/.test(main), signature === 'Źródło', style);
+      for (const f of files) assert.ok(fs.existsSync(path.join(built.dir, `styles/${style}/demo`, f)), `${style}: ${f}`);
+    } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+  }
+});
+
+test('Whiteboard\'s handwriting gets all eighteen Polish letters as strokes', async () => {
+  const {addPolish} = await import(path.join(ENGINES, '../lemo-engine/framemotion/polish-strokes.js'));
+  const {glyphs} = JSON.parse(fs.readFileSync(path.join(ENGINES, '../lemo-engine/styles/whiteboard/demo/fonts/EMSTech.json'), 'utf8'));
+  addPolish(glyphs);
+  for (const letter of 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ') assert.ok(glyphs[letter]?.s.length > 0, letter);
+});
+
+test('look: the fuller picture is the default of two styles, the author\'s stays one setting away', async () => {
+  for (const [style, file, mark] of [['glass-product', 'studio.js', 'bgc.width = 1920'], ['lowpoly-island', 'main.js', 'makeSkyLife']]) {
+    const read = async (params) => { const b = await BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES, params);
+      const text = fs.readFileSync(path.join(b.dir, `styles/${style}/demo/${file}`), 'utf8'); fs.rmSync(b.dir, {recursive: true, force: true}); return text; };
+    assert.ok((await read({})).includes(mark)); assert.ok(!(await read({look: 'author'})).includes(mark));
+  }
+  await assert.rejects(BUILDERS.lemo({...base, build: {tool: 'lemo', style: 'glass-product'}}, ENGINES, {look: 'dark'}), /look is full or author/);
 });
 
 test('a film written for the style replaces the demo film; a missing one stops the build', async () => {

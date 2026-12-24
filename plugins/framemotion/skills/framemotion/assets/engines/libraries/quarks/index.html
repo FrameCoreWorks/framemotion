@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>three.quarks engine</title>
 <style>html, body { margin: 0; background: transparent; overflow: hidden; } canvas { display: block; }</style>
-<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","quarks.core":"../../node_modules/quarks.core/dist/quarks.core.esm.js","three.quarks":"../../node_modules/three.quarks/dist/three.quarks.esm.js"}}</script>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/","quarks.core":"../../node_modules/quarks.core/dist/quarks.core.esm.js","three.quarks":"../../node_modules/three.quarks/dist/three.quarks.esm.js"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -18,7 +18,8 @@
 // (a CSS colour, or "transparent" for an overlay), scale (effect size, 1 = about a third of the frame
 // height), at ([x, y] in frame fractions from the centre, -0.5..0.5), move ("orbit": the camera circles
 // and closes in, so the depth shows; "still"), camera (distance), stage (uneven ground, a ring of stones and standing stones
-// lit by the effect, which pass in front of it as the camera moves; on by default unless transparent),
+// lit by the effect, which pass in front of it as the camera moves, a starry sky, firs and bloom; on by default
+// unless transparent),
 // prewarm (seconds simulated before frame 0, default 2; the sparks burst opens just before frame 0).
 import * as THREE from 'three';
 import * as Q from 'three.quarks';
@@ -26,6 +27,7 @@ import {defineEngine, createRng} from '../../kit/engine-kit.mjs';
 import {createNoise} from '../../kit/craft.mjs';
 import {readParams, withSeededRandom} from '../library-kit.mjs';
 import {makePresets} from './presets.mjs';
+import {makeSky, makeForest, makeFlame, makeRunes, makeBloom} from './night.mjs';
 
 const params = readParams();
 const {width = 540, height = 960, preset = 'fire', seed = 11, background = '#0d0f14', move = 'orbit'} = params;
@@ -59,15 +61,17 @@ const dot = sprite(128, g => {
   rad.addColorStop(0, 'rgba(255,255,255,1)'); rad.addColorStop(0.35, 'rgba(255,255,255,0.6)'); rad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = rad; g.fillRect(0, 0, 128, 128);
 });
-const puff = sprite(256, g => {
-  const prng = createRng(7);
-  for (let i = 0; i < 34; i++) {
-    const a = prng.next() * Math.PI * 2, d = Math.sqrt(prng.next()) * 62, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, r = 26 + prng.next() * 40;
-    const shade = Math.round(150 + 105 * Math.min(1, Math.max(0, (180 - y) / 120)));   // lit from above
-    const rg = g.createRadialGradient(x - r * 0.25, y - r * 0.3, 0, x, y, r);
-    rg.addColorStop(0, `rgba(${shade},${shade},${shade},0.36)`); rg.addColorStop(0.6, `rgba(${shade - 40},${shade - 40},${shade - 38},0.2)`); rg.addColorStop(1, 'rgba(90,90,95,0)');
-    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+const puff = sprite(256, g => {   // a ball of smoke: torn edges and folds from noise, lit from above and one side
+  const im = g.createImageData(256, 256), noise = createNoise(7), dens = new Float32Array(256 * 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const u = (x - 128) / 118, v = (y - 128) / 118, wx = noise.fbm(u * 2 + 9, v * 2) * 0.5, wy = noise.fbm(u * 2, v * 2 + 5) * 0.5;
+    dens[y * 256 + x] = Math.max(0, 1 - Math.hypot(u, v) * 1.02 + 0.7 * noise.fbm((u + wx) * 1.25 + 3.3, (v + wy) * 1.25 + 1.7) - 0.12) * Math.max(0, 1 - Math.hypot(u, v) ** 4);
   }
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const i = y * 256 + x, d = dens[i], up = dens[Math.max(0, y - 22) * 256 + Math.max(0, x - 13)], shade = Math.max(70, Math.min(255, 178 + (d - up) * 210 - d * 22));
+    im.data.set([shade, shade, shade, 235 * Math.min(1, d * 1.15) ** 1.5], i * 4);
+  }
+  g.putImageData(im, 0, 0);
 });
 const PRESETS = makePresets(Q, THREE, {dot, puff});
 // quarks.core makes its 100 shared noise generators (with Math.random) when the first Noise behaviour is
@@ -76,6 +80,9 @@ const PRESETS = makePresets(Q, THREE, {dot, puff});
 withSeededRandom(1, () => new Q.Noise(new Q.ConstantValue(1), new Q.ConstantValue(1)));
 if (!PRESETS[preset]) throw new Error(`unknown preset "${preset}" (known: ${Object.keys(PRESETS).join(', ')})`);
 const effect = PRESETS[preset];
+const flame = preset === 'fire' ? makeFlame(THREE, k) : null, runes = preset === 'magic' ? makeRunes(THREE, k) : null;
+if (stage) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; }
+let sky = null, bloom = null;
 
 // the stage: a floor under the effect and four pillars around it, lit by a flickering light at the effect
 const floorY = -21 * k;
@@ -83,8 +90,11 @@ let light = null;
 function buildStage(scene) {
   scene.add(new THREE.HemisphereLight(0x8090b0, 0x1a1613, 0.7));
   light = new THREE.PointLight(effect.light, 0, 0, 1.4);
-  light.position.set(0, floorY + 6 * k, 0).add(offset);
+  light.position.set(0, floorY + effect.high * k, 0).add(offset);
+  light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.camera.near = 0.5; light.shadow.camera.far = 260 * k; light.shadow.radius = 5; light.shadow.bias = -0.004; light.shadow.normalBias = 0.25;
   scene.add(light);
+  sky = makeSky(THREE, background, effect.light); sky.mesh.position.copy(offset); scene.add(sky.mesh);
+  const firs = makeForest(THREE, createRng(21), k, floorY, sky.haze); firs.position.x += offset.x; firs.position.y += offset.y; scene.add(firs);
   const fill = new THREE.DirectionalLight(0x9db4dc, 0.7);   // a soft light from the viewer's side, so near stones are not black holes
   fill.position.set(0, 30, 120);
   scene.add(fill);
@@ -102,6 +112,7 @@ function buildStage(scene) {
     const slab = put(rockMesh(prng, 1, [w, h * 0.56, w * 0.62]), x, h * 0.42, z);
     slab.rotation.set(prng.range(-0.05, 0.05), prng.range(0, 3), prng.range(-0.08, 0.08));
   }
+  scene.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial) { m.receiveShadow = true; m.castShadow = m.geometry.type !== 'PlaneGeometry'; } });
   if (preset !== 'fire') return;
   // the fire burns on something: charred logs leaning together
   const bark = new THREE.MeshStandardMaterial({color: 0x2b1c12, roughness: 1}), wood = new THREE.MeshStandardMaterial({color: 0x8a5a30, roughness: 0.9});
@@ -169,6 +180,8 @@ function restart() {
       batch.addSystem(system);
     }
   });
+  if (flame) { flame.group.position.set(0, floorY + 1.2 * k, 0).add(offset); scene.add(flame.group); }
+  if (runes) { runes.group.position.set(0, floorY + 0.9 * k, 0).add(offset); scene.add(runes.group); }
   done = -1;
 }
 function step() {
@@ -191,8 +204,9 @@ async function seek(t) {
   while (done < target) step();
   if (light) light.intensity = 600 * k * k * flicker(t);
   place(t);
+  sky?.at(t); flame?.at(t, camera); runes?.at(t);
   scene.updateMatrixWorld(true);
-  renderer.render(scene, camera);
+  if (stage) { bloom ??= makeBloom(THREE, renderer, camera, width, height, effect.bloom); bloom(scene); } else renderer.render(scene, camera);
 }
 await seek(0);
 const engine = defineEngine({id: 'quarks-3d-effects', width, height, fps, duration, seek});

@@ -26,12 +26,13 @@ class ReelsEngineTest(unittest.TestCase):
                 self.assertEqual(sha(path), f.get('current_sha256', f['sha256']))
         for path in ENGINE.rglob('*'):
             rel = path.relative_to(ENGINE).as_posix()
-            if path.is_file() and rel != 'README.md' and not rel.startswith('framemotion/'):
+            if path.is_file() and rel != 'README.md' and 'framemotion' not in path.relative_to(ENGINE).parts[:-1]:
                 self.assertIn(path.resolve(), listed, f'{rel} is not in the source manifest')
 
     def test_only_the_listed_files_are_changed_and_marked(self):
         changed = [f for f in MANIFEST['retained_files'] if f.get('changed')]
-        self.assertEqual(sorted(f['source_path'] for f in changed), ['kit/package.json', 'skills/zach-d-films/engine/render.mjs', 'skills/zach-d-films/engine/src/shots.js'])
+        self.assertEqual(sorted(f['source_path'] for f in changed), ['kit/package.json', 'skills/zach-d-films/engine/render.mjs', 'skills/zach-d-films/engine/src/human.js',
+                                                                     'skills/zach-d-films/engine/src/props.js', 'skills/zach-d-films/engine/src/shots.js'])
         for f in changed:
             self.assertNotEqual(f['sha256'], f['current_sha256'])
         self.assertEqual((ENGINE / 'styles/what-if-3d/engine/render.mjs').read_text().count('FrameMotion:'), 1)

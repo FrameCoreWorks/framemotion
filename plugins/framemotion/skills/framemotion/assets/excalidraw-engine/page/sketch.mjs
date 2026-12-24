@@ -6,7 +6,8 @@
 // Libraries: rough.js 4.6.4 and perfect-freehand 1.2.0 (both MIT) from the engines folder; Excalifont (OFL).
 //
 // Settings (?params= JSON): width, height, length (seconds; 0 = the drawing's own pace), background (#rrggbb),
-// ground (board: grained paper under a lamp and a pen that draws; plain: the flat colour, no pen).
+// ground (board: grained paper under a lamp and a pen that draws; plain: the flat colour, no pen), camera (auto, whole,
+// close: close follows the pen and shows the whole drawing at the end; auto takes it when the drawing fills little of the frame).
 // window.renderFrame(t) draws the frame at t seconds; window.FILM_INFO reports size, fps and length.
 import rough from '/node_modules/roughjs/bundled/rough.esm.js';
 import { getStroke } from '/node_modules/perfect-freehand/dist/esm/index.js';
@@ -148,18 +149,51 @@ const boxW = W * (1 - safe.l - safe.r), boxH = H * (1 - safe.t - safe.b);
 const SCALE = Math.min(boxW / (x1 - x0), boxH / (y1 - y0));
 const CX = W * safe.l + boxW / 2, CY = H * safe.t + boxH / 2, MX = (x0 + x1) / 2, MY = (y0 + y1) / 2;
 
+// ---- camera: a wide drawing in a tall frame fits only as a small strip, so there the camera stays near the pen and the
+// whole drawing is the last thing it shows. One view holds the neighbouring elements that fit it together.
+const cameraMode = given.camera || 'auto';
+const close = cameraMode === 'close' || (cameraMode === 'auto' && items.length > 1 && SCALE * (y1 - y0) < boxH * 0.55);
+const REVEAL = close ? 1.1 : 0;
+
 // ---- timeline: each element's time follows how much there is to draw; `length` stretches or squeezes the pace -----
 const natural = items.map((it) => {
   if (it.e.type === 'text') return Math.min(1.8, Math.max(0.35, it.chars * 0.035));   // about 28 letters a second
   if (it.e.type === 'image') return 0.6;
   return Math.min(1.3, Math.max(0.3, 0.2 + (it.length || 0) / 2000));
 });
-const drawn = natural.reduce((s, d) => s + d, 0) + GAP * Math.max(0, items.length - 1);
-const DURATION = Math.max(given.length || 0, 0) || LEAD + drawn + HOLD;
-const rate = Math.max(0.05, (DURATION - LEAD - HOLD) / drawn);
+const views = [];
+if (close) {
+  const NEAR = SCALE * 2.3, TOGETHER = SCALE * 1.75;
+  const scaleOf = (b) => Math.min(NEAR, boxW / (b[2] - b[0] + 40), boxH / (b[3] - b[1] + 40));
+  let box = null;
+  for (const it of items) {
+    const e = it.e, xs = e.points?.length ? e.points.map((p) => e.x + p[0]) : [e.x, e.x + (e.width || 0)], ys = e.points?.length ? e.points.map((p) => e.y + p[1]) : [e.y, e.y + (e.height || 0)];
+    const b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const both = box && [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])];
+    if (both && scaleOf(both) >= TOGETHER) { box = both; Object.assign(views.at(-1), { box }); } else { box = b; views.push({ first: it, box }); }
+  }
+  for (const v of views) { v.s = Math.max(SCALE, scaleOf(v.box)); v.x = (v.box[0] + v.box[2]) / 2; v.y = (v.box[1] + v.box[3]) / 2; }
+}
+const opens = new Set(views.slice(1).map((v) => v.first));   // the pen crosses to a new view with the camera, not ahead of it
+const gapBefore = (it) => (opens.has(it) ? 0.5 : GAP);
+const drawn = natural.reduce((s, d) => s + d, 0) + items.slice(1).reduce((s, it) => s + gapBefore(it), 0);
+const DURATION = Math.max(given.length || 0, 0) || LEAD + drawn + REVEAL + HOLD;
+const rate = Math.max(0.05, (DURATION - LEAD - REVEAL - HOLD) / drawn);
 let clock = LEAD;
-items.forEach((it, i) => { it.t0 = clock; it.t1 = clock + natural[i] * rate; clock = it.t1 + GAP * rate; });
+items.forEach((it, i) => { if (i) clock += gapBefore(it) * rate; it.t0 = clock; it.t1 = clock + natural[i] * rate; clock = it.t1; });
 const DRAW_END = items.length ? items.at(-1).t1 : LEAD;
+if (close) { views.forEach((v, i) => { v.from = i ? v.first.t0 - 0.25 * rate : -1; }); views.push({ from: DRAW_END + 0.55, s: SCALE, x: MX, y: MY }); }
+/** The camera at t: its views, eased into each other over 0.9 s by a weighted mean over time. */
+const cameraAt = (t) => {
+  if (!close) { const u = DRAW_END > LEAD ? ease(Math.min(1, Math.max(0, (t - LEAD) / (DRAW_END - LEAD)))) : 1; return { s: SCALE * (0.94 + 0.06 * u), x: MX, y: MY }; }   // a push-in while it is drawn, then the hold
+  let sum = 0, s = 0, x = 0, y = 0;
+  for (let i = 0; i < 36; i++) {
+    const d = (i + 0.5) / 36 - 0.5, w = 1 + Math.cos(2 * Math.PI * d), at = t + d * 0.9;
+    let v = views[0]; for (const o of views) if (at >= o.from) v = o;
+    sum += w; s += w * Math.log(v.s); x += w * v.x; y += w * v.y;
+  }
+  return { s: Math.exp(s / sum), x: x / sum, y: y / sum };
+};
 window.FILM_INFO = { W, H, FPS, frames: Math.round(DURATION * FPS) };
 
 // ---- drawing ------------------------------------------------------------------------------------------------------
@@ -169,8 +203,13 @@ const strokePath = (p, q) => {
   const path = new Path2D(p.d);
   g.save();
   g.strokeStyle = p.stroke; g.lineWidth = p.strokeWidth; g.lineCap = 'round'; g.lineJoin = 'round';
-  if (q < 1) g.setLineDash([p.length * q, p.length + 1]);
-  g.stroke(path);
+  if (q >= 1) g.stroke(path);
+  else {
+    // a dash starts again at every "move to", so the strokes of one path are drawn one after another, as the pen goes
+    p.strokes ??= p.d.split(/(?=M)/).filter((d) => d.trim()).map((d) => ({ d, length: lengthOf(d) }));
+    let left = q * p.length;
+    for (const o of p.strokes) { if (left <= 0) break; if (left < o.length) g.setLineDash([left, o.length + 1]); g.stroke(new Path2D(o.d)); left -= o.length; }
+  }
   g.restore();
 };
 const drawItem = (it, p) => {
@@ -180,7 +219,7 @@ const drawItem = (it, p) => {
   g.translate(e.x + (e.width || 0) / 2, e.y + (e.height || 0) / 2); g.rotate(e.angle || 0); g.translate(-(e.width || 0) / 2, -(e.height || 0) / 2);
   if (it.paths) {
     // outlines first (70 % of the element's time), then the fill: hachure strokes drawn on, a solid fill faded in
-    const outline = it.paths.filter((x) => x.stroked && !x.fill && x.stroke === (e.strokeColor || '#1e1e1e'));
+    const outline = it.paths.filter((x) => x.stroked && (!x.fill || x.fill === 'none') && x.stroke === (e.strokeColor || '#1e1e1e'));
     const fills = it.paths.filter((x) => !outline.includes(x));
     const hasFill = fills.length > 0, qo = Math.min(1, p / (hasFill ? 0.7 : 1)), qf = hasFill ? Math.max(0, (p - 0.7) / 0.3) : 0;
     for (const f of fills) {
@@ -210,7 +249,7 @@ const drawItem = (it, p) => {
 // ---- the board: grained paper under a lamp, and the pen -----------------------------------------------------------
 const board = (given.ground || 'board') === 'board';
 const lum = (() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = background; c.fillRect(0, 0, 1, 1); const [r, gr, b] = c.getImageData(0, 0, 1, 1).data; return (0.3 * r + 0.59 * gr + 0.11 * b) / 255; })();
-let paper = null;
+let paper = null, grain = null;
 if (board) {
   paper = document.createElement('canvas'); paper.width = W; paper.height = H;
   const p = paper.getContext('2d'); p.fillStyle = background; p.fillRect(0, 0, W, H);
@@ -222,18 +261,29 @@ if (board) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4, d = Math.min(1, Math.hypot(x - lx, y - ly) / far), light = 1 - deep * d * d;
     // tooth: the paper's fibres catch the light from the upper left
-    const tooth = (soft(x, y, cell) - soft(x + cell * 0.7, y + cell * 0.7, cell)) * 0.022 + (soft(x, y, cell * 9) - 0.5) * 0.014;
+    const tooth = close ? 0 : (soft(x, y, cell) - soft(x + cell * 0.7, y + cell * 0.7, cell)) * 0.022 + (soft(x, y, cell * 9) - 0.5) * 0.014;
     const add = 255 * (tooth + lift * (1 - d) ** 2);
     D[i] = D[i] * light * 0.998 + add; D[i + 1] = D[i + 1] * light * 0.992 + add; D[i + 2] = D[i + 2] * (light * 0.985 - 0.012 * (1 - d)) + add;
   }
   p.putImageData(px, 0, 0);
+  if (close) {
+    // under a moving camera the grain belongs to the paper, not to the lens: a repeating tile that moves with the drawing
+    const n = 384, k = 3, tile = document.createElement('canvas'), wrap = (x, y, c) => { const m = n / c, i = Math.floor(x / c), j = Math.floor(y / c), a = x / c - i, b = y / c - j, q = (p1, p2) => rnd(((p1 % m) + m) % m, ((p2 % m) + m) % m); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+    tile.width = tile.height = n;
+    const c = tile.getContext('2d'), im = c.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const v = (wrap(x, y, k) - wrap(x + 2, y + 2, k)) * 0.05 + (wrap(x, y, 48) - 0.5) * 0.045, i = (y * n + x) * 4;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v > 0 ? 255 : 0; im.data[i + 3] = Math.min(255, Math.abs(v) * 255);
+    }
+    c.putImageData(im, 0, 0); grain = g.createPattern(tile, 'repeat');
+  }
 }
 /** Where the pen's tip is on an element drawn up to p, in the drawing's own units; null for a picture. */
 const measure = document.createElement('canvas').getContext('2d');
 const tipOf = (it, p) => {
   const e = it.e; let at = null;
   if (it.paths) {
-    const outline = it.paths.filter((x) => x.stroked && !x.fill && x.stroke === (e.strokeColor || '#1e1e1e')), fills = it.paths.filter((x) => !outline.includes(x) && x.stroked);
+    const outline = it.paths.filter((x) => x.stroked && (!x.fill || x.fill === 'none') && x.stroke === (e.strokeColor || '#1e1e1e')), fills = it.paths.filter((x) => !outline.includes(x) && x.stroked);
     const hasFill = it.paths.length > outline.length, qo = Math.min(1, p / (hasFill ? 0.7 : 1)), qf = hasFill ? Math.max(0, (p - 0.7) / 0.3) : 0;
     const walk = (list, q) => { let left = q * list.reduce((s, x) => s + x.length, 0); for (const o of list) { if (left <= o.length || o === list.at(-1)) return penAt(o, Math.min(left, o.length)); left -= o.length; } return null; };
     if (qf > 0 && fills.length) { const f = fills[0]; at = penAt(f, f.length * qf); } else if (outline.length) at = walk(outline, qo);
@@ -291,10 +341,10 @@ const drawPen = (x, y, lift, away, ink) => {
   });
 };
 window.renderFrame = (t) => {
-  const u = DRAW_END > LEAD ? ease(Math.min(1, Math.max(0, (t - LEAD) / (DRAW_END - LEAD)))) : 1;
-  const s = SCALE * (0.94 + 0.06 * u);   // a push-in while it is drawn, then the hold
+  const { s, x: camX, y: camY } = cameraAt(t);
   g.setTransform(1, 0, 0, 1, 0, 0); if (paper) g.drawImage(paper, 0, 0); else { g.fillStyle = background; g.fillRect(0, 0, W, H); }
-  g.setTransform(s, 0, 0, s, CX - MX * s, CY - MY * s);
+  g.setTransform(s, 0, 0, s, CX - camX * s, CY - camY * s);
+  if (grain) { const wide = (W + H) / s; g.fillStyle = grain; g.fillRect(camX - wide, camY - wide, 2 * wide, 2 * wide); }
   for (const it of items) {
     if (t < it.t0) break;
     drawItem(it, it.t1 > it.t0 ? Math.min(1, (t - it.t0) / (it.t1 - it.t0)) : 1);
@@ -302,12 +352,12 @@ window.renderFrame = (t) => {
   const pen = penState(t);
   if (pen && pen.away < 1) {
     let ink = '#1e1e1e'; for (const it of penItems) if (t >= it.t0) ink = it.e.strokeColor || ink;
-    g.setTransform(1, 0, 0, 1, 0, 0); drawPen(CX + (pen.at[0] - MX) * s, CY + (pen.at[1] - MY) * s, pen.lift, pen.away, ink);
+    g.setTransform(1, 0, 0, 1, 0, 0); drawPen(CX + (pen.at[0] - camX) * s, CY + (pen.at[1] - camY) * s, pen.lift, pen.away, ink);
   }
 };
 // The smallest letters on screen, in pixels: a wide drawing in a tall frame shrinks to fit, and its small text can end up
 // too small to read on a phone (under about 28 px at 1080 wide). The README says what to do then.
-const textSizes = items.filter((it) => it.lines).map((it) => (it.e.fontSize || 20) * SCALE);
+const textSizes = items.filter((it) => it.lines).map((it) => (it.e.fontSize || 20) * (close ? Math.max(...views.filter((v) => v.from <= it.t0 + 0.01).slice(-1).map((v) => v.s)) : SCALE));
 const minTextPx = textSizes.length ? Math.round(Math.min(...textSizes)) : null;
 if (minTextPx !== null && minTextPx < Math.round(28 * Math.min(W, H) / 1080)) console.warn(`excalidraw sketch: the smallest text is ${minTextPx} px high in a ${W}x${H} frame; lay the drawing out for this format or write larger`);
-window.EXCALIDRAW_SKETCH = { elements: items.length, duration: DURATION, drawEnd: DRAW_END, scale: SCALE, minTextPx };
+window.EXCALIDRAW_SKETCH = { elements: items.length, duration: DURATION, drawEnd: DRAW_END, scale: SCALE, minTextPx, camera: close ? 'close' : 'whole' };

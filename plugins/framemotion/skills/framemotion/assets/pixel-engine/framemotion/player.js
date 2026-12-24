@@ -14,7 +14,9 @@ const W = SPEC.width, H = SPEC.height;
 // Whole-pixel scale: as given, or the largest that fits the effect in 60% of the height (a full-screen effect
 // such as a transition fills the frame).
 const screen = EW >= 320 && Math.abs(EW / EH - 16 / 9) < 0.05;
-const k = SPEC.scale ?? Math.max(1, Math.floor(screen ? Math.min(W / EW, H / EH) : Math.min(W / EW, (H * 0.6) / EH)));
+// In a tall film a full-screen effect lies on its side, so it still covers the whole frame.
+const turned = screen && H > W, FW = turned ? EH : EW, FH = turned ? EW : EH;
+const k = SPEC.scale ?? Math.max(1, screen ? Math.ceil(Math.max(W / FW, H / FH) - 1e-6) : Math.floor( Math.min(W / EW, (H * 0.6) / EH)));
 // The pixel grid covers the whole film: the effect sits in the middle, the backdrop fills the rest.
 const w = Math.ceil(W / k), h = Math.ceil(H / k), mx = Math.floor((w - EW) / 2), my = Math.floor((h - EH) / 2);
 const fps = meta.fps;   // the effect's own step, so the motion matches upstream's renders
@@ -22,6 +24,8 @@ const place = (bg) => (ROOMS.includes(bg) ? room(bg, w, h, SPEC.floor ? h * SPEC
 const first = place(SPEC.bg), second = SPEC.bg2 ? place(SPEC.bg2) : first, lit = first;
 const bg = lit || (SPEC.bg ?? meta.bg) === 'none' ? null : backdrop(SPEC.bg ?? meta.bg, w, h, OY + my);
 const shown = createFrame(w, h, -mx, -my);
+const side = turned ? createFrame(h, w, -Math.floor((h - EW) / 2), -Math.floor((w - EH) / 2)) : shown;   // what the effect draws on
+const turn = () => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const to = y * w + x, from = x * h + (h - 1 - y); shown.color[to] = side.color[from]; shown.light[to] = side.light[from]; } };
 const rgba = new Uint8ClampedArray(w * h * 4), shone = lit ? new Uint8ClampedArray(w * h * 4) : rgba, img = new ImageData(shone, w, h);
 const small = new OffscreenCanvas(w, h), sg = small.getContext('2d');
 const canvas = document.getElementById('c');
@@ -36,11 +40,12 @@ window.renderFrameAt = async (t) => {
   const inst = createFx(mod, { x: OX, y: OY, ...(SPEC.seed !== undefined ? { seed: SPEC.seed } : {}), ...(SPEC.options ?? {}) });
   for (let i = 0; i < steps; i++) inst.update(1 / fps);
   const actor = meta.actor && SPEC.actor !== false ? inst.options.actor ?? stockActor() : null;
-  clearFrame(shown);
-  inst.draw(shown, 'back');
-  if (actor) drawActor(painterFor(shown).place(OX, OY, !!SPEC.options?.flip), actor,
+  clearFrame(side);
+  inst.draw(side, 'back');
+  if (actor) drawActor(painterFor(side).place(OX, OY, !!SPEC.options?.flip), actor,
     actorAlphaOf(mod, meta.loop ? inst.t % meta.duration : Math.min(inst.t, meta.duration), inst.options));
-  inst.draw(shown, 'front');
+  inst.draw(side, 'front');
+  if (turned) turn();
   composite(shown, rgba, bg);
   if (lit) (SPEC.bg2 && t >= SPEC.swap ? second : first)(rgba, shone);
   sg.putImageData(img, 0, 0);

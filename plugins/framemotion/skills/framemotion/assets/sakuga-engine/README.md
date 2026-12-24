@@ -44,6 +44,6 @@ An overlay (`"background": "none"`) keeps its alpha in the PNG frames: encode it
 ## Craft
 
 - Put the hit on a beat or on the cut, as method.md says: anticipation, the hit, the follow-through, the settle; one or two effects a beat, one sound word a hit.
-- Keep the sound words inside the safe area of the format and off faces and the product; they are drawn above everything.
+- A move's own sound word is kept whole inside the frame in every format. Keep your own sound words inside the safe area of the format and off faces and the product; they are drawn above everything.
 - Over footage, use `background: none` and a palette that matches the grade (for example `ink` and `line` from the brand, `fill` white).
 - Sound: each move has an obvious partner in FrameMotion's sound library (impact, whoosh, zap, sparkle); place them on the same times.

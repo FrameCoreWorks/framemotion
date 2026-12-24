@@ -143,6 +143,27 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 | `kaventro-story` (0.47.0) | improved | Flat panels and a flat mascot. Now a daylit set, a clay mascot, panels and a phone in space (`finish: studio`); `flat` stays |
 | `kaventro-overlay` (0.47.0) | improved | Bare text over the footage. Now smoked glass and a chip on the word being said (`finish: glass`); `flat` stays |
 | `anatomy-svg` (0.47.0) | improved | An object on an empty ground. Now on a gridded mat with a real shadow, shaded faces, an assembly line and a light on the part being named |
+| `reels-what-if-3d` (0.48.0) | improved | People put together from capsules, with loose hands. Now sculpted faces that move, hands with bent fingers, sleeves with folds |
+| `reels-voxel-build` (0.48.0) | improved | Flat noon light. Now the day passes into dusk and the windows light the grass (`mood: evening`); `day` stays |
+| `launch-pixel` (0.48.0) | improved | Plain blue sky and round hills. Now a dithered sunset with stars, layered hills and pines (`finish: dusk`); `flat` stays |
+| `launch-photo` (0.48.0) | improved | Photo cards on a bare ground. Now a lit room with a mirroring floor (`finish: lit`); `flat` stays |
+| `launch-overlays` (0.48.0) | improved | A flat bar. Now lacquer with shadow, edge, gleam and a travelling light (`finish: lacquer`); `flat` stays |
+| `launch-story` (0.48.0) | improved | Flat sets and a flat map. Now a 3D night city, wet asphalt with neon, lamp light, grain (`finish: noir`); `flat` stays |
+| 35 wide films of the `lemo-*`, `mg-*` and other groups (0.48.0) | framing only | A small picture between two blurred bands in 9:16. Now a window follows the action (`fit: follow`) |
+| `reels-ps1-low-poly` (0.49.0) | improved | One evening light, and the ten years only in the caption. Now they flicker through the train's windows and end in a winter night with lamp light, snow and breath (`mood: years`); `evening` stays |
+| `art-gallery`, `art-speedrun`, `art-style-studies` (0.49.0) | improved | In 9:16 the lower half was empty and the sides cut. Now whole, with a window that follows the scene; the style studies have a museum label in place of a tiny grey strip |
+| `excalidraw-sketch` (0.49.0) | improved again | A small strip in 9:16, and outlines that appeared while the pen was elsewhere. The camera stays near the pen, which draws every stroke |
+| `hairline-spice-rack` (0.49.0) | improved again | Jars that only lifted, a name under the app's buttons, one format. The lid floats and the spice turns in the air; name in the safe area; 9:16, 1:1, 16:9 |
+| `pixel-slash-wipe`, `sakuga-fx-reel` (0.49.0) | other formats | The cut covered a band of a tall frame; sound words left a wide one. Both fixed |
+| `mg-morph` (0.50.0) | improved | One shape on an empty ground. Now a cut-paper world stands behind each shape, with depth and shadow (`finish: layered`); `flat` stays |
+| `mg-cel-boil` (0.50.0) | improved | The sparks could only write one Chinese word. Now a stroke alphabet writes any word, Polish letters included |
+| `mg-hud`, `mg-pixel`, `mg-bauhaus`, `mg-flat-vector` (0.50.0) | words | Chinese lines left in the picture. Now English by default, whole dialogue in the pixel level, your own tagline in the flat city |
+| `quarks-3d-effects` (0.50.0) | improved | A grey blob of smoke, one burst of sparks, blurry dots for magic, under an empty black sky. Now a night clearing with stars, firs, shadows and bloom; flame tongues, a spark fountain, a rune ring with ribbons |
+| `p5-brush` (0.50.0) | two new drawings | Small sketches in the middle of the page with lines through one another. Now a windowsill and a mountain lake that fill any format, with hidden lines |
+| `cutaway-piranha` (0.50.0) | improved | A white dashboard. Now the machine at night under water, with beams, plankton and a rim light (`look: deep`); `page` stays |
+| 24 `lemo-*` films (0.51.0) | improved | The end card could not carry the client's name and kept the demo's credits; six styles stopped on Polish words. Now `signature` and `line` in the style's lettering, and Polish letters everywhere |
+| `lemo-glass-product`, `lemo-lowpoly-island` (0.51.0) | improved | Mostly empty frame: a product on black, an island on a flat sea. Now a lit backdrop and closer cameras; clouds, islets, glinting water (`look: full`); `author` stays |
+| `lemo-impasto` (0.51.0) | fixed | The end-card lines sat outside the captured canvas and never reached the film |
 
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 

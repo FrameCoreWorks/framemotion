@@ -135,6 +135,57 @@ function wordTimes(dir) {
  * after the clear resolves the target; a flash under 0.001 is zero.
  */
 const MG_FIXES = {
+  // 01-flat-vector: the coral spark landed on the dots of one Chinese sign, so any other tagline broke the film. It now
+  // lands behind the last word as a full stop.
+  '01-flat-vector': [
+    ['index.html', "const enG = G(enClipG);", "if (!CNDOTS.length) { const g = G(tagG), inner = G(g), sx = xx - CNLS + 16, sy = CNB - 9; el('circle', { cx: sx, cy: sy, r: 9.5, fill: C.CO }, inner); CNDOTS.push({ g, inner, cx: sx, cy: sy, sx, sy, t0: T('cnFlip') }); }\nconst enG = G(enClipG);"],
+  ],
+  // 20-pixel and 09-bauhaus: labels that were drawn as Chinese signs only.
+  '20-pixel': [
+    ['film.js', "if (V5) { const str = 'PIXEL ART',", "{ const str = V5 ? 'PIXEL ART' : 'ADVENTURE',"],
+    ['film.js', "text('欢迎来到像素世界！', x0 + 34, y0 + 22, 'Fusion Pixel 12', 12, M(8), M(1), 1, n);", "((s) => text(s, x0 + 34, y0 + 22, 'Fusion Pixel 12', 12, M(8), M(1), 1, Math.ceil(n * s.length / 9)))('欢迎来到像素世界！');"],
+  ],
+  '09-bauhaus': [
+    ['film.js', "[['GELB', '黄', 360], ['ROT', '红', 960], ['BLAU', '蓝', 1560]]", "[['GELB', '4', 360], ['ROT', '4 × 4', 960], ['BLAU', 'Ø 4', 1560]]"],
+    ['film.js', "[['形', '式'], ['色', '彩'], ['功', '能']]", '[]'],
+  ],
+  // 05-cel-boil: the sparks wrote two Chinese characters that nobody could replace. They write your word now, with
+  // FrameMotion's own stroke alphabet (mg-styles-engine/framemotion/spark-letters.js); the line under it is yours too.
+  '05-cel-boil': [
+    ['js/scene.js', "import * as G from './engine.js';", "import * as G from './engine.js';\nimport { LETTERS as FM_LET, wordStrokes, lineSize } from './framemotion-scenes.js';"],
+    ['js/scene.js', 'function charXf(i) {\n', 'const FM_WORD = wordStrokes("SPARK");\nTITLE.S = FM_WORD.S; TITLE.w = 0.21; TITLE.ink = 7.4;\nfunction charXf(i) {\n  if (!V5) return FM_WORD.places[i];\n'],
+    ['js/scene.js', 'let STROKES = strokeList();', 'let STROKES = FM_WORD.strokes;'],
+    ['js/scene.js', 'const prog = V5 ? STROKES.map((S) => inv(S.t0, S.t0 + S.dur, t1)) : STROKES.map((S, i) => inv(st[i] - 0.04, st[i] + (S.k === \'p\' ? 0.1 : 0.14), t1));', 'const prog = STROKES.map((S) => inv(S.t0, S.t0 + S.dur, t1));'],
+    ['js/scene.js', 'const tS = V5 ? S.t0 : st[i] - 0.04, tA', 'const tS = S.t0, tA'],
+    ['js/scene.js', '(V5 ? !S.first || S.ci === 0 : i === 0)', '(!S.first || S.ci === 0)'],
+    ['js/scene.js', "    drawWord(c, 'HAND MADE', BADGE.x, 716, 78, D, { center: true, pop,", "    drawWord(c, 'HAND MADE'.toUpperCase(), BADGE.x, 686, FM_LINE, D, { center: true, pop,"],
+    ['js/scene.js', 'function drawWord(c, word,', "Object.assign(LET, FM_LET);\nconst FM_LINE = lineSize('HAND MADE');\nfunction drawWord(c, word,"],
+    ['js/scene.js', "c.font = '400 86px \"Long Cang\"'; c.fillText('张', x1, yb + 2);", "c.font = '700 92px \"Caveat\"';"],
+    ['js/scene.js', "const zw = c.measureText('张').width;", 'const zw = -14;'],
+    ['js/scene.js', "c.font = '400 86px \"Long Cang\"'; c.fillText('第', x1", "c.fillText('No.', x1"],
+    ['js/scene.js', "const tw = c.measureText('第').width", "const tw = c.measureText('No.').width"],
+  ],
+  // 08-morph: a small shape on an empty field, with Chinese captions. FrameMotion's paper world (mg-styles-engine/
+  // framemotion/morph-scenes.js) stands behind the shape, the camera is closer, the shape casts a shadow and one large
+  // caption names the picture. The fixes marked 'layered' are left out with `finish: "flat"` (the author's film).
+  '08-morph': [
+    ['index.html', "const WORDS = ['早安', '日出', '日落', '海风', '远行', '抵达', '心动'];", "const WORDS = ['Good morning', 'Sunrise', 'Sunset', 'Sea breeze', 'Take off', 'Arrival', 'Love'];"],
+    ['index.html', "    ctx.font = '500 34px \"HarmonyOS Sans SC\"'; ctx.letterSpacing = '4px'; ctx.fillText(WORDS[k], x + 104, y + dy);\n", "    ctx.font = '600 76px \"Outfit Morph\"'; ctx.letterSpacing = '-1px'; ctx.fillText(WORDS[k], x + 112, y + dy); };\n"],
+    ['index.html', "    const w = ctx.measureText(WORDS[k]).width; ctx.font = '500 14px \"IBM Plex Mono\"'; ctx.letterSpacing = '2.5px'; ctx.globalAlpha = a * al * 0.6; ctx.fillText(EN[k], x + 104 + w + 16, y + dy - 3); };\n", ''],
+    ['index.html', "ctx.font = '500 19px \"IBM Plex Mono\"'; ctx.letterSpacing = '1px';", "ctx.font = '500 24px \"IBM Plex Mono\"'; ctx.letterSpacing = '0px';"],
+    ['index.html', "ctx.fillText('/07', x + 26,", "ctx.fillText('/07', x + 30,"],
+    ['index.html', 'ctx.rect(x - 6, y - 44, 720, 58); ctx.clip();', 'ctx.rect(x - 6, y - 72, 1000, 98); ctx.clip();'],
+    ['index.html', "if (i === 0) draw(0, 46 * (1 - e), e); else if (p < 1) { draw(i - 1, -46 * e, 1 - e); draw(i, 46 * (1 - e), e); }", "if (i === 0) draw(0, 96 * (1 - e), e); else if (p < 1) { draw(i - 1, -96 * e, 1 - e); draw(i, 96 * (1 - e), e); }"],
+    ['index.html', "  ctx.font = '500 40px \"HarmonyOS Sans SC\"'; const TR", "  { const e = EO(clamp((t - t0) / 0.5)); ctx.textAlign = 'center'; ctx.font = '600 46px \"Outfit Morph\"'; ctx.globalAlpha = e * 0.94; ctx.fillText('One shape, every story', 960, 716 + 22 * (1 - e)); ctx.restore(); return; }\n  const TR"],
+    ['index.html', '<svg id="svg"', '<script src="framemotion-scenes.js"></script>\n<svg id="svg"', 'layered'],
+    ['index.html', 'let CAM = null;', 'let CAM = null;\nconst FM = window.FM_MORPH({C, mix: mixC, W, H, cues});\nconst fmZoom = (m, k) => ({ a: m.a * k, b: m.b * k, c: m.c * k, d: m.d * k, e: W / 2 + (m.e - W / 2) * k, f: H / 2 + (m.f - H / 2) * k });', 'layered'],
+    ['index.html', '  CAM = camAt(t); applyCam(ctx, CAM);\n  drawFields(t);', '  CAM = fmZoom(camAt(t), FM.zoom(t)); applyCam(ctx, CAM);\n  drawFields(t);', 'layered'],
+    ['index.html', 'ctx.fillStyle = fields[i].c; ctx.fillRect(-400, -400, W + 800, H + 800); drawDecor(fields[i].ink, t); ctx.restore(); }', 'ctx.fillStyle = fields[i].c; ctx.fillRect(-400, -400, W + 800, H + 800); FM.scene(i, t, ctx); drawDecor(fields[i].ink, t); ctx.restore(); }', 'layered'],
+    ['index.html', 'ctx.fillStyle = f.c; ctx.fillRect(-400, -400, W + 800, H + 800); drawDecor(f.ink, t);', 'ctx.fillStyle = f.c; ctx.fillRect(-400, -400, W + 800, H + 800); FM.scene(fields.indexOf(f), t, ctx); drawDecor(f.ink, t);', 'layered'],
+    ['index.html', '  const gr = ctx.createLinearGradient(0, y0, 0, y1); const gk = gradK;', '  if (parts.M) FM.shadow(ctx, FMT, path);\n  const gr = ctx.createLinearGradient(0, y0, 0, y1); const gk = gradK;', 'layered'],
+    ['index.html', 'gradK = 1 - smooth(8.1, 8.5, t); const h = heroAt(t);', 'FMT = t; gradK = 1 - smooth(8.1, 8.5, t); const h = heroAt(t);', 'layered'],
+    ['index.html', 'let gradK = 1;\n', 'let gradK = 1, FMT = 0;\n', 'layered'],
+  ],
   // 02-line-art: the drawn line faded to a dim 3 px trace that a phone hardly shows. It is now 4.5 px (the width the
   // film's author uses for reels) and keeps most of its gold after the pen has passed.
   '02-line-art': [
@@ -162,6 +213,9 @@ const MG_FIXES = {
     ['main.js', '    c.draw(c, t); upload(c.tex, c.cv, true);', '    c.g.reset(); c.draw(c, t); upload(c.tex, c.cv, true);'],
   ],
 };
+
+/** FrameMotion's own scenes for a bundled film (mg-styles-engine/framemotion/), left out with `finish: "flat"`. */
+const MG_SCENES = {'08-morph': ['morph-scenes.js', ''], '05-cel-boil': ['spark-letters.js', 'js']};
 
 /**
  * FrameMotion's fixes to bundled anidoodle files, as {path under src/: [[upstream text, fixed text]]}, applied by
@@ -274,6 +328,16 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       fs.writeFileSync(path.join(sim, 'main.js'), `import {runTeardown} from ${teardown};\nimport SPEC from './spec.json';\nrunTeardown(SPEC);\n`);
     } else {
       sim = params.film ? given(enginesRoot, params.film) : path.resolve(enginesRoot, entry.build.sim);
+      // FrameMotion's own look over an upstream film: a main.js written here runs it with the film's timeline
+      if (entry.build.look && !params.film && params.look !== 'page') {
+        const {name, module, run} = entry.build.look;
+        if (params.look && params.look !== name) throw new RangeError(`${entry.id}: look is ${name} or page (got ${params.look})`);
+        const timeline = fs.readFileSync(path.join(sim, 'timeline.json'), 'utf8');
+        sim = path.join(dir, entry.id);
+        fs.mkdirSync(sim);
+        fs.writeFileSync(path.join(sim, 'timeline.json'), timeline);
+        fs.writeFileSync(path.join(sim, 'main.js'), `import {${run}} from ${JSON.stringify(path.join(engine, 'framemotion', module))};\nimport TL from './timeline.json';\nwindow.__lookReady = false;\n${run}(TL);\n`);
+      }
     }
     if (!fs.existsSync(path.join(sim, 'main.js'))) throw new Error(`${entry.id}: no main.js in ${sim}`);
     const run = spawnSync(process.execPath, [path.join(engine, 'sims/build.mjs'), sim], {encoding: 'utf8', cwd: dir,
@@ -287,7 +351,7 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     html = html.slice(0, tail) + `<script>
     (function wait() {
       const sim = window.SIM;
-      if (!sim || !sim.ready) return setTimeout(wait, 20);
+      if (!sim || !sim.ready || window.__lookReady === false) return setTimeout(wait, 20);
       window.FILM_INFO = {W: innerWidth, H: innerHeight, FPS: sim.fps, frames: Math.round(sim.duration * sim.fps)};
       window.renderFrame = (t) => sim.render(t);
     })();
@@ -566,6 +630,18 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     // The map's own small words in the film's language; upstream writes them in English inside its template.
     const {words, locale, mood = 'dusk', ...rest} = source.spec;
     if (style === 'map-route') source.spec = rest;
+    // Upstream's cottage stands in noon light; FrameMotion lets the day pass while it is built ("mood": "day" keeps noon).
+    const {mood: hour = 'evening', ...cottage} = source.spec;
+    if (style === 'voxel-build') {
+      if (!['evening', 'day'].includes(hour)) throw new Error(`${entry.id}: mood is "evening" or "day" (got ${JSON.stringify(hour)})`);
+      source.spec = cottage;
+    }
+    // Behind upstream's train the light stayed a warm evening; FrameMotion lets years pass ("mood": "evening" keeps it).
+    const {mood: season = 'years', ...platform} = source.spec;
+    if (style === 'ps1-low-poly') {
+      if (!['years', 'evening'].includes(season)) throw new Error(`${entry.id}: mood is "years" or "evening" (got ${JSON.stringify(season)})`);
+      source.spec = platform;
+    }
     fs.writeFileSync(specFile, JSON.stringify(source.spec));
     const run = spawnSync('python3', ['-I', '-B', path.join(engine, 'framemotion/spec.py'), style, specFile], {encoding: 'utf8'});
     if (run.status !== 0) throw new RangeError(`${entry.id}: spec check failed: ${run.stderr || run.stdout}`);
@@ -578,6 +654,18 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     const frames = Math.round(duration * fps);
     if (style === 'voxel-build' || style === 'ps1-low-poly') {
       // Plain three.js scenes (no addons); each draws one frame per hf-seek event.
+      if (style === 'voxel-build' && !spec.template && hour === 'evening') {
+        const at = 'function renderAt(t) {', draw = '  renderer.render(scene, camera);';
+        if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the cottage's template has changed; the evening has no place in it`);
+        const block = fs.readFileSync(path.join(engine, 'framemotion/day-passes.js'), 'utf8');
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__day(t, lit);\n${draw}`);
+      }
+      if (style === 'ps1-low-poly' && !spec.template && season === 'years') {
+        const at = 'function renderAt(t) {', draw = '  camera.updateMatrixWorld();\n  renderer.render(scene, camera);';
+        if (!html.includes(at) || !html.includes(draw)) throw new Error(`${entry.id}: the platform's template has changed; the years have no place in it`);
+        const block = fs.readFileSync(path.join(engine, 'framemotion/years-pass.js'), 'utf8');
+        html = html.replace(at, () => `${block}\n${at}`).replace(draw, () => `  window.__years(t);\n${draw}`);
+      }
       three(dir, []);
       return finish(dir, html, "(t) => { window.__hfThreeTime = t; window.dispatchEvent(new CustomEvent('hf-seek', {detail: {time: t}})); }", 1080, 1920, frames);
     }
@@ -738,20 +826,26 @@ window.FONT_FACES = window.FONT_FACES.map((f) => { const s = ${JSON.stringify(st
         // Chinese corner labels in English (the Chinese faces are not bundled).
         const galleryLabels = {'20_dunhuang': 'Dunhuang mural · Tang', '34_shadowpuppet': 'Shadow puppetry · Song',
           '17_ink': 'Ink wash · Bada Shanren', '18_klimt': 'Klimt · golden phase'};
-        // The style studies draw their painter's name in Chinese with the system font: draw it in English with
-        // Inter (bundled as the NotoSansSC stand-in), so the label is the same on every machine.
-        const studyNames = {'乔托': 'Giotto', '皮耶罗': 'Piero', '拉斐尔': 'Raphael', '米开朗基罗': 'Michelangelo',
-          '瓜尔迪': 'Guardi', '洛伦采蒂': 'Lorenzetti', '科尔托纳': 'Cortona', '雷诺阿': 'Renoir', '毕沙罗': 'Pissarro',
-          '西斯莱': 'Sisley', '高更': 'Gauguin', '马远': 'Ma Yuan', '波斯细密画': 'Persian miniature', '敦煌壁画': 'Dunhuang mural'};
+        // The style studies draw their painter's name in Chinese on a small grey strip: a museum label in English
+        // stands there instead, in the bundled serif, so it is the same on every machine.
+        const studyNames = {'乔托': ['After Giotto', 'Padua, about 1305'], '皮耶罗': ['After Piero della Francesca', 'Urbino, about 1470'], '拉斐尔': ['After Raphael', 'Rome, about 1510'],
+          '米开朗基罗': ['After Michelangelo', 'Red chalk, about 1510'], '瓜尔迪': ['After Guardi', 'Venice, about 1780'], '洛伦采蒂': ['After Lorenzetti', 'Siena, about 1338'],
+          '科尔托纳': ['After Pietro da Cortona', 'Rome, the 1630s'], '雷诺阿': ['After Renoir', 'Paris, the 1870s'], '毕沙罗': ['After Pissarro', 'Pontoise, the 1870s'], '西斯莱': ['After Sisley', 'Port-Marly, 1876'],
+          '高更': ['After Gauguin', 'Brittany, 1888'], '马远': ['After Ma Yuan', 'Song dynasty, about 1200'], '波斯细密画': ['Persian miniature', 'Tabriz, 16th century'], '敦煌壁画': ['Dunhuang mural', 'Tang dynasty']};
         const bundled = new Set(fs.readdirSync(path.join(dir, 'scenes')).map((f) => f.replace(/\.js$/, '')));
         fs.writeFileSync(path.join(dir, `eras_fm_${film}.js`), `document.write('<script src="eras_${film}.js"><\\/script>');
 document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify([...bundled])}.includes(e.id));' +
   'const EN = ${JSON.stringify(galleryLabels)};' +
   'for (const e of window.ERAS) if (EN[e.id] && e.counter && e.counter.label) e.counter.label.text = EN[e.id];' +
+  // these two years were set in the painting's own mid tones: cream over a soft dark halo reads on them
+  'for (const e of window.ERAS) if (/seurat|monet/.test(e.id) && e.counter && !e.counter.draw) for (const o of [e.counter, e.counter.label]) if (o) { o.color = "#fff6e0"; o.shadow = { color: "rgba(24,22,60,.95)", blur: 16, x: 0, y: 2 }; }' +
   'const NAMES = ${JSON.stringify(studyNames)};' +
-  'for (const e of window.ERAS) if (e.counter && typeof e.counter.draw === "function") { const draw = e.counter.draw; e.counter.draw = (c) => {' +
-  ' const fill = c.fillText; c.fillText = (s, ...a) => { if (NAMES[s]) { c.font = c.font.replace("sans-serif", "NotoSansSC"); s = NAMES[s]; } return fill.call(c, s, ...a); };' +
-  ' try { draw(c); } finally { delete c.fillText; } }; }<\\/script>');\n`);
+  'const label = (c, [name, place], lt) => { const u = Math.min(1, Math.max(0, (lt - 0.35) / 0.6)), k = (1 - (1 - u) ** 3) * (1 - Math.min(1, Math.max(0, (lt - 2.9) / 0.35))); if (k <= 0) return; c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 26); c.textAlign = "left"; c.textBaseline = "alphabetic";' +
+  ' c.font = "600 50px NotoSerifJP-600"; const w = Math.max(c.measureText(name).width, (c.font = "32px NotoSerifSC", c.measureText(place).width)) + 68, x = 84, y = 872;' +
+  ' c.shadowColor = "rgba(20,14,8,.5)"; c.shadowBlur = 26; c.shadowOffsetY = 12; c.fillStyle = "#241b15"; c.fillRect(x, y, w, 128); c.shadowColor = "transparent"; c.fillStyle = "#c9a15a"; c.fillRect(x, y, 8, 128);' +
+  ' c.fillStyle = "#f6eeda"; c.font = "600 50px NotoSerifJP-600"; c.fillText(name, x + 36, y + 60); c.fillStyle = "#cdbd9f"; c.font = "32px NotoSerifSC"; c.fillText(place, x + 36, y + 103); c.restore(); };' +
+  'for (const e of window.ERAS) if (e.counter && typeof e.counter.draw === "function") { const draw = e.counter.draw; e.counter.draw = (c, lt) => {' +
+  ' let own = null; const fill = c.fillText, rect = c.fillRect; c.fillText = (s) => { own = NAMES[s]; }; c.fillRect = () => {}; try { draw(c); } finally { delete c.fillText; delete c.fillRect; } if (own) label(c, own, lt ?? 2); }; }<\\/script>');\n`);
         query.film = `fm_${film}`;
       } else if (film !== 'speedrun') query.film = film;
     }
@@ -768,6 +862,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
    */
   async lemo(entry, enginesRoot, params = {}) {
     const engine = sibling(enginesRoot, 'lemo-engine');
+    const {finish, sign} = await import(pathToFileURL(path.join(engine, 'framemotion/finish.mjs')).href);
     const style = entry.build.style;
     if (typeof style !== 'string' || !/^[a-z0-9-]+$/.test(style) || !fs.existsSync(path.join(engine, 'styles', style, 'demo/index.html'))) {
       throw new Error(`${entry.id}: unknown Lemo style "${style}" (see lemo-engine/README.md)`);
@@ -783,26 +878,18 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
       if (!fs.existsSync(film)) throw new RangeError(`${entry.id}: film "${own}" not found`);
       fs.copyFileSync(film, path.join(demo, 'film.js'));
     }
-    if (own || params.replace) {
-      // None of these styles' faces has the Polish letters (checked 2026-11-16 with fontTools); the browser would fill
-      // them from another font, or Whiteboard's stroke font would write "?". Stop rather than render that.
-      const noPolish = ['backrooms', 'glass-product', 'impasto', 'lowpoly-island', 'ukiyoe', 'whiteboard'];
-      const words = (own ? fs.readFileSync(path.join(demo, 'film.js'), 'utf8') : '') + Object.values(params.replace ?? {}).join('');
-      const letters = words.match(/[ąćęłńśźżĄĆĘŁŃŚŹŻ]/gu);
-      if (letters && noPolish.includes(style)) {
-        throw new RangeError(`${entry.id}: the film has ${[...new Set(letters)].join('')}, which no face of the ${style} style draws; ` +
-          'choose a style whose faces have Polish letters (lemo-engine/README.md) or write the words without them');
-      }
-    }
+    if (params.look && !['full', 'author'].includes(params.look)) throw new RangeError(`${entry.id}: look is full or author (got ${params.look})`);
     swapFolder(entry, path.join(dir, 'styles', style), params);
+    // Clean end cards, Polish letters where the style's faces lack them, and the fuller look (lemo-engine/framemotion/finish.mjs)
+    const words = (own ? fs.readFileSync(path.join(demo, 'film.js'), 'utf8') : '') + Object.values(params.replace ?? {}).join('');
+    const {css} = finish(demo, style, {...params, words, ownFilm: Boolean(own), strict: !params.replace});
     // Upstream serves the library from its own root, so pages ask for /core/...; here the build folder is /_build/.
     const walk = (d) => fs.readdirSync(d, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
     for (const file of walk(dir).filter((f) => /\.(m?js|html|css)$/.test(f))) {
       const text = fs.readFileSync(file, 'utf8');
-      // The demos sign their end cards with the authors' and a model's name; a client film carries neither,
-      // so the build copy drops that credit line (with the separator before it). Upstream files stay unchanged.
-      const moved = text.replace(/(["'`(])\/core\//g, '$1/_build/core/')
-        .replace(/(\s*(?:·|\\u00b7|&nbsp;·&nbsp;|-)\s*)?LemoLab\s+(?:×|\\u00d7)\s+Claude Opus 5\.5/g, '');
+      // The demos sign their end cards with the authors' and a model's name; a client film carries its own signature
+      // or none. Upstream files stay unchanged.
+      const moved = sign(text.replace(/(["'`(])\/core\//g, '$1/_build/core/'), params);
       if (moved !== text) fs.writeFileSync(file, moved);
     }
     const fps = entry.fps ?? 30;
@@ -834,7 +921,7 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
     {
       const head = html.search(/<head[^>]*>/);
       const at = head < 0 ? 0 : head + html.slice(head).indexOf('>') + 1;
-      html = html.slice(0, at) + seeded + html.slice(at);
+      html = html.slice(0, at) + seeded + (css ? `<style>${css}</style>` : '') + html.slice(at);
     }
     if (entry.kind === 'three') {
       // three.js computes a geometry's bounds on its first draw and culls by them after, so instances and dynamic
@@ -1055,7 +1142,10 @@ ${code}
     } };
     walk(path.join(dir, 'demos', film));
     // FrameMotion fixes, applied to the built copy (the bundled files stay byte-identical to upstream).
-    for (const [file, from, to] of MG_FIXES[film] ?? []) {
+    const scenes = MG_SCENES[film], flat = params.finish === 'flat' || Boolean(params.film);
+    if (scenes) fs.copyFileSync(path.join(engine, 'framemotion', scenes[0]), path.join(dir, 'demos', film, scenes[1], 'framemotion-scenes.js'));
+    for (const [file, from, to, only] of MG_FIXES[film] ?? []) {
+      if (only === 'layered' && flat) continue;
       const f = path.join(dir, 'demos', film, file), text = fs.readFileSync(f, 'utf8');
       if (params.film && !text.includes(from)) continue;   // the user's copy may have changed that line
       if (!text.includes(from)) throw new Error(`${entry.id}: FrameMotion fix no longer matches ${film}/${file}`);

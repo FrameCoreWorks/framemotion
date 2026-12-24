@@ -210,7 +210,8 @@ a source-manifest.json with the pinned commit):
   except the fonts' OFL notice core/fonts/OFL.md, and the image prompts (CC BY-NC 4.0), the films, posters, stills and subtitles (CC BY 4.0), voice, music and mix
   files, Clawd (Anthropic's character, not licensed by upstream) and the Mascot Screencast style, and the styles
   built on third-party material. File list, licences, hashes and the pinned font URLs in
-  integrations/lemo-opuscar/source-manifest.json; the builder is FrameCore Works' own.
+  integrations/lemo-opuscar/source-manifest.json; the builder and
+  framemotion/ are FrameCore Works' own, except the fonts in framemotion/fonts/ (OFL 1.1, listed in its OFL.md).
 - Line-art engine (skills/framemotion/assets/line-art-engine): JDhruv14/line-art-animation (commit
   c43d698913cf0ad44f984c7ae14c5348010594d3, MIT, Copyright (c) 2026 JDhruv14): lib/, examples/, references/,
   scripts/clip.ts and scripts/frames.sh bundled unchanged with upstream's LICENSE; SKILL.md is docs/method.md.

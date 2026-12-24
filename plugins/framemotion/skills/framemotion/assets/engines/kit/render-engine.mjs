@@ -23,6 +23,7 @@ import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {buildEntry} from './builders.mjs';
 import {subframeTimes} from './engine-kit.mjs';
+import {trackFaults} from './follow.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ENGINES_ROOT = path.resolve(here, '..');
@@ -239,84 +240,98 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const {chromium} = await loadPlaywright();
   const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...(gpu ? [] : [...SOFTWARE_GL, ...SOFTWARE_2D, ...(entry.raster === 'cpu' ? CPU_RASTER : [])])];
   const browser = await chromium.launch({args});
-  const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  // A page that fails while starting (a wrong setting) reports it at once instead of after the timeout.
-  const failed = new Promise((resolve) => { page.once('pageerror', resolve); });
-  // Missing files are reported by the router below with their path; the browser's own
-  // "Failed to load resource" line carries no path, so it is not counted twice.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
-  const optional = new Set(entry.optional ?? []);
-  const blocked = new Set();   // outside requests the page tried; they never leave, the report lists them
-  // One handler for every request of the whole context (pages, workers, iframes): the engines
-  // origin is served from disk, everything else is refused. WebSockets are closed at once.
-  await context.routeWebSocket(() => true, (ws) => ws.close({code: 1008, reason: 'offline'}));
-  await context.route(() => true, async (route) => {
-    const url = route.request().url();
-    if (!isEngineUrl(url)) { if (!url.startsWith('data:')) blocked.add(url); return route.abort('blockedbyclient'); }
-    const urlPath = new URL(url).pathname;
-    const file = files.has(urlPath) ? files.get(urlPath).file : built && urlPath.startsWith('/_build/')
-      ? resolveInside(built.dir, urlPath.slice('/_build'.length))
-      : resolveInside(root, urlPath);
-    if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      const rel = built && urlPath.startsWith('/_build/') ? urlPath.slice('/_build/'.length) : urlPath.slice(1);
-      if (!optional.has(rel)) errors.push(`404 ${urlPath}`);
-      return route.fulfill({status: 404, body: ''});
-    }
-    return route.fulfill({status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: fs.readFileSync(file)});
-  });
-  const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({...drawn, width, height})});
-  const pagePath = built ? `_build/${built.page}` : entry.page;
-  await page.goto(`${ORIGIN}/${pagePath}?${query}`);
-  if (ADAPTERS[entry.adapter]) {
-    const fn = ADAPTERS[entry.adapter];
-    await Promise.race([page.waitForFunction((name) => typeof window[name] === 'function', fn, {timeout: 120000}), failed]).catch(() => {});
-    // A page may report its own size and timing (kaventro films set window.FILM_INFO); the
-    // adapter uses those, so the runner's registry check catches a registry that disagrees.
-    await page.addScriptTag({type: 'module', content: `
-      import {fromRenderFrame} from '/kit/adapters.mjs';
-      const info = window.FILM_INFO;
-      const spec = info ? {id: ${JSON.stringify(entry.id)}, width: info.W, height: info.H, fps: info.FPS, duration: info.frames / info.FPS}
-        : ${JSON.stringify({id: entry.id, width, height, fps: entry.fps, duration: entry.duration})};
-      const canvas = ${JSON.stringify(entry.capture ?? null)} ? document.querySelector(${JSON.stringify(entry.capture ?? 'canvas')}) : null;
-      window.__framemotion = {engine: fromRenderFrame({...spec, renderFrame: window[${JSON.stringify(fn)}]}), canvas, element: ${JSON.stringify(entry.screenshot ?? null)}, ready: true};
-    `});
-  }
-  await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
-  await page.evaluate(COMPOSE);
-  await page.evaluate(AVERAGE);
   const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
-  if (errors.length) { await close(); throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
-  // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
-  await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
-  const ready = await page.evaluate(() => window.__framemotion?.ready === true);
-  if (!ready) { await close(); throw new Error('Engine page never set window.__framemotion.ready'); }
-  await fitFrame(page, entry, params, {width, height});
-  // studio light (kit/light.mjs) on the finished picture, for the engines that draw flat
-  const light = entry.light === undefined ? 0 : params.light ?? entry.params.light.default;
-  if (light > 0) await page.evaluate(`${LIGHT} window.__fmLightAmount = ${Number(light)};`);
-  if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
-  if (entry.transparent) {
-    // A film made to lie over footage: drop every background (a template's preview checkerboard
-    // too) and capture with an alpha channel. Only screenshot pages can do this.
-    if (!entry.screenshot) { await close(); throw new Error(`${entry.id}: transparent needs a screenshot element`); }
-    await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
-    transparentPages.add(page);
+  // Any failure from here on closes the browser: one left open keeps the whole process alive.
+  try {
+    const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    // A page that fails while starting (a wrong setting) reports it at once instead of after the timeout.
+    const failed = new Promise((resolve) => { page.once('pageerror', resolve); });
+    // Missing files are reported by the router below with their path; the browser's own
+    // "Failed to load resource" line carries no path, so it is not counted twice.
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+    const optional = new Set(entry.optional ?? []);
+    const blocked = new Set();   // outside requests the page tried; they never leave, the report lists them
+    // One handler for every request of the whole context (pages, workers, iframes): the engines
+    // origin is served from disk, everything else is refused. WebSockets are closed at once.
+    await context.routeWebSocket(() => true, (ws) => ws.close({code: 1008, reason: 'offline'}));
+    await context.route(() => true, async (route) => {
+      const url = route.request().url();
+      if (!isEngineUrl(url)) { if (!url.startsWith('data:')) blocked.add(url); return route.abort('blockedbyclient'); }
+      const urlPath = new URL(url).pathname;
+      const file = files.has(urlPath) ? files.get(urlPath).file : built && urlPath.startsWith('/_build/')
+        ? resolveInside(built.dir, urlPath.slice('/_build'.length))
+        : resolveInside(root, urlPath);
+      if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        const rel = built && urlPath.startsWith('/_build/') ? urlPath.slice('/_build/'.length) : urlPath.slice(1);
+        if (!optional.has(rel)) errors.push(`404 ${urlPath}`);
+        return route.fulfill({status: 404, body: ''});
+      }
+      return route.fulfill({status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: fs.readFileSync(file)});
+    });
+    const query = new URLSearchParams({...(built?.query ?? {}), params: JSON.stringify({...drawn, width, height})});
+    const pagePath = built ? `_build/${built.page}` : entry.page;
+    await page.goto(`${ORIGIN}/${pagePath}?${query}`);
+    if (ADAPTERS[entry.adapter]) {
+      const fn = ADAPTERS[entry.adapter];
+      await Promise.race([page.waitForFunction((name) => typeof window[name] === 'function', fn, {timeout: 120000}), failed]).catch(() => {});
+      // A page may report its own size and timing (kaventro films set window.FILM_INFO); the
+      // adapter uses those, so the runner's registry check catches a registry that disagrees.
+      await page.addScriptTag({type: 'module', content: `
+        import {fromRenderFrame} from '/kit/adapters.mjs';
+        const info = window.FILM_INFO;
+        const spec = info ? {id: ${JSON.stringify(entry.id)}, width: info.W, height: info.H, fps: info.FPS, duration: info.frames / info.FPS}
+          : ${JSON.stringify({id: entry.id, width, height, fps: entry.fps, duration: entry.duration})};
+        const canvas = ${JSON.stringify(entry.capture ?? null)} ? document.querySelector(${JSON.stringify(entry.capture ?? 'canvas')}) : null;
+        window.__framemotion = {engine: fromRenderFrame({...spec, renderFrame: window[${JSON.stringify(fn)}]}), canvas, element: ${JSON.stringify(entry.screenshot ?? null)}, ready: true};
+      `});
+    }
+    await Promise.race([page.waitForFunction(() => window.__framemotion?.ready === true, null, {timeout: 120000}), failed]).catch(() => {});
+    await page.evaluate(COMPOSE);
+    await page.evaluate(AVERAGE);
+    if (errors.length) { throw new Error(`Engine page errors: ${errors.join(' | ')}`); }
+    // Web fonts and the first layout must settle before frame 0, or frame 0 differs from its repeat.
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const ready = await page.evaluate(() => window.__framemotion?.ready === true);
+    if (!ready) { throw new Error('Engine page never set window.__framemotion.ready'); }
+    await fitFrame(page, entry, params, {width, height});
+    // studio light (kit/light.mjs) on the finished picture, for the engines that draw flat
+    const light = entry.light === undefined ? 0 : params.light ?? entry.params.light.default;
+    if (light > 0) await page.evaluate(`${LIGHT} window.__fmLightAmount = ${Number(light)};`);
+    if (entry.css_animations === 'seeked') seekedAnimationPages.add(page);
+    if (entry.transparent) {
+      // A film made to lie over footage: drop every background (a template's preview checkerboard
+      // too) and capture with an alpha channel. Only screenshot pages can do this.
+      if (!entry.screenshot) { throw new Error(`${entry.id}: transparent needs a screenshot element`); }
+      await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
+      transparentPages.add(page);
+    }
+    return {entry, size: {width, height}, browser, page, errors, blocked, close};
+  } catch (error) {
+    await close();
+    throw error;
   }
-  return {entry, size: {width, height}, browser, page, errors, blocked, close};
 }
 
 /**
  * Give the page the pace and the frame asked for. `speed` and `length` retime the engine (an engine that has either
  * setting itself keeps its own). A film of a fixed layout drawn at another size than the frame leaves a fit in
  * window.__fmFit, which the capture applies: contain shows the whole picture over a soft, darkened copy of itself
- * that fills the frame, cover fills the frame and crops around focus_x, focus_y.
+ * that fills the frame, cover fills the frame and crops around focus_x, focus_y, follow moves a window with the action
+ * (kit/follow.mjs; the default for a wide bundled film in a narrower frame).
  */
 async function fitFrame(page, entry, params, drawn) {
   const shared = (key, none) => (entry.params?.[key]?.shared ? params[key] ?? none : none);
   const pace = {speed: shared('speed', 1), length: shared('length', 0)};
+  // The film's own second, before it is retimed: a follow track is written in it.
+  if (entry.frame) await page.evaluate(async () => {
+    const {defineEngine} = await import('/kit/engine-kit.mjs');
+    const follow = await import('/kit/follow.mjs'), film = window.__framemotion.engine;
+    window.__fmFollow = follow;
+    window.__framemotion.engine = defineEngine({...film, seek: (t) => { window.__fmSecond = t; return film.seek(t); }});
+  });
   if (pace.speed !== 1 || pace.length > 0) {
     await page.evaluate(async (p) => {
       const {retime} = await import('/kit/adapters.mjs');
@@ -330,9 +345,25 @@ async function fitFrame(page, entry, params, drawn) {
   if (mine && (width !== drawn.width || height !== drawn.height)) await page.setViewportSize({width, height});
   const frame = {width: params.width ?? (mine ? width : entry.size.width), height: params.height ?? (mine ? height : entry.size.height)};
   if (frame.width === width && frame.height === height) return;
-  await page.evaluate((f) => { window.__fmFit = f; }, {...frame, fit: params.fit ?? 'contain', x: params.focus_x ?? 0.5, y: params.focus_y ?? 0.5,
+  const track = params.fit === 'contain' || params.fit === 'cover' ? null : followTrack(entry, params, frame, {width, height}, mine);
+  if (params.fit === 'follow' && !track) throw new RangeError(`${entry.id}: fit follow needs a frame narrower than the film and a track (kit/follow.json has the bundled films'; give your own film's with "track")`);
+  await page.evaluate((f) => { window.__fmFit = f; }, {...frame, fit: track ? 'follow' : params.fit === 'cover' ? 'cover' : 'contain', track, x: params.focus_x ?? 0.5, y: params.focus_y ?? 0.5,
     plain: Boolean(entry.transparent)});
 }
+
+/** The follow track for this film and frame, or null when the film is shown another way. */
+export function followTrack(entry, params, frame, drawn = entry.size, mine = false) {
+  if (frame.width / frame.height >= drawn.width / drawn.height * 0.999 || entry.transparent) return null;
+  if (!params.track && (mine || params.film !== undefined)) return null;   // a bundled track belongs to the bundled film
+  const track = params.track ? JSON.parse(fs.readFileSync(params.track, 'utf8')) : bundledTracks()[entry.id];
+  if (!track) return null;
+  const faults = trackFaults(track);
+  if (faults.length) throw new RangeError(`${entry.id}: the track has faults: ${faults.join('; ')}`);
+  return track;
+}
+let tracks = null;
+/** The tracks of the bundled films, by engine id. */
+export const bundledTracks = () => (tracks ??= JSON.parse(fs.readFileSync(new URL('follow.json', import.meta.url), 'utf8')).tracks);
 
 /** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
 const COMPOSE = `window.__fmCompose = (source, w, h) => {
@@ -356,6 +387,23 @@ const COMPOSE = `window.__fmCompose = (source, w, h) => {
   g.imageSmoothingQuality = 'high';
   const put = (k, x, y) => g.drawImage(source, x, y, w * k, h * k);
   const cover = Math.max(f.width / w, f.height / h), contain = Math.min(f.width / w, f.height / h);
+  if (f.fit === 'follow') {
+    const p = window.__fmFollow.placeWindow(window.__fmFollow.windowAt(f.track, window.__fmSecond ?? 0), w, h, f);
+    if (p.full) { g.drawImage(source, p.left, 0, p.width, h, 0, 0, f.width, f.height); return out; }
+    // what the window cannot fill is its own picture out of focus, and the edge between them is soft
+    const fill = Math.max(f.width / p.width, f.height / h) * 1.12, blur = Math.round(f.height / 34);
+    g.filter = 'blur(' + blur + 'px) brightness(0.95)';
+    put(fill, f.width / 2 - (p.left + p.width / 2) * fill, (f.height - h * fill) / 2);
+    g.filter = 'none';
+    const sharp = document.createElement('canvas'), s = sharp.getContext('2d'), high = Math.round(p.height);
+    sharp.width = f.width; sharp.height = high; s.imageSmoothingQuality = 'high';
+    s.drawImage(source, p.left, 0, p.width, h, 0, 0, f.width, high);
+    const soft = Math.min(0.12, (f.height - high) / 2 / high * 0.4), fade = s.createLinearGradient(0, 0, 0, high);
+    for (const [at, a] of [[0, 0], [soft * 0.5, 0.5], [soft, 1], [1 - soft, 1], [1 - soft * 0.5, 0.5], [1, 0]]) fade.addColorStop(at, 'rgba(0,0,0,' + a + ')');
+    s.globalCompositeOperation = 'destination-in'; s.fillStyle = fade; s.fillRect(0, 0, f.width, high);
+    g.drawImage(sharp, 0, Math.round(p.top));
+    return out;
+  }
   if (f.fit === 'cover') {
     put(cover, (f.width - w * cover) * f.x, (f.height - h * cover) * f.y);
     return out;

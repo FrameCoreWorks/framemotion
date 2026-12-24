@@ -40,6 +40,13 @@ for (const [id, frames] of [['pixel-torch', [0, 31, 77]], ['pixel-big-explosion'
   });
 }
 
+test('a full-screen transition covers a tall and a square frame too', {skip: browserSkip, timeout: 300000}, async () => {
+  for (const [width, height] of [[540, 960], [540, 540]]) {
+    const r = await kit.renderFrames('pixel-slash-wipe', {frames: [24], params: {width, height}, once: true});
+    assert.ok(r.frames[0].flat, `${width}x${height}: the one-colour frame of the cut fills the frame`);
+  }
+});
+
 test('a room is lit by the effect: its colour, and dark without it', async () => {
   const {ROOMS, room} = await import('../plugins/framemotion/skills/framemotion/assets/pixel-engine/framemotion/rooms.js');
   const w = 96, h = 96, mean = (p, c) => { let s = 0; for (let i = c; i < p.length; i += 4) s += p[i]; return s / (w * h); };

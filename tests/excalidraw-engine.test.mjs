@@ -65,4 +65,14 @@ test('excalidraw-sketch: a user drawing with Polish text is written, and length 
   assert.notEqual(pl.frames[1].hash, en.frames[0].hash, 'the accented letters are drawn');
 });
 
+test('excalidraw-sketch: a wide drawing in a tall frame is followed, "whole" keeps it still, and both repeat', {skip: browserSkip, timeout: 600000}, async () => {
+  const at = (params, frames = [120]) => kit.renderFrames('excalidraw-sketch', {frames, params: {width: 360, height: 640, ...params}});
+  const [auto, close, whole] = [await at({}), await at({camera: 'close'}), await at({camera: 'whole'})];
+  for (const r of [auto, close, whole]) assert.equal(r.frames[0].deterministic, true);
+  assert.equal(auto.frames[0].hash, close.frames[0].hash, 'auto is the close camera here');
+  assert.notEqual(auto.frames[0].hash, whole.frames[0].hash);
+  const wide = await at({width: 640, height: 360}), still = await at({width: 640, height: 360, camera: 'whole'});
+  assert.equal(wide.frames[0].hash, still.frames[0].hash, 'a drawing that fits its frame stays whole');
+});
+
 test.after(() => fs.rmSync(tmp, {recursive: true, force: true}));
