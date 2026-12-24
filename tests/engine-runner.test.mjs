@@ -296,9 +296,10 @@ test('a launch film\'s planned one-colour wipe is a listed flat frame, not a fai
 
 test('an engine whose settings choose its length opens at the length the registry promises when none is given', {skip: browserSkip, timeout: 240000}, async () => {
   // Found on a Mac 2026-12-24: reanimate's page still opened another example than the registry's default, so it never started.
-  const sized = kit.registry().engines.filter((e) => typeof e.duration === 'number' && Object.entries(e.params ?? {}).some(([k, v]) => !['speed', 'fps'].includes(k) && v.timing));
+  // Anidoodle's styles carry their own lengths and have their own tests.
+  const sized = kit.registry().engines.filter((e) => typeof e.duration === 'number' && !e.styles && Object.entries(e.params ?? {}).some(([k, v]) => !['speed', 'fps'].includes(k) && v.timing));
   assert.ok(sized.some((e) => e.id === 'reanimate'));
-  for (const e of sized) assert.equal((await kit.renderFrames(e.id, {frames: [0], once: true})).engine.duration, e.duration, e.id);
+  for (const e of sized) assert.equal((await kit.renderFrames(e.id, {frames: [], once: true})).engine.duration, e.duration, e.id);
 });
 
 test('an overlay may be empty between its titles, but not in every frame asked for', {skip: browserSkip, timeout: 120000}, async () => {
