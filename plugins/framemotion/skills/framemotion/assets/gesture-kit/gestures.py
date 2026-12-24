@@ -8,11 +8,13 @@
     python3 gestures.py sound film.json sound.wav [--effects]  the sound alone; --effects leaves the music out
     python3 gestures.py build film.json folder                a HyperFrames project (index.html, kit, font)
 
-`film.json` is described in README.md; `examples/` has three. Needs Python 3 with NumPy for sound, Node 20, FFmpeg, Chrome or Chromium.
+`film.json` is described in README.md; `examples/` has films to start from. Needs Python 3 with NumPy for sound, Node 20, FFmpeg, Chrome or Chromium;
+a scene of another engine also needs the engines' packages (`npm ci --ignore-scripts` in assets/engines).
 """
 import argparse
 import base64
 import colorsys
+import hashlib
 import json
 import math
 import mimetypes
@@ -39,6 +41,7 @@ WORLDS = {
     'night': ('#0e1132', '#161b48', '#090b22', '#20275e', '#ffffff'), 'white': ('#f6f6f8', '#ffffff', '#e9eaef', '#fbfbfd', '#121318'),
 }
 LOOK = ['tomato', 'ink', 'butter', 'blue', 'mint', 'plum', 'paper', 'pink', 'night']
+ENGINES = {e['id'] for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
 LIQUID = ['#ff4d2e', '#ffc42e', '#10cfa8', '#4a63ff', '#ff4488']
 
 
@@ -68,6 +71,10 @@ def from_colour(colour):
     return tones, '#ffffff' if worst('#ffffff') >= 3 or worst('#ffffff') >= worst('#15161c') else '#15161c'
 
 
+def media(world):
+    return any(k in world for k in ('image', 'clip', 'engine'))
+
+
 def load(path):
     """The film with every choice made: this is what the page and the sound read."""
     path = pathlib.Path(path).resolve()
@@ -76,16 +83,22 @@ def load(path):
     if unknown:
         raise FilmError(f'unknown setting: {", ".join(sorted(unknown))}')
     size = raw.get('size', '9:16')
-    if size not in SIZES:
-        raise FilmError(f'size {size!r}: use one of {", ".join(SIZES)}')
+    if isinstance(size, list) and len(size) == 2 and all(isinstance(v, int) and 240 <= v <= 4096 and v % 2 == 0 for v in size):
+        shape = tuple(size)
+    elif isinstance(size, str) and size in SIZES:
+        shape = SIZES[size]
+    else:
+        raise FilmError(f'size {size!r}: use one of {", ".join(SIZES)}, or [width, height] in even pixels')
     bpm = float(raw.get('bpm', 120))
     if not 96 <= bpm <= 132:
         raise FilmError(f'bpm {bpm:g}: the gestures need 96 to 132; count a slower or faster track in double or half time')
     file = lambda name: name if pathlib.Path(name).is_absolute() else str(path.parent / name)
 
     worlds, seen = {}, []
+    bare = {json.dumps(b.get('world')) for b in raw.get('boards', []) if b.get('act') == 'scene'}
 
     def world(spec):
+        key = json.dumps(spec)
         if isinstance(spec, dict):
             name = f'w{len(worlds)}'
         elif spec in raw.get('worlds', {}):
@@ -94,11 +107,25 @@ def load(path):
             name = spec
         if name in worlds:
             return name
-        if isinstance(spec, dict) and 'image' in spec:
+        if isinstance(spec, dict) and ('clip' in spec or 'engine' in spec):
+            odd = set(spec) - {'clip', 'engine', 'params', 'from', 'shade', 'type'}
+            if odd:
+                raise FilmError(f'world {name}: unknown {", ".join(sorted(odd))}')
+            shade = spec.get('shade', 0.0 if key in bare else 0.35)
+            worlds[name] = {'tones': ['#000000'] * 4, 'type': spec.get('type', '#ffffff'), 'shade': float(shade), 'from': float(spec.get('from', 0)), 'auto': not {'type', 'shade'} & set(spec)}
+            if 'clip' in spec:
+                if not os.path.isfile(file(spec['clip'])):
+                    raise FilmError(f'clip not found: {file(spec["clip"])}')
+                worlds[name]['clip'] = file(spec['clip'])
+            else:
+                if spec['engine'] not in ENGINES:
+                    raise FilmError(f'no engine {spec["engine"]!r}; assets/engines/menu.py lists them')
+                worlds[name].update(engine=spec['engine'], params=spec.get('params', {}))
+        elif isinstance(spec, dict) and 'image' in spec:
             image = file(spec['image'])
             if not os.path.isfile(image):
                 raise FilmError(f'picture not found: {image}')
-            worlds[name] = {'tones': ['#000000'] * 4, 'type': spec.get('type', '#ffffff'), 'image': image, 'shade': float(spec.get('shade', 0.35))}
+            worlds[name] = {'tones': ['#000000'] * 4, 'type': spec.get('type', '#ffffff'), 'image': image, 'shade': float(spec.get('shade', 0.0 if key in bare else 0.35)), 'auto': not {'type', 'shade'} & set(spec)}
         elif isinstance(spec, dict) and 'tones' in spec:
             if len(spec['tones']) != 4:
                 raise FilmError(f'world {name}: four tones, got {len(spec["tones"])}')
@@ -119,20 +146,28 @@ def load(path):
         act, where = b.get('act'), f'board {i + 1}'
         if act not in ACTS:
             raise FilmError(f'{where}: act {act!r} does not exist; use one of {", ".join(ACTS)}')
-        strange = set(b) - {'act', 'word', 'world', 'then', 'beats', 'list', 'half', 'sub', 'logo', 'glass', 'low'}
+        strange = set(b) - {'act', 'word', 'world', 'then', 'beats', 'list', 'half', 'sub', 'logo', 'glass', 'low', 'to', 'at'}
         if strange:
             raise FilmError(f'{where}: unknown {", ".join(sorted(strange))}')
         word = b.get('word', '')
-        if not word and not b.get('logo'):
+        if not word and not b.get('logo') and act != 'scene':
             raise FilmError(f'{where}: no word')
-        if '\n' in word and act not in ('say', 'sign'):
-            raise FilmError(f'{where}: only say and sign take more than one line')
+        if '\n' in word and act not in ('say', 'sign', 'swipe', 'scene'):
+            raise FilmError(f'{where}: only say, sign, swipe and scene take more than one line')
         if act == 'sign' and i != len(raw['boards']) - 1:
             raise FilmError(f'{where}: sign is the last board')
         if act == 'join' and len(word) < 3:
             raise FilmError(f'{where}: join needs a word that can be split')
         if act == 'pick' and len(b.get('list', [])) < 3:
             raise FilmError(f'{where}: pick needs a list of at least three; the first one is chosen')
+        if act == 'check' and len(b.get('list', [])) != 3:
+            raise FilmError(f'{where}: check needs a list of exactly three')
+        if act == 'compare' and not b.get('to'):
+            raise FilmError(f'{where}: compare needs "to", the word that takes over')
+        if act == 'count' and not any(c.isdigit() for c in word):
+            raise FilmError(f'{where}: count needs a number')
+        if 'at' in b and not (isinstance(b['at'], list) and len(b['at']) == 2 and all(0 <= v <= 1 for v in b['at'])):
+            raise FilmError(f'{where}: "at" is a place in the frame, [across, down] from 0 to 1')
         if b.get('logo') and not os.path.isfile(file(b['logo'])):
             raise FilmError(f'{where}: logo not found: {file(b["logo"])}')
 
@@ -146,24 +181,24 @@ def load(path):
                 raise FilmError(f'{where}: the same world as the board before; the way out would open on nothing')
             first = world(next_world())
         then = None
-        if act in ('switch', 'zoom'):   # these two change the light inside the board
+        if act in ('switch', 'zoom', 'compare'):   # these two change the light inside the board
             then = world(b['then']) if 'then' in b else world(next_world())
             if then == first:
                 then = world(next_world())
         seen.append(then or first)
         # Longer text is held longer: about 14 letters a second after the first look, in whole beats, before the gesture.
-        text = word.replace('\n', ' ') + ' ' + b.get('sub', '')
+        text = ' '.join([word.replace('\n', ' '), b.get('sub', ''), *(b.get('list', []) if act == 'check' else [])])
         spec = ACTS[act]
-        have = min((v for v in spec['hits'].values() if v), default=0) if act != 'say' else spec['beats'] - 1.4
+        have = (max if act in ('check', 'pop', 'countdown') else min)((v for v in spec['hits'].values() if v), default=0) if act not in ('say', 'scene') else spec['beats'] - 1.4
         extra = 0 if act == 'sign' else max(0, math.ceil((0.35 + len(text.strip()) / 14) * bpm / 60 - have - 0.4))
         length = spec['beats'] + extra
         if 'beats' in b:
-            if b['beats'] < spec['beats']:
+            if b['beats'] < (2 if act == 'scene' else spec['beats']):
                 raise FilmError(f'{where}: {act} needs at least {spec["beats"]} beats')
-            length, extra = b['beats'], min(extra, b['beats'] - spec['beats'])
-        board = {'act': act, 'word': word, 'world': first, 'then': then, 'length': length, 'extra': 0 if act in ('sign', 'say') else extra,
+            length, extra = b['beats'], max(0, min(extra, b['beats'] - spec['beats']))
+        board = {'act': act, 'word': word, 'world': first, 'then': then, 'length': length, 'extra': 0 if act in ('sign', 'say', 'scene') else extra,
                  'accent': raw.get('accent', '#ff3f80')}
-        for key in ('list', 'half', 'sub', 'glass', 'low'):
+        for key in ('list', 'half', 'sub', 'glass', 'low', 'to', 'at'):
             if key in b:
                 board[key] = b[key]
         if b.get('logo'):
@@ -174,7 +209,7 @@ def load(path):
         liquid = LIQUID
     if not liquid:   # the film's own colours, those that stand out on the last board
         ground = worlds[boards[-1]['world']]['tones'][0]
-        shades = [t for n in dict.fromkeys(seen) if 'image' not in worlds[n] for t in (worlds[n]['tones'][0], worlds[n]['tones'][3])]
+        shades = [t for n in dict.fromkeys(seen) if not media(worlds[n]) for t in (worlds[n]['tones'][0], worlds[n]['tones'][3])]
         liquid = [t for t in dict.fromkeys(shades) if contrast(t, ground) >= 2.2 and (luminance(ground) > 0.3 or luminance(t) > luminance(ground))] or [worlds[boards[-1]['world']]['type'], raw.get('accent', '#ff3f80')]
     for t in liquid:
         from_colour(t)
@@ -182,8 +217,8 @@ def load(path):
     font = file(raw['font']) if raw.get('font') else str(FONT)
     if not os.path.isfile(font):
         raise FilmError(f'font not found: {font}')
-    return {'size': list(SIZES[size]), 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
-            'blur': raw.get('blur', 8), 'boards': boards}
+    return {'size': list(shape), 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
+            'blur': raw.get('blur', 8), 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
 
 
 def times(film):
@@ -200,16 +235,50 @@ def warnings(film):
     for i, b in enumerate(film['boards'], 1):
         for name in filter(None, (b['world'], b['then'])):
             w = film['worlds'][name]
-            if 'image' not in w and min(contrast(w['type'], t) for t in w['tones']) < 1.9:
+            if not media(w) and min(contrast(w['type'], t) for t in w['tones']) < 1.9:
                 out.append(f'board {i}: type is hard to read on {name}')
-        if len(b['word'].replace('\n', '')) > 14 and b['act'] not in ('say', 'sign'):
+        if len(b['word'].replace('\n', '')) > (18 if b['act'] == 'type' else 14) and b['act'] not in ('say', 'sign'):
             out.append(f'board {i}: "{b["word"]}" is long and will be small; one verb is stronger')
         if i > 1 and film['boards'][i - 2]['act'] == b['act'] and b['act'] != 'say':
             out.append(f'board {i}: {b["act"]} twice in a row')
     return out
 
 
-def build(film, folder):
+def seconds_seen(film, name):
+    """How long a moving world is on screen: from half a second before its board, when it opens, to the end of that board."""
+    return max(r['end'] - r['start'] for r in times(film) if name in (r['world'], r['then'])) + 0.5
+
+
+def clip_frames(film, name, width, cache):
+    """The pictures of a moving world, at the film's size and 30 a second. A scene of an engine is rendered once and kept."""
+    w, long = film['worlds'][name], seconds_seen(film, name)
+    wide, tall = width, round(width * film['size'][1] / film['size'][0] / 2) * 2
+    source, start = w.get('clip'), w['from']
+    if 'engine' in w:
+        plan = {'schema': 'film-plan/1', 'fps': 30, 'size': {'width': wide, 'height': tall}, 'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]}
+        cache.mkdir(parents=True, exist_ok=True)
+        source, start = cache / f"{w['engine']}-{hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:12]}.mp4", 0
+        if not source.exists():
+            if not (ASSETS / 'engines/node_modules').is_dir():
+                raise SystemExit(f'A scene of the engine {w["engine"]} needs its packages once: npm ci --ignore-scripts in {ASSETS / "engines"}')
+            print(f'drawing {long:.1f} s of {w["engine"]}, kept in {cache}', file=sys.stderr)
+            (cache / 'plan.json').write_text(json.dumps(plan))
+            run(['node', ASSETS / 'engines/kit/compose.mjs', cache / 'plan.json', '--out', source])
+    with tempfile.TemporaryDirectory() as tmp:
+        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps=30,scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, pathlib.Path(tmp) / '%05d.jpg'])
+        pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(pathlib.Path(tmp).glob('*.jpg'))]
+    if not pictures:
+        raise SystemExit(f'nothing to show in {source} from {start} s')
+    return pictures
+
+
+def brightness(data):
+    """How light the part of a picture behind the words is, 0 to 1."""
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-vf', 'scale=20:20:flags=area,crop=16:8:2:5,scale=1:1:flags=area,format=gray', '-frames:v', '1', '-f', 'rawvideo', '-'], input=data, capture_output=True, check=True).stdout
+    return out[0] / 255
+
+
+def build(film, folder, width=None, cache=None):
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     page = json.loads(json.dumps(film))
@@ -221,6 +290,17 @@ def build(film, folder):
             file = pathlib.Path(thing[key])
             thing[key] = f'data:{mimetypes.guess_type(file.name)[0] or "image/png"};base64,{base64.b64encode(file.read_bytes()).decode()}'
     page.pop('font')
+    moving = {n: clip_frames(film, n, width or film['size'][0], pathlib.Path(cache or film['cache'])) for n, w in film['worlds'].items() if 'clip' in w or 'engine' in w}
+    (folder / 'clips.js').write_text(f'window.GESTURE_CLIPS = {json.dumps(moving)};\n')
+    page.pop('cache')
+    for name, w in page['worlds'].items():   # a light picture gets dark type and a white veil, a dark one light type and a dark veil
+        if w.pop('auto', False):
+            shown = [moving[name][0], moving[name][-1]] if name in moving else [w['image']] if not w['image'].startswith('data:image/svg') else []
+            if shown and sum(brightness(base64.b64decode(p.split(',')[1])) for p in shown) / len(shown) > 0.55:
+                w['type'], w['shade'] = '#14151c', -w['shade']
+    for w in page['worlds'].values():
+        for k in ('clip', 'engine', 'params', 'from'):
+            w.pop(k, None)
     safe = lambda x: json.dumps(x, ensure_ascii=False).replace('</', '<\\/')
     text = (HERE / 'page.html').read_text()
     for key, value in {'W': film['size'][0], 'H': film['size'][1], 'EXT': ext, 'SECONDS': f'{times(film)[-1]["end"]:g}', 'ACTS': safe({'acts': ACTS}), 'FILM': safe(page)}.items():
@@ -248,7 +328,7 @@ def render(film, out, width, jobs, blur, silent):
     frames = round(times(film)[-1]['end'] * 30)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        page = build(film, tmp / 'page')
+        page = build(film, tmp / 'page', width)
         edges = [round(frames * i / jobs) for i in range(jobs + 1)]
         parts = [tmp / f'part{i}.mp4' for i in range(jobs)]
         with ThreadPoolExecutor(jobs) as pool:
@@ -274,6 +354,8 @@ def main():
     p.add_argument('--blur', type=int)
     p.add_argument('--every', type=float, default=0.5)
     p.add_argument('--at')
+    p.add_argument('--frame', help='WIDTHxHEIGHT instead of the size of the film (the engine renderer uses it)')
+    p.add_argument('--cache', help='folder for scenes of other engines; default .gesture-scenes beside the film')
     p.add_argument('--silent', action='store_true')
     p.add_argument('--effects', action='store_true')
     a = p.parse_args()
@@ -284,12 +366,16 @@ def main():
     if not a.film or (a.do != 'plan' and not a.out):
         p.error('give the film and where to write')
     film = load(a.film)
+    if a.frame:
+        film['size'] = [int(v) for v in a.frame.split('x')]
+    if a.cache:
+        film['cache'] = a.cache
     for w in warnings(film):
         print('CHECK', w)
     rows = times(film)
     if a.do == 'plan':
         for r in rows:
-            word = r['word'].replace('\n', ' / ') or pathlib.Path(r['logo']).name
+            word = r['word'].replace('\n', ' / ') or pathlib.Path(r.get('logo', '')).name
             print(f'{r["start"]:6.2f} to {r["end"]:6.2f}  {r["act"]:9} {word:24} {r["world"]}{" > " + r["then"] if r["then"] else ""}   ' + ', '.join(f'{k} {v:.2f}' for k, v in r['hit'].items()))
         print(f'{rows[-1]["end"]:.2f} s, {film["bpm"]:g} bpm, {film["size"][0]} x {film["size"][1]}')
     elif a.do == 'build':
@@ -304,7 +390,7 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
         moments = [float(x) for x in a.at.split(',')] if a.at else [a.every * (i + 0.5) for i in range(int(rows[-1]['end'] / a.every))]
         with tempfile.TemporaryDirectory() as tmp:
-            page = build(film, pathlib.Path(tmp) / 'page')
+            page = build(film, pathlib.Path(tmp) / 'page', a.size or 540)
             text = page.read_text().replace('</body>', f'<script>const moments = {json.dumps(moments)}; {{ const f = window.renderFrame; window.renderFrame = t => f(moments[Math.round(t * 30)]); }}</script></body>')
             page.write_text(text)
             clip = pathlib.Path(tmp) / 'clip.mp4'

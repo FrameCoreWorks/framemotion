@@ -7883,6 +7883,80 @@
           "about": "the film's length in seconds; 0 = the film's own seconds, or 2 s after its last cue"
         }
       }
+    },
+    {
+      "id": "word-gestures",
+      "title": "Word gestures: one word at a time, acted out by a glass control (press, switch, compare, type, count, tick, swipe, unlock and more), and every gesture opens the next scene",
+      "group": "text-titles-logos",
+      "about": "Each word is acted out by a glass control: pressed, swiped, counted. The gesture opens the next scene, even another engine's.",
+      "good_for": [
+        "title",
+        "logo"
+      ],
+      "inputs": [
+        "text"
+      ],
+      "status": "ready",
+      "kind": "canvas",
+      "adapter": "renderFrame",
+      "capture": "#film",
+      "sources": [],
+      "blocks": [],
+      "build": {
+        "tool": "gestures",
+        "example": "examples/verbs.json"
+      },
+      "size": {
+        "width": 1080,
+        "height": 1920
+      },
+      "fps": 30,
+      "duration": "page",
+      "readme": "../gesture-kit/README.md",
+      "params": {
+        "film": {
+          "type": "string",
+          "default": "",
+          "about": "a film file of the kit (gesture-kit/README.md); empty and no boards plays the bundled example"
+        },
+        "boards": {
+          "type": "array",
+          "items": "object",
+          "default": [],
+          "maxItems": 40,
+          "timing": true,
+          "about": "the boards themselves instead of a file: [{\"act\": \"press\", \"word\": \"Order.\"}, ...]; gestures.py acts lists the acts"
+        },
+        "bpm": {
+          "type": "number",
+          "default": 120,
+          "min": 96,
+          "max": 132,
+          "timing": true,
+          "about": "the beat; every gesture lands on it"
+        },
+        "look": {
+          "type": "array",
+          "default": [],
+          "maxItems": 12,
+          "about": "worlds used in turn: ready names (ink, blue, butter, paper, plum, mint, pink, night, tomato ...), #rrggbb colours, or your own from `worlds`"
+        },
+        "worlds": {
+          "type": "object",
+          "default": {},
+          "about": "your own backgrounds by name: a colour, four tones, {\"image\": path}, {\"clip\": path} or a live scene {\"engine\": id, \"params\": {}, \"from\": seconds}"
+        },
+        "font": {
+          "type": "string",
+          "default": "",
+          "about": "path to your font file; empty keeps the bundled one"
+        },
+        "accent": {
+          "type": "string",
+          "default": "",
+          "about": "#rrggbb a control lights up with; empty keeps pink"
+        }
+      }
     }
   ]
 }

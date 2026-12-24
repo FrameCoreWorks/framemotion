@@ -4,7 +4,7 @@ A reel in which every board is one verb, and a control everybody knows does to t
 
 ```bash
 cd assets/gesture-kit
-python3 gestures.py acts                                 # the eleven acts and what each is for
+python3 gestures.py acts                                 # the twenty acts and what each is for
 python3 gestures.py plan film.json                       # check it, times on the beat, hard-to-read colours
 python3 gestures.py frames film.json frames              # look at it before any render
 python3 gestures.py render film.json film.mp4 --size 540 # preview with sound
@@ -29,13 +29,29 @@ The kit's acts are marked with their names; the rest are ideas for a new act.
 | cut, save, half price (`cut`) | a glass wheel | the word is sliced and its halves slip | the halves open like a door |
 | multiply, share, more (`multiply`) | a drop that divides | one row becomes three, then the whole frame | the drops run together again and open |
 | fill, charge, raise, more (`level`) | liquid in a glass | the letters change colour where it covers them | it runs over and floods the frame |
+| before and after, instead of (`compare`) | a glass bar with a handle | one word gives way to the other | the bar carries the new world across |
+| ask, write, order by message (`type`) | a text field with a button | the message is typed letter by letter | the next scene opens from the button that sent it |
+| a price, a result, a year (`count`) | a counter behind glass | digits roll and stop from left to right | opens from the number |
+| done, included, three reasons (`check`) | boxes | three lines are ticked, one a beat | opens from the last box |
+| soon, start, last chance (`countdown`) | a ring that empties | three, two, one | the ring opens |
+| new, surprise, launch (`pop`) | a bubble | it is blown up in three breaths | it bursts and the next scene is behind it |
+| next, forget, no more (`swipe`) | the picture itself | it goes with the picture | the whole frame is a card, thrown aside |
+| unlock, access, yours (`unlock`) | a padlock | it is the padlock's body | the shackle springs, it lights up and opens |
 | a claim, a price, a date (`say`) | none, or a glass caption | lines come one after another | opens from the middle |
 | louder, faster | a slider | the filled part recolours the letters; at the top the word pushes past the frame | the last push carries the cut |
 | record, focus, notice | a camera frame | the word comes into focus when the marks lock | the cut comes with the shutter |
 | brighten, reveal | a brightness slider | the word turns from light to dark as the scene burns out | white is the next background |
-| ask, write, order by message | a text field | the answer is typed, not the word | the field stretches down and the reply pinches off as a card |
 
 Three to five boards for a message, eight to ten when the variety is the message. Alternate light and dark, calm and full: after two boards with a control in the middle, one that moves the whole frame (`turn`, `cut`, `multiply`, `level`). Put `level` where the next world is clearly lighter or darker, or its liquid is not seen. Never the same control twice; the same material (one glass, one light, one type) on all of them, so that it stays one film. Draw your own controls: no maker's status bar, icons, wallpaper or assistant ([brand-inspired requests](brand-inspired-requests.md)).
+
+## With other engines
+
+A gesture is the strongest seam between two engines: it says why the medium changes. The kit does it in both directions.
+
+- **A gesture opens onto another engine's scene**: give a board the world `{"engine": id, "params": {...}, "from": seconds}`. With the act `scene` the engine plays alone for some beats; with any other act its picture moves behind the glass. "Where to?" is typed and sent, and the button opens onto the city map; a bar is pushed across and the rainy street becomes a camp fire ([the trip](../assets/gesture-kit/examples/trip.json)).
+- **A few gesture boards inside a longer film** of other engines: a scene with the engine `word-gestures` in a [film plan](mixing-engines.md), with `boards` in its `params`.
+
+Choose the first when the words lead, the second when a story leads and needs one or two verbs. For a beat whose word names a hand's action, a choice, a comparison, a number to land on or an answer to be written, propose a gesture yourself, also when nobody asked for "gestures"; when no word acts, leave the kit out. The five rules of [one film from several engines](mixing-engines.md) hold: at most three media in 15 s, and a quiet or dark part of the engine's picture behind the word.
 
 ## One board, about 2.5 s
 

@@ -24,33 +24,47 @@ python3 gestures.py sound film.json touches.wav --effects   # only the touches, 
 python3 gestures.py build film.json project                 # index.html for HyperFrames
 ```
 
-Complete films: [nine verbs and a name](examples/verbs.json) (9:16, Polish, every act but `say`) and [an offer](examples/offer.json) (4:5, English, one brand family).
+Complete films: [nine verbs and a name](examples/verbs.json) (9:16, Polish), [a trip](examples/trip.json) (9:16, Polish, gestures that open onto scenes of three other engines), [a launch](examples/launch.json) (9:16, Polish, the lists, numbers and phone gestures) and [an offer](examples/offer.json) (4:5, English, one brand family).
+
+The kit is also the engine `word-gestures` in the [engine menu](../engines/README.md): `menu.py pick` and `cast` propose it, `render-engine.mjs` and `compose.mjs` play it (settings `film` or `boards`), so one plan can put it before or after any other engine. The engine draws no sound; for that, render here or lay `gestures.py sound` under the film.
 
 ## The film
 
 | Setting | Meaning |
 | --- | --- |
-| `size` | `9:16`, `4:5`, `1:1` or `16:9` |
+| `size` | `9:16`, `4:5`, `1:1`, `16:9` or `[width, height]` |
 | `bpm` | 96 to 132; all lengths are counted in beats |
 | `font` | path to a bold display font (TTF, OTF or WOFF2); default Bricolage Grotesque Bold |
 | `look` | worlds that take turns, in order; default nine ready ones |
 | `worlds` | your own named worlds, see below |
-| `accent` | light in the chosen bar of `pick` |
+| `accent` | the light in a control: the chosen bar, ticks, the send button, an opened padlock, a number that has landed |
 | `liquid` | up to five colours poured into the name; default the film's own colours that stand out on the last board |
 | `logo_colours` | `false` pours the liquid into a logo instead of its own colours |
 | `key` | key of the music, such as `D major` or `A minor` |
 | `blur` | pictures averaged per frame, default 8 |
 
-A **world** is a ready name (`tomato`, `ink`, `butter`, `blue`, `mint`, `plum`, `paper`, `pink`, `night`, `white`), a colour (`"#e30613"`: tones and readable type are made from it), `{"tones": [four colours], "type": "#ffffff"}` or a picture `{"image": "photo.jpg", "shade": 0.35, "type": "#ffffff"}`. A picture fills the frame and is seen through the glass; `shade` darkens it for the type.
+A **world** is a ready name (`tomato`, `ink`, `butter`, `blue`, `mint`, `plum`, `paper`, `pink`, `night`, `white`), a colour (`"#e30613"`: tones and readable type are made from it), `{"tones": [four colours], "type": "#ffffff"}` or a picture `{"image": "photo.jpg", "shade": 0.35, "type": "#ffffff"}`. A picture fills the frame and is seen through the glass; `shade` darkens it for the type (below 0: a white veil).
+
+A world may also **move**, behind the glass and through every gesture:
+
+- `{"clip": "shot.mp4", "from": 2}`: your footage from its second 2;
+- `{"engine": "reels-map-route", "params": {...}, "from": 2}`: a scene of another FrameMotion engine, with its settings from `menu.py show`. It is drawn once at the film's size and kept in `.gesture-scenes/` beside the film file (delete the folder when the film is done; keep it out of a repository). It needs the engines' packages: `npm ci --ignore-scripts` in `assets/engines`.
+
+A moving world starts half a second before its board, when the gesture opens it. Without `type` and `shade` the kit measures a picture or a moving world: a light one gets dark type and a white veil, a dark one white type and a dark veil; on a `scene` board without a word nothing covers it.
 
 ## The boards
 
-Every board: `act`, `word`, and if wanted `world` and `beats` (longer than the act's own length holds the end). Longer words get more beats before the touch by themselves. `gestures.py acts` prints what each act does.
+Every board: `act`, `word`, and if wanted `world` and `beats` (longer than the act's own length holds the end). Longer words get more beats before the touch by themselves. `at`: `[across, down]`, 0 to 1, is the point where the way out of a `say` or `scene` opens, so that the next world comes out of something in the picture. `gestures.py acts` prints what each act does.
 
 | Act | Its own settings |
 | --- | --- |
-| `press`, `turn`, `cut`, `multiply`, `level` | none |
+| `press`, `turn`, `cut`, `multiply`, `level`, `countdown`, `pop`, `swipe`, `unlock` | none |
 | `switch`, `zoom` | `then`: the world after the touch |
+| `compare` | `to`: the word that takes over; `then`: its world |
+| `type` | the word is the whole message, up to about 16 letters |
+| `count` | `word` with digits (`1 250 zł`, `-30%`), `sub`; the digits roll, everything else stands |
+| `check` | `list`: exactly three lines, ticked one a beat |
+| `scene` | no word needed; `beats` from 2; with a word it is a glass caption (`low: true` by default) |
 | `join` | `half`: letters in the first drop |
 | `pick` | `list`: at least three; the first is the one chosen |
 | `say` | lines with `\n`, `sub` for a small line, `glass: true` for a caption, `low: true` to place it lower on a photo |
@@ -66,4 +80,4 @@ It then works with every other act, size and look. `tests/gesture_kit_test.py` i
 
 ## Evidence
 
-2026-12-24, Linux container, Chromium with software WebGL. Both examples rendered at 540 wide with 6 pictures per frame and 2 jobs: 33.5 s in 5 min 9 s, 24.2 s in 2 min 56 s; frames looked at every 0.5 s, motion activity PASS (0 % still), sound -13.9 and -13.8 LUFS with true peak -1.6 and -1.5 dB, touches at 0 ms from their frames by the score. A third film (16:9, photo background, another font, an SVG logo) was looked at as frames only. HyperFrames `lint` and `render`, 1:1, a full-width render, a Mac, and a human listener: NOT_RUN.
+2026-12-24, Linux container, Chromium with software WebGL, 540 wide, 6 pictures per frame. `trip.json` (27.9 s, three other engines) rendered in 6 min 28 s with 3 jobs, their scenes included; every 0.5 s and every gesture looked at; sound -14.1 LUFS, true peak -1.4 dB, touches at 0 ms from their frames by the score. `launch.json` looked at every 0.4 s and at its gestures. A film plan with `fluid-ink`, `word-gestures` and `reels-map-route` was joined by `compose.mjs --sheet`. `verbs.json` and `offer.json` were rendered with the first version of the kit and checked as frames since. HyperFrames `lint` and `render`, 1:1, a full-width render, a Mac, and a human listener: NOT_RUN.

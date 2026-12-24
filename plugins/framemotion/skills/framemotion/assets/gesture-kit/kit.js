@@ -30,19 +30,36 @@
   // ------------------------------------------------------------ type
   const ink = document.createElement('canvas'), pen = ink.getContext('2d', { willReadFrequently: true });
   const font = px => `700 ${px}px "Display", system-ui, sans-serif`;
-  const width = (s, px) => { pen.font = font(px); return pen.measureText(s).width; };
+  const set_ = px => { pen.font = font(px); pen.letterSpacing = `${(-0.018 * px).toFixed(2)}px`; };   // large type is set a little tighter
+  const width = (s, px) => { set_(px); return pen.measureText(s).width; };
   const fit = (s, max, px) => Math.min(px, px * max / width(s, px));               // the largest size at which it fits
   const type = (str, x, y, px, sx = 1, sy = 1, alpha = 1) => {
     if (alpha <= 0) return;
-    pen.save(); pen.globalAlpha *= alpha; pen.font = font(px); pen.textAlign = 'center'; pen.textBaseline = 'alphabetic';
+    pen.save(); pen.globalAlpha *= alpha; set_(px); pen.textAlign = 'center'; pen.textBaseline = 'alphabetic';
     pen.translate(x, y); pen.scale(sx, sy); pen.fillText(str, 0, px * 0.34); pen.restore();
+  };
+
+  // The same line, its letters rising one after another from time t = 0.
+  const rise = (str, x, y, px, t, sx = 1, sy = 1) => {
+    const all = width(str, px), each = Math.min(0.03, 0.22 / str.length);
+    if (t > each * str.length + 0.5) return type(str, x, y, px, sx, sy);
+    [...str].forEach((ch, i, a) => {
+      const from = width(a.slice(0, i).join(''), px), to = width(a.slice(0, i + 1).join(''), px), u = outCubic(seg(t, each * i, each * i + 0.42));
+      type(ch, x + sx * ((from + to) / 2 - all / 2), y + sy * px * 0.42 * (1 - u), px, sx, sy, seg(t, each * i, each * i + 0.2));
+    });
+  };
+  const stroke = (points, wide, u = 1) => {   // a line icon, drawn on as u goes from 0 to 1
+    if (u <= 0) return;
+    const long = points.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - points[i][0], q[1] - points[i][1]), 0);
+    pen.save(); pen.strokeStyle = '#fff'; pen.lineWidth = wide; pen.lineCap = pen.lineJoin = 'round'; if (u < 1) pen.setLineDash([long * u, long * 2]);
+    pen.beginPath(); points.forEach((q, i) => pen[i ? 'lineTo' : 'moveTo'](...q)); pen.stroke(); pen.restore();
   };
 
   // ------------------------------------------------------------ the acts. t: seconds on this board; c: word, D (length), hit (seconds of each hit), last, from (where the last touch was)
   const blank = c => ({
     pal0: c.world, pal1: c.next, zoom0: [540, CY, 1 + 0.03 * c.t, c.n], zoom1: [540, CY, 1, c.n + 1], hole: [540, CY, -10], wave: [540, CY, 0, 0],
-    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: '#ffffff', lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10],
-    spin: [540, CY, 0], blade: [0, 0, 0, 0], flood: [9000, 0], mute: 1, sign: [0, 0, 9000, 0], draw: () => {},
+    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: c.accent, lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10], lensLit: 0,
+    spin: [540, CY, 0], blade: [0, 0, 0, 0], flood: [9000, 0], card: [0, 0, 0, 0], split: [0, 0], mute: 1, sign: [0, 0, 9000, 0], draw: () => {},
   });
   // The way out most acts share: the next world opens from the point that was touched.
   const leave = (s, c, x, y, long = 0.4) => {
@@ -52,7 +69,7 @@
     return u;
   };
   // A word arrives: from a blur to sharp in 0.4 s. A control grows out of the last point of touch.
-  const arrive = (s, t, at = 0, long = 0.4) => { const u = outCubic(seg(t, at, at + long)); s.ink = [5 * (1 - u), seg(t, at, at + long * 0.5)]; return u; };
+  const arrive = (s, t, at = 0, long = 0.4, soft = 5) => { const u = outCubic(seg(t, at, at + long)); s.ink = [soft * (1 - u), seg(t, at, at + long * 0.5)]; return u; };
   const grown = (c, x, y, at = 0) => { const u = spring(c.t - at, 1.9, 0.62); return [mix(c.from[0], x, u), mix(c.from[1], y, u), Math.max(0, u)]; };
 
   const draw = {
@@ -62,7 +79,7 @@
       const [x, y, inn] = grown(c, 540, CY, 0.02), size = fit(c.word, 700, 190), run = c.last ? 0 : seg(t, up, c.D - 0.05), R = COVER * (0.2 * run + 0.8 * run * run), gone = c.last ? 0 : seg(t, up + 0.1, up + 0.34);
       arrive(s, t, 0.08);
       s.bodies = [[x, y + 10 * k, mix(60, 452, inn) * (1 - 0.055 * k), mix(60, 178, inn) * (1 - 0.13 * k), 178]];
-      s.glass = [1, seg(t, 0.02, 0.12) * (1 - gone), 1 + 0.05 * clamp(inn) - 0.10 * k, 0.3 * Math.max(0, held)];
+      s.tint = '#ffffff'; s.glass = [1, seg(t, 0.02, 0.12) * (1 - gone), 1 + 0.05 * clamp(inn) - 0.10 * k, 0.3 * Math.max(0, held)];
       s.hole = [540, CY, run > 0 ? R : -10]; s.wave = [540, CY, R, 105 * seg(R, 60, 320) * (1 - run)];
       s.draw = () => type(c.word, 540, 300 + 10 * k, size, (1 + 0.03 * k) * (1 + 0.25 * gone), (1 - 0.10 * k) * (1 + 0.25 * gone), 1 - gone);
       return s;
@@ -75,8 +92,8 @@
       arrive(s, t);
       if (on) s.pal0 = c.then; else { s.pal1 = c.then; s.mute = 0; s.hole = [tx, ty, run > 0 ? COVER * run * run + 90 * run : -10]; s.wave = [tx, ty, Math.max(0, s.hole[2]), 60 * Math.sin(Math.PI * run)]; }
       s.zoom1 = on ? s.zoom1 : s.zoom0;
-      s.bodies = [[540, ty, 262 * Math.max(0.3, inn), 138 * Math.max(0.3, inn), 138]]; s.glass = [1, seg(t, 0.12, 0.25), 1, 0.55 * seg(t, snap - 0.05, snap + 0.1)];
-      s.lens = [tx, ty, 106 * inn * (1 + 0.42 * speed) + 1, 106 * inn * (1 - 0.16 * speed) + 1]; s.lensOpt = [Math.min(s.lens[2], s.lens[3]), seg(t, 0.16, 0.3), 1.02, -10];
+      s.bodies = [[540, ty, 262 * Math.max(0.3, inn), 138 * Math.max(0.3, inn), 138]]; s.tint = '#ffffff'; s.glass = [1, seg(t, 0.12, 0.25), 1, 0.4 * seg(t, snap - 0.05, snap + 0.1)];
+      s.lens = [tx, ty, 106 * inn * (1 + 0.42 * speed) + 1, 106 * inn * (1 - 0.16 * speed) + 1]; s.lensOpt = [Math.min(s.lens[2], s.lens[3]), seg(t, 0.16, 0.3), 1.02, -10]; s.lensLit = 0;
       if (on) leave(s, c, tx, ty);
       s.draw = () => {
         const px = fit(c.word, 860, 210), all = width(c.word, px); let left = 540 - all / 2;
@@ -125,11 +142,11 @@
       const s = blank(c), t = c.t, at = c.hit.turn, once = spring(t - at, 1.05, 0.72), wind = c.last ? 0 : seg(t, c.D - 0.6, c.D), [x, y, inn] = grown(c, 540, KNOB);
       const angle = 2 * Math.PI * once - 0.16 * Math.sin(Math.PI * seg(t, at - 0.3, at)) - 0.2 * Math.sin(Math.PI * clamp(wind * 1.6)) + 0.9 * Math.PI * Math.pow(wind, 3.5);
       s.spin = [540, KNOB, angle]; s.bodies = [[x, y, 190 * inn + 1, 190 * inn + 1, 200]]; s.glass = [1, seg(t, 0, 0.1), 1.04 + 0.05 * Math.sin(Math.PI * clamp(once)), 0];
-      s.box = [540, 860, 1080, 1000]; const come = arrive(s, t, 0.05); leave(s, c, 540, KNOB, 0.34);
+      s.box = [540, 860, 1080, 1000]; const come = outCubic(seg(t, 0.05, 0.45)); leave(s, c, 540, KNOB, 0.34);
       s.draw = () => {
-        type(c.word, 540, 310, fit(c.word, 800, 250));
+        rise(c.word, 540, 310, fit(c.word, 800, 250), t);
         for (let i = 0; i < 24; i++) { pen.save(); pen.translate(540, KNOB - 360); pen.rotate(i * Math.PI / 12); pen.globalAlpha = (i ? 0.55 : 1) * seg(come * 24, i, i + 3); pen.beginPath(); pen.roundRect(-4, -246, 8, i % 6 ? 18 : 30, 4); pen.fill(); pen.restore(); }
-        pen.beginPath(); pen.arc(540, KNOB - 360 - 118, 20, 0, 7); pen.fill();
+        pen.beginPath(); pen.roundRect(540 - 9, KNOB - 360 - 122, 18, 62, 9); pen.fill();
       };
       return s;
     },
@@ -139,15 +156,15 @@
       const s = blank(c), t = c.t, list = c.list, n = list.length, land = c.hit.land, run = seg(t, 0.1, land), Y = CY + 90;
       const at = Math.max(1, Math.round(12 / n)) * n * (1 - Math.pow(1 - run, 2.6)) - 0.16 * ring(t - land, 3, 8), sure = outCubic(seg(t, land + 0.12, land + 0.3)), pop = 1 + 0.05 * ring(t - land - 0.12, 2.6, 6);
       const o1 = c.last ? 0 : seg(t, c.D - 0.45, c.D), o = o1 * o1 * (3 - 2 * o1), [x, y, inn] = grown(c, 540, Y);
-      s.bodies = [[x, y, mix(60, 440, inn) * pop, mix(60, 112, inn) * pop, 112]]; s.glass = [1, seg(t, 0, 0.1), 1.12, 1.9 * sure]; s.tint = c.accent;
+      s.bodies = [[x, y, mix(60, 440, inn) * pop, mix(60, 112, inn) * pop, 112]]; s.glass = [1, seg(t, 0, 0.1), 1.12, 1.9 * sure]; 
       if (o1 > 0) { s.lens = [540, Y, 440 + (COVER - 440) * o, 112 + (COVER - 112) * o]; s.lensOpt = [112 + 200 * o, 1, 1, (COVER + 300) * Math.pow(o1, 0.8) - 10]; }
-      s.box = [540, CY, 1080, 1300]; arrive(s, t);
+      s.box = [540, CY, 1080, 1300];
       s.draw = () => {
-        type(c.word, 540, 650 - 330, fit(c.word, 800, 200));
+        rise(c.word, 540, 650 - 345, fit(c.word, 800, 200), t);
         for (let i = -3; i <= 3; i++) {
-          const k = Math.round(at) + i, u = (k - at) * 0.44; if (Math.abs(u) > 1.45) continue;
+          const k = Math.round(at) + i, u = (k - at) * 0.54; if (Math.abs(u) > 1.45) continue;
           const w = list[((k % n) + n) % n], mid = Math.abs(k - at) < 0.5;
-          type(w, 540, Y - CY + 650 + 330 * Math.sin(u), fit(w, 640, 130), 0.75 + 0.25 * Math.cos(u), Math.cos(u), Math.pow(Math.cos(u), 1.5) * (mid ? 1 : 0.55 * (1 - 0.6 * sure)));
+          type(w, 540, Y - CY + 650 + 345 * Math.sin(u), fit(w, 640, 124), 0.75 + 0.25 * Math.cos(u), Math.cos(u), Math.pow(Math.cos(u), 1.5) * (mid ? 1 : 0.62 * (1 - 0.5 * sure)));
         }
       };
       return s;
@@ -156,26 +173,25 @@
     cut(c) {
       const s = blank(c), t = c.t, at = c.hit.cut, run = inOut(seg(t, at, at + 0.34)), slope = -0.16, part = c.last ? 0 : inCubic(seg(t, c.D - 0.45, c.D)), slip = spring(t - at - 0.24, 2.2, 0.5), side = 540 - HALF[0];
       const back = Math.sin(Math.PI * seg(t, at - 0.22, at)), wait = outCubic(seg(t, 0.1, 0.45)), start = Math.max(60, side + 60), x = mix(mix(c.from[0], start, wait) - 34 * back, 540 + HALF[0] + 160, run);
-      const come = arrive(s, t, 0.02);
       s.lens = [x, mix(c.from[1], CY + (x - 540) * slope, Math.max(wait, run)), 120 * (1 + 0.35 * Math.sin(Math.PI * run)) * Math.max(0.02, wait), 120 * (1 - 0.12 * Math.sin(Math.PI * run)) * Math.max(0.02, wait)];
-      s.lensOpt = [Math.min(s.lens[2], s.lens[3]), t > 0.1 && run < 1 ? 1 : 0, 1.3, -10];
+      s.lensOpt = [Math.min(s.lens[2], s.lens[3]), t > 0.1 && run < 1 ? 1 : 0, 1.3, -10]; s.lensLit = 1.3;
       s.blade = [slope, t > at ? 24 + (COVER + 100) * part : 0, t > at ? 48 * slip : 0, run >= 1 ? 9000 : x];
-      s.draw = () => type(c.word, 540, 300, fit(c.word, 820, 330), 0.9 + 0.1 * come, 0.9 + 0.1 * come);
+      s.draw = () => rise(c.word, 540, 300, fit(c.word, 820, 330), t);
       return s;
     },
 
     // One drop becomes two, four, eight; with every split the word has more rows. At the end the drops run together again.
     multiply(c) {
       const s = blank(c), t = c.t, step = [c.hit.one, c.hit.two, c.hit.three].map(a => spring(t - a, 2.3, 0.55)), fly = c.last ? 0 : inOut(seg(t, c.D - 0.55, c.D - 0.2)), [x, y, inn] = grown(c, 540, CY, 0.1);
-      const come = arrive(s, t, 0.05), r = (mix(150, 100, clamp(step[0])) - 12 * clamp(step[1]) - 14 * clamp(step[2])) * Math.max(0.02, inn) * (1 + 0.2 * fly), bit = (i, k) => (i >> k & 1 ? 1 : -1);
+      const r = (mix(150, 96, clamp(step[0])) - 14 * clamp(step[1]) - 18 * clamp(step[2])) * Math.max(0.02, inn) * (1 + 0.2 * fly), bit = (i, k) => (i >> k & 1 ? 1 : -1);
       for (let i = 0; i < 8; i++) {
         if ([0, 1, 2].some(k => bit(i, k) > 0 && step[k] <= 0)) continue;
-        s.bodies.push([x + bit(i, 0) * 235 * step[0] * (1 - fly), y + (bit(i, 1) * 295 * step[1] + bit(i, 2) * 112 * step[2] + 10 * Math.sin(t * 2.2 + i * 1.7)) * (1 - fly), r, r, r]);
+        s.bodies.push([x + bit(i, 0) * 235 * step[0] * (1 - fly), y + (bit(i, 1) * 308 * step[1] + bit(i, 2) * 103 * step[2] + 10 * Math.sin(t * 2.2 + i * 1.7)) * (1 - fly), r, r, r]);
       }
-      s.glass = [70, seg(t, 0.1, 0.2), 1.32, 0]; s.box = [540, MID[1], 1080, Math.ceil(HALF[1] * 2)]; leave(s, c, 540, CY, 0.3);
+      s.glass = [70, seg(t, 0.1, 0.2), mix(1.32, 1.12, clamp(step[1])), 0]; s.box = [540, MID[1], 1080, Math.ceil(HALF[1] * 2)]; leave(s, c, 540, CY, 0.3);
       s.draw = () => {
-        const px = fit(c.word, 860, 215), y0 = CY - MID[1] + s.box[3] / 2; type(c.word, 540, y0, px, 0.9 + 0.1 * come, 0.9 + 0.1 * come);
-        [1, 2, 5].forEach((far, i) => { if (step[i] > 0) for (let k = [1, 2, 3][i]; k <= far; k++) for (const d of [-1, 1]) type(c.word, 540, y0 + d * 205 * mix(k - 1, k, step[i]), px, 1, clamp(step[i]), 0.42 * clamp(step[i])); });
+        const px = fit(c.word, 860, 215), y0 = CY - MID[1] + s.box[3] / 2; rise(c.word, 540, y0, px, t);
+        [1, 2, 5].forEach((far, i) => { if (step[i] > 0) for (let k = [1, 2, 3][i]; k <= far; k++) for (const d of [-1, 1]) type(c.word, 540, y0 + d * 205 * mix(k - 1, k, step[i]), px, 1, clamp(step[i]), 0.36 * clamp(step[i])); });
       };
       return s;
     },
@@ -187,15 +203,139 @@
       s.pal1 = c.next; s.mute = 0; s.zoom1 = [540, CY, 1, c.n + 1]; const come = arrive(s, t, 0.05), gone = seg(t, c.D - 0.3, c.D - 0.06), top = MID[1] - HALF[1] - 60, low = MID[1] + HALF[1] + 60;
       if (over <= 0) s.flood = [mix(CY + H + 40, CY - H * 0.62, up) - 14 * k, 1]; else s.flood = [Math.min(mix(low, top, inOut(over)), mix(CY - H * 0.62, CY - H - 40, clamp(over * 2))), over < 0.45 ? 2 : 3, mix(low, top, inOut(over)), 0];
       s.ink = [s.ink[0] + 5 * gone, s.ink[1] * (1 - gone)];
-      s.draw = () => { const z = (0.9 + 0.1 * come) * (1 + 0.10 * up); type(c.word, 540, 300, fit(c.word, 620, 200), z, z); };
+      s.draw = () => { const z = (0.9 + 0.1 * come) * (1 + 0.10 * up); type(c.word, 540, 300, fit(c.word, 610, 210), z, z); };
       return s;
+    },
+
+    // Two words for one thing: the glass bar is pushed across, first half way, then all the way.
+    compare(c) {
+      const s = blank(c), t = c.t, { half, over } = c.hit, a = inOut(seg(t, 0.12, half)), b = inOut(seg(t, over - 0.06, over + 0.5)), L = 540 - HALF[0] - 120, R = 540 + HALF[0] + 120, on = b >= 1, Y = CY + 250;
+      const x = mix(mix(L, 540, a), R, b) - 24 * Math.sin(Math.PI * seg(t, over - 0.3, over - 0.05)), grip = 1 - 0.12 * Math.sin(Math.PI * seg(t, over - 0.25, over + 0.5));
+      if (on) { s.pal0 = c.then; leave(s, c, 540, CY); } else { s.pal1 = c.then; s.mute = 0; s.split = [x, 1]; }
+      s.zoom1 = on ? s.zoom1 : s.zoom0; s.box = [540, CY, 1080, 900];
+      s.bodies = on ? [] : [[x, MID[1], 9, HALF[1] + 60, 9]]; s.glass = [1, on ? 0 : 1, 1, 0];
+      s.lens = [x, Y, 82 * grip, 82 * grip]; s.lensOpt = [82 * grip, on ? 0 : seg(t, 0, 0.1), 1.0, -10];
+      s.draw = () => {
+        const cut = (from, to, f) => { pen.save(); pen.beginPath(); pen.rect(from, 0, to - from, 900); pen.clip(); f(); pen.restore(); }, big = w => fit(w, 860, 300), small = w => fit(w, 400, 150);
+        if (!on) cut(x, 1080, () => type(c.word, mix(540, 800, a), 450, mix(big(c.word), small(c.word), a), 1, 1, seg(t, 0, 0.15)));
+        cut(0, on ? 1080 : x, () => type(c.to, mix(280, 540, b), 450, mix(small(c.to), big(c.to), b)));
+        if (!on) for (const d of [-1, 1]) stroke([[x + d * 22, 700 - 20], [x + d * 42, 700], [x + d * 22, 700 + 20]], 9);
+      };
+      return s;
+    },
+
+    // A line is typed into a glass field and sent with its button.
+    type(c) {
+      const s = blank(c), t = c.t, send = c.hit.send, [x, y, inn] = grown(c, 540, CY), bx = 540 + 452 - 104, sent = outCubic(seg(t, send, send + 0.09)) * (1 - spring(t - send - 0.12, 3, 0.4)), go = seg(t, c.D - 0.42, c.D - 0.08);
+      const letters = [...c.word], shown = Math.round(letters.length * seg(t, 0.35, send - 0.4)), px = fit(c.word, 610, 104), text = letters.slice(0, shown).join('');
+      s.bodies = [[x, y, mix(60, 452, inn), mix(60, 104, inn) * (1 - 0.03 * sent), 104]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 0];
+      { const R = 72 * spring(t - 0.22, 2.4, 0.5) * (1 - 0.14 * sent) * (1 - (c.last ? 0 : inCubic(go))); s.lens = [mix(x, bx, clamp(inn)), y, R, R]; s.lensOpt = [Math.max(R, 1), R > 2 ? 1 : 0, 1.0, -10]; } s.lensLit = 0.35 + 1.4 * seg(t, send - 0.45, send - 0.25);
+      s.glass[1] *= 1 - (c.last ? 0 : go); leave(s, c, bx, CY, 0.36);
+      s.draw = () => {
+        const left = 540 - 452 + 66, up = c.last ? 0 : go;
+        pen.save(); pen.globalAlpha = 1 - up; set_(px); pen.textAlign = 'left'; pen.fillText(text, left, 300 + px * 0.34 - 90 * inCubic(up));
+        if (t > 0.2 && (seg(t, 0.35, send - 0.4) % 1 > 0 || (t * 1.9) % 1 < 0.55) && t < send) pen.fillRect(left + (text ? width(text, px) : 0) + 10, 300 - px * 0.48, 7, px * 0.96);
+        pen.restore();
+        const k = seg(t, 0.35, 0.55); pen.save(); pen.globalAlpha = 1 - (c.last ? 0 : go); stroke([[bx, 300 + 26], [bx, 300 - 26]], 11, k); stroke([[bx - 22, 300 - 5], [bx, 300 - 27], [bx + 22, 300 - 5]], 11, k); pen.restore();
+        if (c.sub) rise(c.sub, 540, 100, fit(c.sub, 780, 84), t);
+      };
+      return s;
+    },
+
+    // The digits of a number roll behind a glass bar and stop from left to right.
+    count(c) {
+      const s = blank(c), t = c.t, land = c.hit.land, [x, y, inn] = grown(c, 540, CY), hit = t - land, pop = 1 + 0.035 * ring(hit, 2.6, 6), chars = [...c.word], digits = chars.filter(ch => /\d/.test(ch)).length;
+      s.bodies = [[x, y, mix(60, 452, inn) * pop, mix(60, 176, inn) * pop, 110]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 1.5 * outCubic(seg(hit, 0, 0.2)) * (c.lit === false ? 0 : 1)];
+      s.box = [540, CY, 1080, 900]; leave(s, c, 540, CY);
+      s.draw = () => {
+        const wide = px => { set_(px); return Math.max(...[...'0123456789'].map(d => width(d, px))); }, one = px => ch => /\d/.test(ch) ? wide(px) : width(ch, px);
+        const total = chars.reduce((a, ch) => a + one(100)(ch), 0), px = Math.min(240, 690 / total * 100); let left = 540 - total * px / 200, n = 0;
+        pen.save(); pen.beginPath(); pen.roundRect(540 - 440, 450 - 158, 880, 316, 96); pen.clip();
+        for (const ch of chars) {
+          const w = one(px)(ch), mid = left + w / 2; left += w;
+          if (!/\d/.test(ch)) { type(ch, mid, 450, px, 1, 1, seg(t, 0.1, 0.3)); continue; }
+          const end = land - 0.11 * (digits - 1 - n), u = seg(t, 0.08, end), turns = Number(ch) + 10 * (1 + (n++ % 3)), at = turns * (1 - Math.pow(1 - u, 3)) - 0.06 * ring(t - end, 3, 9), low = Math.floor(at);
+          for (const k of [low, low + 1]) type(String(((k % 10) + 10) % 10), mid, 450 + (k - at) * px * 1.12, px, 1, 1, seg(t, 0.05, 0.2));
+        }
+        pen.restore();
+        if (c.sub) rise(c.sub, 540, 450 + 268, fit(c.sub, 820, 92), t - 0.25);
+      };
+      return s;
+    },
+
+    // Three things are ticked off, one a beat.
+    check(c) {
+      const s = blank(c), t = c.t, hits = [c.hit.one, c.hit.two, c.hit.three], rows = [-30, 145, 320], B = 58, left = Math.min(230, 500 - Math.max(...c.list.map(w => width(w, Math.min(...c.list.map(v => fit(v, 660, 124)))))) / 2);
+      const px = Math.min(...c.list.map(v => fit(v, 660, 124))); s.box = [540, CY, 1080, 1200]; s.glass = [1, seg(t, 0.05, 0.15), 1.0, 0];
+      s.bodies = rows.map((dy, i) => { const u = Math.max(0.02, spring(t - 0.1 - 0.08 * i, 2.2, 0.6)), k = 1 + 0.16 * ring(t - hits[i], 3, 6); return [left, CY + dy, B * u * k, B * u * k, 20, 0, 1.9 * outCubic(seg(t, hits[i], hits[i] + 0.12))]; });
+      leave(s, c, left, CY + rows[2]);
+      s.draw = () => {
+        rise(c.word, 540, 600 - 270, fit(c.word, 860, 200), t);
+        rows.forEach((dy, i) => {
+          const y = 600 + dy, u = outCubic(seg(t, 0.12 + 0.08 * i, 0.5 + 0.08 * i)); pen.save(); pen.globalAlpha = u * mix(0.6, 1, seg(t, hits[i], hits[i] + 0.12)); set_(px); pen.textAlign = 'left'; pen.fillText(c.list[i], left + B + 34 + 40 * (1 - u), y + px * 0.34); pen.restore();
+          stroke([[left - 23, y + 1], [left - 6, y + 19], [left + 25, y - 18]], 12, outCubic(seg(t, hits[i], hits[i] + 0.2)));
+        });
+      };
+      return s;
+    },
+
+    // Three, two, one: a glass ring empties; at zero it opens.
+    countdown(c) {
+      const s = blank(c), t = c.t, hits = [c.hit.three, c.hit.two, c.hit.one, c.hit.go], Y = CY + 70, k = hits.filter(h => t >= h).length - 1, since = t - hits[Math.max(0, k)], [x, y, inn] = grown(c, 540, Y);
+      const go = seg(t, hits[3], c.D), R = 262 * inn * (1 + 0.03 * ring(since, 3, 7)) + (c.last ? 0 : COVER * 1.1 * Math.pow(go, 1.8)), tick = clamp((t - hits[0]) / (hits[3] - hits[0]));
+      s.bodies = [[x, y, R + 4, R + 4, R + 4, 58 * Math.min(1, inn)]]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; s.box = [540, CY, 1080, 1100];
+      if (!c.last && go > 0) { s.hole = [540, Y, R - 52]; s.wave = [540, Y, R, 40 * (1 - go)]; }
+      s.draw = () => {
+        rise(c.word, 540, 550 - 330, fit(c.word, 840, 170), t); if (go > 0) return;
+        const mid = 550 + 70, turn = 1 - tick; pen.save(); pen.lineWidth = 20; pen.lineCap = 'round'; pen.strokeStyle = '#fff'; pen.globalAlpha = seg(t, 0.2, 0.45); pen.beginPath(); pen.arc(540, mid, Math.max(1, R - 25), -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, turn)); pen.stroke(); pen.restore();
+        const n = k < 0 ? 3 : 3 - k, u = k < 0 ? outCubic(seg(t, 0.12, 0.4)) : spring(since + 0.04, 2.6, 0.55); if (n > 0) type(String(n), 540, mid, 320, 0.6 + 0.4 * u, 0.6 + 0.4 * u, clamp(u * 1.5));
+      };
+      return s;
+    },
+
+    // A bubble with the word in it is blown up in three breaths and bursts.
+    pop(c) {
+      const s = blank(c), t = c.t, burst = c.hit.pop, gone = seg(t, burst, c.D), puffs = [c.hit.one, c.hit.two, c.hit.three].map(h => spring(t - h, 2.1, 0.42)), [x, y, inn] = grown(c, 540, CY);
+      const r = (190 * inn + 88 * (puffs[0] + puffs[1] + puffs[2])) * (1 + 0.05 * seg(t, burst - 0.2, burst)), wob = 0.05 * (ring(t - c.hit.one, 2.8, 4) + ring(t - c.hit.two, 2.8, 4) + ring(t - c.hit.three, 2.8, 4)), px = fit(c.word, 610, 240) * r / 470;
+      if (t < burst || c.last) s.bodies = [[x, y, r * (1 + wob), r * (1 - wob), r]];
+      else for (let i = 0; i < 9; i++) { const a = i * 2 * Math.PI / 9 + 0.5 * Math.sin(i * 7), far = r + (420 + 160 * Math.sin(i * 5)) * outCubic(gone), q = (30 + 16 * Math.sin(i * 3)) * (1 - gone); if (q > 9) s.bodies.push([x + Math.cos(a) * far, y + Math.sin(a) * far, q, q, 99]); }
+      s.glass = [1, seg(t, 0, 0.1), 1.05, 0]; s.box = [540, CY, 1080, 1080]; arrive(s, t, 0.08, 0.3);
+      if (!c.last && t >= burst) { s.hole = [540, CY, r * 0.92 + COVER * Math.pow(gone, 1.7)]; s.wave = [540, CY, s.hole[2], 90 * (1 - gone)]; }
+      s.draw = () => { if (t < burst || c.last) type(c.word, 540, 540, px, 1 + wob, 1 - wob); };
+      return s;
+    },
+
+    // The whole picture is a card: it is picked up and thrown aside, the next one lies under it.
+    swipe(c) {
+      const s = blank(c), t = c.t, push = c.hit.push, up = outCubic(seg(t, push - 0.55, push - 0.2)) * (c.last ? 1 - inOut(seg(t, push + 0.2, push + 0.6)) : 1), go = c.last ? 0 : seg(t, push, c.D - 0.04), away = go * go * (3 - 2 * go), pull = 30 * Math.sin(Math.PI * seg(t, push - 0.22, push + 0.04));
+      const dx = pull - (HALF[0] * 2 + 520) * away, turn = 0.02 * up - 0.30 * away; s.card = [dx, -60 * away, turn, 1 - 0.13 * up];
+      const show = seg(t, push - 0.75, push - 0.6) * (1 - seg(go, 0.5, 0.8)) * (c.last ? up : 1), hx = 540 + 250 + dx * 0.9, r = 74 * (1 - 0.12 * up); s.lens = [hx, CY + 260 - 50 * away, r * (1 + 0.5 * Math.sin(Math.PI * go)), r]; s.lensOpt = [r, show, 1.12, -10];
+      s.zoom1 = s.zoom1; s.box = [540, CY, 1080, 900];
+      s.draw = () => { const lines = c.word.split('\n'), px = Math.min(...lines.map(l => fit(l, 860, 250))); lines.forEach((l, i) => rise(l, 540, 450 + (i - (lines.length - 1) / 2) * px * 1.02, px, t - 0.08 * i)); if (c.sub) rise(c.sub, 540, 450 + lines.length * px * 0.55 + 60, fit(c.sub, 780, 64), t - 0.3); };
+      return s;
+    },
+
+    // A glass padlock with the word on it springs open and lights up.
+    unlock(c) {
+      const s = blank(c), t = c.t, at = c.hit.open, open = spring(t - at, 2.6, 0.42), shake = 13 * Math.sin((t - at) * 62) * Math.sin(Math.PI * seg(t, at - 0.32, at - 0.02)), [x, y, inn] = grown(c, 540, CY + 50), Y = y + 10 * ring(t - at, 3, 6);
+      const w = mix(60, 440, inn), h = mix(60, 172, inn), arch = clamp(inn, 0.1, 1.2);
+      s.bodies = [[x + shake, Y, w, h, 96], [x + shake, y - h - 40 * inn - 100 * open, 176 * arch, 230 * arch, 176 * arch, -62 * clamp(inn, 0.1, 1)]];
+      s.glass = [26, seg(t, 0, 0.1), 1.02, 0]; s.bodies[0][6] = 1.6 * outCubic(seg(t, at, at + 0.15)); s.bodies[1][6] = s.bodies[0][6]; arrive(s, t, 0.1); leave(s, c, 540, CY + 50);
+      s.draw = () => type(c.word, 540 + shake, 350 + 10 * ring(t - at, 3, 6), fit(c.word, 700, 200));
+      return s;
+    },
+
+    // A stretch of another scene (a film, a picture, another engine), with or without a line on it.
+    scene(c) {
+      if (c.word) return draw.say({ ...c, glass: c.glass ?? true, low: c.low ?? true });
+      const s = blank(c); s.zoom0[2] = 1; if (!c.last) leave(s, c, ...point(c)); return s;
     },
 
     say(c) {
       const s = blank(c), t = c.t, lines = c.word.split('\n'), px = Math.min(...lines.map(l => fit(l, c.glass ? 720 : 860, lines.length > 2 ? 170 : 230))), step = px * 1.02, h = lines.length * step + (c.sub ? 90 : 0), Y = c.low ? CY + 260 : CY;
       const [x, y, inn] = grown(c, 540, Y), u = c.last ? 0 : seg(t, c.D - 0.4, c.D - 0.1); s.box = [540, Y, 1080, 900];
       if (c.glass) { s.bodies = [[x, y, mix(60, 452, inn), mix(60, h / 2 + 56, inn), 110]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 0]; }
-      leave(s, c, 540, Y); arrive(s, t, c.glass ? 0.12 : 0);
+      leave(s, c, ...(c.at ? point(c) : [540, Y])); arrive(s, t, c.glass ? 0.12 : 0);
       s.draw = () => {
         lines.forEach((l, i) => { const k = outCubic(seg(t, 0.09 * i, 0.09 * i + 0.45)); type(l, 540, 450 - h / 2 + step * (i + 0.5) + 60 * (1 - k), px, 1, 1, k); });
         if (c.sub) type(c.sub, 540, 450 + h / 2 - 32, fit(c.sub, 740, 54), 1, 1, seg(t, 0.35, 0.6));
@@ -207,21 +347,23 @@
     sign(c) {
       const s = blank(c), t = c.t, at = c.hit.pour, pour = seg(t, at, at + 1.15), full = seg(t, at + 1.05, at + 1.35);
       s.zoom0[2] = 1 + 0.02 * t; s.glass = [1, seg(t, 0, 0.08), 1, 0];
-      s.sign = [1, t, mix(1200, 320, inOut(pour) * 0.35 + 0.65 * pour), pour * (0.75 + 0.5 * Math.exp(-3 * Math.max(0, t - at - 1.15)) * full)];
+      s.sign = [1, t, mix(1200, 320, inOut(pour) * 0.35 + 0.65 * pour), pour * (0.6 + 0.5 * Math.exp(-3 * Math.max(0, t - at - 1.15)) * full)];
       s.box = [540, 1150, 1080, 300]; s.ink = [4 * (1 - full), full];
       s.draw = () => c.sub && type(c.sub, 540, 150 + 24 * (1 - outCubic(full)), fit(c.sub, 860, 66));
       return s;
     },
   };
+  // `at` of a scene: a place in the frame as shares of its width and height, for a way out that starts on something in the picture.
+  const point = c => c.at ? [MID[0] + (c.at[0] * 2 - 1) * HALF[0], MID[1] + (c.at[1] * 2 - 1) * HALF[1]] : [540, CY];
   // Where the hand was when a board ended: the next control grows from there.
-  const TOUCH = { switch: [662, CY + 260], turn: [540, KNOB], pick: [540, CY + 90] };
+  const TOUCH = { switch: [662, CY + 260], turn: [540, KNOB], pick: [540, CY + 90], type: [888, CY], check: [230, CY + 320], countdown: [540, CY + 70], unlock: [540, CY + 50], swipe: [540 - HALF[0], CY + 200] };
 
   // ------------------------------------------------------------ the film: boards on the beat
   let clock = 0;
   const boards = FILM.boards.map((b, i, all) => {
     const start = clock, D = b.length * BEAT; clock += D;
     const hit = Object.fromEntries(Object.entries(ACTS[b.act].hits).map(([k, v]) => [k, (v + b.extra) * BEAT]));
-    return { ...b, n: i, start, D, hit, last: i === all.length - 1, next: all[i + 1]?.world ?? b.world, from: i ? TOUCH[all[i - 1].act] || [540, CY] : [540, CY] };
+    return { ...b, n: i, start, D, hit, last: i === all.length - 1, next: all[i + 1]?.world ?? b.world, from: i ? (all[i - 1].at ? point(all[i - 1]) : TOUCH[all[i - 1].act] || [540, CY]) : [540, CY] };
   });
   const DUR = clock;
   const scene = t => { const b = boards.findLast(x => t >= x.start) || boards[0]; return draw[b.act]({ ...b, t: t - b.start }); };
@@ -240,17 +382,19 @@
     uniform vec4 stage;                     // middle of the frame on the stage, drawn size
     uniform vec3 pal0[5], pal1[5];          // the world now, the world to come: four tones and the colour of type
     uniform vec4 zoom0, zoom1;              // centre, size and pattern of the background
-    uniform vec4 photo0, photo1;            // a picture instead of tones: shown, aspect, darkening
+    uniform vec4 photo0, photo1;            // a picture instead of tones: shown, aspect, dark (or, below 0, white) veil
     uniform sampler2D image0, image1;
     uniform vec4 hole3, flood4;
+    uniform vec4 card;                      // the whole picture as a card: moved, turned, size (0 = not a card)
+    uniform vec2 split;                     // left of x the next world shows: x, on
     uniform vec4 wave;                      // a ring that bends the picture: centre, radius, strength
     uniform sampler2D text;                 // the words, alpha only
     uniform vec4 box;                       // where that picture lies on the stage: centre, size
     uniform vec2 ink;                       // blur level, opacity
-    uniform vec4 a[9]; uniform float ar[9]; // glass bodies: centre, half size; corner radius
+    uniform vec4 a[9]; uniform float ar[9], ah[9], al[9]; // glass bodies: centre, half size; corner radius; thickness if hollow; own light
     uniform vec4 glass;                     // melt distance, opacity, magnification, lit from inside
     uniform vec3 tint;                      // the colour of that light
-    uniform vec4 lens; uniform vec4 lensOpt;// one more glass above: centre, half size; corner, opacity, magnification, how far the next world has opened inside
+    uniform float lensLit; uniform vec4 lens; uniform vec4 lensOpt;// one more glass above: centre, half size; corner, opacity, magnification, how far the next world has opened inside
     uniform vec3 spin;                      // the world turned round a point: centre, angle
     uniform vec4 blade;                     // the world cut along a line: slope, half gap, slip, how far the cutter got (x)
     uniform float mute;                     // 1: the next world has no words yet
@@ -261,6 +405,9 @@
     const vec4 SIGN = vec4(540.0, 740.0, 1080.0, 800.0);
 
     float body(vec2 p, vec4 b, float r) { vec2 q = abs(p - b.xy) - b.zw + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+    float part(vec2 p, int i) { float d = body(p, a[i], ar[i]); if (ah[i] == 0.0) return d;
+      d = abs(d + abs(ah[i]) * 0.5) - abs(ah[i]) * 0.5;
+      return ah[i] < 0.0 ? max(d, -max(p.x - a[i].x, a[i].y + 46.0 - p.y)) : d; }   // below 0: a ring with its lower left cut away
     float melt(float x, float y, float k) { float h = max(k - abs(x - y), 0.0) / k; return min(x, y) - h * h * k * 0.25; }
     float letter(vec2 p) {
       vec2 v = textureLod(letters, clamp((p - SIGN.xy) / SIGN.zw + 0.5, 0.002, 0.998), 0.0).rg;
@@ -269,8 +416,9 @@
     }
     float bodies(vec2 p) {
       if (sign_.x > 0.0) return letter(p);
-      float d = body(p, a[0], ar[0]);
-      for (int i = 1; i < 9; i++) if (a[i].z > 0.0) d = melt(d, body(p, a[i], ar[i]), glass.x);
+      if (a[0].z <= 0.0) return 1e4;
+      float d = part(p, 0);
+      for (int i = 1; i < 9; i++) if (a[i].z > 0.0) d = melt(d, part(p, i), glass.x);
       return d;
     }
     // Sheets of paper lying on each other: bands of tone with a soft shadow at each edge. Or a picture that fills the frame.
@@ -279,12 +427,13 @@
       if (photo.x > 0.5) {
         vec2 full = stage.zw * unit, uv = (p - stage.xy) / full; float frame = full.x / full.y;
         uv *= photo.y > frame ? vec2(frame / photo.y, 1.0) : vec2(1.0, photo.y / frame);
-        return textureLod(image, uv + 0.5, 0.0).rgb * (1.0 - photo.z);
+        vec3 seen = textureLod(image, uv + 0.5, 0.0).rgb; return photo.z < 0.0 ? mix(seen, vec3(1.0), -photo.z) : seen * (1.0 - photo.z);   // below 0: a white veil
       }
-      float h = p.y * 0.82 + p.x * 0.34 + 120.0 * sin(p.x / 290.0 + time * 0.5 + z.w) + 66.0 * sin((p.x + p.y) / 205.0 - time * 0.38 + z.w);
+      float lean = 0.34 + 0.30 * sin(z.w * 2.4), h = p.y * 0.84 + (p.x - 540.0) * lean + 120.0 * sin(p.x / 290.0 + time * 0.5 + z.w) + 66.0 * sin((p.x + p.y) / 205.0 - time * 0.38 + z.w);
       float v = h / 235.0 + 16.0, i = floor(v), f = v - i, px = 1.2 * unit / 235.0;
       vec3 c = mix(pal[int(mod(i + 3.0, 4.0))], pal[int(mod(i, 4.0))], smoothstep(-px, px, f));
-      return c * (1.0 - 0.20 * exp(-f * 9.0)) + 0.05 * smoothstep(0.86, 1.0, f);
+      float shade = 0.20 * exp(-f * 30.0) + 0.20 * exp(-f * 6.5);                       // contact, then a soft fall-off
+      return mix(c, c * c * 0.75, shade * 1.5) + 0.13 * exp((f - 1.0) * 70.0) + 0.045 * exp((f - 1.0) * 9.0);   // the lit edge of the sheet above
     }
     float word(vec2 p) {
       vec2 uv = (p - box.xy) / box.zw + 0.5;
@@ -302,7 +451,15 @@
         if (flood4.y > 1.5) f = max(f, smoothstep(-1.5, 1.5, p.y - flood4.z - 2.2 * swash(p.x)));
         m = max(m, f);
       }
+      if (split.y > 0.5) m = max(m, smoothstep(1.2, -1.2, p.x - split.x));
       vec2 q = p;
+      float lift = 1e4;
+      if (card.w > 0.0) {
+        float co = cos(card.z), si = sin(card.z); vec2 half_ = 0.5 * stage.zw * unit;
+        q = p - stage.xy - card.xy; q = stage.xy + mat2(co, -si, si, co) * q / card.w;
+        lift = body(q, vec4(stage.xy, half_), 90.0 * smoothstep(1.0, 0.95, card.w));
+        if (card.w < 0.9999 || card.x != 0.0) m = max(m, smoothstep(-0.8, 0.8, lift)); else lift = 1e4;
+      }
       if (blade.y > 0.0) {
         vec2 along = normalize(vec2(1.0, blade.x)), n = vec2(-along.y, along.x);
         float done = smoothstep(0.0, 260.0, blade.w - p.x), k = dot(p - vec2(540.0, 800.0), n), g = blade.y * done, side = k < 0.0 ? -1.0 : 1.0;
@@ -312,7 +469,15 @@
       if (spin.z != 0.0) { float co = cos(spin.z), si = sin(spin.z); q = spin.xy + mat2(co, -si, si, co) * (q - spin.xy); }
       vec3 c = vec3(0.0);
       if (m < 1.0) c += (1.0 - m) * mix(ground(pal0, zoom0, photo0, image0, q), pal0[4], word(q));
+      if (lift > 0.0 && lift < 9e3) dark *= 1.0 - 0.42 * exp(-lift / 46.0);
       if (m > 0.0) c += m * dark * mix(ground(pal1, zoom1, photo1, image1, p), pal1[4], mute > 0.5 ? 0.0 : word(p));
+      if (hole3.z > 0.0) {   // the edge of the opening: a lit rim, and the picture above throws a shadow into it
+        float e = length(p - hole3.xy) - hole3.z;
+        if (e < 0.0) c = mix(c, c * c * 0.7, 0.55 * exp(e / 30.0));
+        c += 0.40 * exp(-e * e / 9.0);
+      }
+      if (flood4.y > 0.5 && flood4.y < 2.5) { float e = p.y - flood4.x - swash(p.x); c += 0.45 * exp(-e * e / 10.0) * step(bodies(p), 0.0); }
+      if (lift < 9e3) c += 0.35 * exp(-lift * lift / 8.0);
       return c;
     }
     // The rim of a thick piece of glass turns the picture over; the middle leaves it almost alone.
@@ -321,8 +486,10 @@
       return c + (p - c) / mag - n * pow(s, 2.6) * band * 1.55 * colour;
     }
     float light(vec2 n, float d) {
-      float side = dot(n, normalize(vec2(-0.55, -0.83)));
-      return exp(-pow(d + 2.6, 2.0) / 5.0) * (0.22 + 0.78 * side * side) + 0.22 * exp(d / 16.0) * pow(max(side, 0.0), 2.0);
+      float side = dot(n, normalize(vec2(-0.55, -0.83))), up = max(side, 0.0), down = max(-side, 0.0);
+      float line = exp(-pow(d + 2.4, 2.0) / 5.0) * (0.16 + 0.95 * pow(up, 1.5) + 0.62 * pow(down, 3.0));   // the bright edge
+      float bevel = 0.30 * exp(d / 15.0) * up * up + 0.20 * exp(d / 26.0) * pow(down, 3.0);               // light caught inside it
+      return line + bevel - 0.11 * exp(-pow(d + 9.0, 2.0) / 30.0) * (1.0 - side * side);                  // the thickness of the wall
     }
     // The colours of the film poured into the sign, in layers that keep drifting up; or the logo's own colours.
     float poured(vec2 p, float soft) { return smoothstep(-soft, soft, p.y - sign_.z - swash(p.x)); }
@@ -340,17 +507,22 @@
       float d = bodies(p), under = bodies(p - vec2(0.0, 26.0));
       if (d > 220.0 && under > 220.0) return c;
       vec2 e = vec2(1.5, 0.0), n = normalize(vec2(bodies(p + e.xy) - bodies(p - e.xy), bodies(p + e.yx) - bodies(p - e.yx)) + 1e-5);
-      c *= 1.0 - 0.30 * shown * exp(-max(under, 0.0) / 34.0) * smoothstep(-1.0, 1.0, d);
+      float fall = 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0);
+      c = mix(c, c * c * 0.55, shown * fall * smoothstep(-1.0, 1.0, d));
       if (sign) {
         vec3 g = own > 0.5 ? liquidAt(p - n * max(d + 6.0, 0.0)) : (liquidAt(p) + liquidAt(p + vec2(0.0, 45.0)) + liquidAt(p - vec2(0.0, 45.0))) / 3.0;
-        c += sign_.w * poured(p, 34.0) * g * 0.36 * exp(-max(d, 0.0) / 42.0);
+        c += sign_.w * poured(p, 34.0) * g * 0.27 * exp(-max(d, 0.0) / 42.0);
       }
       if (d > 1.0) return c;
-      vec2 mid = a[0].xy; float band = sign ? 30.0 : min(58.0, min(a[0].z, a[0].w) * 0.28);   // thin glass has a thin rim: it must not reach the words
+      vec2 mid = a[0].xy; float band = sign ? 30.0 : ah[0] != 0.0 ? abs(ah[0]) * 0.42 : min(58.0, min(a[0].z, a[0].w) * 0.28), lit = glass.w;
+      for (int i = 0; i < 9; i++) if (al[i] > 0.0 && part(p, i) < 1.0) lit = max(lit, al[i]);
+      if (!sign && ah[1] != 0.0 && part(p, 1) < part(p, 0)) { mid = a[1].xy; band = abs(ah[1]) * 0.42; }
+        // thin glass has a thin rim: it must not reach the words
       vec2 pg = bend(p, mid, n, d, band, glass.z, 1.0);
       vec3 g = vec3(world(bend(p, mid, n, d, band, glass.z, 0.93), next).r, world(pg, next).g, world(bend(p, mid, n, d, band, glass.z, 1.07), next).b);
-      g = mix(mix(g, vec3(1.0), 0.07), tint, 0.5 * glass.w * (glass.w > 0.6 ? 1.0 - word(pg) : 1.0));
+      g = mix(mix(g, vec3(1.0), 0.07), tint, 0.5 * lit * (1.0 - word(pg)));
       if (sign) { float full = poured(p, 1.5); g = mix(g + 0.05, liquidAt(p), full); g += vec3(0.9) * full * exp(-pow((p.y - sign_.z - swash(p.x)) / 7.0, 2.0)); }
+      if (!sign) g += 0.055 * pow(clamp((mid.y - p.y) / a[0].w, 0.0, 1.0), 2.0) * (1.0 - g);   // sheen of the upper half
       return mix(c, g + light(n, d), shown * smoothstep(1.0, -1.0, d));
     }
     void main() {
@@ -365,14 +537,20 @@
         vec2 e = vec2(1.5, 0.0), n = normalize(vec2(body(p + e.xy, lens, lensOpt.x) - body(p - e.xy, lens, lensOpt.x), body(p + e.yx, lens, lensOpt.x) - body(p - e.yx, lens, lensOpt.x)) + 1e-5);
         float band = min(min(lens.z, lens.w) * 0.46, 120.0);
         vec3 g = vec3(lower(bend(p, lens.xy, n, d, band, lensOpt.z, 0.92), lensOpt.w).r, lower(bend(p, lens.xy, n, d, band, lensOpt.z, 1.0), lensOpt.w).g, lower(bend(p, lens.xy, n, d, band, lensOpt.z, 1.08), lensOpt.w).b);
-        c = mix(c, mix(g, vec3(1.0), 0.05) + light(n, d) * 1.1, lensOpt.y * smoothstep(1.0, -1.0, d));
+        g = mix(mix(g, vec3(1.0), 0.05), tint, 0.5 * min(lensLit, 1.9) * (1.0 - word(p)));
+        c = mix(c, g + light(n, d) * 1.1, lensOpt.y * smoothstep(1.0, -1.0, d));
       }
       frag = vec4(c * weight, 1.0);
     }`;
   // Average of the sub-frames, with a fixed dither against banding.
   const OUT = `#version 300 es
-    precision highp float; out vec4 frag; uniform sampler2D sum;
+    precision highp float; out vec4 frag; uniform sampler2D sum; uniform vec3 size;   // size: drawn width, height, number of the frame
+    float grain(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
     void main() { vec3 c = texelFetch(sum, ivec2(gl_FragCoord.xy), 0).rgb;
+      // One lamp over the whole film, from the upper left, and a little grain.
+      vec2 v = gl_FragCoord.xy / size.xy - 0.5; float lamp = dot(v, normalize(vec2(-0.55, 0.83)));
+      c *= 1.0 + 0.13 * lamp - 0.20 * dot(v, v);
+      float g = grain(floor(gl_FragCoord.xy * 1080.0 / min(size.x, size.y) / 1.5) + 17.0 * mod(size.z, 97.0)) - 0.5; c += g * 0.022 * (0.4 + c * (1.0 - c) * 2.4);
       float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); frag = vec4(c + (n - 0.5) / 255.0, 1.0); }`;
   const build = source => {
     const program = gl.createProgram();
@@ -400,6 +578,22 @@
 
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`Picture not loaded: ${src}`)); i.src = src; });
   const photos = {};
+  // A world can be a film: window.GESTURE_CLIPS has its frames. It starts to play when the world is first seen.
+  const clips = window.GESTURE_CLIPS || {}, seen = {};
+  for (const b of boards) { if (clips[b.world]) (seen[b.world] ??= []).push(Math.max(0, b.start - 0.5)); if (clips[b.then]) (seen[b.then] ??= []).push(b.start + Math.min(...Object.values(b.hit)) - 0.1); }
+  const playing = {};
+  async function prepare(t) {
+    const b = boards.findLast(x => t + 1e-6 >= x.start) || boards[0];
+    for (const name of new Set([b.world, b.then, b.next])) {
+      if (!clips[name]) continue;
+      const from = seen[name].findLast(x => t + 1e-6 >= x) ?? seen[name][0], i = clamp(Math.round((t - from) * 30), 0, clips[name].length - 1);
+      if (playing[name] === i) continue;
+      const img = await load(clips[name][i]); playing[name] = i;
+      if (!photos[name]) photos[name] = { id: texture(2, gl.LINEAR, gl.CLAMP_TO_EDGE), spec: [1, img.naturalWidth / img.naturalHeight, FILM.worlds[name].shade, 0] };
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, photos[name].id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    }
+  }
+  const show = async t => { await prepare(t); frame(t); };
   async function loadPhotos() {
     for (const [name, w] of Object.entries(FILM.worlds)) if (w.image) {
       const img = await load(w.image), id = texture(2, gl.LINEAR, gl.MIRRORED_REPEAT);
@@ -474,9 +668,9 @@
     gl.uniform3fv(at('liquid'), FILM.liquid.flatMap(rgb));
     set('time', t); set('weight', weight); set('unit', FW / W / K); set('stage', [...MID, W, H]); set('tint', rgb(s.tint)); set('sign_', s.sign); set('own', FILM.own ? 1 : 0);
     set('hole3', [...s.hole, 0]); set('flood4', [...s.flood, 0, 0].slice(0, 4));
-    for (const name of ['zoom0', 'zoom1', 'wave', 'box', 'ink', 'glass', 'lens', 'lensOpt', 'spin', 'blade', 'mute']) set(name, s[name]);
+    for (const name of ['card', 'split', 'lensLit', 'zoom0', 'zoom1', 'wave', 'box', 'ink', 'glass', 'lens', 'lensOpt', 'spin', 'blade', 'mute']) set(name, s[name]);
     const b = Array.from({ length: 9 }, (_, i) => s.bodies[i] || [0, 0, 0, 0, 0]);
-    gl.uniform4fv(at('a'), b.flatMap(v => v.slice(0, 4))); gl.uniform1fv(at('ar'), b.map(v => Math.min(v[4], v[2], v[3])));
+    gl.uniform4fv(at('a'), b.flatMap(v => v.slice(0, 4))); gl.uniform1fv(at('ar'), b.map(v => Math.min(v[4], v[2], v[3]))); gl.uniform1fv(at('ah'), b.map(v => v[5] || 0)); gl.uniform1fv(at('al'), b.map(v => v[6] || 0));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function frame(t) {
@@ -486,11 +680,12 @@
     const b = boards.findLast(x => t + 1e-6 >= x.start) || boards[0], n = BLUR * (b.act === 'turn' ? 3 : 1);   // the whole frame turns: fewer would show as steps
     for (let i = 0; i < n; i++) pass(clamp(t + (i / n - 0.5) * SHUTTER, b.start, b.start + b.D - 1e-4), 1 / n);
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.useProgram(out); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(gl.getUniformLocation(out, 'sum'), 5); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
+    gl.useProgram(out); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(gl.getUniformLocation(out, 'sum'), 5); gl.uniform3f(gl.getUniformLocation(out, 'size'), W, H, Math.round(t * 30)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   }
 
   let loaded = false;
-  window.ready = document.fonts.load('700 100px "Display"', 'Aąłż').then(loadPhotos).then(buildSign).then(() => { loaded = true; frame(0); });
-  window.renderFrame = t => frame(t + Number(query.get('from') || 0));   // for motion-export/capture-html.mjs, which needs no npm
+  window.ready = document.fonts.load('700 100px "Display"', 'Aąłż').then(loadPhotos).then(buildSign).then(() => prepare(0)).then(() => { loaded = true; frame(0); });
+  window.renderFrame = async t => { await window.ready; return show(t + Number(query.get('from') || 0)); };   // capture-html.mjs and the engine renderer
   window.GESTURE = { boards, duration: DUR, draw: t => { if (loaded) frame(t); } };
+  window.FILM_INFO = { W: innerWidth, H: innerHeight, FPS: 30, frames: Math.round(DUR * 30) };
 })();

@@ -77,6 +77,68 @@ def level(b, h, beat, fx):
         fx(b['end'] - 0.5, air(swell(0.5, 0.75), 2.2), 'runs over', gain=-3)
 
 
+def compare(b, h, beat, fx):
+    fx(b['start'] + 0.12, slide(swell(h['half'] - b['start'] - 0.12, 0.45), 'glass', rough=0.3), 'bar comes', gain=-12)
+    fx(h['over'], slide(swell(0.52, 0.5), 'glass', rough=0.3), 'bar goes over', gain=-7)
+    fx(h['over'], air(swell(0.55, 0.5), 1.8), 'picture changes', gain=-4)
+
+
+def type(b, h, beat, fx):
+    n, first, last = len(b['word']), b['start'] + 0.35, h['send'] - 0.4
+    for i, ch in enumerate(b['word']):   # the letter appears when its share of the time has passed
+        fx(first + (last - first) * (i + 0.5) / n, mechanism('key', force=0.35 if ch != ' ' else 0.5, size=0.7 if ch != ' ' else 1.1, seed=i % 7 + 1), 'typed', gain=-13)
+    fx(h['send'], mechanism('button', force=0.8, size=1.0), 'sent')
+    fx(b['end'] - 0.42, air(swell(0.4, 0.5), 0.9), 'message goes', gain=-6)
+
+
+def count(b, h, beat, fx):
+    first, last = b['start'] + 0.1, h['land']
+    for k in range(22):                  # the drums slow down together
+        fx(first + (last - first) * (1 - (1 - k / 22) ** 0.42), clatter('plastic', 0.3, 0.5, seed=k), 'digit passes', gain=-15)
+    n = sum(ch.isdigit() for ch in b['word'])
+    for i in range(n - 1):
+        fx(last - 0.11 * (n - 1 - i), mechanism('latch', force=0.4, size=0.7, seed=i + 1), 'digit stops', gain=-10)
+    fx(last, mechanism('latch', force=0.9, size=1.3), 'number')
+
+
+def check(b, h, beat, fx):
+    for i, at in enumerate(h.values()):
+        fx(at, mechanism('button', force=0.7, size=0.9, seed=i + 1), 'tick', gain=-1)
+        fx(at + 0.05, drop(0.9 - 0.12 * i, seed=20 + i), 'tick light', gain=-9)
+
+
+def countdown(b, h, beat, fx):
+    for i, name in enumerate(('three', 'two', 'one')):
+        fx(h[name], hit('glass', weight=0.3, size=1.0 - 0.15 * i, pull=0, tail=0.6, seed=i), 'count', gain=-5)
+    fx(h['go'], air(swell(0.5, 0.35), 2.4), 'ring opens', gain=-2)
+    fx(h['go'], boom(weight=0.4, length=0.9, tune=48), 'go', gain=-9)
+
+
+def pop(b, h, beat, fx):
+    for i, name in enumerate(('one', 'two', 'three')):
+        fx(h[name] - 0.05, air(swell(0.34, 0.35), 0.5 + 0.25 * i), 'breath', gain=-5 + i)
+    fx(h['pop'], drop(0.8, seed=5), 'bubble bursts', gain=2)
+    fx(h['pop'], clatter('plastic', 0.8, 0.4, seed=3), 'skin', gain=-6)
+    for i in range(6):
+        fx(h['pop'] + 0.06 + 0.045 * i, drop(0.5 + 0.1 * (i % 3), seed=30 + i), 'spray', gain=-14, pan=-0.6 + 0.24 * i)
+
+
+def swipe(b, h, beat, fx):
+    fx(h['push'] - 0.5, slide(swell(0.4, 0.6), 'glass', rough=0.2), 'card lifts', gain=-10)
+    fx(h['push'], air(swell(0.46, 0.45), 2.0), 'card flies', gain=-1)
+
+
+def unlock(b, h, beat, fx):
+    for i in range(3):
+        fx(h['open'] - 0.28 + 0.09 * i, clatter('steel', 0.35, 0.8, seed=i), 'rattle', gain=-10)
+    fx(h['open'], mechanism('lock', force=1.0, size=1.3), 'lock opens', gain=1)
+
+
+def scene(b, h, beat, fx):
+    if b['word']:
+        fx(b['start'], air(swell(0.45, 0.35), 1.0), 'line', gain=-12)
+
+
 def say(b, h, beat, fx):
     fx(b['start'], air(swell(0.45, 0.35), 1.0), 'line', gain=-10)
 
@@ -89,7 +151,7 @@ def sign(b, h, beat, fx):
     fx(h['pour'], boom(weight=0.7, length=1.8, tune=40), 'colour lands', gain=-6)
 
 
-EFFECTS = {f.__name__: f for f in (press, switch, zoom, join, turn, pick, cut, multiply, level, say, sign)}
+EFFECTS = {f.__name__: f for f in (press, switch, zoom, join, turn, pick, cut, multiply, level, compare, type, count, check, countdown, pop, swipe, unlock, scene, say, sign)}
 
 
 def compose(film, rows, music=True):
@@ -137,7 +199,7 @@ def compose(film, rows, music=True):
                 for part, force in ((0, 0.8), (0.5, 0.6), (0.75, 0.45)):
                     low.hit(at + beat * part, force, note=tone(grade, -1), length=beat * 0.24)
             for name, at in r['hit'].items():
-                if name in ('grow', 'rise', 'glide', 'turn') or finale:
+                if name in ('grow', 'rise', 'glide', 'turn', 'half', 'push') or finale:
                     continue
                 bell.hit(at, 0.65, note=tone(grade + 4, 1), length=beat)
                 bell.hit(at + 0.06, 0.5, note=tone(grade + 7, 1), length=beat)
@@ -155,7 +217,8 @@ def compose(film, rows, music=True):
             effects.sound(r['hit']['pour'], riser(min(1.4, r['hit']['pour'] - r['start']), 300, 7000), gain=-12, label='breath in', align='end')
             score.silence(r['hit']['pour'] - 0.10, r['hit']['pour'])
     contact = {'press': ('down', 'key down'), 'switch': ('snap', 'switch'), 'zoom': ('fill', 'lens opens'), 'join': ('meet', 'drops meet'), 'turn': ('turn', 'world turns'),
-               'pick': ('land', 'choice'), 'cut': ('cut', 'blade'), 'multiply': ('one', 'drop splits'), 'level': ('rise', 'glass fills'), 'sign': ('pour', 'colour lands')}
+               'pick': ('land', 'choice'), 'cut': ('cut', 'blade'), 'multiply': ('one', 'drop splits'), 'level': ('rise', 'glass fills'), 'compare': ('over', 'bar goes over'), 'type': ('send', 'sent'), 'count': ('land', 'number'),
+               'check': ('one', 'tick'), 'countdown': ('go', 'ring opens'), 'pop': ('pop', 'bubble bursts'), 'swipe': ('push', 'card flies'), 'unlock': ('open', 'lock opens'), 'sign': ('pour', 'colour lands')}
     score.expect([(r['hit'][contact[r['act']][0]], contact[r['act']][1]) for r in rows if r['act'] in contact])
     return score
 
