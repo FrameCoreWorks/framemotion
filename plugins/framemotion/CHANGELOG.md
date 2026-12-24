@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.3 (2026-12-24)
+
+Trigger: FrameCut's review of the MediaPipe package found that it sends usage statistics to Google with no way to turn them off, and FrameMotion still recommended it for cutting a person out of the background.
+
+- **Cutting out a person** now points to rembg, BiRefNet or SAM 2, and says plainly not to install the `mediapipe` package. No engine used it.
+
 ## 0.53.2 (2026-12-24)
 
 Trigger: the second run on the owner's Mac (M4) showed that 0.52.1 had not cured the phone and laptop films.
