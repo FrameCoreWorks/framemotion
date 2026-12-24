@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.1 (2026-12-24)
+
+Trigger: the owner asked whether all 111 engines still point to the original projects after this month's improvements.
+
+- They do: 110 engines name their sources and `meme-inserts` is entirely our own. **[SOURCES.md](SOURCES.md)** now shows it on one page: every engine, a link to each original project at the exact version used, its author and its licence.
+- `NOTICE` gained the one missing entry, rust-motion (an optional download, not bundled).
+- A test fails when an engine loses its source, or a source its author, licence, version or `NOTICE` entry.
+
 ## 0.53.0 (2026-12-24)
 
 Trigger: the owner asked for a memory of a user's taste and for directions with a named wow moment, for everyone who installs the plugins.

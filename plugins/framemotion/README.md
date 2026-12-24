@@ -15,4 +15,4 @@ In Claude Code, install it from one marketplace only: with Creative Studio from 
 
 The tests named in these pages (`tests/...`) are in the [repository](https://github.com/FrameCoreWorks/framemotion/tree/main/tests), not in the installed plugin.
 
-Licence: Apache-2.0, third-party notices in [NOTICE](NOTICE). Changes: [CHANGELOG](CHANGELOG.md).
+Licence: Apache-2.0, third-party notices in [NOTICE](NOTICE), every engine with links to the original projects in [SOURCES](SOURCES.md). Changes: [CHANGELOG](CHANGELOG.md).
