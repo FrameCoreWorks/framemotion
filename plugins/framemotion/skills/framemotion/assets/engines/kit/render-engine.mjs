@@ -699,6 +699,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // A blocked request may change the picture (a missing library, font or image), so it fails
     // the render unless the registry entry lists it as known and harmless (allowed_blocked).
+    // The browser reports requests in turn and a little later than the page makes them: one more request, for the
+    // page itself, comes back only after those before it, so the last of them is not missed on a busy machine.
+    await page.evaluate(() => fetch(location.href, {cache: 'no-store'}).then(() => {}, () => {}));
     report.blocked = [...blocked];
     const allowed = new Set(entry.allowed_blocked ?? []);
     const unexpected = report.blocked.filter((url) => !allowed.has(url));
