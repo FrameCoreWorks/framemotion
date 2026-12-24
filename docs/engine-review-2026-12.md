@@ -177,3 +177,7 @@ Trigger: the owner asked for the engines that exist to be brought to master leve
 Tried and dropped: the general studio light (`light: studio`) on `art-keynote-ui`, `kaventro-desktop`, `kaventro-mobile`, `kaventro-story`, `mg-flat-vector`, `mg-cel-boil` and `mg-morph`. They have a ground of their own, and clean product screens only got greyer.
 
 After 0.52.0 every engine in the registry has been improved in this round or, for `fogged-window`, newly built in it.
+
+## Run on a Mac (2026-12-24, 0.52.0; fixes in 0.52.1)
+
+All 111 engines, two frames each, on an M4 with macOS and Chromium 151: 105 passed, none took over 180 s, the whole run about 14 minutes. The other six: `reanimate` (did not start), `kaventro-mobile` and `kaventro-desktop` (a repeated frame differed in 3 of 6 runs; none of 6 with `--disable-partial-raster`, with the same picture), `kaventro-overlay` (empty between titles, which is right for an overlay), `launch-type-pl` (K and A a hair too close with macOS lettering), `launch-globe` (two labels under 4.5:1). `--gpu` drew in software there; with `--use-angle=metal` WebGL reports the M4 and a cutaway frame takes 2.7 s instead of about 10 s.

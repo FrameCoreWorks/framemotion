@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.52.1 (2026-12-24)
+
+Trigger: all 111 engines were run on the owner's Mac (M4, macOS); six stopped or failed a check there, and reading the frames found two more faults.
+
+- **`reanimate`** starts again: its page still opened another example than the default announced in the registry.
+- **`--gpu` on a Mac** now uses the graphics card. Headless Chromium kept drawing in software until Metal was named. Measured on the M4: a cutaway frame 2.7 s instead of about 10 s.
+- **Phone and laptop films** (`kaventro-*`) and every other engine rastered on the processor: a frame drawn twice is the same frame on macOS too.
+- **Cutaway films**: each start drew slightly different contact shadows, so parts rendered separately did not match. The noise now has a fixed seed.
+- **Art Deco** (`lemo-art-deco`): a long caption ran out over both ends of its gold frame; the letters now shrink to fit.
+- **Data globe** (`launch-globe`): small labels and the source line are brighter, at least 5.6:1 where 4.5:1 is needed. **Polish type opener** (`launch-type-pl`): more air between K and A.
+- An overlay with a transparent background may be empty between its titles; only one that is empty in every frame asked for is reported.
+- Evidence: the Mac run (105 of 111 passed before these fixes; the raster and Metal flags tried there), and frames looked at in the Claude cloud sandbox.
+- `NOT_RUN`: the fixed version on the Mac, a person watching whole films, a client's film.
+
 ## 0.52.0 (2026-12-24)
 
 Trigger: the owner asked for every engine to be improved. These are the last seven; `fogged-window`, the remaining one of 111, was new in 0.36.0.

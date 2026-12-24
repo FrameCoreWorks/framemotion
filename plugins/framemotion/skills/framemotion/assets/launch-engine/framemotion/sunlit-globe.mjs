@@ -4,6 +4,11 @@
 // flies. Routes, pins, cards, camera, words, data and palette stay the film's.
 const SUN = 'const sunOf = (cam) => { const d = [0, 1, 2].map((i) => cam.r[i] * 0.72 + cam.u[i] * 0.6 - cam.v[i] * 0.36), l = Math.hypot(...d); return d.map((q) => q / l); };';
 export default [
+  // the small words keep 4.5:1 over brighter land and sea, with room for how another computer draws thin letters
+  ["label: '#A0B5AF'", "label: '#B9CCC6'"],
+  ["coords: '#9CB8AB'", "coords: '#B0C8BD'"],
+  ["statLabel: '#8D918F'", "statLabel: '#A0A5A2'"],
+  ["source: '#858585'", "source: '#A3A3A3'"],
   ['function drawSparkle(c, q, cam) {', `${SUN}
 const mix2 = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((q, i) => Math.round(q + (y[i] - q) * k).toString(16).padStart(2, '0')).join(''); };
 let SKY = null;

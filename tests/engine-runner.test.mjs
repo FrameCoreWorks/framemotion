@@ -294,6 +294,31 @@ test('a launch film\'s planned one-colour wipe is a listed flat frame, not a fai
   await assert.rejects(kit.renderFrames('launch-shapes', {frames: [600], once: true}), /has 600 frames \(0 to 599\)/);
 });
 
+test('an engine whose settings choose its length opens at the length the registry promises when none is given', {skip: browserSkip, timeout: 240000}, async () => {
+  // Found on a Mac 2026-12-24: reanimate's page still opened another example than the registry's default, so it never started.
+  const sized = kit.registry().engines.filter((e) => typeof e.duration === 'number' && Object.entries(e.params ?? {}).some(([k, v]) => !['speed', 'fps'].includes(k) && v.timing));
+  assert.ok(sized.some((e) => e.id === 'reanimate'));
+  for (const e of sized) assert.equal((await kit.renderFrames(e.id, {frames: [0], once: true})).engine.duration, e.duration, e.id);
+});
+
+test('an overlay may be empty between its titles, but not in every frame asked for', {skip: browserSkip, timeout: 120000}, async () => {
+  const report = await kit.renderFrames('kaventro-overlay', {frames: [192, 407], once: true});
+  assert.deepEqual(report.frames.map((f) => [f.flat, Boolean(f.flatExpected)]), [[false, false], [true, true]]);
+  const empty = await kit.renderFrames('kaventro-overlay', {frames: [407], once: true});
+  assert.ok(empty.frames[0].flat && !empty.frames[0].flatExpected);
+});
+
+test('the graphics card is named on a Mac, where headless Chromium otherwise keeps drawing in software', () => {
+  assert.deepEqual(kit.gpuArgs('darwin'), ['--use-angle=metal']);
+  assert.deepEqual(kit.gpuArgs('linux'), []);
+});
+
+test('a cutaway film draws the same picture on every start', {skip: browserSkip, timeout: 240000}, async () => {
+  // Its contact shadows took their noise from Math.random when the page loaded.
+  const [a, b] = await Promise.all([1, 2].map(() => kit.renderFrames('cutaway-piranha', {frames: [300], once: true})));
+  assert.equal(a.frames[0].hash, b.frames[0].hash);
+});
+
 test('every engine takes the shared settings, and a fixed layout is fitted into another format', () => {
   const byId = new Map(kit.registry().engines.map((e) => [e.id, e]));
   for (const e of byId.values()) {
