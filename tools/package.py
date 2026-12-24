@@ -8,7 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'plugins/framemotion'
-TOP_FILES = {'plugin.json', 'capabilities.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE'}
+TOP_FILES = {'plugin.json', 'capabilities.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'NOTICE', 'SOURCES.md'}
 TOP_DIRS = {'.claude-plugin', '.codex-plugin', 'contracts', 'skills', 'scripts', 'evals', 'integrations'}
 SKIP_PARTS = {'node_modules', '__pycache__', '.DS_Store'}
 

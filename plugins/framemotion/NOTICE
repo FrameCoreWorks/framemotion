@@ -364,3 +364,7 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
   Community Sample Library (sgossner/VCSL, commit c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) and VSCO 2: Community Edition
   (sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e), both CC0-1.0. No recording is bundled; each note
   is fetched on demand and checked by its git blob hash. score.py, orchestra.py and matter.py are FrameCore Works' own.
+- sjkim1127/rust-motion, commit 7277aabc44d51789ba3c1f5607fce4894dbb4668, Copyright (c) 2026 Rust Motion Contributors,
+  MIT (upstream: MIT OR Apache-2.0). Not bundled: skills/framemotion/assets/rust-motion/rust_motion.py downloads the
+  prebuilt rust-motion-cli 1.3.0 only after the user's yes and checks its size and SHA-256. The script, the example
+  and the README there are FrameCore Works' own.
