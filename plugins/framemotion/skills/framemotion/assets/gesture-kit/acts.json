@@ -1,0 +1,16 @@
+{
+  "about": "Times of every act, in beats from the start of its board. kit.js and gestures.py both read this file, so the picture and the sound cannot drift apart. seconds after a hit are fixed: a click lasts as long at any tempo.",
+  "acts": {
+    "press":    {"beats": 5, "hits": {"down": 3}, "says": "press, start, order, call", "does": "the word is a key; the release sends a ring that opens the next scene"},
+    "switch":   {"beats": 6, "hits": {"snap": 3}, "says": "switch on, change, activate", "does": "a toggle; letters turn over and the light changes from the thumb"},
+    "zoom":     {"beats": 7, "hits": {"glide": 1, "fill": 3}, "says": "look closer, find, check, discover", "does": "a lens reads the small word, then becomes the picture"},
+    "join":     {"beats": 6, "hits": {"meet": 2}, "says": "join, meet, together, combine", "does": "two drops with half a word each melt into one"},
+    "turn":     {"beats": 6, "hits": {"turn": 2}, "says": "turn, tune, adjust, change direction", "does": "a knob, and the whole picture turns with it"},
+    "pick":     {"beats": 8, "hits": {"land": 4}, "says": "choose, order, our offer", "does": "a drum of words runs behind a glass bar and stops on the choice"},
+    "cut":      {"beats": 6, "hits": {"cut": 2}, "says": "cut, save, less, edit, half price", "does": "a glass wheel slices the word; the halves open like a door"},
+    "multiply": {"beats": 6, "hits": {"one": 2, "two": 3, "three": 4}, "says": "multiply, share, more, grow", "does": "one drop becomes eight and the word fills the frame"},
+    "level":    {"beats": 6, "hits": {"rise": 2}, "says": "more, louder, fill, charge, raise", "does": "liquid rises in a glass, recolours the letters and floods the frame"},
+    "say":      {"beats": 5, "hits": {"land": 0.5}, "says": "a claim, a price, a date, a caption on a photo", "does": "no control: big type, or a glass caption with \"glass\": true"},
+    "sign":     {"beats": 10, "hits": {"grow": 0, "pour": 3}, "says": "the name or the logo at the end", "does": "letters or a logo grow in clear glass and the film's colours are poured in"}
+  }
+}

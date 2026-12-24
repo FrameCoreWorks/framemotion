@@ -1,0 +1,16 @@
+{
+  "about": "Nine verbs and a name: every act once. Polish words, ready worlds.",
+  "size": "9:16", "bpm": 120,
+  "boards": [
+    {"act": "press", "word": "Naciśnij."},
+    {"act": "switch", "word": "Przełącz."},
+    {"act": "zoom", "word": "Przybliż."},
+    {"act": "join", "word": "Połącz.", "half": 2},
+    {"act": "turn", "word": "Obróć."},
+    {"act": "pick", "word": "Wybierz.", "list": ["Rolka", "Reklama", "Logo", "Wykres", "Zwiastun", "Teledysk"]},
+    {"act": "cut", "word": "Przetnij."},
+    {"act": "multiply", "word": "Pomnóż."},
+    {"act": "level", "word": "Napełnij.", "world": "butter"},
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Animacje pisane w kodzie.", "world": "night"}
+  ]
+}

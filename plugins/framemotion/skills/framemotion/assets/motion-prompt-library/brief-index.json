@@ -146,8 +146,7 @@
       "use": "Use the real interface states supplied or approved; simplify, do not invent.",
       "avoid": "Fake screens or functionality the product does not have.",
       "reel_starters": [
-        "device-showcase",
-        "word-acts"
+        "device-showcase"
       ]
     },
     {
@@ -215,12 +214,11 @@
         "end-card"
       ],
       "contract": "templates/ad-offer.motion-score.json",
-      "use": "Design for the phone: large type, one idea, and current platform overlays checked through research.",
+      "use": "Design for the phone: large type, one idea, and current platform overlays checked through research. A reel made of words without footage: assets/gesture-kit.",
       "avoid": "Dense layouts or invented platform safe zones.",
       "reel_starters": [
         "frame-break",
-        "device-showcase",
-        "word-acts"
+        "device-showcase"
       ]
     },
     {

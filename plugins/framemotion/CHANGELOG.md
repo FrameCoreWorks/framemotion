@@ -2,11 +2,11 @@
 
 ## 0.54.0 (2026-12-24)
 
-Trigger: the owner sent a short reel in which phone controls act out one word per scene, with "learn this". FrameMotion had phones and single glass effects, but no method for a word performed by a control and no scene with glass that bends the letters behind it.
+Trigger: the owner sent two reels in which phone controls act out one word per scene, with "learn this", "improve it" and "make it a universal base for any reel". FrameMotion had phones and single glass effects, but no method for a word performed by a control and no way to build such a film without writing it from scratch.
 
-- **[The word does what it says](skills/framemotion/references/word-acts.md)**: how to pair a verb with a control, the order inside one board, how the gesture becomes the transition, what makes glass look like glass, and sound on the frame of the touch.
-- **`word-acts` starter**: 13 s, 9:16, four gestures of our own (key, toggle, lens, two drops) and an end card, drawn by one shader with refraction, liquid joins and motion blur; `make_sound.py` reads its moments from the page. Nothing from the reference is copied.
-- `NOT_RUN`: HyperFrames render, a Mac, 16:9, a human listener.
+- **[Gesture kit](skills/framemotion/assets/gesture-kit/README.md)**: a film from one JSON list. Eleven acts of our own (key, toggle, lens, two drops, knob, drum of words, cutter, dividing drop, liquid level, plain line or caption, and a closing name or logo in glass that is filled with the film's colours) in any order and number; the way out of each act opens the next board. Any brand colour becomes a readable world, photos work as backgrounds, four sizes, own font. Beat, chords and a sound on every touch are written from the same times as the picture. `plan` checks a film, `frames` shows it before a render, `build` makes a HyperFrames project.
+- **[The word does what it says](skills/framemotion/references/word-acts.md)**: how to pair a verb with a control, the order inside one board, the gesture as the transition, the ending, what makes glass look like glass. Nothing from the references is copied.
+- `NOT_RUN`: HyperFrames render, a Mac, a human listener.
 
 ## 0.53.3 (2026-12-24)
 
