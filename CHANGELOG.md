@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-24
 
+- FrameMotion 0.53.1: every source keeps its credit to the original author; `NOTICE` now names rust-motion too. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.0: remembers, with the user's yes, what they like and reject, and every direction names its wow moment. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.52.1: all 111 engines were run on a Mac and what failed there is fixed; `--gpu` uses the Mac's graphics card. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.52.0: the last seven engines: names of any length in the liquid, glass and isometric films, a city and a paper harbour at night, a Japanese street in snow and rain, and your own words drawn by hand. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

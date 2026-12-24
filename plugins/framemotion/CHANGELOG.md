@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.53.1 (2026-12-24)
+
+Trigger: the owner asked that every engine and tool keep its credit to the original author after all the improvements.
+
+- **Credits checked**: all 76 sources in `integrations/sources.json` name their repository, licence and author, and every engine but our own `meme-inserts` names its sources. `NOTICE` now also names rust-motion (patterns only, its program downloaded after a yes), the one source it left out.
+- `NOT_RUN`: nothing else changed.
+
 ## 0.53.0 (2026-12-24)
 
 Trigger: the owner asked for a memory of a user's taste and for directions with a named wow moment, for everyone who installs the plugins.

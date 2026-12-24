@@ -360,6 +360,10 @@ integrations/<name>/source-manifest.json or the pack's SHA256SUMS. All MIT:
   metadata (titles, tags, facets, one-line looks, hashes and sizes of its stills and films); no C++ code, still or film
   is bundled. The MIT grant also covers the style films, the Night Shift films and their scores; Apple's keynote
   material (Parkour) is excluded upstream and is not used. style_finder.py and the README are FrameCore Works' own.
+- rust-motion (skills/framemotion/assets/rust-motion): sjkim1127/rust-motion, commit 7277aabc44d51789ba3c1f5607fce4894dbb4668,
+  Copyright (c) 2026 Rust Motion Contributors, MIT. Patterns only: no rust-motion code is bundled; rust_motion.py downloads the
+  prebuilt rust-motion-cli 1.3.0 release (MIT OR Apache-2.0, taken under MIT) only after the user's yes and checks its size and
+  SHA-256. rust_motion.py, examples/guilloche.rhai and the README are FrameCore Works' own. See integrations/sources.json.
 - Hand-written scores (skills/framemotion/assets/motion-sound/orchestra.json): an index of recordings in the Versilian
   Community Sample Library (sgossner/VCSL, commit c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) and VSCO 2: Community Edition
   (sgossner/VSCO-2-CE, commit 440300901dfe9275fd84e0b7763af1f8443ae62e), both CC0-1.0. No recording is bundled; each note
