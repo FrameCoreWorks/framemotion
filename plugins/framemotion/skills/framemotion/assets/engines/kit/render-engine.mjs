@@ -48,11 +48,12 @@ const SOFTWARE_2D = ['--disable-accelerated-2d-canvas'];
 // An engine whose registry entry says "raster": "cpu" also has its page rastered on the CPU: emulated-GPU raster
 // caches path masks, and the edges of rotated or clipped shapes (the collage engine's torn paper) then came out a
 // level apart depending on the frames drawn before, more often on a busy machine. It stays per engine because
-// css-doodle's rings, which repeat only in order, stop repeating with it. Tiles are drawn whole and by one thread:
-// with several threads a phone's or a laptop's frame (kaventro) kept black or old tiles from another moment on an M4
-// Mac (12 of 12 runs, each a fresh process); with one thread none of 12 did, and the picture is the same. The graphics
-// card did not cure it (laptop, 5 of 6 runs), and these pages have no WebGL to speed up, so --gpu leaves them here.
-const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster', '--num-raster-threads=1'];
+// css-doodle's rings, which repeat only in order, stop repeating with it. The page is also put
+// together on the CPU: on an M4 Mac the GPU compositor kept black, noisy or old tiles from another moment in a phone's
+// or a laptop's frame (kaventro) and, with one raster thread alone, in a Stickman film. The graphics card did not cure
+// it (laptop, 5 of 6 runs), and these pages have no WebGL to speed up, so --gpu leaves them here. One thread and whole
+// tiles keep single edge pixels from differing by a level. On Linux these two flags change no pixel.
+const CPU_RASTER = ['--disable-gpu-rasterization', '--disable-partial-raster', '--num-raster-threads=1', '--disable-gpu-compositing'];
 /** Chromium flags that decide where an engine's page is drawn. */
 export const drawingArgs = (entry, gpu = false, platform = process.platform) => {
   if (entry.raster === 'cpu') return [...SOFTWARE_GL, ...SOFTWARE_2D, ...CPU_RASTER];

@@ -315,15 +315,15 @@ test('the graphics card is named on a Mac, where headless Chromium otherwise kee
   assert.deepEqual(kit.gpuArgs('linux'), []);
 });
 
-test('a page drawn on the processor uses one raster thread, also with --gpu, so no old tile stays in a frame', () => {
+test('a page drawn on the processor is also put together there, with --gpu too, so no old tile stays in a frame', () => {
   const phone = kit.registry().engines.find((e) => e.id === 'kaventro-mobile');
   for (const gpu of [false, true]) {
     const args = kit.drawingArgs(phone, gpu, 'darwin');
-    assert.ok(args.includes('--num-raster-threads=1') && args.includes('--disable-partial-raster'));
+    for (const flag of ['--num-raster-threads=1', '--disable-partial-raster', '--disable-gpu-compositing']) assert.ok(args.includes(flag), flag);
     assert.ok(!args.includes('--use-angle=metal'));
   }
   assert.deepEqual(kit.drawingArgs({}, true, 'darwin'), ['--use-angle=metal']);
-  assert.ok(!kit.drawingArgs({}).includes('--num-raster-threads=1'));
+  assert.ok(!kit.drawingArgs({}).includes('--disable-gpu-compositing'));
 });
 
 test('a cutaway film draws its shadow noise from a fixed seed, so every start gives the same picture', {timeout: 120000}, async () => {
