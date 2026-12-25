@@ -30,6 +30,19 @@ class Envelope(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_large_inputs_are_hashed_in_blocks_at_both_checks(self):
+        path = self.base / 'voice.wav'
+        for payload in (b'', b'abc' * 900000):
+            path.write_bytes(payload)
+            expected = {'path': str(path), 'sha256': hashlib.sha256(payload).hexdigest(), 'bytes': len(payload)}
+            request = {'provider': {'operation': 'run'}, 'inputs': [expected]}
+            with mock.patch.object(Path, 'read_bytes', side_effect=AssertionError('whole file')):
+                self.assertEqual(envelope.file_record(path), expected)
+                envelope.bind(request, ['run', 'measure', str(path)], [path])
+                path.write_bytes(payload + b'x')
+                with self.assertRaisesRegex(ValueError, 'changed'):
+                    envelope.bind(request, ['run', 'measure', str(path)], [path])
+
     def run_with(self, launcher_code, launcher_out='', extra=(), outputs=(), launcher=('run', 'measure', 'a.wav')):
         self.launched = []
 
