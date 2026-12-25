@@ -120,8 +120,26 @@ def fft(x):
 
 
 def spectra(x):
-    """Power spectra, two frames per transform."""
-    out, starts = [], range(0, len(x) - SIZE, HOP)
+    """Power spectra in pairs. Keep the same window, final partial pair rule and excluded Nyquist bin."""
+    starts = range(0, len(x) - SIZE, HOP)
+    if len(starts) < 2:
+        return []
+    try:
+        import numpy as np
+    except ImportError:
+        return _paired_spectra(x, starts)
+    out = []
+    # Bound temporary storage even when the recording runs for many minutes.
+    for k in range(0, len(starts) - 1, 128):
+        batch = starts[k:min(k + 128, len(starts) // 2 * 2)]
+        frames = np.asarray([x[i:i + SIZE] for i in batch], dtype=np.float64)
+        bins = np.fft.rfft(frames * WINDOW, axis=1)[:, :SIZE // 2]
+        out.extend((bins.real ** 2 + bins.imag ** 2).tolist())
+    return out
+
+
+def _paired_spectra(x, starts):
+    out = []
     for k in range(0, len(starts) - 1, 2):
         i, j = starts[k], starts[k + 1]
         full = fft([complex(u * w, v * w) for u, v, w in zip(x[i:i + SIZE], x[j:j + SIZE], WINDOW)])

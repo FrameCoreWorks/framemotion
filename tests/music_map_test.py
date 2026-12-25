@@ -18,7 +18,7 @@ from music_grid import grid  # noqa: E402
 # FrameCut owns music_map.py (its 0.2.0). Change it there first, then copy it here and update this hash.
 SHARED = '5382a7b818fe0f0a870edc76d854dcf7abdb7ff18cc4a9e02f613eed7e033e4a'
 # Toolbox owns sound_map.py (its 1.20.0), the same way.
-SOUND = 'b7309ca46e928fae6cb1429eda965d76cf2648380ea8e79caa9e75a888799c7f'
+SOUND = 'f5a139f2eb5b80fcea0496c016646cfc86fb59ea9b1362e4da4adeef35ef4097'
 
 
 def bars(first, count, length, number=1):
