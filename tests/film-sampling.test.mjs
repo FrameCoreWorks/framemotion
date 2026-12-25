@@ -28,7 +28,7 @@ test('a linear move has a real intermediate drawing on every high-rate tick', ()
 
 test('respect explicit rates, simulation clocks, fixed engines and parameter bounds', () => {
   for (const id of ['gl-transition', 'paper-shader', 'pixi-filter', 'css-doodle', 'torph-text',
-    'meme-inserts', 'p5-brush', 'reanimate', 'lyric-sync', 'fogged-window', 'word-gestures']) {
+    'meme-inserts', 'p5-brush', 'reanimate', 'lyric-sync', 'fogged-window']) {
     const settings = params(id, 60);
     validateParams(entries.get(id), settings);
     assert.equal(settings.fps, 60, id);
@@ -37,7 +37,7 @@ test('respect explicit rates, simulation clocks, fixed engines and parameter bou
   for (const id of ['tsparticles', 'quarks-3d-effects', 'stickman-hello', 'launch-ui']) {
     assert.equal(params(id, 60).fps, undefined, id);
   }
-  assert.equal(params('word-gestures', 50).fps, 50);   // over footage at 25
+  assert.equal(params('word-gestures', 50).fps, 50);   // over footage at 25; at 30 and 60 its own pictures fit as they are
   for (const rate of [30, 30000 / 1001, 15, 120]) assert.equal(params('lyric-sync', rate).fps, undefined);
   for (const [rate, own] of [[24, 24], [24000 / 1001, 24], [25, 25], [50, 50], [60000 / 1001, 60]]) assert.equal(params('lyric-sync', rate).fps, own);
 });
