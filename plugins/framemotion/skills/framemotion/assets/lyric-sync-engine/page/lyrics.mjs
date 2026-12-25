@@ -81,18 +81,27 @@ export class Lyrics {
 /** The beat grid: given beat times, or a constant tempo from a first beat. Bars come from downbeats or a meter. */
 export class BeatGrid {
   constructor({beats = null, downbeats = null, bpm = 0, firstBeat = 0, beatsPerBar = 4, until = 0} = {}) {
-    if (Array.isArray(beats) && beats.length >= 2) {
-      this.beats = beats.map(Number);
+    function times(name, list) {
+      if (!Array.isArray(list) || list.some((v, i) => !Number.isFinite(v) || (i && v <= list[i - 1])))
+        throw new RangeError(`timing: ${name} must be finite, strictly increasing seconds`);
+    }
+    if (downbeats != null) times('downbeats', downbeats);
+    if (beats != null) times('beats', beats);
+    if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1) throw new RangeError('timing: invalid meter');
+    if (beats?.length) {
+      if (beats.length < 2) throw new RangeError('timing: need at least two beats');
+      this.beats = beats.slice();
       this.bpm = 60 * (this.beats.length - 1) / (this.beats[this.beats.length - 1] - this.beats[0]);
     } else {
-      if (!(bpm > 0)) throw new Error('timing: no beat grid (give "bpm" and "first_beat", or a "beats" list)');
+      if (!(bpm > 0) || ![bpm, firstBeat, until].every(Number.isFinite)) throw new Error('timing: no beat grid (give "bpm" and "first_beat", or a "beats" list)');
       const period = 60 / bpm, n = Math.max(2, Math.ceil((until - firstBeat) / period) + 2);
       // back from the first beat to 0 so the grid covers a lead-in too
-      const back = Math.floor(firstBeat / period);
+      const back = Math.max(0, Math.floor(firstBeat / period));
       this.beats = Array.from({length: n + back}, (_, i) => firstBeat + (i - back) * period);
       this.bpm = bpm;
       this.firstIndex = back;
     }
+    if (!(this.bpm > 0) || !Number.isFinite(this.bpm)) throw new RangeError('timing: invalid beat spacing');
     this.beatsPerBar = beatsPerBar;
     this.firstIndex ??= 0;
     this.downbeats = Array.isArray(downbeats) && downbeats.length >= 2 ? downbeats.map(Number)

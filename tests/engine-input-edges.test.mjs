@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import vm from 'node:vm';
+import {BeatGrid} from '../plugins/framemotion/skills/framemotion/assets/lyric-sync-engine/page/lyrics.mjs';
+import {readVoice, resolveFilm} from '../plugins/framemotion/skills/framemotion/assets/bot-avatar-engine/framemotion/cues.mjs';
+import {checkFilm} from '../plugins/framemotion/skills/framemotion/assets/anatomy-engine/framemotion/check.mjs';
+import {wordStrokes} from '../plugins/framemotion/skills/framemotion/assets/mg-styles-engine/framemotion/spark-letters.js';
+
+const read = (name) => fs.readFileSync(new URL('../plugins/framemotion/skills/framemotion/assets/' + name, import.meta.url), 'utf8');
+
+test('beat intervals support a pickup and reject repeated and nonfinite times', () => {
+  const grid = new BeatGrid({beats: [-.5, 0, .5]});
+  assert.equal(grid.beatAt(0), 1);
+  for (const beats of [[0, 0], [0, -1], [0, NaN], [1]]) assert.throws(() => new BeatGrid({beats}), /beats/);
+  assert.throws(() => new BeatGrid({bpm: 100, downbeats: [0, 0]}), /downbeats/);
+});
