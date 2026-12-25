@@ -61,8 +61,9 @@ test('a room is lit by the effect: its colour, and dark without it', async () =>
   }
 });
 
-test('explicit auto and a smaller copy with the original grid', () => {
+test('pixel rooms, explicit auto and a smaller copy with the original grid', () => {
   const all = kit.registry().engines.filter((e) => e.build?.tool === 'pixel');
+  for (const e of all) for (const background of ['hall', 'valley']) kit.validateParams(e, {background});
   const e = all.find((e) => e.id === 'pixel-big-explosion'), half = {width: 960, height: 540};
   assert.equal(kit.pixelSample(e, half).build.scale, 2);
   assert.equal(kit.pixelSample(e, {...half, scale: 0}).build.scale, undefined);
@@ -70,4 +71,13 @@ test('explicit auto and a smaller copy with the original grid', () => {
     assert.equal(kit.pixelSample(e, params), e);
   }
   assert.equal(e.build.scale, 4);
+});
+
+test('slash swaps a dark ground too, while a transparent overlay keeps both sides clear', {skip: browserSkip}, async () => {
+  const draw = async (background) => (await kit.renderFrames('pixel-slash-wipe', {frames: [0, 45], once: true,
+    params: {width: 480, height: 270, ...(background ? {background} : {})}})).frames.map((f) => f.hash);
+  const lit = await draw(), dark = await draw('dark'), clear = await draw('none');
+  assert.notEqual(dark[0], lit[0]);
+  assert.equal(dark[1], lit[1]);
+  assert.notEqual(clear[1], lit[1]);
 });

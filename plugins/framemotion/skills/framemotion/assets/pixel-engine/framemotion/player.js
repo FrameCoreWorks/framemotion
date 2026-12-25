@@ -21,12 +21,17 @@ const k = SPEC.scale ?? Math.max(1, screen ? Math.ceil(Math.max(W / FW, H / FH) 
 const w = Math.ceil(W / k), h = Math.ceil(H / k), mx = Math.floor((w - EW) / 2), my = Math.floor((h - EH) / 2);
 const fps = meta.fps;   // the effect's own step, so the motion matches upstream's renders
 const place = (bg) => (ROOMS.includes(bg) ? room(bg, w, h, SPEC.floor ? h * SPEC.floor : OY + my, screen ? w >> 1 : OX + mx, screen ? (bg === 'hall' ? 4.2 : 1.8) : 1) : null);
-const first = place(SPEC.bg), second = SPEC.bg2 ? place(SPEC.bg2) : first, lit = first;
-const bg = lit || (SPEC.bg ?? meta.bg) === 'none' ? null : backdrop(SPEC.bg ?? meta.bg, w, h, OY + my);
+const surface = (name) => {
+  const light = place(name);
+  return {light, bg: light || name === 'none' ? null : backdrop(name, w, h, OY + my)};
+};
+const first = surface(SPEC.bg ?? meta.bg);
+// "none" requests just the cut as an overlay, transparent on both sides.
+const second = SPEC.bg2 && SPEC.bg !== 'none' ? surface(SPEC.bg2) : first;
 const shown = createFrame(w, h, -mx, -my);
 const side = turned ? createFrame(h, w, -Math.floor((h - EW) / 2), -Math.floor((w - EH) / 2)) : shown;   // what the effect draws on
 const turn = () => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const to = y * w + x, from = x * h + (h - 1 - y); shown.color[to] = side.color[from]; shown.light[to] = side.light[from]; } };
-const rgba = new Uint8ClampedArray(w * h * 4), shone = lit ? new Uint8ClampedArray(w * h * 4) : rgba, img = new ImageData(shone, w, h);
+const rgba = new Uint8ClampedArray(w * h * 4), shone = first.light || second.light ? new Uint8ClampedArray(w * h * 4) : rgba, img = new ImageData(shone, w, h);
 const small = new OffscreenCanvas(w, h), sg = small.getContext('2d');
 const canvas = document.getElementById('c');
 canvas.width = W; canvas.height = H;
@@ -46,8 +51,9 @@ window.renderFrameAt = async (t) => {
     actorAlphaOf(mod, meta.loop ? inst.t % meta.duration : Math.min(inst.t, meta.duration), inst.options));
   inst.draw(side, 'front');
   if (turned) turn();
-  composite(shown, rgba, bg);
-  if (lit) (SPEC.bg2 && t >= SPEC.swap ? second : first)(rgba, shone);
+  const {bg, light} = t >= SPEC.swap ? second : first;
+  composite(shown, light ? rgba : shone, bg);
+  if (light) light(rgba, shone);
   sg.putImageData(img, 0, 0);
   g.clearRect(0, 0, W, H);
   g.drawImage(small, 0, 0, w * k, h * k);

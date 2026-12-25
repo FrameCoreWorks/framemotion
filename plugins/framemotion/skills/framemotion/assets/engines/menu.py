@@ -64,6 +64,10 @@ def settings(e):
     row = build.get('tool', '') + ('/spec' if build.get('spec') or build.get('clip') else '')
     own = e.get('params', {})
     out = {**table.get('all', {}), **(table.get('fitted', {}) if e.get('frame') else {}), **table.get(row, {})}
+    if build.get('tool') == 'pixel' and 'enum' in out.get('background', {}):
+        rooms = [b[k] for r in REGISTRY['engines'] if (b := r.get('build', {})).get('tool') == 'pixel'
+                 for k in ('bg', 'bg2') if b.get(k)]
+        out['background'] = {**out['background'], 'enum': list(dict.fromkeys([*out['background']['enum'], *rooms]))}
     if 'duration' in own:
         out.pop('length', None)
     return {**out, **own}

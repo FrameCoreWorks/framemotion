@@ -87,6 +87,11 @@ export function registry(root = ENGINES_ROOT) {
   if (reg.settings) {
     for (const e of reg.engines) {
       const shared = {...reg.settings.all, ...(e.light !== undefined ? {light: {...reg.settings.lit.light, default: e.light}} : {}), ...(e.frame ? reg.settings.fitted : {}), ...reg.settings[settingsRow(e)]};
+      // The pixel samples name their rooms in build.bg / bg2 as well as offering flat backdrops.
+      if (e.build?.tool === 'pixel' && shared.background?.enum) {
+        const rooms = reg.engines.filter((r) => r.build?.tool === 'pixel').flatMap((r) => [r.build.bg, r.build.bg2]).filter(Boolean);
+        shared.background = {...shared.background, enum: [...new Set([...shared.background.enum, ...rooms])]};
+      }
       if (e.params?.duration) delete shared.length;   // its own duration setting already says how long it is
       for (const [name, spec] of Object.entries(shared)) shared[name] = {...spec, shared: true};
       e.params = {...shared, ...e.params};
