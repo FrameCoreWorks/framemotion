@@ -92,6 +92,19 @@ class EngineMenuTest(unittest.TestCase):
                 self.assertIn('"length": 6', e['command'])
                 self.assertEqual('"width": 1080, "height": 1920' in e['command'], by_id[e['id']]['size'] != {'width': 1080, 'height': 1920})
 
+    def test_resolved_menu_matches_the_runner(self):
+        import runpy
+        settings = runpy.run_path(str(ENGINES / 'menu.py'))['settings']
+        script = "import {registry} from './kit/render-engine.mjs'; console.log(JSON.stringify(registry().engines.map(e => e.params)))"
+        rows = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=ENGINES))
+        self.assertEqual(len(rows), len(REGISTRY['engines']))
+        for entry, params in zip(REGISTRY['engines'], rows):
+            for spec in params.values():
+                spec.pop('shared', None)
+            self.assertEqual(settings(entry), params, entry['id'])
+        for proposal in menu('pick', 'short title', '--seconds', '0.8')['engines']:
+            self.assertNotIn('--frames', proposal['command'])
+
     def test_show_lists_settings_words_and_values(self):
         def show(engine):
             return subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'show', engine], capture_output=True, text=True, check=True).stdout
