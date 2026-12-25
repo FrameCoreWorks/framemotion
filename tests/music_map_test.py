@@ -67,6 +67,21 @@ class MusicMapTest(unittest.TestCase):
             grid({'tempo': {'kind': 'none', 'segments': []}, 'meter': None, 'bars': []})
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_bar_cut_matches_the_fractional_film_and_half_frame_ties(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / 'grid.json').write_text(json.dumps({'bpm': 96, 'bar1': 0, 'beats_per_bar': 4, 'bars': bars(0, 1, 2.5)}))
+            with wave.open(str(folder / 'song.wav'), 'wb') as track:
+                track.setparams((1, 2, 44100, 0, 'NONE', ''))
+                track.writeframes(bytes(3 * 44100 * 2))
+            for fps, samples in (('30000/1001', 110360), ('25', 111132)):
+                with self.subTest(fps=fps):
+                    subprocess.run([sys.executable, str(SYNC / 'music_edit.py'), 'song.wav', 'grid.json', '--from-bar', '1',
+                                    '--bars', '1', '--fps', fps, '--out', 'cut'], cwd=folder, capture_output=True, check=True)
+                    with wave.open(str(folder / 'cut.wav')) as cut:
+                        self.assertEqual(cut.getnframes(), samples)
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
     def test_from_song_to_cut(self):
         rate, period = 11025, 60 / 96
         track = array.array('f', [0]) * (30 * rate)

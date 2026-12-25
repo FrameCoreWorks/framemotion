@@ -711,9 +711,13 @@ test('retained kaventro/motion-designer scripts match the recorded hashes', asyn
   const dir = path.join(root, 'integrations/kaventro-motion-designer');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'source-manifest.json'), 'utf8'));
   assert.equal(manifest.license, 'MIT');
+  const adapted = manifest.retained_files.filter(item => item.changed);
+  assert.deepEqual(adapted.map(item => item.source_path), ['skills/motion-designer/scripts/music_edit.py']);
+  assert.equal(adapted[0].sha256, 'a11f61bc0bb3f4d571215393801b32dc12a5f51c4b9064b39edf57d776123340');
   for (const item of manifest.retained_files) {
     const file = path.resolve(dir, item.destination_path);
-    assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'), item.sha256, item.destination_path);
+    const expected = item.changed ? item.current_sha256 : item.sha256;
+    assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'), expected, item.destination_path);
   }
 });
 

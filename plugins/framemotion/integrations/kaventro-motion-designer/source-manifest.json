@@ -5,7 +5,7 @@
   "retrieved_on": "2026-10-07",
   "license": "MIT",
   "attribution": "Copyright (c) 2026 kaventro",
-  "activation": "reference_two_unchanged_scripts_and_unchanged_film_templates_no_skill_installation",
+  "activation": "reference_one_unchanged_script_one_adapted_script_and_unchanged_film_templates_no_skill_installation",
   "adaptation": "../../skills/framemotion/references/kaventro-motion-designer-adaptation.md",
   "retained_files": [
     {
@@ -24,7 +24,10 @@
       "source_path": "skills/motion-designer/scripts/music_edit.py",
       "destination_path": "../../skills/framemotion/assets/motion-sync/music_edit.py",
       "sha256": "a11f61bc0bb3f4d571215393801b32dc12a5f51c4b9064b39edf57d776123340",
-      "meaning": "Unchanged upstream script: cuts a supplied track to whole bars, exact to the frame."
+      "meaning": "Cuts a supplied track to whole bars on the film frame grid.",
+      "changed": true,
+      "current_sha256": "4a5307abfa4828fc7e1d6c53f75f5073e337391a0bf423c86f2220983afcefe4",
+      "change": "Accept fractional frame rates, round half-frame ties forward and derive the WAV sample count from the cut length."
     },
     {
       "source_path": "skills/motion-designer/templates/blank/device.js",
@@ -227,5 +230,5 @@
     "doctor.sh, install.sh and automatic tool installation",
     "example films, fonts, music, posters and videos"
   ],
-  "boundaries": "Only the two scripts are retained, unchanged; everything else is rewritten guidance mapped to Studio's motion contract, scene engine and existing owners. No upstream skill, command, template, model or installer is activated."
+  "boundaries": "FrameMotion keeps beats.py and the film templates unchanged and adapts music_edit.py for exact frame rates. No upstream skill, command, model or installer is activated."
 }

@@ -54,7 +54,7 @@ python3 music_edit.py track.mp3 grid.json --from-bar 5 --bars 8 --fps 30 --out c
 
 **Can the track lie under words?** That is what `beats.py` below still adds: how full and how busy each bar is. When its tempo disagrees with the map, go by the map: in FrameCut's test on 26 public-domain songs it was right on 18, and it warns when it is unsure. [`lyric_timing.py`](#lyric-timing) still reads its grid from `beats.py`; for a steady song give it the map's numbers with `--bpm` and `--offset`.
 
-Two unchanged scripts from [kaventro/motion-designer](../../../../integrations/kaventro-motion-designer/README.md) (MIT) read and cut a track the user supplied. They need Python 3 and ffmpeg (`beats.py` uses ffmpeg's `aspectralstats`, available from ffmpeg 5.1), with no Python packages, so they also run in a code-execution sandbox.
+Two scripts from [kaventro/motion-designer](../../../../integrations/kaventro-motion-designer/README.md) (MIT) read and cut a track the user supplied. FrameMotion keeps `beats.py` unchanged and adapts `music_edit.py` for fractional rates and frame rounding. For a 30000/1001 master, use `--fps 30000/1001`. They need Python 3 and ffmpeg (`beats.py` uses ffmpeg's `aspectralstats`, available from ffmpeg 5.1), with no Python packages, so they also run in a code-execution sandbox.
 
 ```sh
 python3 beats.py track.mp3
