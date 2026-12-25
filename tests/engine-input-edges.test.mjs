@@ -23,3 +23,8 @@ test('the switch cannot begin opening before the film', () => {
   checkFilm(film);
   assert.throws(() => checkFilm({...film, apart: [-1, 2.7]}), /apart/);
 });
+
+test('a spark word needs visible strokes', () => {
+  assert.throws(() => wordStrokes('   '), /visible/);
+  assert.equal(wordStrokes('Łódź').places.length, 4);
+});
