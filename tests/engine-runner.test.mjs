@@ -425,3 +425,15 @@ test('faces without Polish letters give way to one that has them, never to a ser
   assert.match(polish, /outfit-latin-ext-900/);
   assert.doesNotMatch(polish, /fredoka|lilita/);
 });
+
+test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
+  const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.fillRect(0, 0, t * 10, 1);`});
+  let calls = 0;
+  const report = await kit.renderFrames('late-start', {root, frames: ({totalFrames}) => {
+    calls++;
+    return [1, totalFrames - 1];
+  }});
+  assert.equal(calls, 1);
+  assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[1, true], [9, true]]);
+  assert.deepEqual((await kit.renderFrames('late-start', {root, frames: []})).frames, []);
+});

@@ -678,8 +678,11 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // From here on the size is the frame the pictures are saved at, also when a fixed layout was fitted into it.
     Object.assign(info, await page.evaluate(() => { const f = window.__fmFit; return f ? {width: f.width, height: f.height} : {}; }));
+    // A composer chooses source frames from the page's own clock. This saves a separate
+    // build, launch and frame-zero capture, including for sources with a page-defined duration.
+    if (typeof frames === 'function') frames = frames({...info});
     const list = frames === 'all' ? Array.from({length: info.totalFrames}, (_, i) => i)
-      : frames ?? [0, Math.floor(info.totalFrames / 2), info.totalFrames - 1];
+      : frames ?? [...new Set([0, Math.floor(info.totalFrames / 2), info.totalFrames - 1])];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
     if (outside.length) throw new Error(`${entry.id} has ${info.totalFrames} frames (0 to ${info.totalFrames - 1}); not a frame: ${outside.join(', ')}`);
     const report = {engine: info, frames: []};
@@ -711,7 +714,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // An overlay is empty between its titles; only one that draws in none of the frames asked for has failed.
     if (entry.transparent && report.frames.some((f) => !f.flat)) for (const f of report.frames) if (f.flat) f.flatExpected = true;
-    if (!once) {
+    if (!once && list.length) {
       for (const {at, via} of repeatPlan(list, info.totalFrames)) {
         const {frame} = report.frames[at];
         if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);

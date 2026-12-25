@@ -256,14 +256,18 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   let params = sceneParams(entry, s, {width, height}, fps);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
-  let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
-  checkStart(s, probe.engine, name);
-  const clock = () => { const {fps: efps, totalFrames} = probe.engine; return {efps, map: new Map(needed.map((k) => [k, Math.min(totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * efps))]))}; };
-  let {efps, map} = clock();
+  const sourceMap = (engine) => {
+    checkStart(s, engine, name);
+    return new Map(needed.map((k) => [k, Math.min(engine.totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * engine.fps))]));
+  };
   if (plan.look && plan.look.recolor !== false && s.recolor !== false) {
     let ground;
     if (entry.colors?.length && !s.params?.colors && s.params?.film === undefined) {   // which of its colours fills the picture is measured, not guessed
-      const look = path.join(folder, 'probe'), all = [...new Set(map.values())], three = [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
+      const look = path.join(folder, 'probe');
+      const three = (engine) => {
+        const all = [...new Set(sourceMap(engine).values())];
+        return [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
+      };
       await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, once: true});
       const seen = [];
       for (const f of fs.readdirSync(look)) seen.push((await report.finisher.measure([path.join(look, f)])).ground);
@@ -276,9 +280,13 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     report.accented = Boolean(mine.values);
     if (mine.colors) report.colors = mine.colors;
   }
-  const frames = [...new Set(map.values())];
+  let map;
+  const frames = (engine) => {
+    map = sourceMap(engine);
+    return [...new Set(map.values())];
+  };
   const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
-  Object.assign(report, {engine_fps: efps, engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: frames.length, ...sourceChecks(drawn, name, checks,
+  Object.assign(report, {engine_fps: drawn.engine.fps, engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
     (f) => first + needed.find((k) => map.get(k) === f))});
   return (k) => path.join(folder, `${entry.id}-${String(map.get(k)).padStart(5, '0')}.png`);
 }
@@ -441,15 +449,15 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   for (const [i, scene] of plan.scenes.entries()) {
     const sceneDir = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}`);
     fs.mkdirSync(sceneDir, {recursive: true});
-    // Probe the engine's real clock (bundled engines take theirs from the page) with one frame.
     const {entry} = resolveWay(reg.engines, scene.engine, scene.params ?? {}), {id} = entry;   // files carry the name of the way that drew them
     const params = sceneParams(entry, scene, plan.size, fps);
-    const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
-    const {fps: efps, totalFrames} = probe.engine;
-    const map = frameMap({...scene, frames: line.scenes[i].frames}, fps, efps, totalFrames);
-    checkStart(scene, probe.engine, `scene ${i + 1}`);
-    const unique = [...new Set(map)];
-    const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params, gpu, root, once});
+    let map;
+    const frames = (engine) => {
+      checkStart(scene, engine, `scene ${i + 1}`);
+      map = frameMap({...scene, frames: line.scenes[i].frames}, fps, engine.fps, engine.totalFrames);
+      return [...new Set(map)];
+    };
+    const rendered = await renderFrames(scene.engine, {frames, out: sceneDir, params, gpu, root, once});
     const quality = sourceChecks(rendered, `scene ${i + 1}`, checks, (f) => line.scenes[i].first + map.indexOf(f));
     const seq = path.join(sceneDir, 'seq');
     fs.mkdirSync(seq, {recursive: true});
@@ -459,8 +467,8 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
-    report.scenes.push({engine: scene.engine, engine_fps: efps, engine_size: [probe.engine.width, probe.engine.height],
-      frames: map.length, engine_frames: unique.length, ...quality, transition_in: scene.transition_in ?? null});
+    report.scenes.push({engine: scene.engine, engine_fps: rendered.engine.fps, engine_size: [rendered.engine.width, rendered.engine.height],
+      frames: map.length, engine_frames: rendered.frames.length, ...quality, transition_in: scene.transition_in ?? null});
   }
   // Join: a chain of cuts and crossfades. Each crossfade overlaps the two scenes, so the film is
   // shorter than the sum of the scenes by the transitions' lengths.
