@@ -28,3 +28,14 @@ test('a spark word needs visible strokes', () => {
   assert.throws(() => wordStrokes('   '), /visible/);
   assert.equal(wordStrokes('Łódź').places.length, 4);
 });
+
+test('teardown validates the actual dimensions and focus after applying defaults', () => {
+  const code = read('cutaway-engine/framemotion/teardown.js');
+  const normalize = vm.runInNewContext(code.slice(code.indexOf('const FINISHES'), code.indexOf('/** Beat times'))
+    .replace('export function', 'function') + 'normalizeSpec');
+  assert.throws(() => normalize({layers: [{inset: 4}, {}]}), /positive w/);
+  assert.throws(() => normalize({layers: [{h: 0}, {}]}), /positive h/);
+  const layers = [{name: 'glass'}, {name: 'glass'}];
+  assert.throws(() => normalize({layers, focus: ['glass']}), /ambiguous/);
+  assert.equal(normalize({layers}).levels, 2);
+});
