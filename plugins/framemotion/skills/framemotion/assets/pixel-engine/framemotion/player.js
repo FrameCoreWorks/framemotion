@@ -1,5 +1,5 @@
 // FrameMotion's player for one pixelfx effect: every frame is a pure function of its time.
-// It follows upstream's tools/lib/fxlib.mjs renderFrames (pixelfx, MIT, Copyright (c) 2026 Patch): a fresh
+// It follows upstream's tools/lib/fxlib.mjs renderFrames (pixelfx, MIT, Copyright (c) 2026 Patch): an
 // effect with the same seed, stepped 1/fps at a time from 0 to the frame, drawn over a backdrop with the
 // stand-in actor, then scaled up with whole pixels (no smoothing) to the film's size.
 import { createFrame, clearFrame, createFx, composite, painterFor, drawActor, stockActor, actorAlphaOf, backdrop } from '../src/core/index.js';
@@ -40,10 +40,17 @@ g.imageSmoothingEnabled = false;
 const seconds = SPEC.seconds ?? (meta.loop ? meta.duration * 2 : meta.duration + 0.5);
 
 window.FILM_INFO = { W, H, FPS: SPEC.fps, frames: Math.round(seconds * SPEC.fps) };
+// The explosion advances only in update(). Keep one cursor for forward seeks and
+// replay the identical fixed steps on rewind. Other effects may mutate during draw.
+const incremental = SPEC.fx === 'explosions/big-explosion';
+let inst, cursor = 0;
 window.renderFrameAt = async (t) => {
   const steps = Math.round(Math.max(0, t) * fps);
-  const inst = createFx(mod, { x: OX, y: OY, ...(SPEC.seed !== undefined ? { seed: SPEC.seed } : {}), ...(SPEC.options ?? {}) });
-  for (let i = 0; i < steps; i++) inst.update(1 / fps);
+  if (!incremental || !inst || steps < cursor) {
+    inst = createFx(mod, { x: OX, y: OY, ...(SPEC.seed !== undefined ? { seed: SPEC.seed } : {}), ...(SPEC.options ?? {}) });
+    cursor = 0;
+  }
+  for (; cursor < steps; cursor++) inst.update(1 / fps);
   const actor = meta.actor && SPEC.actor !== false ? inst.options.actor ?? stockActor() : null;
   clearFrame(side);
   inst.draw(side, 'back');

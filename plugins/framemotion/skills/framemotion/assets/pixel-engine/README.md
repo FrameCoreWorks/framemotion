@@ -24,7 +24,7 @@ Register it in `engines/engines.json` like the `pixel-*` entries: `"build": {"to
 - `bg` (`background` in a call): the backdrop. `hall` (a dungeon wall with a niche, columns and flagstones) and `valley` (night sky, mountains, a town, a stone floor) are FrameMotion's own rooms in `framemotion/rooms.js`: the bright pixels of each frame give the lamp its place, colour and strength, so the walls flicker with the flame. The samples use them. Upstream's flat ones: `dark` (default for most), `ground`, `sky`, `light`, `black`, or `none` for a transparent background.
 - `actor`: `false` hides the stand-in character that acts the melee and status effects.
 - `scale` counts whole screen pixels per effect pixel. The runner reduces a bundled sample's scale for a smaller copy of the same shape when the result is still an integer. For example the explosion uses 4 at 1920×1080 and 2 at 960×540. A positive override fixes the scale. An explicit 0 selects automatic fitting. By default the effect fills about 60% of the film's height, and a full-screen transition covers the frame in every format (in a tall film it is drawn on its side). A large effect (300 px high, such as the big explosion) gets only 2× that way, which reads small on a phone: set `scale` to 3 or more, as `pixel-big-explosion` does.
-- `seconds`: the film's length. By default two loops of a looping effect, or a one-shot plus half a second. Every frame replays the effect from 0, so the work grows with the square of the length: a few seconds cost nothing, a 30-second loop takes minutes. For a long background loop, render one loop and repeat it when encoding.
+- `seconds`: the film's length. By default two loops of a looping effect, or a one-shot plus half a second. Most effects replay from 0 at every frame, so the work grows with the square of the length. Big explosion reuses its simulation for forward seeks and replays on rewind. For a long background loop, render one loop and repeat it when encoding.
 
 Then render from the `engines` folder, a contact sheet first:
 
@@ -33,7 +33,7 @@ node kit/render-engine.mjs --engine pixel-torch --frames 0,15,30,45 --out frames
 node kit/render-engine.mjs --engine pixel-torch --frames all --out frames
 ```
 
-FrameMotion's player (`framemotion/player.js`) draws each frame as a pure function of its time: a fresh effect with the same seed, stepped at the effect's own frame rate from 0, over its backdrop, then scaled up with whole pixels and no smoothing. The motion is upstream's: the steps are the same as in its own renders.
+FrameMotion's player (`framemotion/player.js`) draws each frame from the same seed and fixed steps at the effect's own rate. The effect is drawn over its backdrop and scaled up with whole pixels and no smoothing. The motion is upstream's: the steps are the same as in its own renders.
 
 ## Sprite sheets, GIFs and new effects
 
