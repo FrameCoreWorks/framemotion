@@ -146,7 +146,7 @@ export function fitFilter(fit, width, height, background = '#000000') {
 }
 
 function ffmpeg(args) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8'});
+  const r = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
   if (r.error) throw new Error(`ffmpeg is not available: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr.trim().slice(-800)}`);
   return r.stdout;
@@ -403,7 +403,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
       return report;
     }
     const video = path.join(dir, 'video.mp4');
-    ffmpeg(['-framerate', String(rate), '-i', path.join(film, '%05d.png'), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(rate), '-movflags', '+faststart', video]);
+    ffmpeg(['-framerate', String(rate), '-i', path.join(film, '%05d.png'), '-frames:v', String(line.total), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(rate), '-movflags', '+faststart', video]);
     report.audio_note = deliver(plan, video, out, planDir, line.total / fps);
     report.out = path.resolve(out);
     return report;
@@ -429,7 +429,9 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   const errors = validatePlan(plan, reg);
   if (errors.length) throw new Error(`The film plan is not valid:\n- ${errors.join('\n- ')}`);
   const checks = {once, allowFlat, allowCritique};
-  const dir = work ?? fs.mkdtempSync(path.join(os.tmpdir(), 'framemotion-film-'));
+  // A previous run can be longer. Numbered clips, probes and mixed frames must start empty.
+  if (work != null) fs.mkdirSync(work, {recursive: true});
+  const dir = fs.mkdtempSync(path.join(work ?? os.tmpdir(), 'framemotion-film-'));
   if (isMixed(plan) || sheet) return composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, checks});
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size;
@@ -454,7 +456,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),
       path.join(seq, `${String(k).padStart(5, '0')}.png`)));
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
-    ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
+    ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
     report.scenes.push({engine: scene.engine, engine_fps: efps, engine_size: [probe.engine.width, probe.engine.height],

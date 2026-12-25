@@ -129,7 +129,7 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
   assert.ok(fs.statSync(sheet).size > 10000);
   assert.equal(seams.out, undefined);
   // The same frame comes out the same whichever of the two asked for it.
-  assert.ok(fs.readFileSync(path.join(dir, 'work/film/00008.png')).equals(fs.readFileSync(path.join(dir, 'sheet/film/00008.png'))));
+  assert.ok(fs.readFileSync(path.join(report.work, 'film/00008.png')).equals(fs.readFileSync(path.join(seams.work, 'film/00008.png'))));
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
@@ -154,4 +154,22 @@ test('a plain film can use one way of an engine that has several', {skip}, async
     {out: path.join(dir, 'film.mp4'), work: path.join(dir, 'work')});
   assert.equal(report.film.frames, 3);
   fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('a shorter revision never encodes a tail from the same work folder', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-revise-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const out = path.join(work, 'review.mp4');
+  for (const mixed of [false, true]) {
+    let previous;
+    for (const n of [8, 3]) {
+      const scene = {engine: 'meme-inserts', params: {insert: 'focus-lines', background: '#142036'}, duration: n / 30};
+      const r = await compose(plan([scene], {size: {width: 144, height: 256}, blur: mixed ? 1 : 0}), {work, out});
+      assert.equal(path.dirname(r.work), work);
+      assert.notEqual(previous, r.work);
+      previous = r.work;
+      const seen = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'json', out], {encoding: 'utf8'});
+      assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), n);
+    }
+  }
 });
