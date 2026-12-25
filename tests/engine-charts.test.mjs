@@ -19,3 +19,16 @@ test('only a non-zero endpoint can be rescaled', () => {
   assert.equal(scale(2, 6), 3);
   assert.throws(() => scale(0, 9), /zero endpoint/);
 });
+
+test('flat and zero finance lines have an axis and finite positions', () => {
+  const lib = section(art('lib/chart.js'), 'CH.lin =', 'CH.mixHex =');
+  const axis = section(art('clips/t3_finance_chart.js'), 'let lo = Math.min(...vals)', 'const titleSz');
+  const map = (vals) => vm.runInNewContext(lib + axis +
+    'vals.map(CH.lin(ticks[0], ticks.at(-1), 420, 80))', {CH: {}, ctx: {}, kind: 'line', vals}, {timeout: 1000});
+  for (const v of [6, 0, -2]) {
+    const [a, b] = map([v, v]);
+    assert.ok(Number.isFinite(a) && a >= 80 && a <= 420);
+    assert.equal(a, b);
+  }
+  assert.throws(() => map([]), /series/);
+});
