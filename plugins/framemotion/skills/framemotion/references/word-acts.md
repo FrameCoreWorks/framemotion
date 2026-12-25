@@ -4,7 +4,7 @@ A reel in which every board is one verb, and a control everybody knows does to t
 
 ```bash
 cd assets/gesture-kit
-python3 gestures.py acts                                 # the twenty acts and what each is for
+python3 gestures.py acts                                 # the 61 acts, what each says and does
 python3 gestures.py plan film.json                       # check it, times on the beat, hard-to-read colours
 python3 gestures.py frames film.json frames              # look at it before any render
 python3 gestures.py render film.json film.mp4 --size 540 # preview with sound
@@ -16,7 +16,7 @@ Trigger: two reels the owner sent on 2026-12-24 with "learn this" and "make it a
 
 Write the brief's verbs in one column and, beside each, what a hand does and what changes for the whole frame. A pair is good when the board still makes sense with the sound off and the word covered.
 
-The kit's acts are marked with their names; the rest are ideas for a new act.
+The kit's acts are marked with their names. The first table is the way of thinking, with the frame's way out; the second is the rest of the kit.
 
 | Verb | Control | What it does to the word | What it does to the frame (the way out) |
 | --- | --- | --- | --- |
@@ -38,11 +38,55 @@ The kit's acts are marked with their names; the rest are ideas for a new act.
 | next, forget, no more (`swipe`) | the picture itself | it goes with the picture | the whole frame is a card, thrown aside |
 | unlock, access, yours (`unlock`) | a padlock | it is the padlock's body | the shackle springs, it lights up and opens |
 | a claim, a price, a date (`say`) | none, or a glass caption | lines come one after another | opens from the middle |
-| louder, faster | a slider | the filled part recolours the letters; at the top the word pushes past the frame | the last push carries the cut |
-| record, focus, notice | a camera frame | the word comes into focus when the marks lock | the cut comes with the shutter |
 | brighten, reveal | a brightness slider | the word turns from light to dark as the scene burns out | white is the next background |
 
-Three to five boards for a message, eight to ten when the variety is the message. Alternate light and dark, calm and full: after two boards with a control in the middle, one that moves the whole frame (`turn`, `cut`, `multiply`, `level`). Put `level` where the next world is clearly lighter or darker, or its liquid is not seen. Never the same control twice; the same material (one glass, one light, one type) on all of them, so that it stays one film. Draw your own controls: no maker's status bar, icons, wallpaper or assistant ([brand-inspired requests](brand-inspired-requests.md)).
+| Verb or meaning | Act | What happens |
+| --- | --- | --- |
+| slide, start, move on, confirm | `slide` | a knob is dragged along its track and the way lights up |
+| focus, notice, capture, photo | `focus` | camera marks hunt and lock on the word, the shutter fires and the shot drops out |
+| record, film, live, on air | `record` | the red button turns into a square and the clock runs |
+| play, watch, listen, begin | `play` | play becomes pause, the bar runs and the letters move with the beat |
+| like, love, favourite, thank you | `like` | two taps fill a glass heart and throw off small ones |
+| rate, reviews, quality, best | `rate` | a finger lights five stars |
+| news, reminder, do not miss, an offer | `notify` | a message drops in, its bell rings, a tap opens it |
+| ask, talk, support, question and answer | `chat` | a bubble asks, three dots wait, the answer lights up |
+| bigger, enlarge, zoom, expand | `stretch` | two fingers pull the word large |
+| add, put in, save, move, to the basket | `drag` | a chip with the word is picked up and dropped into its place |
+| download, ready, almost there, progress | `load` | a bar loads in fits and starts and curls into a tick |
+| add, more, another one, a quantity | `add` | plus is pressed three times and the number climbs |
+| adjust, fit, mix, set, tailor-made | `tune` | three sliders are set and the crooked word comes right |
+| refresh, again, renew, update | `refresh` | pulled down, let go, it spins and comes back fresh |
+| hold, confirm, safe, it is you | `hold` | a finger stays down until its print is read |
+| three words in a row: fast, simple, yours | `tap` | every touch sends a ring and brings the next word |
+| louder, stronger, faster, music | `louder` | bars jump and the word grows with every beat until it leaves the frame |
+| pay, buy, checkout, a price | `pay` | a card is held over the reader and it is paid |
+| connect, plug in, power, energy | `plug` | a plug goes into its socket and current runs through the letters |
+| attract, customers, collect, together | `magnet` | scattered letters fly to the magnet and form the word |
+| build, create, step by step, put together | `build` | every letter is a glass block that drops into place |
+| send, share, invite, go | `send` | a paper plane shoots off and leaves a trail |
+| find us, here, visit, delivery, a place | `pin` | a pin drops on the map and the ground answers with rings |
+| now, on time, 24 h, save time | `clock` | the hands race round and stop on the hour |
+| departures, a change, a date, a city | `flap` | a departure board turns its tiles until the word stands |
+| grow, results, sales, up | `chart` | bars grow on the beat, the last lights up and an arrow follows |
+| one push, effect, chain, start it | `domino` | the letters are dominoes and go over one after another |
+| approved, guaranteed, sold out, original | `stamp` | a stamp comes down and leaves the word as its mark |
+| goal, precisely, aim, hit | `target` | an arrow stands shaking in the middle of the target |
+| open and closed, sold and available, a shop | `hang` | a sign on its string swings round to its other side |
+| scan, check, analyse, a code | `scan` | dots become letters where a line of light has read them |
+| the other side, a question and its answer, a secret | `flip` | the whole picture turns over like a card |
+| discover, look underneath, a new page, uncover | `peel` | a corner curls and the sheet is pulled off the next scene |
+| break, no limits, enough, breakthrough | `shatter` | three knocks and the picture breaks like glass |
+| clean, clear, see, fresh | `wipe` | a hand wipes the frost off the word |
+| find, discover, on stage, the premiere | `spotlight` | a lamp looks for the word in the dark, then the light goes on |
+| instead of, no more, an old price and a new one, a correction | `strike` | the old word is crossed out and the right one takes its place |
+| important, remember, the key point | `mark` | a marker runs behind the word |
+| open, unpack, show what is inside, fashion | `zip` | a zip runs down through the picture and it falls open |
+| forget, vanish, light as air, the past | `blow` | the word turns to dust and the wind takes it |
+| tear off, end, a ticket, away with it | `tear` | the picture is paper and is torn across |
+
+Many verbs have two or three acts. Take the one whose object belongs to the subject: a shop sells with `hang`, `pay` and `stamp`, an app with `slide`, `notify` and `load`, a studio with `focus`, `record` and `spotlight`. An act whose object has nothing to do with the subject is decoration.
+
+Three to five boards for a message, eight to ten when the variety is the message. Alternate light and dark, calm and full: after two boards with a control in the middle, one that moves the whole frame (`turn`, `cut`, `multiply`, `level`). Put `level` where the next world is clearly lighter or darker, or its liquid is not seen. Use a big one (`shatter`, `peel`, `zip`, `tear`, `flip`, `turn`) once or twice in a film, where the thought turns. Never the same control twice; the same material (one glass, one light, one type) on all of them, so that it stays one film. Draw your own controls: no maker's status bar, icons, wallpaper or assistant ([brand-inspired requests](brand-inspired-requests.md)).
 
 ## With other engines
 
@@ -66,6 +110,7 @@ The word is large at the moment of the gesture or right after it. Letters cut by
 
 ## The film
 
+- **60 frames a second** for gestures and type; with 25 fps footage behind them 50, so that the footage stays even ([why](../assets/gesture-kit/README.md#the-frame-rate)).
 - **About two seconds a word, on the beat**: every touch falls on a beat, and the kit counts a longer word or line longer.
 - **The ending pays off the whole film** (`sign`): the music leaves for one beat, the name or logo grows in clear, empty glass, and then the colours the viewer has just been through are poured into it. An end card that only appears throws the build-up away.
 - **A sliced price must still read as that price**: the kit's halves slip little on purpose; look at the frames after a `cut` with digits.

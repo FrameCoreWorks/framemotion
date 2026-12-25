@@ -33,7 +33,8 @@ class GestureKit(unittest.TestCase):
 
     def test_every_act_has_a_picture_and_a_sound(self):
         body = (KIT / 'kit.js').read_text().split('const draw = {', 1)[1].split('\n  };', 1)[0]
-        self.assertEqual(set(re.findall(r'^    (\w+)\(c\) \{', body, re.M)), set(gestures.ACTS))
+        drawn = re.findall(r'^    (\w+)\(c\) \{', '\n'.join([body, *(f.read_text() for f in sorted((KIT / 'acts').glob('*.js')))]), re.M)
+        self.assertEqual(sorted(drawn), sorted(gestures.ACTS))   # each once
         self.assertEqual(set(gesture_sound.EFFECTS), set(gestures.ACTS))
         for name, act in gestures.ACTS.items():
             self.assertTrue(all(0 <= v < act['beats'] for v in act['hits'].values()), name)
@@ -52,8 +53,8 @@ class GestureKit(unittest.TestCase):
 
     def test_boards_touch_on_the_beat_and_never_open_on_their_own_world(self):
         for bpm in (96, 118, 132):
-            film = self.load(bpm=bpm, look=['#e30613', '#ffffff'], boards=[{'act': a, 'word': 'A much longer line 7', 'to': 'After', 'list': ['a', 'b', 'c']}
-                                                                          for a in gestures.ACTS if a != 'sign'])
+            film = self.load(bpm=bpm, look=['#e30613', '#ffffff'], boards=[{'act': a, 'word': 'Letters' if a in ('build', 'flap', 'domino') else 'A much longer line 7', 'to': 'After',
+                                                                           'list': ['a', 'b'] if a == 'tap' else ['a', 'b', 'c']} for a in gestures.ACTS if a != 'sign'])
             rows = gestures.times(film)
             for r in rows:
                 for name, at in r['hit'].items():
@@ -63,11 +64,34 @@ class GestureKit(unittest.TestCase):
             for a, b in zip(rows, rows[1:]):
                 self.assertNotEqual(a['then'] or a['world'], b['world'])
 
+    def test_long_text_never_waits_on_an_empty_picture(self):
+        long = {'word': 'Fresh', 'sub': 'roasted this morning, five minutes from you'}
+        for act, spec in gestures.ACTS.items():
+            for hit in spec.get('arrives', ()):
+                film = self.load(boards=[{'act': act, **long}, {'act': 'sign', 'word': 'N'}])
+                row = gestures.times(film)[0]
+                self.assertAlmostEqual(row['hit'][hit], spec['hits'][hit] * 60 / film['bpm'], msg=act)
+                self.assertGreater(film['boards'][0]['extra'], 0, act)
+
     def test_colours_make_readable_type(self):
         for colour in ('#ffffff', '#000000', '#e30613', '#ffd400', '#1746d1', '#808080', '#00a676'):
             tones, ink = gestures.from_colour(colour)
             self.assertEqual(len(tones), 4)
             self.assertGreaterEqual(min(gestures.contrast(ink, t) for t in tones), 1.9, colour)
+
+    def test_the_light_never_drowns_in_the_ground(self):
+        for look in (None, ['pink', 'tomato'], ['#e30613', '#ffffff'], ['#1746d1', '#ffd400'], ['#808080', '#00a676']):
+            film = self.load(boards=[{'act': 'press', 'word': w} for w in ('One.', 'Two.', 'Three.', 'Four.')], **({'look': look} if look else {}))
+            for b in film['boards']:
+                ground = film['worlds'][b['world']]
+                self.assertGreaterEqual(min(gestures.apart(b['accent'], t) for t in ground['tones']), 100, (look, b))
+                self.assertGreaterEqual(gestures.contrast(b['accent'], ground['type']), 2.5, (look, b))
+
+    def test_the_frame_rate_is_the_films(self):
+        self.assertEqual(self.load()['fps'], 60)
+        self.assertEqual(self.load(fps=25)['fps'], 25)
+        with self.assertRaisesRegex(gestures.FilmError, 'fps'):
+            self.load(fps=31)
 
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
@@ -79,7 +103,8 @@ class GestureKit(unittest.TestCase):
                               ([{'act': 'pick', 'word': 'Choose', 'list': ['a']}], 'at least three'), ([{'act': 'press', 'word': 'Go', 'wrold': 'ink'}], 'unknown wrold'),
                               ([{'act': 'press', 'word': 'Go', 'world': 'ink'}, {'act': 'cut', 'word': 'Cut', 'world': 'ink'}], 'same world'),
                               ([{'act': 'press', 'word': 'Go', 'world': {'image': 'none.jpg'}}], 'picture not found'), ([{'act': 'press', 'word': 'Go', 'beats': 2}], 'at least 5 beats'),
-                              ([{'act': 'count', 'word': 'Many'}], 'needs a number'), ([{'act': 'compare', 'word': 'Old'}], 'needs "to"'), ([{'act': 'check', 'word': 'In', 'list': ['a', 'b']}], 'exactly three'),
+                              ([{'act': 'count', 'word': 'Many'}], 'needs a number'), ([{'act': 'compare', 'word': 'Old'}], 'needs "to"'), ([{'act': 'check', 'word': 'In', 'list': ['a', 'b']}], 'exactly three'), ([{'act': 'tap', 'word': 'In', 'list': ['a']}], 'two'),
+                              ([{'act': 'chat', 'word': 'Ready?'}], 'needs "to"'), ([{'act': 'build', 'word': 'Constructions'}], 'ten letters'),
                               ([{'act': 'scene', 'world': {'clip': 'none.mp4'}}], 'clip not found'), ([{'act': 'scene', 'world': {'engine': 'no-such'}}], 'no engine'),
                               ([{'act': 'scene', 'world': 'ink', 'at': [2, 0]}], 'place in the frame')]:
             with self.assertRaisesRegex(gestures.FilmError, words):
@@ -92,7 +117,7 @@ class GestureKit(unittest.TestCase):
         name = next(n for n, w in film['worlds'].items() if 'clip' in w)
         page = gestures.build(film, self.folder / 'page')
         clips = json.loads((page.parent / 'clips.js').read_text().split('=', 1)[1].rstrip(';\n'))
-        self.assertAlmostEqual(len(clips[name]), 30 * gestures.seconds_seen(film, name), delta=2)
+        self.assertAlmostEqual(len(clips[name]), film['fps'] * gestures.seconds_seen(film, name), delta=2)
         world = json.loads(page.read_text().split('window.GESTURE_FILM = ', 1)[1].split(';</script>', 1)[0])['worlds'][name]
         self.assertEqual((world['type'], world['shade'] < 0), ('#14151c', True))
         self.assertNotIn('auto', world)
@@ -110,6 +135,14 @@ class GestureKit(unittest.TestCase):
         at = {e['label']: e['t'] for e in score.events() if e['label']}
         for label, act, hit in (('key down', 0, 'down'), ('blade', 1, 'cut'), ('colour lands', 2, 'pour')):
             self.assertAlmostEqual(at[label], rows[act]['hit'][hit], places=3)
+        rest = [a for a in gestures.ACTS if a not in ('press', 'cut', 'sign')]   # every other act is heard, and none before its board or after it
+        for some in (rest[::4], rest[1::4], rest[2::4], rest[3::4]):
+            rows = gestures.times(self.load(boards=[{'act': a, 'word': 'Word 7', 'to': 'After', 'list': ['a', 'b'] if a == 'tap' else ['a', 'b', 'c']} for a in some] + [{'act': 'sign', 'word': 'N'}]))
+            for r in rows[:-1]:
+                heard = []
+                gesture_sound.EFFECTS[r['act']]({**r, 'last': False}, r['hit'], .5, lambda at, *_, **__: heard.append(at))
+                self.assertTrue(heard, r['act'])
+                self.assertTrue(all(r['start'] - 0.01 <= at <= r['end'] + 0.1 for at in heard), r['act'])
         self.assertFalse([e for e in gesture_sound.compose(film, gestures.times(film), music=False).events() if e['part'] != 'effects'])
 
 

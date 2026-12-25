@@ -3,7 +3,7 @@
 
     python3 gestures.py acts                                  what each act does
     python3 gestures.py plan film.json                        check the film, print times on the beat and reading time
-    python3 gestures.py render film.json film.mp4 [--size 540] [--jobs 3] [--blur 8] [--silent]
+    python3 gestures.py render film.json film.mp4 [--size 540] [--jobs 3] [--fps 30] [--silent]
     python3 gestures.py frames film.json folder [--every 0.5] [--at 1.5,3]    pictures and one contact sheet
     python3 gestures.py sound film.json sound.wav [--effects]  the sound alone; --effects leaves the music out
     python3 gestures.py build film.json folder                a HyperFrames project (index.html, kit, font)
@@ -71,6 +71,34 @@ def from_colour(colour):
     return tones, '#ffffff' if worst('#ffffff') >= 3 or worst('#ffffff') >= worst('#15161c') else '#15161c'
 
 
+def apart(a, b):
+    """How different two colours look, 0 to about 765: the usual quick measure that weighs red and blue by how red the pair is."""
+    (r1, g1, b1), (r2, g2, b2) = ([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (a, b))
+    mean = (r1 + r2) / 2
+    return ((2 + mean / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - mean) / 256) * (b1 - b2) ** 2) ** 0.5
+
+
+def light_for(world, wanted, others):
+    """The colour of the light in the controls on this world: the wanted one, unless it would drown in the ground or hide the type;
+    then the liveliest of the film's own colours, then a deep or a pale shade of the ground."""
+    fits = lambda c: min(apart(c, t) for t in world['tones']) >= 160 and contrast(c, world['type']) >= 3
+    if wanted and (media(world) or fits(wanted)):
+        return wanted
+    lively = lambda c: colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    good = [] if media(world) else [c for c in others if fits(c) and lively(c)[1] >= 0.5 and lively(c)[2] >= 0.5]
+    if good:
+        return max(good, key=lambda c: lively(c)[1] * lively(c)[2] * min(apart(c, t) for t in world['tones']))
+    if media(world):
+        return others[0] if others else '#ff3f80'
+    h, l, sat = colorsys.rgb_to_hls(*(int(world['tones'][0][i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    pale = luminance(world['type']) < 0.3
+    for step in range(1, 9):
+        c = '#' + ''.join(f'{round(255 * v):02x}' for v in colorsys.hls_to_rgb(h, min(0.97, max(0.05, l + (0.08 if pale else -0.08) * step)), sat))
+        if fits(c):
+            return c
+    return wanted or world['type']
+
+
 def media(world):
     return any(k in world for k in ('image', 'clip', 'engine'))
 
@@ -79,7 +107,7 @@ def load(path):
     """The film with every choice made: this is what the page and the sound read."""
     path = pathlib.Path(path).resolve()
     raw = json.loads(path.read_text(encoding='utf-8'))
-    unknown = set(raw) - {'size', 'bpm', 'font', 'look', 'worlds', 'accent', 'liquid', 'logo_colours', 'key', 'boards', 'blur', 'about'}
+    unknown = set(raw) - {'size', 'bpm', 'font', 'look', 'worlds', 'accent', 'liquid', 'logo_colours', 'key', 'boards', 'blur', 'fps', 'about'}
     if unknown:
         raise FilmError(f'unknown setting: {", ".join(sorted(unknown))}')
     size = raw.get('size', '9:16')
@@ -92,6 +120,9 @@ def load(path):
     bpm = float(raw.get('bpm', 120))
     if not 96 <= bpm <= 132:
         raise FilmError(f'bpm {bpm:g}: the gestures need 96 to 132; count a slower or faster track in double or half time')
+    fps = raw.get('fps', 60)
+    if fps not in (24, 25, 30, 50, 60):
+        raise FilmError(f'fps {fps!r}: 60 for the gestures alone; 24, 25, 30 or 50 to match the footage they are cut with')
     file = lambda name: name if pathlib.Path(name).is_absolute() else str(path.parent / name)
 
     worlds, seen = {}, []
@@ -146,7 +177,7 @@ def load(path):
         act, where = b.get('act'), f'board {i + 1}'
         if act not in ACTS:
             raise FilmError(f'{where}: act {act!r} does not exist; use one of {", ".join(ACTS)}')
-        strange = set(b) - {'act', 'word', 'world', 'then', 'beats', 'list', 'half', 'sub', 'logo', 'glass', 'low', 'to', 'at'}
+        strange = set(b) - {'act', 'word', 'world', 'then', 'beats', 'list', 'half', 'sub', 'logo', 'glass', 'low', 'to', 'at', 'first'}
         if strange:
             raise FilmError(f'{where}: unknown {", ".join(sorted(strange))}')
         word = b.get('word', '')
@@ -162,8 +193,12 @@ def load(path):
             raise FilmError(f'{where}: pick needs a list of at least three; the first one is chosen')
         if act == 'check' and len(b.get('list', [])) != 3:
             raise FilmError(f'{where}: check needs a list of exactly three')
-        if act == 'compare' and not b.get('to'):
-            raise FilmError(f'{where}: compare needs "to", the word that takes over')
+        if act in ('compare', 'flip', 'chat', 'strike', 'hang') and not b.get('to'):
+            raise FilmError(f'{where}: {act} needs "to", {"the answer" if act == "chat" else "the word that takes over"}')
+        if act == 'tap' and len(b.get('list', [])) != 2:
+            raise FilmError(f'{where}: tap needs a list of exactly two, the words that follow the first')
+        if act in ('build', 'flap', 'domino') and len(word) > 10:
+            raise FilmError(f'{where}: {act} gives every letter its own piece of glass; ten letters at most')
         if act == 'count' and not any(c.isdigit() for c in word):
             raise FilmError(f'{where}: count needs a number')
         if 'at' in b and not (isinstance(b['at'], list) and len(b['at']) == 2 and all(0 <= v <= 1 for v in b['at'])):
@@ -181,7 +216,7 @@ def load(path):
                 raise FilmError(f'{where}: the same world as the board before; the way out would open on nothing')
             first = world(next_world())
         then = None
-        if act in ('switch', 'zoom', 'compare'):   # these two change the light inside the board
+        if act in ('switch', 'zoom', 'compare', 'flip'):   # these change the light inside the board
             then = world(b['then']) if 'then' in b else world(next_world())
             if then == first:
                 then = world(next_world())
@@ -190,27 +225,37 @@ def load(path):
         text = ' '.join([word.replace('\n', ' '), b.get('sub', ''), *(b.get('list', []) if act == 'check' else [])])
         spec = ACTS[act]
         have = (max if act in ('check', 'pop', 'countdown') else min)((v for v in spec['hits'].values() if v), default=0) if act not in ('say', 'scene') else spec['beats'] - 1.4
+        come = spec.get('arrives')   # these hits bring the word on, so longer text waits after them, never before
+        if come:
+            last = max(spec['hits'][k] for k in come)
+            have = min((v for k, v in spec['hits'].items() if k not in come), default=spec['beats'] - 0.6) - last
         extra = 0 if act == 'sign' else max(0, math.ceil((0.35 + len(text.strip()) / 14) * bpm / 60 - have - 0.4))
         length = spec['beats'] + extra
         if 'beats' in b:
             if b['beats'] < (2 if act == 'scene' else spec['beats']):
                 raise FilmError(f'{where}: {act} needs at least {spec["beats"]} beats')
             length, extra = b['beats'], max(0, min(extra, b['beats'] - spec['beats']))
-        board = {'act': act, 'word': word, 'world': first, 'then': then, 'length': length, 'extra': 0 if act in ('sign', 'say', 'scene') else extra,
-                 'accent': raw.get('accent', '#ff3f80')}
-        for key in ('list', 'half', 'sub', 'glass', 'low', 'to', 'at'):
+        board = {'act': act, 'word': word, 'world': first, 'then': then, 'length': length, 'extra': 0 if act in ('sign', 'say', 'scene') else extra}
+        for key in ('list', 'half', 'sub', 'glass', 'low', 'to', 'at', 'first'):
             if key in b:
                 board[key] = b[key]
         if b.get('logo'):
             board['logo'] = file(b['logo'])
         boards.append(board)
+    shown = list(dict.fromkeys(w for b in boards for w in (b['world'], b['then']) if w and not media(worlds[w])))
+    others = [worlds[n]['tones'][0] for n in shown]
+    wanted = raw.get('accent', None if 'look' in raw or 'worlds' in raw else '#ff3f80')
+    if wanted:
+        from_colour(wanted)
+    for b in boards:
+        b['accent'] = light_for(worlds[b['world']], wanted, others)
     liquid = raw.get('liquid')
     if not liquid and 'look' not in raw and 'worlds' not in raw:
         liquid = LIQUID
     if not liquid:   # the film's own colours, those that stand out on the last board
         ground = worlds[boards[-1]['world']]['tones'][0]
         shades = [t for n in dict.fromkeys(seen) if not media(worlds[n]) for t in (worlds[n]['tones'][0], worlds[n]['tones'][3])]
-        liquid = [t for t in dict.fromkeys(shades) if contrast(t, ground) >= 2.2 and (luminance(ground) > 0.3 or luminance(t) > luminance(ground))] or [worlds[boards[-1]['world']]['type'], raw.get('accent', '#ff3f80')]
+        liquid = [t for t in dict.fromkeys(shades) if contrast(t, ground) >= 2.2 and (luminance(ground) > 0.3 or luminance(t) > luminance(ground))] or [worlds[boards[-1]['world']]['type'], boards[-1]['accent']]
     for t in liquid:
         from_colour(t)
     liquid = (list(liquid) * 5)[:5]
@@ -218,14 +263,14 @@ def load(path):
     if not os.path.isfile(font):
         raise FilmError(f'font not found: {font}')
     return {'size': list(shape), 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
-            'blur': raw.get('blur', 8), 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
+            'blur': raw.get('blur', 8 if fps <= 30 else 6), 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
 
 
 def times(film):
     """Start, end and hits of every board, in seconds."""
     beat, clock, rows = 60 / film['bpm'], 0.0, []
     for b in film['boards']:
-        rows.append({**b, 'start': clock, 'end': clock + b['length'] * beat, 'hit': {k: clock + (v + b['extra']) * beat for k, v in ACTS[b['act']]['hits'].items()}})
+        rows.append({**b, 'start': clock, 'end': clock + b['length'] * beat, 'hit': {k: clock + (v + (0 if k in ACTS[b['act']].get('arrives', ()) else b['extra'])) * beat for k, v in ACTS[b['act']]['hits'].items()}})
         clock = rows[-1]['end']
     return rows
 
@@ -255,7 +300,7 @@ def clip_frames(film, name, width, cache):
     wide, tall = width, round(width * film['size'][1] / film['size'][0] / 2) * 2
     source, start = w.get('clip'), w['from']
     if 'engine' in w:
-        plan = {'schema': 'film-plan/1', 'fps': 30, 'size': {'width': wide, 'height': tall}, 'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]}
+        plan = {'schema': 'film-plan/1', 'fps': film['fps'], 'size': {'width': wide, 'height': tall}, 'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]}
         cache.mkdir(parents=True, exist_ok=True)
         source, start = cache / f"{w['engine']}-{hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:12]}.mp4", 0
         if not source.exists():
@@ -265,7 +310,7 @@ def clip_frames(film, name, width, cache):
             (cache / 'plan.json').write_text(json.dumps(plan))
             run(['node', ASSETS / 'engines/kit/compose.mjs', cache / 'plan.json', '--out', source])
     with tempfile.TemporaryDirectory() as tmp:
-        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps=30,scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, pathlib.Path(tmp) / '%05d.jpg'])
+        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps={film["fps"]},scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, pathlib.Path(tmp) / '%05d.jpg'])
         pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(pathlib.Path(tmp).glob('*.jpg'))]
     if not pictures:
         raise SystemExit(f'nothing to show in {source} from {start} s')
@@ -285,6 +330,7 @@ def build(film, folder, width=None, cache=None):
     ext = pathlib.Path(film['font']).suffix
     shutil.copyfile(film['font'], folder / f'font{ext}')
     shutil.copyfile(HERE / 'kit.js', folder / 'kit.js')
+    (folder / 'acts.js').write_text('\n'.join(f.read_text(encoding='utf-8') for f in sorted((HERE / 'acts').glob('*.js'))), encoding='utf-8')
     for thing, key in [(w, 'image') for w in page['worlds'].values()] + [(b, 'logo') for b in page['boards']]:
         if key in thing:   # inside the page: WebGL may not read a picture from a file:// address
             file = pathlib.Path(thing[key])
@@ -318,21 +364,22 @@ def run(cmd):
 
 def capture(page, out, film, width, start, seconds, blur):
     height = round(width * film['size'][1] / film['size'][0] / 2) * 2
-    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--query', f'blur={blur}&from={start:.6f}'])
+    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--fps', film['fps'], '--query', f'blur={blur}&from={start:.6f}'])
 
 
 def render(film, out, width, jobs, blur, silent):
     out = pathlib.Path(out).resolve()
     if out.exists():
         raise SystemExit(f'{out} exists; choose a new name')
-    frames = round(times(film)[-1]['end'] * 30)
+    fps = film['fps']
+    frames = round(times(film)[-1]['end'] * fps)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         page = build(film, tmp / 'page', width)
         edges = [round(frames * i / jobs) for i in range(jobs + 1)]
         parts = [tmp / f'part{i}.mp4' for i in range(jobs)]
         with ThreadPoolExecutor(jobs) as pool:
-            list(pool.map(lambda i: capture(page, parts[i], film, width, edges[i] / 30, (edges[i + 1] - edges[i]) / 30, blur), range(jobs)))
+            list(pool.map(lambda i: capture(page, parts[i], film, width, edges[i] / fps, (edges[i + 1] - edges[i]) / fps, blur), range(jobs)))
         (tmp / 'list.txt').write_text(''.join(f"file '{p}'\n" for p in parts))
         picture = tmp / 'picture.mp4'
         run(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', 0, '-i', tmp / 'list.txt', '-c', 'copy', '-movflags', '+faststart', picture])
@@ -341,7 +388,7 @@ def render(film, out, width, jobs, blur, silent):
         else:
             import gesture_sound
             gesture_sound.write(film, times(film), tmp / 'sound.wav', video=picture, out=out)
-    print(f'{out}: {frames} frames, {width} wide')
+    print(f'{out}: {frames} frames at {fps} fps, {width} wide')
 
 
 def main():
@@ -352,6 +399,7 @@ def main():
     p.add_argument('--size', type=int, help='width of the picture; default the full width')
     p.add_argument('--jobs', type=int, default=min(3, os.cpu_count() or 1))
     p.add_argument('--blur', type=int)
+    p.add_argument('--fps', type=int, choices=[24, 25, 30, 50, 60], help='instead of the film\'s own, for a quick preview at 30')
     p.add_argument('--every', type=float, default=0.5)
     p.add_argument('--at')
     p.add_argument('--frame', help='WIDTHxHEIGHT instead of the size of the film (the engine renderer uses it)')
@@ -368,6 +416,8 @@ def main():
     film = load(a.film)
     if a.frame:
         film['size'] = [int(v) for v in a.frame.split('x')]
+    if a.fps:
+        film['fps'] = a.fps
     if a.cache:
         film['cache'] = a.cache
     for w in warnings(film):
@@ -391,10 +441,10 @@ def main():
         moments = [float(x) for x in a.at.split(',')] if a.at else [a.every * (i + 0.5) for i in range(int(rows[-1]['end'] / a.every))]
         with tempfile.TemporaryDirectory() as tmp:
             page = build(film, pathlib.Path(tmp) / 'page', a.size or 540)
-            text = page.read_text().replace('</body>', f'<script>const moments = {json.dumps(moments)}; {{ const f = window.renderFrame; window.renderFrame = t => f(moments[Math.round(t * 30)]); }}</script></body>')
+            text = page.read_text().replace('</body>', f'<script>const moments = {json.dumps(moments)}; {{ const f = window.renderFrame; window.renderFrame = t => f(moments[Math.round(t * {film["fps"]})]); }}</script></body>')
             page.write_text(text)
             clip = pathlib.Path(tmp) / 'clip.mp4'
-            capture(page, clip, film, a.size or 540, 0, len(moments) / 30, a.blur or 3)
+            capture(page, clip, film, a.size or 540, 0, len(moments) / film['fps'], a.blur or 3)
             for old in folder.glob('frame-*.png'):
                 old.unlink()
             run(['ffmpeg', '-v', 'error', '-i', clip, '-fps_mode', 'passthrough', folder / 'frame-%03d.png'])
