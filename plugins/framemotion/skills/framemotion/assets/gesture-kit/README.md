@@ -100,10 +100,21 @@ A clip or an engine's scene as a world is read at the film's rate, so its own mo
 2. A file in `acts/` (or `kit.js` for the first twenty): a function with the same name. Copy the shape of [the phone acts](acts/phone.js): `(window.GESTURE_MORE ??= []).push(tools => { const {...} = tools; return { name(c) {...} }; })`; `tools` has the glass bodies (`box`, `disc`, `hollow`, `heart`), the pen (`line`, `tick`, `arc`, `letters`, `written`), the moves (`spring`, `ring`, `seg`) and the way out (`leave`). It gets the time on this board and returns only what it changes: `bodies` (glass: centre, half size, corner), `lens` (a second glass above), `hole` (where the next world opens), `spin`, `blade`, `flood`, and `draw` for the words.
 3. `gesture_sound.py`: a function of the same name with its sounds.
 
+What keeps an act clean:
+
+- Things that lie on each other: `glass: [1, ...]`, the lowest body first. The next one covers it, with its own rim. Things that flow into each other: 1.5 or more, the softness of the neck in stage units.
+- A body's light is its last number: 1.9 is a full colour. `TIP` is a white fingertip one sees through, `SOLID` a solid white knob; print on it in `LIT`.
+- Words are never bent as far as the ground, so letters stay whole at a rim. A body that must hide the word under it needs the word erased there (black fill); see `stamp` and `zip`.
+- Print that belongs to a body (a dial, a ring, a face) takes the body's own `x, y`, which move while it arrives.
+- `bubble` is a speech bubble with its tail, `heart` one outline: do not build either from boxes and discs.
+- Look at it four times near its touches, at full width, before calling it done.
+
 It then works with every other act, size and look. `tests/gesture_kit_test.py` in the repository checks that the three agree.
 
 ## Evidence
 
 2026-12-25, Linux container, Chromium with software WebGL, 540 wide, 60 frames a second, 4 pictures per frame, 4 jobs. `cafe.json`, `opening.json` and `film-crew.json` (145 s together, the 41 newer acts) took about 10 to 14 minutes each; every 0.5 s looked at; loudness -14.0 LUFS or within 0.1 of it, peak at most -1.3 dB. Every act was looked at as frames in 9:16, nearly all in 16:9 and thirty in 1:1. 4:5 and a full-width render of the new acts: NOT_RUN.
+
+The same day, after the glass was redrawn: all 61 acts were looked at in 9:16 at 1080 wide, four moments each around their touches, and the eight changed last also in 16:9 and 1:1.
 
 2026-12-24, the same machine: `trip.json` (27.9 s, three other engines) rendered with their scenes; `launch.json` looked at every 0.4 s; a film plan with `fluid-ink`, `word-gestures` and `reels-map-route` was joined by `compose.mjs --sheet`. `verbs.json` and `offer.json` were rendered with the first version of the kit and checked as frames since. HyperFrames `lint` and `render`, a Mac, and a human listener: NOT_RUN.

@@ -87,6 +87,12 @@ class GestureKit(unittest.TestCase):
                 self.assertGreaterEqual(min(gestures.apart(b['accent'], t) for t in ground['tones']), 100, (look, b))
                 self.assertGreaterEqual(gestures.contrast(b['accent'], ground['type']), 2.5, (look, b))
 
+    def test_a_short_film_keeps_a_lively_light(self):
+        film = self.load(boards=[{'act': 'stamp', 'word': 'One.'}, {'act': 'chat', 'word': 'Two?', 'to': 'Yes!'}])
+        for b in film['boards']:
+            r, g, blue = (int(b['accent'][i:i + 2], 16) for i in (1, 3, 5))
+            self.assertGreaterEqual(max(r, g, blue), 200, b)
+
     def test_the_frame_rate_is_the_films(self):
         self.assertEqual(self.load()['fps'], 60)
         self.assertEqual(self.load(fps=25)['fps'], 25)

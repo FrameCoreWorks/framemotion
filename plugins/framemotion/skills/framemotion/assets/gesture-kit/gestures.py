@@ -244,6 +244,8 @@ def load(path):
         boards.append(board)
     shown = list(dict.fromkeys(w for b in boards for w in (b['world'], b['then']) if w and not media(worlds[w])))
     others = [worlds[n]['tones'][0] for n in shown]
+    if 'look' not in raw and 'worlds' not in raw:   # a short film in the kit's own look still has all its colours to choose from
+        others += [w[0] for w in WORLDS.values() if w[0] not in others]
     wanted = raw.get('accent', None if 'look' in raw or 'worlds' in raw else '#ff3f80')
     if wanted:
         from_colour(wanted)

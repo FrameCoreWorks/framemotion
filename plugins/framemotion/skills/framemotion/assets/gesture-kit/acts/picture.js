@@ -1,6 +1,6 @@
 // Acts that do something to the whole picture or to the word itself: broken glass, frost, a page, dust. How an act is written: README.md, "A new act".
 (window.GESTURE_MORE ??= []).push(tools => {
-  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, box, disc, hollow, heart, line, tick, arc, letters, mono, noise, spelled } = tools;
+  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, TIP, SOLID, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
   const dust = {};
   return {
     // The word is only dots until the line of light has read it.
@@ -34,7 +34,7 @@
       const s = blank(c), t = c.t, { one, two, go } = c.hit, X = 585, Y = 790, n = t >= two ? 1 : 0, h = n ? two : one, reach = t < one ? 0 : n ? mix(420, 1050, outCubic(seg(t, two, two + 0.09))) : 420 * outCubic(seg(t, one, one + 0.09));
       if (t >= one) { s.fx = 3; s.fa = [X, Y, reach, t >= go && !c.last ? t - go : -1]; }
       const k = t >= one && t < go ? ring(t - h, 9, 14) : 0; s.spin = [X, Y, 0.010 * k]; s.zoom0[2] *= 1; if (t < go) s.wave = [0, 0, 0, 0];
-      const f = [one, two, go].reduce((v, b) => Math.max(v, seg(t, b - 0.22, b - 0.04) * (1 - seg(t, b + 0.04, b + 0.16))), 0); if (t < go + 0.02) { s.lens = [X + 40, Y + 40, 56, 56]; s.lensOpt = [56, f, 1.05, -10]; }
+      const f = [one, two, go].reduce((v, b) => Math.max(v, seg(t, b - 0.22, b - 0.04) * (1 - seg(t, b + 0.04, b + 0.16))), 0); if (t < go + 0.02) { s.lens = [X + 40, Y + 40, 56, 56]; s.lensOpt = [56, f, 1.05, -10]; s.lensLit = TIP; }
       if (t > go) s.flash = 0.35 * Math.exp(-(t - go) * 16);
       stage(s, () => rise(c.word, 540, 855, fit(c.word, 880, 320), t));
       return s;
@@ -43,7 +43,7 @@
     // A hand wipes the frost off and the word is there.
     wipe(c) {
       const s = blank(c), t = c.t, at = c.hit.wipe, u = seg(t, at, at + 1.15), v = u < 1 ? (u + 0.035 * Math.sin(u * 5 * 2 * Math.PI) * -1) : 1, path = [[150, 700], [930, 655], [140, 800], [945, 850], [140, 940], [930, 1035]], q = clamp(v) * 5, i = Math.min(4, Math.floor(q)), f = q - i, p = [mix(path[i][0], path[i + 1][0], f), mix(path[i][1], path[i + 1][1], f)], show = seg(t, at - 0.3, at - 0.1) * (1 - seg(t, at + 1.15, at + 1.35));
-      s.poly = path; s.fx = 4; s.fa = [Math.max(0, clamp(v)), 88, 1, 0]; s.lens = [p[0], p[1], 78, 78]; s.lensOpt = [78, show, 1.05, -10]; leave(s, c, 540, 855);
+      s.poly = path; s.fx = 4; s.fa = [Math.max(0, clamp(v)), 88, 1, 0]; s.lens = [p[0], p[1], 78, 78]; s.lensOpt = [78, show, 1.05, -10]; s.lensLit = TIP; leave(s, c, 540, 855);
       stage(s, () => type(c.word, 540, 855, fit(c.word, 800, 290), 1, 1, seg(t, 0, 0.15)));
       return s;
     },
@@ -69,8 +69,8 @@
 
     // A marker runs behind the word.
     mark(c) {
-      const s = blank(c), t = c.t, at = c.hit.mark, px = fit(c.word, 820, 320), w = width(c.word, px) / 2 + 48, u = inOut(seg(t, at, at + 0.34)), L = 540 - w, R = 540 + w, x = mix(L, R, u), k = ring(t - at - 0.34, 3, 7), h = px * 0.40;
-      if (u > 0) s.bodies = [box((L + x) / 2, 872, Math.max(20, (x - L) / 2), h, 26, 1.85, -0.022)]; s.glass = [1, 1, 1.0, 0]; const f = seg(t, at - 0.3, at - 0.1) * (1 - seg(t, at + 0.36, at + 0.5)); s.lens = [x + 8, 872 - (x - 540) * 0.022, 40, h + 22]; s.lensOpt = [22, f, 1.0, -10]; s.lensLit = 1.2; leave(s, c, R - 40, 872);
+      const s = blank(c), t = c.t, at = c.hit.mark, px = fit(c.word, 820, 320), w = width(c.word, px) / 2 + 48, u = inOut(seg(t, at, at + 0.34)), L = 540 - w, R = 540 + w, x = mix(L, R, u), k = ring(t - at - 0.34, 3, 7), h = px * 0.44;
+      if (u > 0) s.bodies = [box((L + x) / 2, 860, Math.max(20, (x - L) / 2), h, 26, 1.85, -0.022)]; s.glass = [1, 1, 1.0, 0]; const f = seg(t, at - 0.3, at - 0.1) * (1 - seg(t, at + 0.36, at + 0.5)); s.lens = [x + 8, 860 - (x - 540) * 0.022, 40, h + 22]; s.lensOpt = [22, f, 1.0, -10]; s.lensLit = 1.2; leave(s, c, R - 40, 860);
       stage(s, () => { const q = 1 + 0.035 * k; pen.save(); if (t < at) rise(c.word, 540, 855, px, t); else type(c.word, 540, 855, px, q, q); pen.restore(); if (c.sub) rise(c.sub, 540, 1080, fit(c.sub, 780, 78), t - 0.2); });
       return s;
     },
@@ -79,8 +79,11 @@
     zip(c) {
       const s = blank(c), t = c.t, at = c.hit.pull, top = MID[1] - HALF[1], low = MID[1] + HALF[1], go = inOut(seg(t, at, at + 0.72)), y = mix(top + 150, low + 260, go) - 26 * Math.sin(Math.PI * seg(t, at - 0.28, at)), wide = c.last ? 0 : inCubic(seg(t, at + 0.35, c.D)), show = outCubic(seg(t, 0, 0.3)), sway = 0.12 * ring(t - 0.2, 1.6, 3) + 0.10 * Math.sin(Math.PI * go);
       s.fx = 1; s.fa = [540, y, 120 + 60 * go + (HALF[0] + 160) * 1.05 * wide, 0]; const X = 540;
-      s.bodies = [box(X, y + 6, 40 * show, 52 * show, 20, 0.35), box(X + 66 * Math.sin(-sway), y + 104 * show, 23 * show, 66 * show, 22, 1.8, sway)]; s.glass = [4, show, 1.0, 0];
-      stage(s, () => rise(c.word, 540, 800, fit(c.word, 860, 280), t));
+      s.bodies = [box(X, y + 6, 40 * show, 52 * show, 20, SOLID), box(X + 66 * Math.sin(-sway), y + 104 * show, 23 * show, 66 * show, 22, 1.8, sway)]; s.glass = [1, show, 1.0, 0];
+      stage(s, () => {
+        rise(c.word, 540, 800, fit(c.word, 860, 280), t); pen.fillStyle = '#000';   // the slider passes over the word
+        for (const [x, y, w, h, r, , , , turn] of s.bodies) { pen.save(); pen.translate(x, y); pen.rotate(turn || 0); pen.beginPath(); pen.roundRect(-w, -h, 2 * w, 2 * h, Math.max(0, Math.min(r, w, h))); pen.fill(); pen.restore(); }
+      });
       return s;
     },
 
@@ -89,7 +92,7 @@
       const s = blank(c), t = c.t, at = c.hit.blow, px = fit(c.word, 880, 330); leave(s, c, 540 + HALF[0] * 0.8, 700);
       stage(s, () => {
         if (t < at - 0.05) return rise(c.word, 540, 855, px, t);
-        const D = 9, sheet = dust[c.word] ??= (() => {   // the word once as a picture, and which squares of it hold ink
+        const D = 7, sheet = dust[c.word] ??= (() => {   // the word once as a picture, and which squares of it hold ink
           const o = document.createElement('canvas'); o.width = 2160; o.height = 960; const q = o.getContext('2d', { willReadFrequently: true }); q.scale(2, 2); q.font = `700 ${px}px "Display", system-ui, sans-serif`; q.letterSpacing = `${(-0.018 * px).toFixed(2)}px`; q.textAlign = 'center'; q.fillStyle = '#fff'; q.fillText(c.word, 540, 240 + px * 0.34);
           const data = q.getImageData(0, 0, 2160, 960).data, cells = []; for (let y = 0; y < 480; y += D) for (let x = 0; x < 1080; x += D) { let ink = false; for (let b = 0; b < 2 * D && !ink; b += 3) for (let a = 0; a < 2 * D; a += 3) if (data[((y * 2 + b) * 2160 + x * 2 + a) * 4 + 3] > 20) { ink = true; break; } if (ink) cells.push([x, y]); } return { o, cells }; })();
         sheet.cells.forEach(([x, y], i) => {

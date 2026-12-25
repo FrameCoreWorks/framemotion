@@ -75,7 +75,8 @@
   // Pieces the acts share. Green ink is drawn in the colour of the light (accent).
   const LIT = '#0f0';
   const box = (x, y, w, h, r, lit = 0, turn = 0) => [x, y, w, h, r, 0, lit, 0, turn], disc = (x, y, r, lit = 0) => [x, y, r, r, r, 0, lit], hollow = (x, y, r, wall, lit = 0) => [x, y, r, r, r, wall, lit];
-  const heart = (x, y, z, lit = 0) => [box(x, y + z * 0.18, z * 0.5, z * 0.5, z * 0.10, lit, Math.PI / 4), disc(x - z * 0.354, y - z * 0.174, z * 0.5, lit), disc(x + z * 0.354, y - z * 0.174, z * 0.5, lit)];
+  const heart = (x, y, z, lit = 0) => [[x, y + z * 0.1, z, z, 0.1, 0, lit, 4]], bubble = (x, y, w, h, side, lit = 0) => [x, y, w, h, h * 0.8, 0, lit, 3, 0, side];   // side: 1 = the tail is on the right
+  const TIP = -0.5, SOLID = -0.95;   // light below 0 is white: a fingertip one sees through, a solid knob
   const line = (points, wide, u = 1, colour = '#fff', alpha = 1) => { pen.save(); pen.globalAlpha *= alpha; stroke(points, wide, u, colour); pen.restore(); };
   const tick = (x, y, z, u, wide = z * 0.24) => stroke([[x - z * 0.46, y + z * 0.02], [x - z * 0.12, y + z * 0.36], [x + z * 0.5, y - z * 0.36]], wide, u);
   const arc = (x, y, r, from, to, wide, colour = '#fff', alpha = 1) => { if (to <= from || r <= 0) return; pen.save(); pen.globalAlpha *= alpha; pen.lineWidth = wide; pen.lineCap = 'round'; pen.strokeStyle = colour; pen.beginPath(); pen.arc(x, y, r, from, to); pen.stroke(); pen.restore(); };
@@ -234,13 +235,13 @@
       const x = mix(mix(L, 540, a), R, b) - 24 * Math.sin(Math.PI * seg(t, over - 0.3, over - 0.05)), grip = 1 - 0.12 * Math.sin(Math.PI * seg(t, over - 0.25, over + 0.5));
       if (on) { s.pal0 = c.then; leave(s, c, 540, CY); } else { s.pal1 = c.then; s.mute = 0; s.split = [x, 1]; }
       s.zoom1 = on ? s.zoom1 : s.zoom0; s.box = [540, CY, 1080, 900];
-      s.bodies = on ? [] : [[x, MID[1], 9, HALF[1] + 60, 9]]; s.glass = [1, on ? 0 : 1, 1, 0];
-      s.lens = [x, Y, 82 * grip, 82 * grip]; s.lensOpt = [82 * grip, on ? 0 : seg(t, 0, 0.1), 1.0, -10];
+      { const top = MID[1] - HALF[1] - 60, low = MID[1] + HALF[1] + 60, gap = 82 * grip - 6; s.bodies = on ? [] : [box(x, (top + Y - gap) / 2, 5, (Y - gap - top) / 2, 5, SOLID), box(x, (low + Y + gap) / 2, 5, (low - Y - gap) / 2, 5, SOLID)]; } s.glass = [1, on ? 0 : 1, 1, 0];
+      s.lens = [x, Y, 82 * grip, 82 * grip]; s.lensOpt = [82 * grip, on ? 0 : seg(t, 0, 0.1), 1.0, -10]; s.lensLit = SOLID;
       s.draw = () => {
         const cut = (from, to, f) => { pen.save(); pen.beginPath(); pen.rect(from, 0, to - from, 900); pen.clip(); f(); pen.restore(); }, big = w => fit(w, 860, 300), small = w => fit(w, 400, 150);
         if (!on) cut(x, 1080, () => type(c.word, mix(540, 800, a), 450, mix(big(c.word), small(c.word), a), 1, 1, seg(t, 0, 0.15)));
         cut(0, on ? 1080 : x, () => type(c.to, mix(280, 540, b), 450, mix(small(c.to), big(c.to), b)));
-        if (!on) for (const d of [-1, 1]) stroke([[x + d * 22, 700 - 20], [x + d * 42, 700], [x + d * 22, 700 + 20]], 9);
+        if (!on) for (const d of [-1, 1]) stroke([[x + d * 22, 700 - 20], [x + d * 42, 700], [x + d * 22, 700 + 20]], 10, 1, LIT);
       };
       return s;
     },
@@ -276,7 +277,7 @@
           const w = one(px)(ch), mid = left + w / 2; left += w;
           if (!/\d/.test(ch)) { type(ch, mid, 450, px, 1, 1, seg(t, 0.1, 0.3)); continue; }
           const end = land - 0.11 * (digits - 1 - n), u = seg(t, 0.08, end), turns = Number(ch) + 10 * (1 + (n++ % 3)), at = turns * (1 - Math.pow(1 - u, 3)) - 0.06 * ring(t - end, 3, 9), low = Math.floor(at);
-          for (const k of [low, low + 1]) type(String(((k % 10) + 10) % 10), mid, 450 + (k - at) * px * 1.12, px, 1, 1, seg(t, 0.05, 0.2));
+          for (const k of [low, low + 1]) type(String(((k % 10) + 10) % 10), mid, 450 + (k - at) * px * 1.12, px, 1, 1, seg(t, 0.05, 0.2) * (1 - seg(Math.abs(k - at), 0.35, 0.8)));
         }
         pen.restore();
         if (c.sub) rise(c.sub, 540, 450 + 268, fit(c.sub, 820, 92), t - 0.25);
@@ -307,9 +308,9 @@
       s.bodies = [[x, y, R + 4, R + 4, R + 4, 58 * Math.min(1, inn)]]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; s.box = [540, CY, 1080, 1100];
       if (!c.last && go > 0) { s.hole = [540, Y, R - 52]; s.wave = [540, Y, R, 40 * (1 - go)]; }
       s.draw = () => {
-        rise(c.word, 540, 550 - 330, fit(c.word, 840, 170), t); if (go > 0) return;
-        const mid = 550 + 70, turn = 1 - tick; pen.save(); pen.lineWidth = 20; pen.lineCap = 'round'; pen.strokeStyle = '#fff'; pen.globalAlpha = seg(t, 0.2, 0.45); pen.beginPath(); pen.arc(540, mid, Math.max(1, R - 25), -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, turn)); pen.stroke(); pen.restore();
-        const n = k < 0 ? 3 : 3 - k, u = k < 0 ? outCubic(seg(t, 0.12, 0.4)) : spring(since + 0.04, 2.6, 0.55); if (n > 0) type(String(n), 540, mid, 320, 0.6 + 0.4 * u, 0.6 + 0.4 * u, clamp(u * 1.5));
+        rise(c.word, 540, 550 - 372, fit(c.word, 840, 170), t); if (go > 0) return;
+        const turn = 1 - tick; pen.save(); pen.lineWidth = 20; pen.lineCap = 'round'; pen.strokeStyle = '#fff'; pen.globalAlpha = seg(t, 0.2, 0.45); pen.beginPath(); pen.arc(x, y - CY + 550, Math.max(1, R - 25), -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, turn)); pen.stroke(); pen.restore();
+        const n = k < 0 ? 3 : 3 - k, u = k < 0 ? outCubic(seg(t, 0.12, 0.4)) : spring(since + 0.04, 2.6, 0.55); if (n > 0) type(String(n), x, y - CY + 550, 320, 0.6 + 0.4 * u, 0.6 + 0.4 * u, clamp(u * 1.5));
       };
       return s;
     },
@@ -330,7 +331,7 @@
     swipe(c) {
       const s = blank(c), t = c.t, push = c.hit.push, up = outCubic(seg(t, push - 0.55, push - 0.2)) * (c.last ? 1 - inOut(seg(t, push + 0.2, push + 0.6)) : 1), go = c.last ? 0 : seg(t, push, c.D - 0.04), away = go * go * (3 - 2 * go), pull = 30 * Math.sin(Math.PI * seg(t, push - 0.22, push + 0.04));
       const dx = pull - (HALF[0] * 2 + 520) * away, turn = 0.02 * up - 0.30 * away; s.card = [dx, -60 * away, turn, 1 - 0.13 * up];
-      const show = seg(t, push - 0.75, push - 0.6) * (1 - seg(go, 0.5, 0.8)) * (c.last ? up : 1), hx = 540 + 250 + dx * 0.9, r = 74 * (1 - 0.12 * up); s.lens = [hx, CY + 260 - 50 * away, r * (1 + 0.5 * Math.sin(Math.PI * go)), r]; s.lensOpt = [r, show, 1.12, -10];
+      const show = seg(t, push - 0.75, push - 0.6) * (1 - seg(go, 0.5, 0.8)) * (c.last ? up : 1), hx = 540 + 250 + dx * 0.9, r = 74 * (1 - 0.12 * up); s.lens = [hx, CY + 260 - 50 * away, r * (1 + 0.5 * Math.sin(Math.PI * go)), r]; s.lensOpt = [r, show, 1.12, -10]; s.lensLit = TIP;
       s.zoom1 = s.zoom1; s.box = [540, CY, 1080, 900];
       s.draw = () => { const lines = c.word.split('\n'), px = Math.min(...lines.map(l => fit(l, 860, 250))); lines.forEach((l, i) => rise(l, 540, 450 + (i - (lines.length - 1) / 2) * px * 1.02, px, t - 0.08 * i)); if (c.sub) rise(c.sub, 540, 450 + lines.length * px * 0.55 + 60, fit(c.sub, 780, 64), t - 0.3); };
       return s;
@@ -343,7 +344,7 @@
       const W = 208 * z, H = 168 * z * (1 - 0.03 * k), R = 124 * z, lean = 0.30 * aside, foot = [X + R, Y - H + 30], arm = 128 * z + 74 * up;   // it leans round its right leg, which stays in the body
       const turned = (vx, vy) => [foot[0] + vx * Math.cos(lean) - vy * Math.sin(lean), foot[1] + vx * Math.sin(lean) + vy * Math.cos(lean)], [ax, ay] = turned(-R, -arm);
       const sure = outCubic(seg(t, at, at + 0.18));
-      s.bodies = [[X, Y, W, H, 62 * Math.min(1, z), 0, 1.9 * sure], [ax, ay, R, R, tube, 0, 0, 1, lean, arm, arm - 26 * up]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 0]; leave(s, c, 540, 905);
+      s.bodies = [[ax, ay, R, R, tube, 0, 0, 1, lean, arm, arm - 26 * up], [X, Y, W, H, 62 * Math.min(1, z), 0, 1.9 * sure]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 0]; leave(s, c, 540, 905);
       stage(s, () => {
         rise(c.word, 540, 1240, fit(c.word, 820, 210), t);
         pen.save(); pen.translate(X, Y - 6); pen.scale(Math.min(1, z), Math.min(1, z)); pen.rotate(Math.PI / 2 * turn); pen.beginPath(); pen.arc(0, -26, 34, 0, 7); pen.fill(); pen.beginPath(); pen.moveTo(-13, -10); pen.lineTo(13, -10); pen.lineTo(21, 62); pen.arc(17, 64, 5, 0, Math.PI / 2); pen.lineTo(-17, 69); pen.arc(-17, 64, 5, Math.PI / 2, Math.PI); pen.closePath(); pen.fill(); pen.restore();
@@ -382,7 +383,7 @@
   // `at` of a scene: a place in the frame as shares of its width and height, for a way out that starts on something in the picture.
   const point = c => c.at ? [MID[0] + (c.at[0] * 2 - 1) * HALF[0], MID[1] + (c.at[1] * 2 - 1) * HALF[1]] : [540, CY];
   // The acts in acts/*.js. They get the tools of this file and return acts like the ones above.
-  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, box, disc, hollow, heart, line, tick, arc, letters, mono, noise, spelled };
+  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, TIP, SOLID, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled };
   for (const more of window.GESTURE_MORE || []) Object.assign(draw, more(TOOLS));
   // Where the hand was when a board ended ("touch" in acts.json): the next control grows from there.
   const TOUCH = Object.fromEntries(Object.entries(ACTS).filter(([, a]) => a.touch).map(([k, a]) => [k, a.touch]));
@@ -451,12 +452,26 @@
       }
       return s * sqrt(d);
     }
+    float heartOf(vec2 p) {                  // one outline of two lobes and two long bowed sides, so no seam runs through it
+      const vec2 C = vec2(0.36, 0.30), D = vec2(-0.843, 0.677), N = vec2(0.0, 0.553), T = vec2(0.0, -0.8);   // lobe, side, notch, tip
+      p = vec2(sqrt(p.x * p.x + 0.0015), -p.y) / 0.93; vec2 v = p - C, a = N - C, b = C - D, t = T - D, w = p - D;
+      float d = a.x * v.y - a.y * v.x < 0.0 && b.x * v.y - b.y * v.x > 0.0 ? length(v) - 0.44 : t.x * w.y - t.y * w.x < 0.0 ? length(p - T) : max(length(w) - 1.7, -length(p - N));
+      return d * 0.93 - 0.055;
+    }
+    float bubble(vec2 p, int i) {            // a speech bubble: the underside runs on into the tail, a round bite gives it its hook
+      vec2 v = p - a[i].xy; v.x *= ak[i].z; float k = a[i].w / 100.0; vec2 q = v - a[i].zw + 74.0 * k; float tip = length(q - vec2(112.0, 54.0) * k);
+      if (q.x < 0.0 || q.y < 0.0) { float d = body(p, a[i], 74.0 * k); return d > 0.0 ? min(d, tip) : d; }
+      float under = length(q + vec2(0.0, 256.0 * k)) - 330.0 * k, bite = 58.0 * k - length(q - vec2(132.0 * k, 0.0)), h = max(16.0 * k - abs(under - bite), 0.0);
+      return max(max(under, bite) + h * h / (64.0 * k), q.x > 112.0 * k ? min(q.x - 74.0 * k, tip) : -1e4);
+    }
     float part(vec2 p, int i) {
       if (ak[i].x > 0.5 || ak[i].y != 0.0) p = a[i].xy + turned(p - a[i].xy, ak[i].y);
+      if (ak[i].x > 3.5) return heartOf((p - a[i].xy) / a[i].z) * a[i].z;
+      if (ak[i].x > 2.5) return bubble(p, i);
       if (ak[i].x > 1.5) return outline((p - a[i].xy) / a[i].z) * a[i].z - ar[i];
       if (ak[i].x > 0.5) { vec2 v = p - a[i].xy; return (v.y < 0.0 ? abs(length(v) - a[i].z) : length(vec2(abs(v.x) - a[i].z, max(v.y - (v.x > 0.0 ? ak[i].z : ak[i].w), 0.0)))) - ar[i]; }
       float d = body(p, a[i], ar[i]); return ah[i] == 0.0 ? d : abs(d + ah[i] * 0.5) - ah[i] * 0.5; }
-    float rimOf(int i) { return ak[i].x > 1.5 ? min(46.0, a[i].z * 0.24) : ak[i].x > 0.5 ? ar[i] * 0.8 : ah[i] != 0.0 ? ah[i] * 0.42 : min(58.0, min(a[i].z, a[i].w) * 0.28); }
+    float rimOf(int i) { return ak[i].x > 2.5 && ak[i].x < 3.5 ? 28.0 * a[i].w / 100.0 : ak[i].x > 1.5 ? min(46.0, a[i].z * 0.24) : ak[i].x > 0.5 ? ar[i] * 0.8 : ah[i] != 0.0 ? ah[i] * 0.42 : min(58.0, min(a[i].z, a[i].w) * 0.28); }
     float melt(float x, float y, float k) { float h = max(k - abs(x - y), 0.0) / k; return min(x, y) - h * h * k * 0.25; }
     float letter(vec2 p) {
       vec2 v = textureLod(letters, clamp((p - SIGN.xy) / SIGN.zw + 0.5, 0.002, 0.998), 0.0).rg;
@@ -467,7 +482,7 @@
       if (sign_.x > 0.0) return letter(p);
       if (count == 0) return 1e4;
       float d = part(p, 0);
-      for (int i = 1; i < count; i++) d = melt(d, part(p, i), glass.x);
+      for (int i = 1; i < count; i++) { float q = part(p, i); d = glass.x < 1.5 ? min(max(d, -q), q) : melt(d, q, glass.x); }   // no melting: a later body lies on the earlier ones
       return d;
     }
     // Sheets of paper lying on each other: bands of tone with a soft shadow at each edge. Or a picture that fills the frame.
@@ -484,14 +499,17 @@
       float shade = 0.20 * exp(-f * 30.0) + 0.20 * exp(-f * 6.5);                       // contact, then a soft fall-off
       return mix(c, c * c * 0.75, shade * 1.5) + 0.13 * exp((f - 1.0) * 70.0) + 0.045 * exp((f - 1.0) * 9.0);   // the lit edge of the sheet above
     }
+    vec2 open_;                              // how far the glass has bent this point: an opening and a liquid are not seen bent
+    vec2 readAt;                             // the point of the words that was drawn last
+    vec2 slip;                               // glass bends the ground far more than the words: how far the words lie from the bent point
     float word(vec2 p) {
       vec2 uv = (p - box.xy) / box.zw + 0.5;
       if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
-      return textureLod(text, uv, ink.x).r * ink.y;
+      vec2 v = textureLod(text, uv, ink.x).rg; return max(v.r, v.g) * ink.y;
     }
     // The words on a ground. Green ink without red is drawn in the colour of the light (accent).
     vec3 written(vec3 c, vec3 type, vec2 p, float soft, float keep) {
-      vec2 uv = (p - box.xy) / box.zw + 0.5;
+      readAt = p + slip; vec2 uv = (readAt - box.xy) / box.zw + 0.5;
       if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return c;
       vec2 v = textureLod(text, uv, ink.x + soft).rg * ink.y * keep;
       return mix(mix(c, tint, max(v.g - v.r, 0.0)), type, v.r);
@@ -580,13 +598,14 @@
       return vec4(0.0);
     }
     vec3 world(vec2 p, float next) {
+      vec2 h = p + open_; readAt = vec2(-9e4);
       vec2 r = p - wave.xy; float l = length(r) + 1e-3, w = (l - wave.z) / 95.0;
       p -= r / l * wave.w * w * exp(-w * w);
-      float m = max(smoothstep(1.5, -1.5, length(p - lens.xy) - next), smoothstep(1.5, -1.5, length(p - hole3.xy) - hole3.z)), dark = 1.0;
+      float m = max(smoothstep(1.5, -1.5, length(p - lens.xy) - next), smoothstep(1.5, -1.5, length(h - hole3.xy) - hole3.z)), dark = 1.0;
       if (flood4.y > 0.5) {
-        float f = smoothstep(-1.5, 1.5, p.y - flood4.x - swash(p.x)) * step(bodies(p), 0.0);
+        float f = smoothstep(-1.5, 1.5, h.y - flood4.x - swash(h.x)) * step(bodies(h), 0.0);
         if (flood4.y > 2.5) f = 0.0;
-        if (flood4.y > 1.5) f = max(f, smoothstep(-1.5, 1.5, p.y - flood4.z - 2.2 * swash(p.x)));
+        if (flood4.y > 1.5) f = max(f, smoothstep(-1.5, 1.5, h.y - flood4.z - 2.2 * swash(h.x)));
         m = max(m, f);
       }
       if (split.y > 0.5) m = max(m, smoothstep(1.2, -1.2, p.x - split.x));
@@ -601,7 +620,7 @@
       if (blade.y > 0.0) {
         vec2 along = normalize(vec2(1.0, blade.x)), n = vec2(-along.y, along.x);
         float done = smoothstep(0.0, 260.0, blade.w - p.x), k = dot(p - vec2(540.0, 800.0), n) + jag * (0.62 * rough(p.x / 47.0) + 0.38 * rough(p.x / 13.0)), g = blade.y * done, side = k < 0.0 ? -1.0 : 1.0;
-        m = max(m, smoothstep(1.2, -1.2, abs(k) - g)); dark = 1.0 - 0.45 * exp(-(k + g) / 26.0) * step(-g, k) * step(0.5, g);
+        m = max(m, smoothstep(1.2, -1.2, abs(k) - g) * smoothstep(0.5, 3.0, g)); dark = 1.0 - 0.45 * exp(-(k + g) / 26.0) * step(-g, k) * step(0.5, g);
         q -= side * (n * g + along * blade.z * done);
         if (jag > 0.0 && k < 0.0 && g > 0.5) fibre = smoothstep(-15.0 - 9.0 * rough(p.x / 19.0 + 60.0), -12.0 - 9.0 * rough(p.x / 19.0 + 60.0), k + g) * step(k + g, 0.0);   // torn paper shows its white core
       }
@@ -609,7 +628,7 @@
       vec4 whole = effect(p, q, m, dark);
       if (whole.w > 0.5 && m < 1.0) {
         if (hole3.z <= 0.0) return whole.rgb;
-        return mix(whole.rgb, ground(pal1, zoom1, photo1, image1, p), max(smoothstep(1.5, -1.5, length(p - hole3.xy) - hole3.z), 0.0)) + 0.4 * exp(-pow((length(p - hole3.xy) - hole3.z) / 3.0, 2.0));
+        return mix(whole.rgb, ground(pal1, zoom1, photo1, image1, p), max(smoothstep(1.5, -1.5, length(h - hole3.xy) - hole3.z), 0.0)) + 0.4 * exp(-pow((length(h - hole3.xy) - hole3.z) / 3.0, 2.0));
       }
       vec3 c = vec3(0.0);
       if (m < 1.0) {
@@ -622,11 +641,11 @@
       if (lift > 0.0 && lift < 9e3) dark *= 1.0 - 0.42 * exp(-lift / 46.0);
       if (m > 0.0) c += m * dark * (mute > 0.5 ? ground(pal1, zoom1, photo1, image1, p) : written(ground(pal1, zoom1, photo1, image1, p), pal1[4], p, 0.0, 1.0));
       if (hole3.z > 0.0) {   // the edge of the opening: a lit rim, and the picture above throws a shadow into it
-        float e = length(p - hole3.xy) - hole3.z;
+        float e = length(h - hole3.xy) - hole3.z;
         if (e < 0.0) c = mix(c, c * c * 0.7, 0.55 * exp(e / 30.0));
         c += 0.40 * exp(-e * e / 9.0);
       }
-      if (flood4.y > 0.5 && flood4.y < 2.5) { float e = p.y - flood4.x - swash(p.x); c += 0.45 * exp(-e * e / 10.0) * step(bodies(p), 0.0); }
+      if (flood4.y > 0.5 && flood4.y < 2.5) { float e = h.y - flood4.x - swash(h.x); c += 0.45 * exp(-e * e / 10.0) * step(bodies(h), 0.0); }
       if (lift < 9e3) c += 0.35 * exp(-lift * lift / 8.0);
       #if FX == 5
       { float l5 = length(p - fa.xy) - fa.z; c *= mix(1.0, 0.055 + 0.945 * smoothstep(46.0, -46.0, l5) * (1.0 + 0.22 * exp(-pow((l5 + 40.0) / 44.0, 2.0))), fa.w); }   // a lamp in the dark
@@ -640,6 +659,7 @@
       float s = 1.0 - clamp(-d / band, 0.0, 1.0);
       return c + (p - c) / mag - n * pow(s, 2.6) * band * 1.55 * colour;
     }
+    vec2 calm(vec2 p, vec2 c, vec2 n, float d, float band, float mag) { return bend(p, c, n, d, band, mag, 0.09 / mag); }   // the same for words: they lean at the rim, they never fold
     float light(vec2 n, float d) {
       float side = dot(n, normalize(vec2(-0.55, -0.83))), up = max(side, 0.0), down = max(-side, 0.0);
       float line = exp(-pow(d + 2.4, 2.0) / 5.0) * (0.16 + 0.95 * pow(up, 1.5) + 0.62 * pow(down, 3.0));   // the bright edge
@@ -655,7 +675,7 @@
       return c * (1.0 - 0.16 * exp(-f * 8.0)) + 0.06 * f * f;
     }
     vec3 lower(vec2 p, float next) {
-      vec3 c = world(p, next);
+      vec2 outer = slip; vec3 c = world(p, next);
       float shown = glass.y * smoothstep(-1.5, 1.5, length(p - lens.xy) - next) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat);   // a control does not follow into the next world
       if (shown <= 0.0) return c;
       bool sign = sign_.x > 0.0;
@@ -663,45 +683,57 @@
       if (d > 220.0 && under > 220.0) return c;
       vec2 e = vec2(1.5, 0.0), n = normalize(vec2(bodies(p + e.xy) - bodies(p - e.xy), bodies(p + e.yx) - bodies(p - e.yx)) + 1e-5);
       float fall = 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0);
-      c = mix(c, c * c * 0.55, shown * fall * smoothstep(-1.0, 1.0, d));
+      float print = word(readAt); vec2 out_ = open_;
+      c = mix(c, c * c * 0.55, shown * fall * smoothstep(-1.0, 1.0, d) * (1.0 - 0.75 * print));
       if (sign && sign_.w > 0.0) {
         vec3 g = own > 0.5 ? liquidAt(p - n * max(d + 6.0, 0.0)) : (liquidAt(p) + liquidAt(p + vec2(0.0, 45.0)) + liquidAt(p - vec2(0.0, 45.0))) / 3.0;
         c += sign_.w * poured(p, 34.0) * g * 0.27 * exp(-max(d, 0.0) / 42.0);
       }
       // Each body bends the picture round its own middle with its own rim; where two melt, so do these. Thin glass has a thin rim: it must not reach the words.
-      vec2 mid = vec2(0.0); float band = 0.0, tall = 0.0, sum = 0.0, lit = glass.w, halo = 0.0, soft = max(glass.x * 0.28, 5.0);
+      vec2 mid = vec2(0.0); float band = 0.0, tall = 0.0, sum = 0.0, warm = 0.0, lit = glass.w, halo = 0.0, milk = 0.0, under_ = 0.0, own_ = d, soft = max(glass.x * 0.28, 5.0);
+      int top = -1;
       if (!sign) for (int i = 0; i < count; i++) {
         float q = part(p, i), w = exp(-clamp((q - d) / soft, 0.0, 40.0));
-        mid += w * a[i].xy; band += w * rimOf(i); tall += w * (ak[i].x > 0.5 ? a[i].z : a[i].w); sum += w;
-        if (al[i] > 0.0) { lit = max(lit, al[i] * smoothstep(1.0, -1.0, q)); halo = max(halo, al[i] * exp(-max(q, 0.0) / 60.0)); }
+        if (glass.x < 1.5) { float on = smoothstep(1.0, -1.0, q); if (q < 1.0 || i == 0) { mid = vec2(0.0); band = tall = sum = under_ = 0.0; w = 1.0; own_ = q; if (q < 1.0) top = i; } else { w = 0.0; under_ = max(under_, exp(-q / 11.0)); } lit = mix(lit, max(glass.w, al[i]), on); milk = mix(milk, max(-al[i], 0.0), on); }
+        mid += w * a[i].xy; band += w * rimOf(i); warm += w * max(al[i], 0.0); tall += w * (ak[i].x > 0.5 ? a[i].z : a[i].w); sum += w;
+        if (al[i] > 0.0) { if (glass.x >= 1.5) lit = max(lit, al[i] * smoothstep(1.0, -1.0, q)); halo = max(halo, al[i] * exp(-max(q, 0.0) / 60.0)); }
       }
-      if (sign) { mid = a[0].xy; band = 30.0; tall = 1.0; } else { mid /= sum; band /= sum; tall /= sum; }
-      if (d > -1.0) c = mix(c, tint * 1.08, 0.20 * min(halo, 2.0) * shown);   // a lit body lights the paper round it
+      if (sign) { mid = a[0].xy; band = 30.0; tall = 1.0; } else { mid /= sum; band /= sum; tall /= sum; if (glass.x >= 1.5) lit = max(lit, warm / sum); }   // the neck between two lit bodies is lit too
+      if (d > -1.0 && halo > 0.0) {   // a lit body lights the paper round it: light is added on a dark ground, a pale one takes its colour; the words stay clean
+        vec3 near = mix(c, tint * 1.08, 0.22 * min(halo, 2.0) * shown * (1.0 - print)); c = mix(max(near, c), near, smoothstep(0.5, 0.85, dot(c, vec3(0.3, 0.6, 0.1))));
+      }
       if (d > 1.0) return c;
-      vec2 pg = bend(p, mid, n, d, band, glass.z, 1.0); vec3 g;
-      for (int i = 0; i < 3; i++) g[i] = world(bend(p, mid, n, d, band, glass.z, 0.93 + 0.07 * float(i)), next)[i];
+      if (top >= 0 && count > 1) n = normalize(vec2(part(p + e.xy, top) - part(p - e.xy, top), part(p + e.yx, top) - part(p - e.yx, top)) + 1e-5); else own_ = d;   // a body that lies under another keeps its own shape
+      float mask = d; d = own_;
+      vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g;
+      for (int i = 0; i < 3; i++) { vec2 b = bend(p, mid, n, d, band, glass.z, 0.93 + 0.07 * float(i)); slip = pg - b; open_ = out_ + p - b; g[i] = world(b, next)[i]; }
+      slip = outer; open_ = out_; print = word(readAt);
       float high = clamp((p.y - mid.y) / tall, -1.0, 1.0);
       vec3 lamp = tint * (1.04 - 0.22 * high) * (0.90 + 0.18 * dot(g, vec3(0.3, 0.6, 0.1))) + 0.10 * pow(max(-high, 0.0), 2.0);   // light from inside: brighter at the top, the world still shines through
-      g = mix(mix(g, vec3(1.0), 0.07), lamp, min(0.5 * lit, 0.95) * (1.0 - word(pg)));
+      g = mix(mix(g, vec3(1.0), 0.07), lamp, min(0.85 * lit, 0.95) * (1.0 - print));
+      if (milk > 0.0) g = mix(g, vec3(0.99 - 0.09 * max(high, 0.0)), milk * (1.0 - print * step(0.8, milk)));   // solid white: a knob
       if (sign) { float full = poured(p, 1.5); g = mix(g + 0.05, liquidAt(p), full); g += vec3(0.9) * full * exp(-pow((p.y - sign_.z - swash(p.x)) / 7.0, 2.0)); }
       if (!sign) g += 0.055 * pow(max(-high, 0.0), 2.0) * (1.0 - g);   // sheen of the upper half
-      return mix(c, g + light(n, d), shown * smoothstep(1.0, -1.0, d));
+      g *= 1.0 - 0.34 * under_;
+      return mix(c, g + light(n, d), shown * smoothstep(1.0, -1.0, mask));
     }
     void main() {
       vec2 p = stage.xy + (vec2(gl_FragCoord.x, stage.w - gl_FragCoord.y) - 0.5 * stage.zw) * unit;
       vec3 c = vec3(0.0);
       float d = lensOpt.y > 0.0 ? body(p, lens, lensOpt.x) : 1e4;
       vec2 e = vec2(1.5, 0.0), n = d < 1.0 ? normalize(vec2(body(p + e.xy, lens, lensOpt.x) - body(p - e.xy, lens, lensOpt.x), body(p + e.yx, lens, lensOpt.x) - body(p - e.yx, lens, lensOpt.x)) + 1e-5) : vec2(0.0, 1.0);
-      float band = min(min(lens.z, lens.w) * (lensOpt.x < 0.45 * lens.w ? 0.17 : 0.46), 120.0); vec3 g = vec3(0.0);
+      float milk = max(-lensLit, 0.0), band = min(min(lens.z, lens.w) * (lensOpt.x < 0.45 * lens.w ? 0.17 : 0.46), 120.0); vec3 g = vec3(0.0);
       for (int i = 0; i < 4; i++) {          // first the picture itself, then what the lens shows of it, one colour at a time (a loop keeps the program small)
         if (i == 0 ? d <= -1.0 && lensOpt.y > 0.999 && hole3.z <= 0.0 : d >= 1.0) continue;
-        vec3 seen = lower(i == 0 ? p : bend(p, lens.xy, n, d, band, lensOpt.z, 0.84 + 0.08 * float(i)), i == 0 ? -10.0 : lensOpt.w);
+        vec2 b = i == 0 || milk > 0.0 ? p : bend(p, lens.xy, n, d, band, lensOpt.z, (0.84 + 0.08 * float(i)) * (count > 0 ? 0.5 : 1.0)); slip = i == 0 || milk > 0.0 ? vec2(0.0) : calm(p, lens.xy, n, d, band, lensOpt.z) - b; open_ = p - b;
+        vec3 seen = lower(b, i == 0 ? -10.0 : lensOpt.w);
         if (i == 0) c = seen; else g[i - 1] = seen[i - 1];
       }
       if (lensOpt.y > 0.0) c *= 1.0 - 0.34 * lensOpt.y * exp(-max(body(p - vec2(0.0, 22.0), lens, lensOpt.x), 0.0) / 30.0) * smoothstep(-1.0, 1.0, d) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat);
       if (d < 1.0) {
-        g = mix(mix(g, vec3(1.0), 0.05), tint, 0.5 * min(lensLit, 1.9) * (1.0 - word(p)));
-        c = mix(c, g + light(n, d) * 1.1, lensOpt.y * smoothstep(1.0, -1.0, d) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat));
+        g = mix(mix(g, vec3(1.0), 0.05), tint, 0.5 * clamp(lensLit, 0.0, 1.9) * (1.0 - word(readAt)));
+        if (milk > 0.0) { float low = clamp((p.y - lens.y) / lens.w, 0.0, 1.0); g = mix(g, vec3(0.99 - 0.09 * low), milk * (1.0 - word(readAt) * step(0.8, milk))); }   // white: a knob (0.95) or a fingertip (0.5)
+        c = mix(c, g + light(n, d) * (milk > 0.0 ? 0.6 : 1.1), lensOpt.y * smoothstep(1.0, -1.0, d) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat));
       }
       frag = vec4(mix(c, vec3(1.0), flash) * weight, 1.0);
     }`;
