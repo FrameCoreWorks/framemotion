@@ -18,7 +18,7 @@ from music_grid import grid  # noqa: E402
 # FrameCut owns music_map.py (its 0.2.0). Change it there first, then copy it here and update this hash.
 SHARED = '5382a7b818fe0f0a870edc76d854dcf7abdb7ff18cc4a9e02f613eed7e033e4a'
 # Toolbox owns sound_map.py (its 1.20.0), the same way.
-SOUND = 'f5a139f2eb5b80fcea0496c016646cfc86fb59ea9b1362e4da4adeef35ef4097'
+SOUND = 'e61c131ffeb2f8f01426b32ce254edf165ad3038ea60a8c5b7169c4af3422fb1'
 
 
 def bars(first, count, length, number=1):
@@ -42,6 +42,11 @@ class MusicMapTest(unittest.TestCase):
         self.assertEqual(grid({'schema': 'framecore-sound-map/1', 'warnings': [], 'music': found}), grid(found))
         with self.assertRaisesRegex(ValueError, 'holds no music'):
             grid({'schema': 'framecore-sound-map/1', 'warnings': [], 'music': None})
+
+    def test_partial_coverage_reaches_the_saved_grid(self):
+        found = song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}])
+        warnings = ['partial: only the first minute', 'music_under_voice: check']
+        self.assertEqual(grid({'schema': 'framecore-sound-map/1', 'warnings': warnings, 'music': found})['warnings'], warnings)
 
     def test_steady_song(self):
         made = grid(song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}]))

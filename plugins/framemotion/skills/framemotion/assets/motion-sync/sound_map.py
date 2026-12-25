@@ -6,7 +6,7 @@
       with their times, faults with evidence and a repair, and the music map when there is music.
   compare <file> --ref <reference> [--json]
       Loudness, dynamics, tone balance and stereo width against a track the user chose, with the change each needs.
-  cues <film or mix> --cues <cues.json or "1.2,3.4"> [--fps 30] [--json]
+  cues <film or mix> --cues <cues.json or "1.2,3.4"> [--fps 30] [--max-seconds 900] [--json]
       For every moment in the picture: is there a hit, how far from it, and does it rise above what was playing.
   effect <sound> [--at 3.2] [--next 4.0] [--bed music.wav] [--json]
       One effect before it is placed: where its attack is, whether its tail fits before the next event, and whether
@@ -600,8 +600,8 @@ def read_map(original, info, sides, path, music, max_seconds):
               'limitations': ['Singing without a band and rap can read as voice; a drone, birds or a machine with a steady pitch can read as music.',
                               'A song with singing reads as voice over music. Music more than about 15 dB under a voice is often missed, and a voice in a hall can read as voice over music.',
                               'Nothing here says what was said, who speaks or whether a sound suits the picture.']}
-    if info['duration_s'] > seconds + 1:
-        result['warnings'].append(f'partial: only the first {seconds:.0f} of {info["duration_s"]:.0f} s were read; raise --max-seconds for the rest.')
+    if info['duration_s'] > seconds + 1 or (seconds >= max_seconds - .001 and info['duration_s'] > seconds + .05):
+        result['warnings'].append(f'partial: only the first {seconds:g} of {info["duration_s"]:g} s were read. Raise --max-seconds for the rest.')
     result['loudness'] = loud = loudness(original, max_seconds)
     levels = frame_levels(samples(path, RATE, max_seconds, chain=','.join(filter(None, (notches(hum, True), 'highpass=f=100,highpass=f=100')))))    # rumble is judged on its own
     if max(levels, default=-140) < -65:
@@ -713,6 +713,7 @@ def check_cues(path, cues, fps=None, max_seconds=900):
     energy = band_levels(path, max_seconds)
     hits, total = find_hits(energy), [sum(v) for v in zip(*energy)]
     seconds, rows = len(total) / GRID, []
+    duration = probe(path)['duration_s'] if any(c['t'] >= seconds for c in cues) else None
     strong = [h for h in hits if h['strength'] >= .3]
 
     def level(a, b):
@@ -720,8 +721,9 @@ def check_cues(path, cues, fps=None, max_seconds=900):
         return db(sum(part) / len(part)) if part else -140.0
     for cue in cues:
         t = cue['t']
-        if t > seconds:
-            rows.append({**cue, 'status': 'after_the_end'})
+        if t >= seconds:
+            status = 'unknown_duration' if not duration else 'outside_coverage' if t < duration else 'after_the_end'
+            rows.append({**cue, 'status': status})
             continue
         near = [h for h in hits if abs(h['t'] - t) <= max(frame, .035)] or [h for h in strong if abs(h['t'] - t) <= .15]
         best = min(near, key=lambda h: abs(h['t'] - t) - .02 * h['strength'], default=None)
@@ -737,7 +739,7 @@ def check_cues(path, cues, fps=None, max_seconds=900):
     luck = min(1.0, sum(2 * max(frame, .035) for _ in hits) / seconds) if seconds else 0
     good = sum(r['status'] == 'on' for r in rows)
     return {'schema': 'framecore-sound-cues/1', 'file': Path(path).name, 'frame_ms': round(frame * 1000, 1), 'cues': rows, 'on': good, 'total': len(rows),
-            'by_chance': round(luck, 2), 'confidence': 'clear' if good / len(rows) > luck + .3 else 'likely' if good / len(rows) > luck + .1 else 'uncertain',
+            'analyzed_seconds': seconds, 'by_chance': round(luck, 2), 'confidence': 'clear' if good / len(rows) > luck + .3 else 'likely' if good / len(rows) > luck + .1 else 'uncertain',
             'note': 'offset_ms is sound minus picture. "buried" means the hit adds under 3 dB to what was playing. A swell or a whoosh has no hit: judge its peak.'}
 
 
@@ -825,6 +827,7 @@ def main(argv=None):
     p.add_argument('file')
     p.add_argument('--cues', required=True)
     p.add_argument('--fps', type=float)
+    p.add_argument('--max-seconds', type=float, default=900)
     p = sub.add_parser('effect')
     p.add_argument('file')
     p.add_argument('--at', type=float)
@@ -846,7 +849,7 @@ def main(argv=None):
             result = compare(args.file, args.ref)
             text = '\n'.join(result['advice'] or ['close to the reference in loudness, tone, dynamics and width']) + (f'\nstart from: {result["ffmpeg_start"]}' if result['ffmpeg_start'] else '') + '\n' + result['note']
         elif args.command == 'cues':
-            result = check_cues(args.file, *read_cues(args.cues, args.fps))
+            result = check_cues(args.file, *read_cues(args.cues, args.fps), max_seconds=args.max_seconds)
             text = f'{result["on"]} of {result["total"]} on the picture ({result["confidence"]}; chance alone gives {result["by_chance"]:.0%})\n' + '\n'.join(
                 f'  {r["t"]:8.3f} s {r["id"] or r["kind"]}: {r["status"]}' + (f', {r["offset_ms"]:+d} ms' if r.get('offset_ms') is not None else '') for r in result['cues']) + '\n' + result['note']
         else:
