@@ -81,3 +81,25 @@ test('slash swaps a dark ground too, while a transparent overlay keeps both side
   assert.equal(dark[1], lit[1]);
   assert.notEqual(clear[1], lit[1]);
 });
+
+test('a crop or a retimed slash can reach full cover on another frame', {skip: browserSkip}, async () => {
+  for (const [width, height, speed, frames, covered] of [
+    [960, 540, 1, [22, 23, 24, 25, 26], [24, 25]],
+    [480, 270, 1, [21, 22, 23, 24, 25, 26], [22, 23, 24, 25]],
+    [480, 270, 2, [10, 11, 12, 13], [11, 12]],
+  ]) {
+    const r = await kit.renderFrames('pixel-slash-wipe', {frames, params: {width, height, speed}});
+    assert.deepEqual(r.frames.filter((f) => f.flat).map((f) => f.frame), covered);
+    assert.equal(kit.renderFailure(r), null);
+  }
+});
+
+test('intentional flats follow the original page clock, including a hold', async () => {
+  const {retime} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/adapters.mjs');
+  const scene = {id: 'check', width: 64, height: 64, duration: 10, fps: 60, seek: (t) => Math.round(60 * t)};
+  for (const settings of [{speed: 2}, {speed: 0.5}, {length: 11.17}]) {
+    const e = retime(scene, settings);
+    for (let f = 0; f < e.totalFrames; f++) assert.equal(e.sourceFrame(f), e.seekFrame(f));
+  }
+  assert.equal(retime(scene, {speed: 2}).sourceFrame(150), 300);
+});

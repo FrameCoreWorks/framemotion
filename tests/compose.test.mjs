@@ -117,16 +117,19 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
     {engine: 'launch-shapes', start: 1, duration: 0.4, layers: [{engine: 'launch-type', start: 2, key: 'ground', box: [0.1, 0.05, 0.8, 0.3], opacity: 0.9}]},
     {engine: 'launch-charts', start: 3, duration: 0.4, transition_in: {type: 'match', duration: 0.2, from: [0.5, 0.45, 0.2], to: [0.5, 0.5, 0.3]}}],
   {size: {width: 270, height: 480}, look: LOOK, carriers: [{shape: 'dot', color: 'accent', keys: [[0, 0.2, 0.2, 0.1], [0.6, 0.8, 0.8, 0.1]]}]});
-  // The recoloured launch scenes fail their own contrast check under this light look; this test is about composing.
-  const report = await compose(film, {out, work: path.join(dir, 'work'), allowCritique: true});
+  const report = await compose(film, {out, work: path.join(dir, 'work')});
   assert.equal(report.film.frames, 18);
+  for (const scene of report.scenes) for (const source of [scene, ...scene.layers]) {
+    assert.equal(source.checked, true);
+    assert.deepEqual(source.critique.filter((c) => c.status === 'FAIL'), []);
+  }
   assert.deepEqual(report.scenes.map((s) => s.recoloured), [true, true]);
   assert.equal(report.scenes[0].layers[0].engine, 'launch-type');
   assert.ok(report.cuts[0].light.every((l) => l > 0.7), JSON.stringify(report.cuts));   // dark films stand on the light ground now
   const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,nb_frames', '-of', 'json', out], {encoding: 'utf8'});
   const s = JSON.parse(probe.stdout).streams[0];
   assert.deepEqual([s.width, s.height, Number(s.nb_frames)], [270, 480, 18]);
-  const sheet = path.join(dir, 'seams.png'), seams = await compose(film, {sheet, work: path.join(dir, 'sheet'), allowCritique: true});
+  const sheet = path.join(dir, 'seams.png'), seams = await compose(film, {sheet, work: path.join(dir, 'sheet')});
   assert.ok(fs.statSync(sheet).size > 10000);
   assert.equal(seams.out, undefined);
   // The same frame comes out the same whichever of the two asked for it.
@@ -173,4 +176,27 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
       assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), n);
     }
   }
+});
+
+test('automatic launch palettes keep small text legible without rewriting supplied colours', () => {
+  const entries = kit.registry().engines;
+  for (const [id, small] of [['launch-type', '#b8ff00'], ['launch-type-pl', '#b8ff00'],
+    ['launch-shapes', '#ffc21a'], ['launch-charts', '#a8998a'], ['launch-overlays', '#ffb224']]) {
+    const entry = entries.find((e) => e.id === id);
+    const auto = paletteParams(entry, LOOK).colors;
+    assert.ok(auto[small] && auto[small] !== (recolour(entry.colors, LOOK)[small] ?? small), id);
+    assert.equal(paletteParams(entry, LOOK, {colors: {[small]: '#cccccc'}}).colors, undefined);
+    assert.equal(paletteParams(entry, LOOK, {film: 'mine'}).colors, undefined);
+  }
+});
+
+test('the mixed example end card passes its own critique and covers the cut', {skip}, async () => {
+  const example = JSON.parse(fs.readFileSync(new URL('mixed-film.example.json', EXAMPLE)));
+  const scene = example.scenes.at(-1);
+  const entry = kit.registry().engines.find((e) => e.id === scene.engine);
+  const params = {...example.size, ...scene.params, ...paletteParams(entry, example.look, scene.params)};
+  const report = await kit.renderFrames(scene.engine, {params, frames: ({fps, totalFrames}) =>
+    [Math.round(scene.start * fps), totalFrames - 1]});
+  assert.equal(kit.renderFailure(report), null);
+  assert.ok(report.engine.duration + 1e-9 >= scene.start + scene.duration);
 });

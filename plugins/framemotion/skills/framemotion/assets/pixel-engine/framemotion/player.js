@@ -2,7 +2,7 @@
 // It follows upstream's tools/lib/fxlib.mjs renderFrames (pixelfx, MIT, Copyright (c) 2026 Patch): an
 // effect with the same seed, stepped 1/fps at a time from 0 to the frame, drawn over a backdrop with the
 // stand-in actor, then scaled up with whole pixels (no smoothing) to the film's size.
-import { createFrame, clearFrame, createFx, composite, painterFor, drawActor, stockActor, actorAlphaOf, backdrop } from '../src/core/index.js';
+import { hex, createFrame, clearFrame, createFx, composite, painterFor, drawActor, stockActor, actorAlphaOf, backdrop } from '../src/core/index.js';
 import { ROOMS, room } from './rooms.js';
 
 const SPEC = window.PIXEL_SPEC;   // {fx, options, seed, bg, actor, scale, seconds, width, height, fps, bg2, swap}: a transition stands in `bg` until `swap` seconds, when it covers the frame, and in `bg2` after
@@ -58,6 +58,12 @@ window.renderFrameAt = async (t) => {
     actorAlphaOf(mod, meta.loop ? inst.t % meta.duration : Math.min(inst.t, meta.duration), inst.options));
   inst.draw(side, 'front');
   if (turned) turn();
+  // A cropped preview can be completely covered before the full-size wipe is.
+  // Prove the cover from the effect's own opaque ink, before adding the room.
+  if (SPEC.fx === 'transitions/slash-wipe') {
+    const ink = hex(inst.options.color) >>> 0;
+    window.__fmWipeCovered = shown.color.every((pixel) => pixel === ink);
+  }
   const {bg, light} = t >= SPEC.swap ? second : first;
   composite(shown, light ? rgba : shone, bg);
   if (light) light(rgba, shone);

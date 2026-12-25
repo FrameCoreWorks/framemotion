@@ -125,12 +125,17 @@ export function validatePlan(plan, reg = registry()) {
   return errors;
 }
 
+// A representational error at a half-frame must not turn a steady pan into a hold and a jump.
+const nearest = (tick) => Math.round(tick + Math.abs(tick) * Number.EPSILON * 2);
+const sourceIndex = (start, k, filmFps, engineFps, count) =>
+  Math.min(count - 1, nearest(start * engineFps + k * (engineFps / filmFps)));
+
 /** Engine frame shown at each film frame of a scene (nearest frame, held at the end). */
 export function frameMap(scene, filmFps, engineFps, engineFrames) {
   filmFps = numericFps(filmFps);
-  const n = Math.round(scene.duration * filmFps);
+  const n = nearest(scene.duration * filmFps);
   const start = scene.start ?? 0;
-  return Array.from({length: scene.frames ?? n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
+  return Array.from({length: scene.frames ?? n}, (_, k) => sourceIndex(start, k, filmFps, engineFps, engineFrames));
 }
 
 // RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
@@ -177,13 +182,19 @@ export function timeline(plan) {
     const delta = seconds * plan.fps - error, next = at + delta;
     error = (next - at) - delta;
     at = next;
-    return Math.round(at + Math.abs(at) * Number.EPSILON * 2);
+    return nearest(at);
   };
   plan.scenes.forEach((s, i) => {
     const first = i && s.transition_in ? advance(-s.transition_in.duration) : end;
     const seam = end - first;
+    // A layer ending at the scene boundary must cover its last frame even when
+    // earlier fractional cuts made this scene one frame longer than usual.
+    const boundary = (seconds) => nearest(at + (seconds * plan.fps - error)) - first;
+    const layers = s.layers?.map((l) => ({
+      from: boundary(l.from ?? 0), to: l.to === undefined ? Infinity : boundary(l.to),
+    }));
     end = advance(s.duration);
-    scenes.push({first, frames: end - first, seam});
+    scenes.push({first, frames: end - first, seam, ...(layers ? {layers} : {})});
   });
   return {scenes, total: end};
 }
@@ -258,7 +269,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
   const sourceMap = (engine) => {
     checkStart(s, engine, name);
-    return new Map(needed.map((k) => [k, Math.min(engine.totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * engine.fps))]));
+    return new Map(needed.map((k) => [k, sourceIndex(s.start ?? 0, k, fps, engine.fps, engine.totalFrames)]));
   };
   if (plan.look && plan.look.recolor !== false && s.recolor !== false) {
     let ground;
@@ -354,7 +365,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
       for (const [n, l] of [s, ...(s.layers ?? [])].entries()) {
         const part = n ? {engine: l.engine ?? l.clip ?? l.image} : row;
         Object.defineProperty(part, 'finisher', {value: finisher, enumerable: false});
-        const from = n ? Math.round((l.from ?? 0) * fps) : 0, to = n && l.to !== undefined ? Math.round(l.to * fps) : Infinity;
+        const {from, to} = n ? line.scenes[i].layers[n - 1] : {from: 0, to: Infinity};
         const own = needed.filter((k) => k >= from && k < to).map((k) => k - from);
         if (n) row.layers.push(part);
         if (!own.length) { part.checked = false; continue; }

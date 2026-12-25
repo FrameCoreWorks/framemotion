@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-25
 
+- FrameMotion 0.53.6: fixes from the post-release review (mixed films under light palettes, stricter checks, cuts and layers, taste memory). See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.5: 54 fixes to timing and frame rates, revisions that left old frames, previews, charts, engine input checks and review.
 
 ## 2026-12-24
