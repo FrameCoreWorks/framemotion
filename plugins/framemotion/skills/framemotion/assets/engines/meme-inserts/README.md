@@ -35,7 +35,7 @@ For an overlay on footage, keep the alpha: encode the PNGs to ProRes 4444 (`.mov
 
 ## Sound
 
-The page lists its cues in `window.__framemotion.cues`. Lay them with the usual tools, offset by the insert's start in the edit: `impact`, `whoosh`, `riser`, `boom`, `pop` and `click` are designed by [`motion-sound/sound.py`](../../motion-sound/README.md), or taken as recordings from the [SFX library](../../sfx-library/README.md) (`impact/`, `ui/` clicks); `scratch` is a short recording (`interface/glitch_002.ogg`) or a designed reversed whoosh. A meme insert's sound is short and loud for one beat: duck the music under it by about 6 dB and keep the true peak at or below -1 dBTP.
+The page lists its original cues in `window.__framemotion.cues`. The renderer reports in-range cues at the playback speed in `sound.events`. Add `pop` and `scratch` separately because the generated `footage.py` arguments omit those two sounds. Lay them with the usual tools, offset by the insert's start in the edit: `impact`, `whoosh`, `riser`, `boom`, `pop` and `click` are designed by [`motion-sound/sound.py`](../../motion-sound/README.md), or taken as recordings from the [SFX library](../../sfx-library/README.md) (`impact/`, `ui/` clicks); `scratch` is a short recording (`interface/glitch_002.ogg`) or a designed reversed whoosh. A meme insert's sound is short and loud for one beat: duck the music under it by about 6 dB and keep the true peak at or below -1 dBTP.
 
 ## Checks
 

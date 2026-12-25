@@ -652,7 +652,9 @@ export function whiteJumps(frames) {
 
 /** `--hit TIME:SOUND:label` arguments of motion-sound/footage.py for an engine's events. */
 export function soundHits(events) {
-  return events.map(({t, sound, label}) => `--hit "${+t.toFixed(3)}:${sound}${label ? `:${String(label).replace(/["\\\\`$]/g, '')}` : ''}"`).join(' ');
+  // Preserve every event in the report. Only footage.py's vocabulary is valid on its command line.
+  const supported = new Set(['whoosh', 'landing', 'click', 'release', 'tick', 'impact', 'boom', 'riser', 'shimmer']);
+  return events.filter(({sound}) => supported.has(sound)).map(({t, sound, label}) => `--hit "${+t.toFixed(3)}:${sound}${label ? `:${String(label).replace(/["\\\\`$]/g, '')}` : ''}"`).join(' ');
 }
 
 /** Spread of a frame below this (0..255 brightness) counts as flat: nothing was drawn. */

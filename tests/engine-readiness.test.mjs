@@ -33,3 +33,15 @@ test('an absent or still changing shadow tree fails, a settled one passes', asyn
   await assert.rejects(run({getAnimations: () => ({length: ++n})}), /settle/);
   await run({getAnimations: () => [1]});
 });
+
+test('insert cues enter the report, move with speed and stay usable by footage.py', () => {
+  const html = read('engines/meme-inserts/index.html');
+  const code = html.slice(html.indexOf('seek(0);'), html.indexOf('window.__framemotion ='));
+  const scene = (duration) => vm.runInNewContext(code + 'engine', {name: 'record-scratch',
+    insert: INSERTS['record-scratch'], width: 270, height: 480, fps: 30, duration, defineEngine, seek() {}});
+  assert.equal(scene(.4).events.length, 1);
+  const events = retime(scene(2.6), {speed: 2}).events;
+  assert.equal(events[0].sound, 'scratch');
+  assert.equal(events[1].t, .45);
+  assert.equal(soundHits(events), '--hit "0.45:click:record-scratch"');
+});
