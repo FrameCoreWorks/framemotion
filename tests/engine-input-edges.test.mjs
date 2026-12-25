@@ -39,3 +39,23 @@ test('teardown validates the actual dimensions and focus after applying defaults
   assert.throws(() => normalize({layers, focus: ['glass']}), /ambiguous/);
   assert.equal(normalize({layers}).levels, 2);
 });
+
+test('voice samples are numbers, and their index survives an error', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-'));
+  t.after(() => fs.rmSync(dir, {force: true, recursive: true}));
+  const load = (values) => {
+    fs.writeFileSync(path.join(dir, 'e.json'), JSON.stringify({rate: 10, values}));
+    return readVoice('e.json', dir);
+  };
+  assert.throws(() => load(['wrong', 1]), /sample 0/);
+  assert.deepEqual(load([0, .5, 1.1]).values, [0, .5, 1]);
+});
+
+test('avatar checks the final length, including an override', () => {
+  const film = resolveFilm({seconds: 1, cues: [{state: 'done', at: 3}]});
+  const code = read('bot-avatar-engine/framemotion/player.js');
+  const check = (seconds) => vm.runInNewContext(code.slice(code.indexOf('const SPEC ='), code.indexOf('const BLEND =')),
+    {window: {BOT_SPEC: {film, seconds, fps: 30}}});
+  assert.throws(() => check(1), /cue 1.*last frame/);
+  check(4);
+});

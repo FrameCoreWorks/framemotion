@@ -21,6 +21,10 @@ const SPEC = window.BOT_SPEC;
 const {width: W, height: H, fps, seconds} = SPEC;
 const def = SPEC.avatar;
 const cues = SPEC.film.cues;
+// The builder may override the file's length. Only now is the last drawable time known.
+const lastTime = (Math.round(seconds * fps) - 1) / fps;
+for (const c of cues) if (c.t > lastTime + 1e-6)
+  throw new RangeError(`bot-avatar: cue ${c.i + 1} at ${c.t}s is past the last frame at ${lastTime}s`);
 const BLEND = SPEC.blend;
 const RAD = Math.PI / 180;
 
