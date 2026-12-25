@@ -9,6 +9,7 @@ import shutil
 import struct
 import tempfile
 import unittest
+from unittest import mock
 import wave
 
 PLUGIN = pathlib.Path(__file__).resolve().parent.parent / 'plugins/framemotion'
@@ -30,6 +31,15 @@ def heard():
 
 
 class LyricTimingTest(unittest.TestCase):
+    def test_similarities_are_reused_only_inside_one_alignment(self):
+        lyric, got = ['tide', 'diet'] * 20, ['tide', 'diet'] * 20
+        with mock.patch.object(lt, 'similarity', wraps=lt.similarity) as compare:
+            for job in (1, 2):
+                self.assertEqual(lt.align(lyric, got), {i: i for i in range(len(lyric))})
+                self.assertEqual(compare.call_count, 4 * job)
+            self.assertIn(mock.call('tide', 'diet'), compare.call_args_list)
+            self.assertIn(mock.call('diet', 'tide'), compare.call_args_list)
+
     def test_lyrics_keep_their_spelling_and_get_times(self):
         lines = lt.read_lyrics(LYRICS)
         self.assertEqual([l['text'] for l in lines], ['Jo jo, nie nastukałem', 'V to dobry chłopak', 'Na winylu grubić'])
