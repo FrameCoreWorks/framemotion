@@ -51,3 +51,17 @@ test('a style without a film module refuses a replacement before the browser sta
   assert.equal(unsupported.length, 10);
   for (const e of unsupported) await assert.rejects(page(e.id, {film: 'my-film.js'}), /no film.js entry/);
 });
+
+test('Aurora chooses one ring position for equivalent names', async () => {
+  const ring = async (name) => {
+    const b = await buildForRender(engine('mg-aurora-glass'), root, {replace: {Aurora: name}});
+    try {
+      const file = fs.readdirSync(b.dir, {recursive: true}).find(f => path.basename(f) === 'main.js' &&
+        fs.readFileSync(path.join(b.dir, f), 'utf8').includes('const FM_L = '));
+      const code = fs.readFileSync(path.join(b.dir, file), 'utf8').match(/const WORD = [\s\S]*?FM_R = 19;/)[0];
+      return Array.from(vm.runInNewContext(code + '[WORD, FM_O, FM_DOT]'));
+    } finally { fs.rmSync(b.dir, {recursive: true, force: true}); }
+  };
+  assert.deepEqual(await ring('Ósmy'), await ring('O\u0301smy'));
+  assert.deepEqual(await ring('motor'), ['motor', 1, false]);
+});

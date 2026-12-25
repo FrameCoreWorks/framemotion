@@ -16,7 +16,8 @@ function labels(entry, params) {
       throw new RangeError(`${entry.id}: use one literal line for replace[${JSON.stringify(key)}] or provide a custom film.`);
     }
   }
-  const replace = params.replace;
+  const replace = Object.fromEntries(pairs.map(([key, text]) => [key,
+    entry.id === 'mg-aurora-glass' && key === 'Aurora' ? text.normalize('NFC') : text]));
   if (!Object.entries(replace).some(([key, value]) => key !== value && names.has(value))) return {...params, replace};
   const token = randomUUID();
   const slots = Object.keys(replace).map((key, i) => [key, `__fm_${token}_${i}__`]);
