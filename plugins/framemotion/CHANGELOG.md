@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.54.0 (2026-12-24)
+## 0.54.0 (2026-12-25)
 
 Trigger: the owner sent two reels in which phone controls act out one word per scene, with "learn this", "improve it" and "make it a universal base for any reel", and then asked for more gestures, a finer look, a kit that FrameMotion chooses by itself and joins with other engines, and at last a very large base with every gesture finished, in 60 frames a second. FrameMotion had phones and single glass effects, but no method for a word performed by a control and no way to build such a film without writing it from scratch.
 
@@ -8,6 +8,12 @@ Trigger: the owner sent two reels in which phone controls act out one word per s
 - **Engine `word-gestures`**: the kit is in the engine menu, so `menu.py pick` and `cast` propose it and `compose.mjs` joins it with any other engine. The other way round, a board's background may be the user's clip or a live scene of another engine, seen through the glass and opened by the gesture. Light pictures get dark type by themselves.
 - **[The word does what it says](skills/framemotion/references/word-acts.md)**: how to pair a verb with a control, the order inside one board, the gesture as the transition, the ending, what makes glass look like glass. Nothing from the references is copied.
 - `NOT_RUN`: HyperFrames render, a Mac, a human listener.
+
+## 0.53.4 (2026-12-24)
+
+Trigger: the owner asked about motion.dev and chose to add its patterns.
+
+- **[Motion for frames](skills/framemotion/references/motion-library-for-frames.md)**: how to drive the MIT library `motion@15.0.3` from `seek(t)`, what not to take from motion.dev (paid and unlicensed example code, the live AI kit), and five patterns: a grid wave from the centre, both ends to the middle, a seeded random order, a segment running along a shape and a curtain between scenes. GSAP stays the default; nothing new is bundled.
 
 ## 0.53.3 (2026-12-24)
 
