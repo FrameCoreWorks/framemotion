@@ -78,7 +78,8 @@ def corpus(source):
         docs += [style_doc(s) for s in INDEX['styles']]
     if source in ('all', 'fm'):
         groups = {g['id']: g for g in ENGINES['groups']}
-        docs += [engine_doc(e, groups) for e in ENGINES['engines']]
+        # A fresh starter can be shown by id. Rank it only after a real input drives the drawing.
+        docs += [engine_doc(e, groups) for e in ENGINES['engines'] if not e.get('provisional')]
     for d in docs:
         tf, length = {}, 0
         for text, weight in d['fields']:
