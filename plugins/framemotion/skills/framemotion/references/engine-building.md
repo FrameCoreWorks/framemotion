@@ -118,7 +118,7 @@ python3 <skill>/assets/motion-sound/footage.py contract film.mp4 --out sound.jso
 
 ## Speed
 
-Measure one frame at final size before promising anything: seconds per frame × frames = render time. A 6 s film at 30 fps is 180 frames; at 5 s a frame that is 15 minutes, and two copies of the command with different `--frames` halve it on a machine with free cores.
+Measure cold setup, an early and a difficult late sequence, repeat checks, saving and final encoding on the delivery machine. Time the same frames with one worker and two workers, three times in alternating order. Compare pixels, memory and median elapsed time including setup. Keep one worker unless splitting wins within the memory budget. A six-second film at 30 fps costs 15 minutes of drawing at a steady five seconds per frame, before setup and encoding. Simulations may cost more at the end. For a working input test and fallback, see the [project proof](own-engine.md#worked-project-proof).
 
 - Work at a small size (`--params '{"width": 540, "height": 960, "samples": 4}'` when the engine lists them) and check only a few frames; judge light, grain and small text at final size.
 - Setup is paid once, `seek` every frame. Move everything constant into setup: noise tiles, text layout, geometry, gradients, a still background drawn on its own canvas.
