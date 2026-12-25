@@ -45,7 +45,7 @@ Every engine in FrameMotion, whether a bundled copy or our own code, follows thi
 
 ## From frames to a FrameCut motion request
 
-An engine renders at its own frame rate and size (the launch films at 60 FPS, 1920×1080), and `kit/compose.mjs` takes whole frame rates only and writes opaque H.264. A FrameCut `motion-request` instead fixes `fps` (possibly `30000/1001`), `width`, `height`, `duration_frames` and `alpha`, and `attach-motion` refuses anything else. Conform the rendered PNG frames to the request in one ffmpeg step; the `fps` filter takes the engine frame nearest to each request frame, as `compose.mjs` does:
+An engine renders at its own frame rate and size (the launch films at 60 FPS, 1920×1080), and `kit/compose.mjs` writes opaque H.264 at the plan's rate. A FrameCut `motion-request` instead fixes `fps` (possibly `30000/1001`), `width`, `height`, `duration_frames` and `alpha`, and `attach-motion` refuses anything else. Conform the rendered PNG frames to the request in one ffmpeg step; the `fps` filter takes the engine frame nearest to each request frame, as `compose.mjs` does:
 
 ```bash
 # alpha "straight": ProRes 4444 in a .mov (keeps the PNG alpha)

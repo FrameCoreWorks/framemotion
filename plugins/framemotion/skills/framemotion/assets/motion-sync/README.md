@@ -114,3 +114,7 @@ python3 audio_envelope.py song.mp3 --start 40 --duration 23.4 --inject index.htm
 ```
 
 `--inject` writes `const ENVELOPE = {...};` between `/* BEGIN ENVELOPE */` and `/* END ENVELOPE */`, so the render reads no file or network; the [Iso Glow kit](../iso-glow/README.md) samples it with `envAt` and its bass-speaker example is ready for it. Hits are candidates for one-shot effects; confirm the tempo with `beats.py`. Use the envelope with restraint: let it drive one or two properties of one accent (a speaker cone, a ring, a light), never full-frame brightness or every layer at once; full-frame pulses on the beat count as flashes. On 2026-10-18 the envelope of a supplied 23.4 s song excerpt matched the one used for an approved video (correlation 0.998) and its hits fell on the 108 BPM beat; `tests/iso_glow_test.py` checks one hit per beat on a synthetic kick track.
+
+## Frame rate
+
+[`frame_rate.py`](frame_rate.py) chooses the frame rate of a new film and says why in one sentence ([the rule](../../references/frame-rate.md)). It is a byte-identical copy of FrameCut's (FrameCut: `skills/framecut/assets/framecut/frame_rate.py`); change both together. This copy SHA-256: `307467be0e531428d7212aa61a50fc71fff0597ac8b7e0a8180e4d8b4f10836b`.

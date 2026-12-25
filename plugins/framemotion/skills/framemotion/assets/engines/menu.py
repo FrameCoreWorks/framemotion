@@ -13,7 +13,9 @@ One task in, three engines out, each with its settings and a command that render
 One reel, several engines: a task for every beat in, a cast and a draft film plan out (references/mixing-engines.md):
 
   python3 menu.py cast "ink spreads in water" "bar chart of cups per day" "logo on the last beat" --format 9:16
-                       [--seconds 2.5,3,2] [--looks 3] [--look "#f4efe6,#1b1a22,#e4482b"] [--have data] [--out plan.json]
+                       [--seconds 2.5,3,2] [--fps 60] [--motion fast] [--footage take.mp4] [--place instagram] [--looks 3] [--look "#f4efe6,#1b1a22,#e4482b"] [--have data] [--out plan.json]
+
+cast chooses the film's frame rate and says why: tell the user that sentence and the other option. --fps sets it instead.
 
 The task is a few plain English words: translate the user's sentence first. --have names what the user really
 supplied (text, image, screenshots, logo, clip, data).
@@ -250,6 +252,29 @@ def film_rate(text):
     raise argparse.ArgumentTypeError('use 1 to 120 fps as an integer or a fraction such as 30000/1001')
 
 
+def film_footage(text):
+    """A recording that will be in the film: a file, or its rate with the seconds used, such as 25 or 25:40."""
+    from frame_rate import probe, rate
+    try:
+        if Path(text).is_file():
+            return probe(text)[:2]
+        value, _, seconds = text.partition(':')
+        return rate(value), float(seconds or 1)
+    except (ValueError, OSError) as error:
+        raise argparse.ArgumentTypeError(f'{error}; use a video file or its rate, such as 25 or 25:40')
+
+
+# Movement without a rest, where the steps between two pictures show at the edges.
+FAST = re.compile(r'\b(swip(e|es|ing)|scroll(s|ing)?|drag(s|ging)?|cursors?|pointer|mouse|fingers?|hands?(?![- ](drawn|made|written|lettered|painted|cut))|gestures?|taps?|tapping|marquee|ticker'
+                  r'|whip|whoosh|fast|quick(ly)?|rapid|travel(s|ling|ing)?|fl(y|ies|ying)|rac(es|ing)|interface|ui)\b', re.I)
+
+
+def film_motion(beats, chosen):
+    if any(FAST.search(b) for b in beats) or any(d and d['engine']['group'] == 'app-product' for d in chosen):
+        return 'fast'
+    return 'calm'
+
+
 def cmd_cast(argv):
     p = argparse.ArgumentParser(prog='menu.py cast')
     p.add_argument('beats', nargs='+', help='what each beat shows, in a few English words')
@@ -258,7 +283,13 @@ def cmd_cast(argv):
     p.add_argument('--looks', type=int, default=3)
     p.add_argument('--look', default='')
     p.add_argument('--have', default='')
-    p.add_argument('--fps', type=film_rate, default=30)
+    sys.path.insert(0, str(HERE.parent / 'motion-sync'))
+    sys.dont_write_bytecode = True
+    from frame_rate import MOTIONS, PLACES, choose as choose_rate
+    p.add_argument('--fps', type=film_rate, help='the user\'s own rate, or that of a film already accepted; left out, it is chosen')
+    p.add_argument('--motion', choices=MOTIONS, help='how the graphics move; left out, read from the beats')
+    p.add_argument('--footage', type=film_footage, action='append', default=[], help='a recording in the film: file, or rate[:seconds]')
+    p.add_argument('--place', choices=tuple(PLACES), default='web')
     p.add_argument('--out', type=Path)
     p.add_argument('--json', action='store_true')
     a = p.parse_args(argv)
@@ -277,6 +308,9 @@ def cmd_cast(argv):
         p.error('--look takes three or four colours: ground, ink, accent and an optional second accent, as #rrggbb')
     width, height = FORMATS[a.format]
     chosen = cast(a.beats, a.format, [h for h in a.have.replace(' ', '').split(',') if h], a.looks)
+    motion = a.motion or film_motion(a.beats, chosen)
+    rate = choose_rate(motion, a.footage, a.place, wanted=a.fps)
+    fps = rate['num'] if rate['den'] == 1 else rate['fps']
     scenes, rows, before = [], [], None
     for beat, length, d in zip(a.beats, seconds, chosen):
         e = d and d['engine']
@@ -285,12 +319,12 @@ def cmd_cast(argv):
                      'medium_changes': change, 'notes': d['notes'] if d else ['no engine fits within the limit: build this beat (references/own-engine.md) or raise --looks']})
         scenes.append({'beat': beat, 'engine': e and e['id'], 'duration': length, 'params': {}})
         before = family(e) if e else before
-    plan = {'schema': 'film-plan/1', 'fps': a.fps, 'size': {'width': width, 'height': height},
+    plan = {'schema': 'film-plan/1', 'fps': fps, 'fps_why': rate['why'], 'size': {'width': width, 'height': height},
             'look': dict(zip(('ground', 'ink', 'accent', 'second'), colours or ('#f4efe6', '#1b1a22', '#e4482b'))), 'blur': 8, 'scenes': scenes}
     if a.out:
         a.out.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if a.json:
-        print(json.dumps({'cast': rows, 'plan': plan}, indent=2, ensure_ascii=False))
+        print(json.dumps({'cast': rows, 'frame_rate': {k: rate[k] for k in ('fps', 'motion', 'sentence', 'alternatives', 'warnings')}, 'plan': plan}, indent=2, ensure_ascii=False))
         return
     for n, r in enumerate(rows, 1):
         if r['medium_changes']:
@@ -300,6 +334,13 @@ def cmd_cast(argv):
             print(f'   note: {note}')
     media = sorted({r['medium'] for r in rows if r['medium']})
     print(f"\n{len(media)} {'medium' if len(media) == 1 else 'media'} in one film: {', '.join(media)}.")
+    print(rate['sentence'])
+    for option in rate['alternatives']:
+        print(f"   or --fps {option['fps']}: {option['when']}")
+    for warning in rate['warnings']:
+        print(f'   note: {warning}')
+    if 'clip' in a.have and not a.footage:
+        print('   note: name the recording (--footage FILE), so that its own rate decides.')
     if a.out:
         print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node kit/compose.mjs {a.out} --sheet seams.png')
     print('The ranking reads words, not pictures: look at every scene on the sheet and swap what does not belong.')

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {frameMap, sceneParams} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/compose.mjs';
+import {cadence, frameMap, sceneParams} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/compose.mjs';
 import {registry, validateParams} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 import {createReanimateEngine} from '../plugins/framemotion/skills/framemotion/assets/engines/reanimate/engine.mjs';
 import {mkAnimation, mkRect, translate} from '../plugins/framemotion/skills/framemotion/assets/engines/reanimate/core/index.mjs';
@@ -37,5 +37,25 @@ test('respect explicit rates, simulation clocks, fixed engines and parameter bou
   for (const id of ['tsparticles', 'quarks-3d-effects', 'stickman-hello', 'launch-ui']) {
     assert.equal(params(id, 60).fps, undefined, id);
   }
-  for (const rate of [25, 30, 60000 / 1001, 120]) assert.equal(params('lyric-sync', rate).fps, undefined);
+  for (const rate of [30, 30000 / 1001, 15, 120]) assert.equal(params('lyric-sync', rate).fps, undefined);
+  for (const [rate, own] of [[24, 24], [24000 / 1001, 24], [25, 25], [50, 50], [60000 / 1001, 60]]) assert.equal(params('lyric-sync', rate).fps, own);
+});
+
+test('a film at 25 gets 25 different drawings of a steady move, not 30 with every sixth left out', () => {
+  const move = mkAnimation(1, (t) => translate(10 * t, 0, mkRect(1, 1)));
+  const steps = (settings) => {
+    const e = createReanimateEngine(move, {...params('reanimate', 25, settings), mount: {}});
+    const at = frameMap({duration: 1}, 25, e.fps, e.totalFrames).map((i) => i / e.fps);
+    return new Set(at.slice(1).map((t, i) => (t - at[i]).toFixed(4))).size;
+  };
+  assert.equal(steps(), 1);
+  assert.equal(steps({fps: 30}), 2);
+});
+
+test('the report says when a source has fewer pictures than the film', () => {
+  for (const [own, fps] of [[30, 30], [60, 30], [60, 60], [30, 30000 / 1001], [60, 60000 / 1001]]) assert.equal(cadence(own, fps), null, `${own} in ${fps}`);
+  assert.match(cadence(30, 60), /each stays for 2 frames, evenly/);
+  assert.match(cadence(25, 50), /each stays for 2 frames, evenly/);
+  for (const [own, fps] of [[24, 30], [25, 60], [30, 25], [24, 25]]) assert.match(cadence(own, fps), /uneven/, `${own} in ${fps}`);
+  assert.equal(cadence(NaN, 30), null);
 });
