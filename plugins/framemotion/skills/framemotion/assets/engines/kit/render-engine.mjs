@@ -250,12 +250,15 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildEntry(entry, root, drawn) : null;
-  const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
-  const browser = await chromium.launch({args});
-  const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
-  // Any failure from here on closes the browser: one left open keeps the whole process alive.
+  let browser;
+  const close = async () => {
+    try { await browser?.close(); }
+    finally { if (built) fs.rmSync(built.dir, {recursive: true, force: true}); }
+  };
   try {
+    const {chromium} = await loadPlaywright();
+    const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
+    browser = await chromium.launch({args});
     const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
     const page = await context.newPage();
     const errors = [];
@@ -714,6 +717,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
         if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);
         const again = await capture(page, frame, {times: moments(frame)});
         fail(`at frame ${frame} (repeat)`);
+        if (again.broken) report.frames[at].broken = Math.max(report.frames[at].broken ?? 0, again.broken);
         report.frames[at].deterministic = hashOf(again.hash) === report.frames[at].hash;
       }
     }
@@ -733,6 +737,20 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
   } finally {
     await close();
   }
+}
+
+// The command and the composer must agree about a failed source, even inside a layer.
+export function renderFailure(report, {allowFlat = false, allowCritique = false} = {}) {
+  const bad = report.frames.filter((f) => f.deterministic === false);
+  const broken = report.frames.filter((f) => f.broken);
+  const flat = report.frames.filter((f) => f.flat && !f.flatExpected);
+  const failed = (report.critique ?? []).filter((c) => c.status === 'FAIL' && !c.allowed);
+  const at = (list) => list.map((f) => f.frame).join(', ');
+  if (bad.length) return {code: 3, frames: bad, message: `Different pixels on repeat at frame(s) ${at(bad)}.`};
+  if (broken.length) return {code: 6, frames: broken, message: `Broken numbers (NaN or infinity) in ${broken.map((f) => `frame ${f.frame}: ${f.broken} pixels`).join(', ')}. Check division by zero and negative square roots.`};
+  if (failed.length && !allowCritique) return {code: 5, frames: [], message: `The engine's own check failed:\n${failed.map((c) => `  ${c.name}: ${c.detail}`).join('\n')}\nFix the film, or pass --allow-critique for a draft.`};
+  if (flat.length && !allowFlat) return {code: 4, frames: flat, message: `A frame is flat (one colour) at ${at(flat)}. Pass --allow-flat when that is intended, such as a fade from black.`};
+  return null;
 }
 
 function parseArgs(argv) {
@@ -763,22 +781,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     throw e;
   });
   console.log(JSON.stringify(report, null, 2));
-  if (report.frames.some((f) => f.deterministic === false)) process.exit(3);
-  const broken = report.frames.filter((f) => f.broken);
-  if (broken.length) {
-    console.error(`Broken numbers (NaN or infinity) in ${broken.map((f) => `frame ${f.frame}: ${f.broken} pixels`).join(', ')}. Look for a square root or a power of a negative number, a division by zero, or normalize() of a zero vector.`);
-    process.exit(6);
-  }
   const jumps = whiteJumps(report.frames);
   if (jumps.length) console.error(`Much more pure white than in the other frames: ${jumps.join(', ')}. Look at them: a flash or a white card is fine, a white blot is a mistake.`);
-  // Registry "flat_frames" lists frames that are one colour by design (a drawing that starts on blank paper).
-  const failed = (report.critique ?? []).filter((c) => c.status === 'FAIL' && !c.allowed);
-  if (failed.length && !o.allowCritique) {
-    console.error(`The engine's own check failed:\n${failed.map((c) => `  ${c.name}: ${c.detail}`).join('\n')}\nFix the film, or pass --allow-critique for a draft.`);
-    process.exit(5);
-  }
-  if (!o.allowFlat && report.frames.some((f) => f.flat && !f.flatExpected)) {
-    console.error('A frame is flat (one colour). Pass --allow-flat when that is intended, such as a fade from black.');
-    process.exit(4);
-  }
+  const failure = renderFailure(report, o);
+  if (failure) { console.error(failure.message); process.exit(failure.code); }
 }
