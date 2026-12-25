@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.53.8 (2026-12-25)
+
+Trigger: a fresh-install test in which FrameMotion did not start for ordinary requests ("a little countdown for quiz night"), and a café reel was built without its opening hour because nobody asked.
+
+- FrameMotion starts for small everyday requests: a countdown, a practice video, something moving for a shop screen, a photo turned into a clip. On a working copy the new skill description was loaded for 4 of 4 such requests (one run each, Claude Sonnet, Claude Code on Linux), against 0 of 4 before.
+- Before building it names the one fact the viewer must take away and asks for it when it is missing. The café request led to that question in 3 of 3 runs, against 2 of 3 before.
+
 ## 0.53.7 (2026-12-25)
 
 Trigger: the owner's request to put the frame-rate research into the plugins.
