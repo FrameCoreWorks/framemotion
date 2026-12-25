@@ -233,6 +233,21 @@ export function resolveStyle(entry, params, root = ENGINES_ROOT, own = process.e
     build: {...entry.build, film: row.film, ...(row.folder ? {folder: row.folder} : {}), from, rate: (film - from) / duration, ...tone}};
 }
 
+// A smaller copy of a pixel sample must show the same logical grid. Keep explicit whole-pixel
+// choices, custom effects and different shapes. Zero explicitly asks the player for an automatic fit.
+export function pixelSample(entry, params) {
+  const {build, size} = entry;
+  if (build?.tool !== 'pixel' || !build.scale || (params.fx && params.fx !== build.fx)) return entry;
+  const w = params.width ?? size.width, h = params.height ?? size.height;
+  const k = build.scale * w / size.width;
+  if (params.scale === 0) {
+    const {scale, ...auto} = build;
+    return {...entry, build: auto};
+  }
+  if (params.scale !== undefined || w >= size.width || w * size.height !== h * size.width || !Number.isInteger(k)) return entry;
+  return {...entry, build: {...build, scale: k}};
+}
+
 export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT} = {}) {
   const resolved = resolveWay(registry(root).engines, id, given);
   const params = resolved.params;
@@ -249,7 +264,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const {width, height} = drawSize(entry, params);
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
-  const built = entry.build ? await buildEntry(entry, root, drawn) : null;
+  const built = entry.build ? await buildEntry(pixelSample(entry, drawn), root, drawn) : null;
   let browser;
   const close = async () => {
     try { await browser?.close(); }

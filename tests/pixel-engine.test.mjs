@@ -60,3 +60,14 @@ test('a room is lit by the effect: its colour, and dark without it', async () =>
     assert.ok(mean(warm, 0) - mean(dark, 0) > mean(warm, 2) - mean(dark, 2), `${kind}: in the flame's colour`);
   }
 });
+
+test('explicit auto and a smaller copy with the original grid', () => {
+  const all = kit.registry().engines.filter((e) => e.build?.tool === 'pixel');
+  const e = all.find((e) => e.id === 'pixel-big-explosion'), half = {width: 960, height: 540};
+  assert.equal(kit.pixelSample(e, half).build.scale, 2);
+  assert.equal(kit.pixelSample(e, {...half, scale: 0}).build.scale, undefined);
+  for (const params of [{...half, scale: 3}, {...half, fx: 'fire/torch'}, {width: 1000, height: 540}, {}]) {
+    assert.equal(kit.pixelSample(e, params), e);
+  }
+  assert.equal(e.build.scale, 4);
+});
