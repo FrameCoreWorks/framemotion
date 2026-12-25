@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Blind critic and verifier for a rendered motion stage (owner approval 2026-12-03).
+"""Briefed critic and verifier for a rendered motion stage.
 
-Whoever builds does not grade. This script prepares what a separate reviewer sees and records what it decided:
+A solo review is a self-check. Helpers require explicit team choice and cost approval.
 
-  packet  VIDEO --brief BRIEF --out DIR [--every 0.5] [--findings CRITIC.json]
+  packet  VIDEO --brief BRIEF --out DIR [--every 0.5] [--findings CRITIC.json (--same-timing | --at ID=SECONDS ...)]
           Cuts its own frames from the rendered file (every 0.5 s plus both sides of every detected cut),
           draws the safe zones on contact sheets and writes the reviewer's instructions. Only the brief and
           the file go in: no builder notes, plans or explanations. With --findings it prepares the verifier's
           packet for the critic's list instead of a fresh critique.
-  record  --stage N --critic CRITIC.json [--verifier VERIFIER.json] --log critic-log.jsonl
+  record  --video VIDEO --stage N --critic CRITIC.json [--verifier VERIFIER.json] --log critic-log.jsonl
           Checks both answers, counts the rounds of that stage (at most two) and appends the round to the
           log (and a readable critic-log.md beside it). Exit 0 pass, 1 not passed yet, 2 invalid input or
           the round limit reached.
@@ -16,6 +16,7 @@ Whoever builds does not grade. This script prepares what a separate reviewer see
 Standard library plus ffmpeg and ffprobe. No network.
 """
 import argparse
+import bisect
 import datetime
 import hashlib
 import json
@@ -27,7 +28,7 @@ import sys
 
 MAX_ROUNDS = 2
 PASS_SCORE = 8
-VERDICTS = ('fixed', 'partial', 'still_there')
+VERDICTS = ('fixed', 'partial', 'still_there', 'unverified')
 SEVERITIES = ('error', 'warning')
 # 9:16 defaults (owner rule 2026-12-02): text keeps out of the top 14 % and the bottom 35 %, 90 px from the sides
 # at 1080 px width; elements without text keep out of the top 10 % and the bottom 20 %. They are defaults that a
@@ -136,10 +137,86 @@ def sheets(frames_dir, sheet_dir, z, height):
     return made
 
 
-CRITIC_TEXT = """# Blind critique of {name}
+def digest(path):
+    h = hashlib.sha256()
+    try:
+        with open(path, 'rb') as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b''):
+                h.update(block)
+    except OSError as error:
+        fail(str(error))
+    return h.hexdigest()
 
-You are a motion designer who did not build this film and does not know what its builder meant. You get only
-the brief (`brief.md`), the frames that this packet cut from the rendered file itself, and the rules below.
+
+def verification_frames(video, folder, times, findings, args, duration):
+    """Use decoded frame indices so fractional-rate seeks cannot skip the target."""
+    points = {f['id']: f['time'] for f in findings}
+    if not args.same_timing:
+        mapped = {}
+        for item in args.at:
+            name, _, value = item.rpartition('=')
+            try:
+                second = float(value)
+            except ValueError:
+                fail('use --at ID=SECONDS for each finding on the new timeline')
+            if name in mapped:
+                fail(f'duplicate target {name}')
+            mapped[name] = second
+        if mapped.keys() != points.keys():
+            fail('confirm --same-timing or map every finding with --at ID=SECONDS')
+        points = mapped
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                            'frame=best_effort_timestamp_time,duration_time:stream=duration', '-of', 'json', str(video)],
+                           capture_output=True, text=True)
+    try:
+        info = json.loads(probe.stdout)
+        pts = [float(f['best_effort_timestamp_time']) for f in info['frames']]
+        duration = float(info['streams'][0].get('duration', duration))
+    except (ValueError, KeyError, IndexError):
+        fail('missing frame times, leave findings unverified')
+    if probe.returncode or not pts or any(a >= b for a, b in zip(pts, pts[1:])):
+        fail('cannot establish frame order')
+    pts = [round(t - pts[0], 6) for t in pts]
+    # A container may report an end before the last decoded picture.
+    last_hold = float(info['frames'][-1].get('duration_time', 0))
+    if last_hold > 0:
+        duration = pts[-1] + last_hold
+
+    def nearest(t):
+        right = bisect.bisect_left(pts, t)
+        if right == len(pts) or (right and t - pts[right - 1] <= pts[right] - t):
+            return right - 1
+        return right
+
+    plan = {nearest(t): reason for t, reason in times.items() if reason != 'last frame' and t <= pts[-1]}
+    plan.setdefault(len(pts) - 1, 'last frame')
+    targets = {}
+    for name, second in points.items():
+        if not (0 <= second <= pts[-1] or 0 <= second < duration):
+            fail(f'{name} is outside this revision')
+        center = nearest(second)
+        window = list(range(max(center - 1, 0), min(center + 2, len(pts))))
+        targets[name] = window
+        for i in window:
+            plan.setdefault(i, 'finding')
+    # Select once in presentation order. Count and check every required image.
+    indices = sorted(plan)
+    expr = '+'.join(f'eq(n,{i})' for i in indices)
+    result = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video), '-map', '0:v:0', '-vf',
+                             f"select='{expr}'", '-fps_mode', 'passthrough', '-q:v', '3', str(folder / '%06d.jpg')])
+    if result.returncode or len(list(folder.glob('*.jpg'))) != len(indices):
+        fail('incomplete verification frames, leave findings unverified')
+    frames = []
+    for number, i in enumerate(indices, 1):
+        name = f'{number:06d}_t{pts[i]:011.6f}.jpg'
+        (folder / f'{number:06d}.jpg').rename(folder / name)
+        frames.append({'file': f'frames/{name}', 'time': pts[i], 'index': i, 'why': plan[i]})
+    return frames, targets
+
+
+CRITIC_TEXT = """# Craft review of the render
+
+Use the brief (`brief.md`) and the rules below to check the sampled frames from the render.
 Do not ask for or read the builder's plan, notes or explanations. Judge what a viewer sees.
 
 ## What to look at
@@ -165,7 +242,7 @@ Do not ask for or read the builder's plan, notes or explanations. Judge what a v
 Write `critic.json` and nothing else:
 
 ```json
-{{"score": 6, "findings": [
+{{"packet": "{ticket}", "score": 6, "findings": [
   {{"id": "F1", "time": 1.5, "severity": "error", "what": "Headline cut at the right edge as it enters"}}
 ]}}
 ```
@@ -175,11 +252,9 @@ unique `id`, the `time` in seconds, `severity` `error` or `warning` and `what`, 
 can act on.
 """
 
-VERIFY_TEXT = """# Verification of {name}
+VERIFY_TEXT = """# Verification of the revised render
 
-You are a reviewer who did not build this film and did not write the critique. The builder says the points
-below are fixed. Check each one only against the frames this packet cut from the new render; do not ask
-for or read the builder's explanations.
+Open all listed frames at full size. Describe the evidence at each point. For timing or sound that these frames cannot settle, use `unverified`.
 
 ## Points to check
 
@@ -196,10 +271,10 @@ no text, yellow = nothing important), `frames/` the full-size frames named by ti
 Write `verifier.json` and nothing else:
 
 ```json
-{{"score": 8, "verdicts": [{{"id": "F1", "verdict": "fixed", "note": "Headline now whole at 1.5 s"}}]}}
+{{"packet": "{ticket}", "score": 8, "verdicts": [{{"id": "F1", "verdict": "fixed", "note": "Headline now whole at 1.5 s"}}]}}
 ```
 
-One verdict for every point above: `fixed`, `partial` or `still_there`, with a short `note`. `score` 1 to 10
+One verdict for every point above: `fixed`, `partial`, `still_there` or `unverified`, with a concrete `note`. `score` 1 to 10
 for the stage as it is now.
 """
 
@@ -219,6 +294,7 @@ def packet(args):
     if args.text_zone:
         top, _, bottom = args.text_zone.partition(',')
         text_zone = (float(top) / 100, float(bottom) / 100)
+    source = digest(video)
     width, height, duration, fps = probe(video)
     z = zones(width, height, text_zone)
     times = sample_times(duration, fps, args.every)
@@ -229,12 +305,15 @@ def packet(args):
     frames_dir = out / 'frames'
     frames_dir.mkdir(parents=True)
     frames, missed = [], []
-    for i, t in enumerate(sorted(times)):
-        target = frames_dir / f'{i + 1:04d}_t{t:08.3f}.jpg'
-        if extract(video, t, target, last=times[t] == 'last frame'):
-            frames.append({'file': f'frames/{target.name}', 'time': t, 'why': times[t]})
-        else:
-            missed.append(t)
+    if findings:
+        frames, targets = verification_frames(video, frames_dir, times, findings['findings'], args, duration)
+    else:
+        for i, t in enumerate(sorted(times)):
+            target = frames_dir / f'{i + 1:04d}_t{t:08.3f}.jpg'
+            if extract(video, t, target, last=times[t] == 'last frame'):
+                frames.append({'file': f'frames/{target.name}', 'time': t, 'why': times[t]})
+            else:
+                missed.append(t)
     if not frames:
         fail('no frame could be cut from the video')
     made = sheets(frames_dir, out / 'sheets', z, height)
@@ -242,23 +321,28 @@ def packet(args):
     role = 'verifier' if findings else 'critic'
     data = {
         'kind': 'framemotion-critic-packet/1', 'role': role,
-        'video': {'file': video.name, 'sha256': hashlib.sha256(video.read_bytes()).hexdigest(),
+        'video': {'sha256': source,
                   'width': width, 'height': height, 'duration': round(duration, 3), 'fps': round(fps, 3)},
         'every': args.every, 'zones': z, 'frames': frames, 'sheets': [f'sheets/{n}' for n in made],
         'missed_times': missed, 'max_rounds': MAX_ROUNDS, 'pass_score': PASS_SCORE,
     }
-    fill = dict(name=video.name, count=len(frames), every=args.every, width=width, height=height,
+    if findings:
+        data.update(findings=findings['findings'], targets=targets)
+    data['hashes'] = {name: digest(out / name) for name in ['brief.md', *data['sheets'], *(f['file'] for f in frames)]}
+    manifest = out / 'critic-packet.json'
+    manifest.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    fill = dict(ticket=digest(manifest)[:16], count=len(frames), every=args.every, width=width, height=height,
                 t_top=z['text']['top_px'], t_top_pct=z['text']['top_pct'], t_bottom=z['text']['bottom_px'],
                 t_bottom_pct=z['text']['bottom_pct'], side=z['text']['side_px'], e_top=z['elements']['top_px'],
                 e_bottom=z['elements']['bottom_px'], min_text=z['min_text_px'], pass_score=PASS_SCORE,
                 override=' (zones set by the plan for this job)' if z['overridden'] else '')
     if findings:
-        data['findings'] = findings['findings']
-        points = '\n'.join(f"- **{f['id']}** at {f['time']} s ({f['severity']}): {f['what']}" for f in findings['findings'])
+        files = {f['index']: f['file'] for f in frames}
+        points = '\n'.join(f"- **{f['id']}** ({f['severity']}): {f['what']} — inspect " +
+                           ', '.join(files[i] for i in targets[f['id']]) for f in findings['findings'])
         (out / 'VERIFY.md').write_text(VERIFY_TEXT.format(points=points, **fill), encoding='utf-8')
     else:
         (out / 'CRITIC.md').write_text(CRITIC_TEXT.format(**fill), encoding='utf-8')
-    (out / 'critic-packet.json').write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'packet': str(out), 'role': role, 'frames': len(frames), 'sheets': len(made),
                       'missed': len(missed), 'cuts': sum(1 for f in frames if f['why'] == 'cut')}))
     return 0
@@ -272,7 +356,7 @@ def read_json(path, what):
 
 
 def check_score(data, what):
-    score = data.get('score')
+    score = data.get('score') if isinstance(data, dict) else None
     if not isinstance(score, int) or isinstance(score, bool) or not 1 <= score <= 10:
         fail(f'the {what} needs a whole score from 1 to 10')
     return score
@@ -291,7 +375,7 @@ def load_critic(path):
         if f['id'] in seen:
             fail(f"finding id {f['id']} is used twice")
         seen.add(f['id'])
-        if not isinstance(f.get('time'), (int, float)) or f['time'] < 0:
+        if type(f.get('time')) not in (int, float) or not 0 <= f['time'] < float('inf'):
             fail(f"finding {f['id']} needs a time in seconds")
         if f.get('severity') not in SEVERITIES:
             fail(f"finding {f['id']} needs severity error or warning")
@@ -315,20 +399,40 @@ def record(args):
     verifier_score = None
     if ids:
         if not args.verifier:
-            fail('the critique has findings: a separate verifier must judge each one after the fixes')
+            fail('the critique has findings: a separate verifier pass must check each one after the fixes')
         data = read_json(args.verifier, 'verification')
         verifier_score = check_score(data, 'verification')
-        for v in data.get('verdicts') or []:
+        if not isinstance(data.get('verdicts'), list):
+            fail('verification requires a list of verdicts')
+        for v in data['verdicts']:
             if not isinstance(v, dict) or v.get('id') not in ids:
                 fail(f"verdict for an unknown finding: {v.get('id') if isinstance(v, dict) else v}")
             if v['id'] in verdicts:
                 fail(f"finding {v['id']} has two verdicts")
             if v.get('verdict') not in VERDICTS:
-                fail(f"finding {v['id']} needs a verdict: fixed, partial or still_there")
+                fail(f"finding {v['id']} needs a verdict: fixed, partial, still_there or unverified")
+            if not isinstance(v.get('note'), str) or not v['note'].strip():
+                fail(f"finding {v['id']} needs an observation")
             verdicts[v['id']] = v['verdict']
         missing = [i for i in ids if i not in verdicts]
         if missing:
             fail(f"no verdict for {', '.join(missing)}")
+    # Bind the final answer to its own packet, including the original findings and the mapped targets.
+    manifest = pathlib.Path(args.verifier if ids else args.critic).with_name('critic-packet.json')
+    evidence = read_json(manifest, 'final packet')
+    answer = data if ids else critic
+    if answer.get('packet') != digest(manifest)[:16] or evidence['video']['sha256'] != digest(args.video):
+        fail('provide --video and the answer from its current packet')
+    if evidence['role'] != ('verifier' if ids else 'critic') or evidence.get('findings', []) != critic['findings']:
+        fail('the packet does not match this critique')
+    if evidence['missed_times'] or not evidence.get('hashes') or any(
+            digest(manifest.parent / name) != sha for name, sha in evidence['hashes'].items()):
+        fail('incomplete or changed evidence')
+    indices = {f.get('index') for f in evidence['frames'] if f['file'] in evidence['hashes']}
+    for i in ids:
+        window = evidence.get('targets', {}).get(i)
+        if not window or not set(window) <= indices:
+            fail(f'missing samples for {i}')
     final_score = verifier_score if verifier_score is not None else critic['score']
     still_open = [i for i in ids if verdicts.get(i) != 'fixed']
     round_no = done + 1
@@ -344,7 +448,8 @@ def record(args):
         'findings': len(ids), 'fixed': sum(1 for v in verdicts.values() if v == 'fixed'),
         'partial': [i for i in ids if verdicts.get(i) == 'partial'],
         'still_there': [i for i in ids if verdicts.get(i) == 'still_there'],
-        'outcome': outcome,
+        'outcome': outcome, 'video_sha256': evidence['video']['sha256'], 'packet': answer['packet'],
+        'unverified': [i for i in ids if verdicts.get(i) == 'unverified'],
     }
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open('a', encoding='utf-8') as handle:
@@ -356,7 +461,7 @@ def record(args):
     with readable.open('a', encoding='utf-8') as handle:
         handle.write(f"| {entry['when']} | {args.stage} | {round_no} | {critic['score']} | "
                      f"{verifier_score if verifier_score is not None else '-'} | {entry['fixed']}/{len(ids)} | "
-                     f"{', '.join(entry['partial']) or '-'} | {', '.join(entry['still_there']) or '-'} | {outcome} |\n")
+                     f"{', '.join(entry['partial']) or '-'} | {', '.join(entry['still_there'] + [i + ' (unverified)' for i in entry['unverified']]) or '-'} | {outcome} |\n")
     print(json.dumps(entry))
     return 0 if outcome == 'pass' else 1
 
@@ -370,11 +475,15 @@ def main(argv=None):
     p.add_argument('--out', required=True)
     p.add_argument('--every', type=float, default=0.5, help='seconds between frames (default 0.5)')
     p.add_argument('--findings', help="the critic's critic.json: prepare the verifier's packet")
+    mapping = p.add_mutually_exclusive_group()
+    mapping.add_argument('--same-timing', action='store_true', help='confirm all finding times are unchanged')
+    mapping.add_argument('--at', action='append', default=[], help='ID=SECONDS on this render, once per finding')
     p.add_argument('--text-zone', help='TOP,BOTTOM text zone in percent when the plan sets other values')
     r = sub.add_parser('record', help='check the answers and log the round')
     r.add_argument('--stage', type=int, required=True)
     r.add_argument('--critic', required=True)
     r.add_argument('--verifier')
+    r.add_argument('--video', required=True, help='current render for the final packet, required to log a round')
     r.add_argument('--log', required=True)
     args = parser.parse_args(argv)
     if args.command == 'packet' and not 0.04 <= args.every <= 5:

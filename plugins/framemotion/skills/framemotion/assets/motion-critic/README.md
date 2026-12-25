@@ -1,11 +1,11 @@
 # Blind critic and verifier
 
-Whoever builds does not grade. [`critic.py`](critic.py) prepares what a separate reviewer sees and records what it decided, for the quality loop of the [reel workflow](../../references/reel-workflow.md#blind-critic-and-verifier). Python 3 standard library plus `ffmpeg` and `ffprobe`; no network, nothing installed.
+Solo passes are self-checks. Helpers require explicit team choice and crew cost approval. [`critic.py`](critic.py) prepares briefed craft checks for the quality loop of the [reel workflow](../../references/reel-workflow.md#blind-critic-and-verifier). Python 3 standard library plus `ffmpeg` and `ffprobe`; no network, nothing installed.
 
 ```sh
-python3 critic.py packet stage.mp4 --brief brief.md --out critic/stage-4-round-1
-python3 critic.py packet fixed.mp4 --brief brief.md --out critic/stage-4-verify-1 --findings critic.json
-python3 critic.py record --stage 4 --critic critic.json --verifier verifier.json --log critic/critic-log.jsonl
+python3 critic.py packet stage.mp4 --brief brief.md --out review
+python3 critic.py packet fixed.mp4 --brief brief.md --out verify --findings review/critic.json --same-timing
+python3 critic.py record --stage 4 --video fixed.mp4 --critic review/critic.json --verifier verify/verifier.json --log critic/critic-log.jsonl
 ```
 
 ## Packet
@@ -15,10 +15,14 @@ python3 critic.py record --stage 4 --critic critic.json --verifier verifier.json
 - States the smallest readable text: letters at least 1/48 of the frame height, the threshold of [motion-review](../motion-review/README.md)'s `small-text` check.
 - Copies only the brief. Writes `CRITIC.md` (the critic's instructions and answer format) or, with `--findings`, `VERIFY.md` (the critic's points for a verifier), and `critic-packet.json` (video hash, size, frames, zones, missed times). Refuses a folder that is not empty.
 
+Use fresh folders per round. For a recut replace `--same-timing` with one `--at F1=3.48` per finding, in seconds from the first picture. Map the event on the new timeline or leave it open. Open the closest decoded frame and available neighbours named in `VERIFY.md`. These samples cannot establish motion or sound.
+
 ## Answers
 
-- `critic.json`: `{"score": 1-10, "findings": [{"id", "time", "severity": "error"|"warning", "what"}]}`. A score below 8 needs findings.
-- `verifier.json`: `{"score": 1-10, "verdicts": [{"id", "verdict": "fixed"|"partial"|"still_there", "note"}]}`, one verdict per finding.
+Write each answer beside its packet. Copy the `packet` code from the prompt. With no findings omit `--verifier` and pass the reviewed original as `--video`. Older logs still count toward the round limit. An old answer without packet evidence needs a new check.
+
+- `critic.json`: `{"packet": "...", "score": 1-10, "findings": [{"id", "time", "severity": "error"|"warning", "what"}]}`. A score below 8 needs findings.
+- `verifier.json`: `{"packet": "...", "score": 1-10, "verdicts": [{"id", "verdict": "fixed"|"partial"|"still_there"|"unverified", "note": "observed detail"}]}`, one verdict per finding.
 
 ## Record
 
