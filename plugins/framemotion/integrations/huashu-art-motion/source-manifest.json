@@ -648,7 +648,10 @@
     {
       "source_path": "scripts/engine/engine.js",
       "destination_path": "../../skills/framemotion/assets/art-engine/scripts/engine/engine.js",
-      "sha256": "04b64953037ced7016ffb211cb12891dc4f1c840378a366e35572db8098fd3cd"
+      "sha256": "04b64953037ced7016ffb211cb12891dc4f1c840378a366e35572db8098fd3cd",
+      "changed": true,
+      "current_sha256": "34bbcf9097112d5dba567a9f7837cfe41e6ae46362880537ed43ecb32b93b5b5",
+      "change": "a one-frame clip holds on its only picture, marked by a FrameMotion comment"
     },
     {
       "source_path": "scripts/engine/eras.js",

@@ -32,3 +32,11 @@ test('flat and zero finance lines have an axis and finite positions', () => {
   }
   assert.throws(() => map([]), /series/);
 });
+
+test('a one-frame ping-pong clip holds the only frame', () => {
+  const url = vm.runInNewContext(section(art('engine.js'), 'function clipFrameUrl', 'async function need') + 'clipFrameUrl');
+  const clip = {dir: 'frames', n: 1, fps: 30, loop: 'pingpong'};
+  assert.equal(url({clip}, 5), 'frames/0001.jpg');
+  assert.equal(url({clip: {...clip, n: 3}}, .1), 'frames/0002.jpg');
+  assert.throws(() => url({clip: {...clip, n: 0}}, 1), /clip.n/);
+});
