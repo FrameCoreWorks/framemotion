@@ -117,4 +117,4 @@ python3 audio_envelope.py song.mp3 --start 40 --duration 23.4 --inject index.htm
 
 ## Frame rate
 
-[`frame_rate.py`](frame_rate.py) chooses the frame rate of a new film and says why in one sentence ([the rule](../../references/frame-rate.md)). It is a byte-identical copy of FrameCut's (FrameCut: `skills/framecut/assets/framecut/frame_rate.py`); change both together. This copy SHA-256: `307467be0e531428d7212aa61a50fc71fff0597ac8b7e0a8180e4d8b4f10836b`.
+[`frame_rate.py`](frame_rate.py) chooses the frame rate of a new film and says why in one sentence ([the rule](../../references/frame-rate.md)). It is a byte-identical copy of FrameCut's (FrameCut: `skills/framecut/assets/framecut/frame_rate.py`); change both together. This copy SHA-256: `6c91d46c0379bc62e034073f7ea953e9cfc210665c90324b370a9819501d8209`.
