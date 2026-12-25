@@ -1,18 +1,21 @@
 {
-  "about": "A shop opens: eleven things on a table and a wall, from the first block to the sign on the door. Polish words, ready worlds.",
-  "size": "9:16", "bpm": 118, "key": "E minor",
+  "about": "A shop opens: eleven things on a table and a wall, from the first block to the sign on the door. Polish words, plain white.",
+  "size": "9:16",
+  "bpm": 118,
+  "key": "E minor",
+  "plain": true,
   "boards": [
-    {"act": "build", "word": "Budujemy", "world": "blue"},
-    {"act": "plug", "word": "Podłączamy.", "world": "ink"},
-    {"act": "flap", "word": "Gdańsk", "world": "butter"},
-    {"act": "pin", "word": "Długa 7.", "world": "night"},
-    {"act": "clock", "word": "Od południa.", "world": "tomato"},
-    {"act": "magnet", "word": "Przyciąga.", "world": "paper"},
-    {"act": "domino", "word": "Rusza", "world": "mint"},
-    {"act": "chart", "word": "Rośnie.", "sub": "+82%", "world": "plum"},
-    {"act": "target", "word": "W punkt.", "world": "white"},
-    {"act": "stamp", "word": "Gwarancja", "sub": "na pięć lat", "world": "ink"},
-    {"act": "hang", "word": "Zamknięte", "to": "Otwarte", "world": "butter"},
-    {"act": "sign", "word": "Długa 7", "sub": "Wpadnij.", "world": "night"}
+    {"act": "build", "word": "Budujemy"},
+    {"act": "plug", "word": "Podłączamy."},
+    {"act": "flap", "word": "Gdańsk"},
+    {"act": "pin", "word": "Długa 7."},
+    {"act": "clock", "word": "Od południa."},
+    {"act": "magnet", "word": "Przyciąga."},
+    {"act": "domino", "word": "Rusza"},
+    {"act": "chart", "word": "Rośnie.", "sub": "+82%"},
+    {"act": "target", "word": "W punkt."},
+    {"act": "stamp", "word": "Gwarancja", "sub": "na pięć lat"},
+    {"act": "hang", "word": "Zamknięte", "to": "Otwarte"},
+    {"act": "sign", "word": "Długa 7", "sub": "Wpadnij."}
   ]
 }

@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'motion-sound'))
 import numpy as np  # noqa: E402
-from foley import boom, clatter, cloth, creak, crumple, drop, hit, mechanism, motor, pour, shatter, spark, tear, wind  # noqa: E402
+from foley import boom, clatter, cloth, creak, crumple, drop, fire, hit, mechanism, motor, pour, rain, shatter, spark, tear, wind  # noqa: E402
 from matter import air, curve, slide  # noqa: E402
 from score import SCALES, Score, analog, bass, clap, fm, kick, midi, riser  # noqa: E402
 
@@ -502,12 +502,351 @@ def sign(b, h, beat, fx):
     fx(h['pour'], boom(weight=0.7, length=1.8, tune=40), 'colour lands', gain=-6)
 
 
+# ------------------------------------------------------------ things from a home and a table: acts/home.js
+def ping(fx, at, label, size=0.5, gain=-6, tail=0.8, pan=0.0):
+    """A small clear note where something is finished."""
+    fx(at, hit('glass', weight=0.25, size=size, pull=0, tail=tail, seed=2), label, gain=gain, pan=pan)
+
+
+def envelope(b, h, beat, fx):
+    fx(b['start'] + 0.04, clatter('wood', 0.2, 0.5, seed=2), 'envelope', gain=-14)
+    fx(h['open'], cloth(swell(0.34, 0.5), 0.2), 'flap opens', gain=-5)
+    fx(h['out'] - 0.08, slide(swell(0.42, 0.5), 'wood', rough=0.75), 'letter comes out', gain=-10)
+    fx(h['out'], air(swell(0.4, 0.4), 0.9), 'paper', gain=-7)
+    ping(fx, h['out'] + 0.3, 'read', gain=-12)
+    opens(b, fx)
+
+
+def gift(b, h, beat, fx):
+    for i in range(6):
+        fx(h['open'] - 0.5 + 0.075 * i, clatter('wood', 0.25 + 0.04 * i, 0.8, seed=i + 1), 'box shakes', gain=-9, pan=0.15 * (-1) ** i)
+    fx(h['open'], drop(0.7, seed=4), 'lid pops', gain=1)
+    fx(h['open'], air(swell(0.7, 0.2), 1.7), 'lid flies', gain=-3)
+    for i in range(12):
+        fx(h['open'] + 0.12 + 0.07 * i, clatter('plastic', 0.12, 0.25, seed=i % 6), 'confetti', gain=-19, pan=-0.6 + 0.1 * i)
+    opens(b, fx)
+
+
+def doors(b, h, beat, fx):
+    fx(h['open'] - 0.05, mechanism('latch', force=0.8, size=1.6), 'latch', gain=-2)
+    fx(h['open'], slide(swell(0.7, 0.45), 'steel', rough=0.35), 'doors slide', gain=-8)
+    fx(h['open'], air(swell(0.7, 0.5), 1.8), 'air from the hall', gain=-6)
+    fx(h['open'] + 0.68, clatter('steel', 0.5, 2.2, seed=3), 'doors stop', gain=-9)
+    opens(b, fx)
+
+
+def bulb(b, h, beat, fx):
+    fx(b['start'] + 0.06, clatter('glass', 0.2, 0.8, seed=2), 'bulb', gain=-15)
+    fx(h['on'], mechanism('toggle', force=0.9, size=1.0), 'light on', gain=0)
+    fx(h['on'], spark(0.14, seed=3), 'filament', gain=-9)
+    ping(fx, h['on'] + 0.1, 'an idea', size=0.4, gain=-5, tail=1.4)
+    opens(b, fx)
+
+
+def candle(b, h, beat, fx):
+    fx(b['start'] + 0.2, fire(max(0.6, h['blow'] - b['start'] - 0.1), size=0.12, seed=2), 'flame', gain=-17)
+    fx(h['blow'] - 0.06, air(swell(0.42, 0.35), 1.2), 'breath', gain=1)
+    fx(h['blow'] + 0.24, air(swell(0.6, 0.15), 0.3), 'wick', gain=-13)
+    opens(b, fx)
+
+
+def cup(b, h, beat, fx):
+    fx(b['start'] + 0.05, clatter('glass', 0.35, 1.0, seed=6), 'cup on its saucer', gain=-10)
+    fx(h['pour'], pour(swell(h['full'] - h['pour'], 0.5), vessel=0.09, fill=(0.05, 0.85)), 'coffee runs in', gain=0)
+    fx(h['full'], drop(0.6, seed=8), 'last drop', gain=-5)
+    fx(h['full'] + 0.1, air(swell(0.8, 0.4), 0.4), 'steam', gain=-13)
+    opens(b, fx)
+
+
+def cloche(b, h, beat, fx):
+    fx(h['lift'], hit('steel', weight=0.3, size=1.6, pull=0, tail=1.6, seed=3), 'dome rings', gain=-5)
+    fx(h['lift'], air(swell(0.5, 0.4), 1.4), 'dome lifts', gain=-5)
+    for i in range(3):
+        ping(fx, h['lift'] + 0.2 + 0.09 * i, 'served', size=0.5 - 0.07 * i, gain=-10, pan=-0.3 + 0.3 * i)
+    opens(b, fx)
+
+
+def toast(b, h, beat, fx):
+    fx(h['clink'] - 0.22, air(swell(0.22, 0.7), 0.7), 'glasses rise', gain=-10)
+    fx(h['clink'], hit('glass', weight=0.35, size=0.8, pull=0, tail=1.8, seed=4), 'clink', gain=0, pan=-0.1)
+    fx(h['clink'] + 0.012, hit('glass', weight=0.3, size=0.72, pull=0, tail=1.6, seed=6), 'clink', gain=-3, pan=0.1)
+    for i in range(10):
+        fx(h['clink'] + 0.1 + 0.08 * i, drop(0.35, seed=40 + i), 'bubble', gain=-19, pan=-0.3 + 0.06 * i)
+    opens(b, fx)
+
+
+def umbrella(b, h, beat, fx):
+    fx(b['start'], rain(b['end'] - b['start'], on='street', density=0.45), 'rain', gain=-15)
+    fx(h['open'] - 0.05, mechanism('latch', force=0.7, size=0.9), 'catch', gain=-6)
+    fx(h['open'], cloth(swell(0.26, 0.4), 0.9), 'umbrella opens', gain=2)
+    for i in range(16):
+        fx(h['open'] + 0.3 + 0.11 * i, drop(0.5 + 0.1 * (i % 4), seed=50 + i), 'drops on the cloth', gain=-17, pan=-0.5 + (i * 7 % 11) / 11)
+    opens(b, fx)
+
+
+def hourglass(b, h, beat, fx):
+    fx(h['turn'] - 0.1, air(swell(0.45, 0.4), 1.2), 'turned over', gain=-4)
+    fx(h['turn'] + 0.32, clatter('wood', 0.55, 1.1, seed=3), 'stands', gain=-4)
+    n = int(max(0.4, b['end'] - h['turn'] - 0.4) / 0.045)
+    for i in range(n):
+        fx(h['turn'] + 0.4 + 0.045 * i, clatter('stone', 0.07, 0.15, seed=i % 9), 'sand', gain=-20)
+    opens(b, fx)
+
+
+def calendar(b, h, beat, fx):
+    for i, name in enumerate(('one', 'two')):
+        fx(h[name] - 0.03, tear(0.2, seed=2 + i), 'page torn off', gain=0, pan=0.2 * (-1) ** i)
+        fx(h[name] + 0.1, air(swell(0.35, 0.3), 0.8), 'page falls', gain=-10)
+    ping(fx, h['two'] + 0.12, 'the date', gain=-6)
+    opens(b, fx)
+
+
+def ribbon(b, h, beat, fx):
+    fx(h['cut'] - 0.3, slide(swell(0.14, 0.6), 'steel', rough=0.4), 'blades open', gain=-9)
+    fx(h['cut'] - 0.03, slide(swell(0.09, 0.8), 'steel', rough=0.6, seed=4), 'blades close', gain=-3)
+    fx(h['cut'], mechanism('latch', force=1.0, size=0.7), 'cut', gain=1)
+    fx(h['cut'] + 0.03, cloth(swell(0.6, 0.35), 0.5), 'ribbon falls', gain=-6)
+    opens(b, fx)
+
+
+def bin_(b, h, beat, fx):
+    fx(h['crush'], crumple(swell(0.34, 0.5), 'paper', seed=3), 'word crumpled', gain=1)
+    fx(h['crush'] + 0.02, creak(swell(0.22, 0.5), 0.5, seed=2), 'lid', gain=-15)
+    fx(h['crush'] + 0.4, air(swell(max(0.2, h['land'] - h['crush'] - 0.4), 0.6), 0.6), 'throw', gain=-10)
+    fx(h['land'], clatter('plastic', 0.5, 1.4, seed=4), 'in the bin', gain=-2)
+    fx(h['land'] + 0.14, clatter('steel', 0.6, 1.2, seed=6), 'lid falls shut', gain=-3)
+    opens(b, fx)
+
+
+# ------------------------------------------------------------ things that work and move: acts/work.js
+def battery(b, h, beat, fx):
+    for i, name in enumerate(('one', 'two', 'three', 'four')):
+        fx(h[name], mechanism('button', force=0.6, size=1.0 - 0.1 * i), 'cell', gain=-3)
+        ping(fx, h[name], 'charged', size=0.8 - 0.12 * i, gain=-9 + i, tail=0.4 + 0.25 * i)
+    opens(b, fx)
+
+
+def gauge(b, h, beat, fx):
+    fx(h['max'] - 0.55, motor(swell(0.75, 0.75), 'electric', top=1.4), 'runs up', gain=-7)
+    fx(h['max'], clatter('steel', 0.6, 0.6, seed=2), 'end of the dial', gain=-2)
+    for i in range(7):
+        fx(h['max'] + 0.05 + 0.05 * i, clatter('steel', 0.2, 0.3, seed=i), 'needle trembles', gain=-15 - i)
+    opens(b, fx)
+
+
+def scales(b, h, beat, fx):
+    fx(h['one'], hit('wood', weight=0.4, size=0.9, pull=0, tail=0.4, seed=2), 'first weight', gain=-4, pan=0.4)
+    fx(h['one'] + 0.03, creak(swell(0.5, 0.3), 0.6), 'beam', gain=-13, pan=0.2)
+    fx(h['two'], hit('wood', weight=0.8, size=1.6, pull=0, tail=0.6, seed=4), 'heavier weight', gain=1, pan=-0.4)
+    fx(h['two'] + 0.03, creak(swell(0.7, 0.3), 0.8, seed=3), 'beam tips', gain=-10, pan=-0.2)
+    opens(b, fx)
+
+
+def rocket(b, h, beat, fx):
+    fx(h['go'] - 0.5, wind(swell(0.6, 0.85), howl=0.05), 'engine starts', gain=-6)
+    fx(h['go'], boom(weight=0.7, length=1.8, tune=42), 'lift-off', gain=-2)
+    fx(h['go'], air(swell(1.2, 0.25), 2.6), 'rocket goes up', gain=1)
+    opens(b, fx)
+
+
+def balloon(b, h, beat, fx):
+    fx(b['start'] + 0.02, air(swell(0.35, 0.6), 0.6), 'balloon fills', gain=-7)
+    fx(h['lift'] - 0.02, clatter('plastic', 0.25, 0.5, seed=3), 'string goes tight', gain=-8)
+    fx(h['lift'], air(swell(1.0, 0.35), 1.6), 'up it goes', gain=-7)
+    opens(b, fx)
+
+
+def puzzle(b, h, beat, fx):
+    fx(h['fit'] - 0.2, slide(swell(0.2, 0.7), 'wood', rough=0.4), 'pieces slide', gain=-9)
+    fx(h['fit'], clatter('wood', 0.9, 0.8, seed=4), 'fits', gain=2)
+    ping(fx, h['fit'] + 0.03, 'whole', gain=-6)
+    opens(b, fx)
+
+
+def steps(b, h, beat, fx):
+    for i, name in enumerate(('one', 'two', 'three', 'four')):
+        fx(h[name], hit('wood', weight=0.35, size=1.3 - 0.2 * i, pull=0, tail=0.3, seed=2 + i), 'step', gain=-2 + (i == 3), pan=-0.35 + 0.23 * i)
+    for k in (0.35, 0.70):
+        fx(h['four'] + k, hit('wood', weight=0.2, size=0.7, pull=0, tail=0.2, seed=5), 'bounce', gain=-10, pan=0.35)
+    ping(fx, h['four'], 'at the top', gain=-6, pan=0.3)
+    opens(b, fx)
+
+
+def coin(b, h, beat, fx):
+    fx(b['start'] + 0.1, hit('steel', weight=0.12, size=0.35, pull=0, tail=0.8, seed=5), 'coin spins', gain=-9)
+    fx(h['drop'] - 0.04, clatter('steel', 0.5, 0.4, seed=3), 'slot', gain=-3)
+    fx(h['drop'] + 0.12, clatter('steel', 0.7, 0.6, seed=7), 'coin lands', gain=-1)
+    fx(h['drop'] + 0.2, clatter('steel', 0.4, 0.5, seed=9), 'coins move', gain=-8)
+    ping(fx, h['drop'] + 0.14, 'saved', gain=-7)
+    opens(b, fx)
+
+
+def lift(b, h, beat, fx):
+    fx(h['take'], hit('steel', weight=0.8, size=2.0, pull=0, tail=0.8, seed=3), 'weight taken', gain=-1)
+    for i in range(5):
+        fx(h['take'] + 0.12 + 0.13 * i, clatter('steel', 0.2, 1.2, seed=i), 'plates shake', gain=-14)
+    fx(h['up'] - 0.2, air(swell(0.45, 0.6), 1.6), 'push', gain=-2)
+    fx(h['up'], hit('steel', weight=0.5, size=1.6, pull=0, tail=1.2, seed=5), 'up', gain=-4)
+    opens(b, fx)
+
+
+def sprout(b, h, beat, fx):
+    fx(h['grow'], crumple(swell(0.25, 0.4), 'paper', seed=5), 'ground gives', gain=-10)
+    fx(h['grow'] + 0.05, creak(swell(0.8, 0.4), 0.35, seed=4), 'stem grows', gain=-17)
+    for i, at in enumerate((0.38, 0.49, 0.70, 0.90, 0.92)):
+        fx(h['grow'] + at, drop(0.7 + 0.1 * i, seed=20 + i), 'leaf opens', gain=-7, pan=0.25 * (-1) ** i)
+    opens(b, fx)
+
+
+def sunrise(b, h, beat, fx):
+    fx(h['rise'], air(swell(1.1, 0.5), 2.2, tone=0.3), 'the sun comes up', gain=-5)
+    for i in range(9):
+        fx(h['rise'] + 0.35 + 0.05 * i, hit('glass', weight=0.12, size=0.62 - 0.03 * i, pull=0, tail=1.2, seed=i % 4), 'ray', gain=-13, pan=-0.5 + 0.125 * i)
+    opens(b, fx)
+
+
+def gears(b, h, beat, fx):
+    fx(h['mesh'], clatter('steel', 0.8, 1.2, seed=3), 'teeth meet', gain=-1)
+    at, i = h['mesh'] + 0.12, 0
+    while at < b['end'] - 0.1:
+        fx(at, clatter('steel', 0.28, 0.6, seed=i % 5), 'tooth', gain=-12)
+        at, i = at + max(0.11, 0.2 - 0.02 * i), i + 1
+    fx(h['mesh'], motor(swell(max(0.4, b['end'] - h['mesh']), 0.4), 'electric'), 'it runs', gain=-20)
+    opens(b, fx)
+
+
+def traffic(b, h, beat, fx):
+    for i, name in enumerate(('red', 'amber', 'go')):
+        fx(h[name], mechanism('toggle', force=0.8, size=1.4), 'light', gain=-2)
+        ping(fx, h[name], 'signal', size=(0.9, 0.9, 0.55)[i], gain=-7 + 2 * (i == 2), tail=0.5 + 0.6 * (i == 2))
+    opens(b, fx)
+
+
+# ------------------------------------------------------------ people: acts/people.js
+def signature(b, h, beat, fx):
+    fx(h['sign'] - 0.02, clatter('plastic', 0.25, 0.3, seed=2), 'pen touches', gain=-9)
+    run = h['done'] - h['sign']
+    for i in range(5):                   # one stroke a loop
+        fx(h['sign'] + run * i / 5, slide(swell(run / 5, 0.45), 'wood', rough=0.8, seed=i + 1), 'pen writes', gain=-8, pan=-0.3 + 0.15 * i)
+    fx(h['done'] + 0.1, air(swell(0.35, 0.4), 0.8), 'pen lifts', gain=-11)
+    opens(b, fx)
+
+
+def sing(b, h, beat, fx):
+    n = len(b['list'])
+    for i, name in enumerate(('one', 'two', 'three', 'four')[:n]):
+        fx(h[name], drop(1.3 - 0.15 * i, seed=10 + i), 'ball', gain=-2, pan=-0.4 + 0.8 * i / max(1, n - 1))
+        ping(fx, h[name], 'sung', size=0.8 - 0.1 * i, gain=-8, tail=0.7, pan=-0.4 + 0.8 * i / max(1, n - 1))
+    opens(b, fx)
+
+
+def paint(b, h, beat, fx):
+    fx(h['roll'] - 0.04, drop(1.6, seed=6), 'wet roller', gain=-6, pan=-0.4)
+    fx(h['roll'], slide(swell(0.75, 0.5), 'wood', rough=0.55), 'roller runs', gain=-7)
+    fx(h['roll'], cloth(swell(0.75, 0.5), 0.6), 'paint goes on', gain=-8)
+    for i in range(3):
+        fx(h['roll'] + 0.9 + 0.17 * i, drop(0.6, seed=14 + i), 'drip', gain=-12, pan=-0.4 + 0.4 * i)
+    opens(b, fx)
+
+
+def route(b, h, beat, fx):
+    run = h['there'] - h['go']
+    fx(h['go'], motor(swell(run, 0.5), 'electric'), 'on its way', gain=-17)
+    for i in range(12):
+        fx(h['go'] + run * (0.5 - np.cos(np.pi * (i + 0.5) / 12) / 2), clatter('wood', 0.14, 0.4, seed=i % 4), 'way lights up', gain=-14, pan=-0.5 + i / 11)
+    fx(h['there'], drop(1.6, seed=7), 'arrives', gain=0, pan=0.4)
+    ping(fx, h['there'] + 0.03, 'here', gain=-6, pan=0.4)
+    opens(b, fx)
+
+
+def call(b, h, beat, fx):
+    at = b['start'] + 0.1
+    while at < h['answer'] - 0.25:       # the same bursts in which the button shakes: 0.55 of every 0.9 s
+        if (at - b['start']) % 0.9 < 0.5:
+            fx(at, hit('glass', weight=0.2, size=0.5 + 0.12 * (round(at * 14) % 2), pull=0, tail=0.12, seed=2), 'phone rings', gain=-6)
+        at += 1 / 14
+    fx(h['answer'], mechanism('button', force=0.8, size=1.0), 'answered', gain=1)
+    ping(fx, h['answer'] + 0.06, 'line opens', size=0.7, gain=-7)
+    opens(b, fx)
+
+
+def voice(b, h, beat, fx):
+    fx(h['say'] - 0.05, mechanism('toggle', force=0.6, size=0.8), 'microphone on', gain=-5)
+    n = max(1, len(b['word']))
+    for i in range(n):                   # soft keys instead of a made-up voice
+        fx(h['say'] + (h['said'] - h['say']) * (i + 0.5) / n, clatter('plastic', 0.2, 0.35, seed=i % 6), 'letter', gain=-10, pan=-0.35 + 0.7 * i / n)
+    ping(fx, h['said'] + 0.05, 'heard', gain=-7)
+    opens(b, fx)
+
+
+def polaroid(b, h, beat, fx):
+    fx(h['shot'], mechanism('button', force=1.0, size=1.2), 'shutter', gain=2)
+    fx(h['shot'] + 0.05, clatter('steel', 0.4, 0.5, seed=5), 'mirror', gain=-7)
+    fx(h['shot'] + 0.16, motor(swell(0.8, 0.5), 'electric', top=1.2), 'picture comes out', gain=-7)
+    fx(h['shot'] + 0.95, clatter('plastic', 0.3, 0.7, seed=2), 'picture swings', gain=-9)
+    opens(b, fx)
+
+
+def poll(b, h, beat, fx):
+    fx(h['vote'], drop(1.0, seed=5), 'vote', gain=1)
+    fx(h['vote'] + 0.08, slide(swell(0.85, 0.3), 'glass', rough=0.15), 'bars fill', gain=-9)
+    for i in range(14):
+        fx(h['vote'] + 0.1 + 0.85 * (i / 14) ** 1.7, clatter('plastic', 0.16, 0.3, seed=i % 5), 'percent', gain=-14)
+    opens(b, fx)
+
+
+def follow(b, h, beat, fx):
+    fx(h['tap'] - 0.03, mechanism('button', force=0.8, size=1.1), 'button', gain=1)
+    for i in range(2):
+        ping(fx, h['tap'] + 0.06 + 0.09 * i, 'followed', size=0.62 - 0.14 * i, gain=-6, pan=0.15)
+    opens(b, fx)
+
+
+def mute(b, h, beat, fx):
+    fx(b['start'] + 0.05, wind(swell(max(0.4, h['mute'] - b['start'] - 0.05), 0.85), howl=0.0), 'noise', gain=-9)
+    for i in range(int((h['mute'] - b['start']) / 0.13)):
+        fx(b['start'] + 0.1 + 0.13 * i, clatter(('wood', 'steel', 'plastic')[i % 3], 0.4, 1.0, seed=i), 'clamour', gain=-13, pan=-0.5 + (i * 5 % 9) / 9)
+    fx(h['mute'], mechanism('toggle', force=1.0, size=1.2), 'off', gain=0)
+    opens(b, fx, gain=-13)
+
+
+def fireworks(b, h, beat, fx):
+    for i, name in enumerate(('one', 'two', 'three')):
+        pan = (-0.4, 0.4, 0.0)[i]
+        fx(h[name] - 0.42, air(swell(0.42, 0.7), 0.35, tone=0.6), 'rocket whistles', gain=-10, pan=pan)
+        fx(h[name], boom(weight=0.5 + 0.12 * i, length=1.2, tune=52 - 5 * i), 'burst', gain=-2, pan=pan)
+        for k in range(12):
+            fx(h[name] + 0.16 + 0.055 * k, clatter('stone', 0.25, 0.25, seed=k), 'crackle', gain=-15 - 0.4 * k, pan=pan + 0.03 * (k - 6))
+    opens(b, fx)
+
+
+def mend(b, h, beat, fx):
+    fx(b['start'] + 0.15, creak(swell(0.25, 0.4), 0.3, seed=2), 'crack', gain=-12)
+    fx(h['stick'] - 0.22, air(swell(0.22, 0.7), 0.7), 'plaster comes', gain=-9)
+    fx(h['stick'], cloth(swell(0.12, 0.3), 0.8), 'plaster sticks', gain=2)
+    for i in range(3):                   # the beats of the heart in acts/people.js
+        at = h['stick'] + 0.27 + 0.698 * i
+        if at < b['end'] - 0.45:
+            fx(at, boom(weight=0.35, length=0.3, tune=58), 'heart', gain=-3 - 2 * i)
+    opens(b, fx)
+
+
+def glasses(b, h, beat, fx):
+    fx(h['on'] - 0.12, air(swell(0.2, 0.5), 0.6), 'spectacles come', gain=-9)
+    fx(h['on'], clatter('plastic', 0.6, 0.7, seed=4), 'spectacles on', gain=0)
+    ping(fx, h['on'] + 0.08, 'sharp', size=0.42, gain=-5, tail=1.2)
+    opens(b, fx)
+
+
 # A name ends in _ where the plain word is taken by a tool.
 EFFECTS = {f.__name__.rstrip('_'): f for f in (
     press, switch, zoom, join, turn, pick, cut, multiply, level, compare, type, count, check, countdown, pop, swipe, unlock, scene, say, sign,
     slide_, focus, record, play, like, rate, notify, chat, stretch, drag, load, add, tune, refresh,
     hold, tap, louder, pay, plug, magnet, build, send, pin, clock, flap, chart, domino, stamp,
-    target, hang, scan, flip, peel, shatter_, wipe, spotlight, strike, mark, zip_, blow, tear_)}
+    target, hang, scan, flip, peel, shatter_, wipe, spotlight, strike, mark, zip_, blow, tear_,
+    envelope, gift, doors, bulb, candle, cup, cloche, toast, umbrella, hourglass, calendar, ribbon, bin_,
+    battery, gauge, scales, rocket, balloon, puzzle, steps, coin, lift, sprout, sunrise, gears, traffic,
+    signature, sing, paint, route, call, voice, polaroid, poll, follow, mute, fireworks, mend, glasses)}
 
 
 def compose(film, rows, music=True):
@@ -555,7 +894,7 @@ def compose(film, rows, music=True):
                 for part, force in ((0, 0.8), (0.5, 0.6), (0.75, 0.45)):
                     low.hit(at + beat * part, force, note=tone(grade, -1), length=beat * 0.24)
             for name, at in r['hit'].items():
-                if name in ('grow', 'rise', 'glide', 'turn', 'half', 'push', 'grab', 'lift', 'wait', 'let', 'wipe', 'blow', 'tear') or finale:
+                if name in ('grow', 'rise', 'glide', 'turn', 'half', 'push', 'grab', 'lift', 'wait', 'let', 'wipe', 'blow', 'tear', 'mute', 'crush', 'pour', 'roll', 'sign', 'say') or finale:
                     continue
                 bell.hit(at, 0.65, note=tone(grade + 4, 1), length=beat)
                 bell.hit(at + 0.06, 0.5, note=tone(grade + 7, 1), length=beat)
@@ -580,7 +919,13 @@ def compose(film, rows, music=True):
                'refresh': ('done', 'fresh'), 'hold': ('done', 'known'), 'tap': ('one', 'touch'), 'louder': ('four', 'loudest'), 'pay': ('pay', 'paid'), 'plug': ('in', 'plugged in'), 'magnet': ('pull', 'pull'), 'build': ('one', 'block'),
                'send': ('send', 'plane goes'), 'pin': ('land', 'pin lands'), 'clock': ('stop', 'the hour'), 'flap': ('land', 'letter stands'), 'chart': ('top', 'tallest bar'), 'domino': ('push', 'push'), 'stamp': ('hit', 'stamp'),
                'target': ('hit', 'arrow hits'), 'hang': ('turn', 'sign swings round'), 'scan': ('done', 'read through'), 'flip': ('turn', 'card turns'), 'peel': ('pull', 'sheet pulled off'), 'shatter': ('go', 'glass breaks'),
-               'wipe': ('wipe', 'hand wipes'), 'spotlight': ('on', 'light on'), 'strike': ('out', 'crossed out'), 'mark': ('mark', 'marker'), 'zip': ('pull', 'zip runs'), 'blow': ('blow', 'breath'), 'tear': ('tear', 'paper gives')}
+               'wipe': ('wipe', 'hand wipes'), 'spotlight': ('on', 'light on'), 'strike': ('out', 'crossed out'), 'mark': ('mark', 'marker'), 'zip': ('pull', 'zip runs'), 'blow': ('blow', 'breath'), 'tear': ('tear', 'paper gives'),
+               'envelope': ('open', 'flap opens'), 'gift': ('open', 'lid pops'), 'doors': ('open', 'latch'), 'bulb': ('on', 'light on'), 'candle': ('blow', 'breath'), 'cup': ('pour', 'coffee runs in'), 'cloche': ('lift', 'dome rings'),
+               'toast': ('clink', 'clink'), 'umbrella': ('open', 'umbrella opens'), 'hourglass': ('turn', 'turned over'), 'calendar': ('two', 'page torn off'), 'ribbon': ('cut', 'cut'), 'bin': ('land', 'in the bin'),
+               'battery': ('four', 'cell'), 'gauge': ('max', 'end of the dial'), 'scales': ('two', 'heavier weight'), 'rocket': ('go', 'lift-off'), 'balloon': ('lift', 'string goes tight'), 'puzzle': ('fit', 'fits'), 'steps': ('four', 'step'),
+               'coin': ('drop', 'slot'), 'lift': ('take', 'weight taken'), 'sprout': ('grow', 'ground gives'), 'sunrise': ('rise', 'the sun comes up'), 'gears': ('mesh', 'teeth meet'), 'traffic': ('go', 'light'),
+               'signature': ('sign', 'pen touches'), 'sing': ('one', 'ball'), 'paint': ('roll', 'roller runs'), 'route': ('there', 'arrives'), 'call': ('answer', 'answered'), 'voice': ('say', 'microphone on'), 'polaroid': ('shot', 'shutter'),
+               'poll': ('vote', 'vote'), 'follow': ('tap', 'button'), 'mute': ('mute', 'off'), 'fireworks': ('three', 'burst'), 'mend': ('stick', 'plaster sticks'), 'glasses': ('on', 'spectacles on')}
     score.expect([(r['hit'][contact[r['act']][0]], contact[r['act']][1]) for r in rows if r['act'] in contact])
     return score
 

@@ -1,15 +1,16 @@
 {
-  "about": "A made-up launch of a film service: before and after, a message, a list, a price and the phone gestures. Polish words, ready worlds.",
+  "about": "A made-up launch of a film service: before and after, a message, a list, a price and the phone gestures. Polish words, plain white.",
   "bpm": 120,
+  "plain": true,
   "boards": [
-    {"act": "compare", "word": "Przed.", "to": "Po.", "world": "ink", "then": "butter"},
-    {"act": "type", "word": "Zrób mi rolkę.", "world": "blue"},
-    {"act": "check", "word": "W cenie.", "list": ["Scenariusz", "Montaż", "Dźwięk"], "world": "paper"},
-    {"act": "count", "word": "1 250 zł", "sub": "za cały film", "world": "plum"},
-    {"act": "pop", "word": "Nowość.", "world": "mint"},
-    {"act": "swipe", "word": "Następny.", "world": "pink"},
-    {"act": "unlock", "word": "Odblokuj.", "world": "night"},
-    {"act": "countdown", "word": "Startujemy.", "world": "tomato"},
-    {"act": "sign", "word": "Koniec", "world": "night"}
+    {"act": "compare", "word": "Przed.", "to": "Po."},
+    {"act": "type", "word": "Zrób mi rolkę."},
+    {"act": "check", "word": "W cenie.", "list": ["Scenariusz", "Montaż", "Dźwięk"]},
+    {"act": "count", "word": "1 250 zł", "sub": "za cały film"},
+    {"act": "pop", "word": "Nowość."},
+    {"act": "swipe", "word": "Następny."},
+    {"act": "unlock", "word": "Odblokuj."},
+    {"act": "countdown", "word": "Startujemy."},
+    {"act": "sign", "word": "Koniec"}
   ]
 }

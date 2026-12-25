@@ -20,6 +20,11 @@ FILM = {'boards': [{'act': 'press', 'word': 'Go.'}, {'act': 'cut', 'word': 'Less
 BLACK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABc3UBGAAAAABJRU5ErkJggg=='
 
 
+def words(act, line):
+    """A list every act can use: two more words, three lines, or parts of its own line."""
+    return {'tap': ['a', 'b'], 'calendar': ['a', 'b'], 'sing': line.split()[:2] if ' ' in line else [line[:1], line[1:]]}.get(act, ['a', 'b', 'c'])
+
+
 class GestureKit(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -51,15 +56,20 @@ class GestureKit(unittest.TestCase):
             self.assertIn(f'data-duration="{gestures.times(film)[-1]["end"]:g}"', page)
         self.assertEqual(used, set(gestures.ACTS))
 
+    def test_a_plain_film_keeps_one_ground(self):
+        for plain, ground in ((True, '#ffffff'), ('#f4efe6', '#f4efe6')):
+            film = self.load(plain=plain, boards=[{'act': 'press', 'word': 'Go'}, {'act': 'like', 'word': 'Nice'}, {'act': 'sign', 'word': 'N'}])
+            for b in film['boards']:
+                self.assertEqual({t.lower() for t in film['worlds'][b['world']]['tones']}, {ground})
+            self.assertEqual(gestures.warnings(film), [])
+
     def test_boards_touch_on_the_beat_and_never_open_on_their_own_world(self):
         for bpm in (96, 118, 132):
-            film = self.load(bpm=bpm, look=['#e30613', '#ffffff'], boards=[{'act': a, 'word': 'Letters' if a in ('build', 'flap', 'domino') else 'A much longer line 7', 'to': 'After',
-                                                                           'list': ['a', 'b'] if a == 'tap' else ['a', 'b', 'c']} for a in gestures.ACTS if a != 'sign'])
+            film = self.load(bpm=bpm, look=['#e30613', '#ffffff'], boards=[{'act': a, 'word': 'Letters' if a in ('build', 'flap', 'domino') else 'A much longer line 7', 'to': 'After', 'list': words(a, 'A much longer line 7')} for a in gestures.ACTS if a != 'sign'])
             rows = gestures.times(film)
             for r in rows:
                 for name, at in r['hit'].items():
-                    if r['act'] != 'say' and name != 'half':   # the bar comes in between beats
-                        self.assertAlmostEqual(at * bpm / 60 % 1, round(at * bpm / 60 % 1), places=6)
+                    self.assertAlmostEqual(at * bpm / 30, round(at * bpm / 30), places=6)   # on a beat, or halfway between two
                     self.assertLess(at, r['end'], (r['act'], name))
             for a, b in zip(rows, rows[1:]):
                 self.assertNotEqual(a['then'] or a['world'], b['world'])
@@ -68,7 +78,7 @@ class GestureKit(unittest.TestCase):
         long = {'word': 'Fresh', 'sub': 'roasted this morning, five minutes from you'}
         for act, spec in gestures.ACTS.items():
             for hit in spec.get('arrives', ()):
-                film = self.load(boards=[{'act': act, **long}, {'act': 'sign', 'word': 'N'}])
+                film = self.load(boards=[{'act': act, **long, 'to': 'After', 'list': words(act, long['word'])}, {'act': 'sign', 'word': 'N'}])
                 row = gestures.times(film)[0]
                 self.assertAlmostEqual(row['hit'][hit], spec['hits'][hit] * 60 / film['bpm'], msg=act)
                 self.assertGreater(film['boards'][0]['extra'], 0, act)
@@ -143,7 +153,7 @@ class GestureKit(unittest.TestCase):
             self.assertAlmostEqual(at[label], rows[act]['hit'][hit], places=3)
         rest = [a for a in gestures.ACTS if a not in ('press', 'cut', 'sign')]   # every other act is heard, and none before its board or after it
         for some in (rest[::4], rest[1::4], rest[2::4], rest[3::4]):
-            rows = gestures.times(self.load(boards=[{'act': a, 'word': 'Word 7', 'to': 'After', 'list': ['a', 'b'] if a == 'tap' else ['a', 'b', 'c']} for a in some] + [{'act': 'sign', 'word': 'N'}]))
+            rows = gestures.times(self.load(boards=[{'act': a, 'word': 'Word 7', 'to': 'After', 'list': words(a, 'Word 7')} for a in some] + [{'act': 'sign', 'word': 'N'}]))
             for r in rows[:-1]:
                 heard = []
                 gesture_sound.EFFECTS[r['act']]({**r, 'last': False}, r['hit'], .5, lambda at, *_, **__: heard.append(at))

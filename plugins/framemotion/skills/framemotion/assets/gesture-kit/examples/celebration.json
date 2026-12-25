@@ -1,0 +1,23 @@
+{
+  "about": "An invitation told with things from a home and a table: thirteen acts on plain white. Polish words.",
+  "size": "9:16",
+  "bpm": 120,
+  "key": "G major",
+  "plain": true,
+  "boards": [
+    {"act": "envelope", "word": "Zaproszenie"},
+    {"act": "calendar", "word": "Sobota", "list": ["Czwartek", "Piątek"], "sub": "Otwieramy!"},
+    {"act": "doors", "word": "Zapraszamy."},
+    {"act": "ribbon", "word": "Otwarte!"},
+    {"act": "cup", "word": "Kawa."},
+    {"act": "cloche", "word": "Podano."},
+    {"act": "toast", "word": "Zdrowie!"},
+    {"act": "gift", "word": "Prezent!"},
+    {"act": "candle", "word": "Życzenie."},
+    {"act": "umbrella", "word": "Ochrona."},
+    {"act": "hourglass", "word": "Czas leci."},
+    {"act": "bulb", "word": "Pomysł!"},
+    {"act": "bin", "word": "Wymówki."},
+    {"act": "sign", "word": "FrameMotion", "low": "Baza gestów"}
+  ]
+}

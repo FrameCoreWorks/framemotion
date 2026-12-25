@@ -1,6 +1,6 @@
 // Acts of a phone: what a finger does on a screen. How an act is written: README.md, "A new act".
 (window.GESTURE_MORE ??= []).push(tools => {
-  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, TIP, SOLID, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
+  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, PLAIN, TIP, SOLID, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
   return {
     // A knob is dragged along its track to the end; the way behind it lights up.
     slide(c) {
@@ -192,7 +192,7 @@
     // The bars jump and with every beat the word gets bigger, until it is too loud for the frame.
     louder(c) {
       const s = blank(c), t = c.t, hits = [c.hit.one, c.hit.two, c.hit.three, c.hit.four], n = hits.filter(h => t >= h).length, since = n ? t - hits[n - 1] : t, step = [0.46, 0.62, 0.80, 1.0, 1.22], z = n ? mix(step[n - 1], step[n], clamp(spring(since, 3, 0.45), 0, 1.3)) : step[0] * outCubic(seg(t, 0, 0.3)), away = c.last ? 0 : inCubic(seg(t, c.D - 0.38, c.D));
-      s.bodies = Array.from({ length: 9 }, (_, i) => { const inn = Math.max(0.02, spring(t - 0.03 * i, 2.2, 0.6)), pulse = n ? Math.exp(-3.2 * since) : 0.1, h = (28 + (30 + 44 * n) * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.9 + n * 2.3 + t * 9))) * (0.35 + 0.9 * pulse) * (1 - 0.07 * Math.abs(i - 4))) * inn; return box(540 + (i - 4) * 98, 1140, 31 * Math.min(1, inn), h, 31, 0.5 + 0.34 * n); });
+      s.bodies = Array.from({ length: 9 }, (_, i) => { const inn = Math.max(0.02, spring(t - 0.03 * i, 2.2, 0.6)), pulse = n ? Math.exp(-3.2 * since) : 0.1, h = (28 + (30 + 44 * n) * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.9 + n * 2.3 + t * 9))) * (0.35 + 0.9 * pulse) * (1 - 0.07 * Math.abs(i - 4))) * inn; return box(540 + (i - 4) * 98, 1140, 31 * Math.min(1, inn), h, 31, PLAIN ? 1.9 * !!n : 0.5 + 0.34 * n); });
       s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; if (n) s.wave = [540, 760, 1300 * since, 26 * n * Math.max(0, 1 - since * 2)]; leave(s, c, 540, 760); s.ink = [5 * away, 1 - away];
       stage(s, () => type(c.word, 540, 740, fit(c.word, 860, 330), z * (1 + 1.2 * away), z * (1 + 1.2 * away)));
       return s;

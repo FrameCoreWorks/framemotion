@@ -41,6 +41,8 @@ WORLDS = {
     'night': ('#0e1132', '#161b48', '#090b22', '#20275e', '#ffffff'), 'white': ('#f6f6f8', '#ffffff', '#e9eaef', '#fbfbfd', '#121318'),
 }
 LOOK = ['tomato', 'ink', 'butter', 'blue', 'mint', 'plum', 'paper', 'pink', 'night']
+NEEDS_TO = {'chat': 'the answer', 'scales': 'the word that is outweighed', 'poll': 'the other choice', 'follow': 'what the button says once it is on'}
+PLAIN = ['#3346f5', '#ff2f6e', '#00a37f', '#ff5a1f', '#7a3cf0']   # the light in a plain film: another colour on every board
 ENGINES = {e['id'] for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
 LIQUID = ['#ff4d2e', '#ffc42e', '#10cfa8', '#4a63ff', '#ff4488']
 
@@ -107,7 +109,7 @@ def load(path):
     """The film with every choice made: this is what the page and the sound read."""
     path = pathlib.Path(path).resolve()
     raw = json.loads(path.read_text(encoding='utf-8'))
-    unknown = set(raw) - {'size', 'bpm', 'font', 'look', 'worlds', 'accent', 'liquid', 'logo_colours', 'key', 'boards', 'blur', 'fps', 'about'}
+    unknown = set(raw) - {'size', 'bpm', 'font', 'look', 'plain', 'worlds', 'accent', 'liquid', 'logo_colours', 'key', 'boards', 'blur', 'fps', 'about'}
     if unknown:
         raise FilmError(f'unknown setting: {", ".join(sorted(unknown))}')
     size = raw.get('size', '9:16')
@@ -136,6 +138,8 @@ def load(path):
             name, spec = spec, raw['worlds'][spec]
         else:
             name = spec
+        if name == 'plain' and 'plain' not in worlds:
+            raise FilmError('world "plain" belongs to a film with "plain": true or a colour')
         if name in worlds:
             return name
         if isinstance(spec, dict) and ('clip' in spec or 'engine' in spec):
@@ -171,6 +175,13 @@ def load(path):
         return name
 
     look, turn, boards = raw.get('look', LOOK), 0, []
+    plain = raw.get('plain')   # one flat ground for the whole film, white or any colour
+    if plain:
+        plain = '#ffffff' if plain is True else plain
+        from_colour(plain)
+        pale = luminance(plain) > 0.3
+        worlds['plain'] = {'tones': [plain] * 4, 'type': '#14161f' if pale else '#ffffff'}
+        look = ['plain']
     if not raw.get('boards'):
         raise FilmError('no boards')
     for i, b in enumerate(raw['boards']):
@@ -193,10 +204,16 @@ def load(path):
             raise FilmError(f'{where}: pick needs a list of at least three; the first one is chosen')
         if act == 'check' and len(b.get('list', [])) != 3:
             raise FilmError(f'{where}: check needs a list of exactly three')
-        if act in ('compare', 'flip', 'chat', 'strike', 'hang') and not b.get('to'):
-            raise FilmError(f'{where}: {act} needs "to", {"the answer" if act == "chat" else "the word that takes over"}')
+        if act in ('compare', 'flip', 'chat', 'strike', 'hang', 'scales', 'poll', 'follow') and not b.get('to'):
+            raise FilmError(f'{where}: {act} needs "to", {NEEDS_TO.get(act, "the word that takes over")}')
         if act == 'tap' and len(b.get('list', [])) != 2:
             raise FilmError(f'{where}: tap needs a list of exactly two, the words that follow the first')
+        if act == 'calendar' and len(b.get('list', [])) != 2:
+            raise FilmError(f'{where}: calendar needs a list of exactly two, the pages that are torn off before the word')
+        if act == 'sing' and not (2 <= len(b.get('list', [])) <= 4 and ''.join(b['list']).replace(' ', '') in ''.join(c for c in word if c.isalnum() or c in ''.join(b['list'])).replace(' ', '')):
+            raise FilmError(f'{where}: sing needs a list of two to four parts of its line, in order')
+        if act == 'puzzle' and len(word) < 3:
+            raise FilmError(f'{where}: puzzle needs a word that can be split')
         if act in ('build', 'flap', 'domino') and len(word) > 10:
             raise FilmError(f'{where}: {act} gives every letter its own piece of glass; ten letters at most')
         if act == 'count' and not any(c.isdigit() for c in word):
@@ -211,14 +228,14 @@ def load(path):
             turn += 1
             return look[(turn - 1) % len(look)]
         first = world(b['world']) if 'world' in b else world(next_world())
-        if seen and first == seen[-1]:
+        if seen and first == seen[-1] and first != 'plain':
             if 'world' in b:
                 raise FilmError(f'{where}: the same world as the board before; the way out would open on nothing')
             first = world(next_world())
         then = None
         if act in ('switch', 'zoom', 'compare', 'flip'):   # these change the light inside the board
             then = world(b['then']) if 'then' in b else world(next_world())
-            if then == first:
+            if then == first and then != 'plain':
                 then = world(next_world())
         seen.append(then or first)
         # Longer text is held longer: about 14 letters a second after the first look, in whole beats, before the gesture.
@@ -249,10 +266,12 @@ def load(path):
     wanted = raw.get('accent', None if 'look' in raw or 'worlds' in raw else '#ff3f80')
     if wanted:
         from_colour(wanted)
-    for b in boards:
-        b['accent'] = light_for(worlds[b['world']], wanted, others)
+    colours = [c for c in ([raw['accent']] if raw.get('accent') else PLAIN) if not plain or contrast(c, plain) >= 1.8] or [worlds[boards[0]['world']]['type']]
+    for i, b in enumerate(boards):
+        own = ACTS[b['act']].get('light')   # the sun is warm and a plant is green, unless the film has its own accent
+        b['accent'] = (own if own and not raw.get('accent') and contrast(own, plain) >= 1.8 else colours[i % len(colours)]) if b['world'] == 'plain' else light_for(worlds[b['world']], wanted, others)
     liquid = raw.get('liquid')
-    if not liquid and 'look' not in raw and 'worlds' not in raw:
+    if not liquid and (plain or 'look' not in raw and 'worlds' not in raw):
         liquid = LIQUID
     if not liquid:   # the film's own colours, those that stand out on the last board
         ground = worlds[boards[-1]['world']]['tones'][0]
@@ -264,7 +283,8 @@ def load(path):
     font = file(raw['font']) if raw.get('font') else str(FONT)
     if not os.path.isfile(font):
         raise FilmError(f'font not found: {font}')
-    return {'size': list(shape), 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
+    flat = plain and {'rest': '#1d2130' if pale else '#f2f3f7', 'face': '#ffffff' if pale else '#14161f', 'lit': {b['accent']: '#ffffff' if contrast(b['accent'], '#ffffff') >= 2.4 else '#14161f' for b in boards}}
+    return {'size': list(shape), 'plain': flat or None, 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
             'blur': raw.get('blur', 8 if fps <= 30 else 6), 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
 
 
@@ -284,7 +304,7 @@ def warnings(film):
             w = film['worlds'][name]
             if not media(w) and min(contrast(w['type'], t) for t in w['tones']) < 1.9:
                 out.append(f'board {i}: type is hard to read on {name}')
-        if len(b['word'].replace('\n', '')) > (18 if b['act'] == 'type' else 14) and b['act'] not in ('say', 'sign'):
+        if len(b['word'].replace('\n', '')) > (18 if b['act'] == 'type' else 14) and b['act'] not in ('say', 'sing', 'sign'):
             out.append(f'board {i}: "{b["word"]}" is long and will be small; one verb is stronger')
         if i > 1 and film['boards'][i - 2]['act'] == b['act'] and b['act'] != 'say':
             out.append(f'board {i}: {b["act"]} twice in a row')

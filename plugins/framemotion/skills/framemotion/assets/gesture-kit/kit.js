@@ -6,6 +6,7 @@
   const FILM = window.GESTURE_FILM, ACTS = window.GESTURE_ACTS.acts;
   const query = new URLSearchParams(location.search);
   const [FW, FH] = FILM.size, BEAT = 60 / FILM.bpm;
+  const PLAIN = FILM.plain;                                                         // one flat ground for the whole film: things are dark, their light is the colour
   const BLUR = Number(query.get('blur') || FILM.blur || 8), FPS = FILM.fps || 60, SHUTTER = 0.5 / FPS;
 
   // ------------------------------------------------------------ the stage: everything is laid out round (540, CY), 1080 wide
@@ -58,7 +59,7 @@
   // ------------------------------------------------------------ the acts. t: seconds on this board; c: word, D (length), hit (seconds of each hit), last, from (where the last touch was)
   const blank = c => ({
     pal0: c.world, pal1: c.next, zoom0: [540, CY, 1 + 0.03 * c.t, c.n], zoom1: [540, CY, 1, c.n + 1], hole: [540, CY, -10], wave: [540, CY, 0, 0],
-    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: c.accent, lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10], lensLit: 0,
+    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: c.accent, accent: c.accent, lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10], lensLit: 0,
     spin: [540, CY, 0], blade: [0, 0, 0, 0], flood: [9000, 0], card: [0, 0, 0, 0], split: [0, 0], mute: 1, sign: [0, 0, 9000, 0], eat: 0, flash: 0, jag: 0, fx: 0, fa: [0, 0, 0, 0], poly: [], draw: () => {},
   });
   // The way out most acts share: the next world opens from the point that was touched.
@@ -73,9 +74,11 @@
   const grown = (c, x, y, at = 0) => { const u = spring(c.t - at, 1.9, 0.62); return [mix(c.from[0], x, u), mix(c.from[1], y, u), Math.max(0, u)]; };
 
   // Pieces the acts share. Green ink is drawn in the colour of the light (accent).
-  const LIT = '#0f0';
+  const LIT = '#0f0', ON = '#ff0';   // ON: type on a painted colour
   const box = (x, y, w, h, r, lit = 0, turn = 0) => [x, y, w, h, r, 0, lit, 0, turn], disc = (x, y, r, lit = 0) => [x, y, r, r, r, 0, lit], hollow = (x, y, r, wall, lit = 0) => [x, y, r, r, r, wall, lit];
   const heart = (x, y, z, lit = 0) => [[x, y + z * 0.1, z, z, 0.1, 0, lit, 4]], bubble = (x, y, w, h, side, lit = 0) => [x, y, w, h, h * 0.8, 0, lit, 3, 0, side];   // side: 1 = the tail is on the right
+  const glow = u => PLAIN ? 1.9 * u : 0;   // glass that stays clear in a colourful film takes the colour in a plain one
+  const cap = (x, y, r, h, lit = 0, turn = 0, cut = 0, round = 26) => [x, y, r, h, round, 0, lit, 5, turn, cut];
   const TIP = -0.5, SOLID = -0.95;   // light below 0 is white: a fingertip one sees through, a solid knob
   const line = (points, wide, u = 1, colour = '#fff', alpha = 1) => { pen.save(); pen.globalAlpha *= alpha; stroke(points, wide, u, colour); pen.restore(); };
   const tick = (x, y, z, u, wide = z * 0.24) => stroke([[x - z * 0.46, y + z * 0.02], [x - z * 0.12, y + z * 0.36], [x + z * 0.5, y - z * 0.36]], wide, u);
@@ -101,7 +104,7 @@
       const [x, y, inn] = grown(c, 540, CY, 0.02), size = fit(c.word, 700, 190), run = c.last ? 0 : seg(t, up, c.D - 0.05), R = COVER * (0.2 * run + 0.8 * run * run), gone = c.last ? 0 : seg(t, up + 0.1, up + 0.34);
       arrive(s, t, 0.08);
       s.bodies = [[x, y + 10 * k, mix(60, 452, inn) * (1 - 0.055 * k), mix(60, 178, inn) * (1 - 0.13 * k), 178]];
-      s.tint = '#ffffff'; s.glass = [1, seg(t, 0.02, 0.12) * (1 - gone), 1 + 0.05 * clamp(inn) - 0.10 * k, 0.3 * Math.max(0, held)];
+      s.tint = '#ffffff'; s.glass = [1, seg(t, 0.02, 0.12) * (1 - gone), 1 + 0.05 * clamp(inn) - 0.10 * k, 0.3 * Math.max(PLAIN && t > down ? 1 : 0, held)];
       s.hole = [540, CY, run > 0 ? R : -10]; s.wave = [540, CY, R, 105 * seg(R, 60, 320) * (1 - run)];
       s.draw = () => type(c.word, 540, 300 + 10 * k, size, (1 + 0.03 * k) * (1 + 0.25 * gone), (1 - 0.10 * k) * (1 + 0.25 * gone), 1 - gone);
       return s;
@@ -115,7 +118,7 @@
       if (on) s.pal0 = c.then; else { s.pal1 = c.then; s.mute = 0; s.hole = [tx, ty, run > 0 ? COVER * run * run + 90 * run : -10]; s.wave = [tx, ty, Math.max(0, s.hole[2]), 60 * Math.sin(Math.PI * run)]; }
       s.zoom1 = on ? s.zoom1 : s.zoom0;
       s.bodies = [[540, ty, 262 * Math.max(0.3, inn), 138 * Math.max(0.3, inn), 138]]; s.tint = '#ffffff'; s.glass = [1, seg(t, 0.12, 0.25), 1, 0.4 * seg(t, snap - 0.05, snap + 0.1)];
-      s.lens = [tx, ty, 106 * inn * (1 + 0.42 * speed) + 1, 106 * inn * (1 - 0.16 * speed) + 1]; s.lensOpt = [Math.min(s.lens[2], s.lens[3]), seg(t, 0.16, 0.3), 1.02, -10]; s.lensLit = 0;
+      s.lens = [tx, ty, 106 * inn * (1 + 0.42 * speed) + 1, 106 * inn * (1 - 0.16 * speed) + 1]; s.lensOpt = [Math.min(s.lens[2], s.lens[3]), seg(t, 0.16, 0.3), 1.02, -10]; s.lensLit = PLAIN ? SOLID : 0;
       if (on) leave(s, c, tx, ty);
       s.draw = () => {
         const px = fit(c.word, 860, 210), all = width(c.word, px); let left = 540 - all / 2;
@@ -150,7 +153,7 @@
       const L = [540 - wide - gap, split + over * 0.9 - gap], R = [split - over * 0.9 + gap, 540 + wide + gap];
       // Once the two drops are one, it is one body: two that overlap would keep a bump where they meet.
       s.bodies = hit < 1 ? [L, R].map(([l, r]) => [(l + r) / 2, CY, Math.max(120, (r - l) / 2), half * (0.9 + 0.1 * near), 172]) : [[540, CY, wide, half, 172]];
-      s.glass = [Math.max(1, 110 * (1 - inOut(seg(hit, 0, 0.95)))), seg(t, 0.05, 0.17), 1.04, 0];
+      s.glass = [Math.max(1, 110 * (1 - inOut(seg(hit, 0, 0.95)))), seg(t, 0.05, 0.17), 1.04, glow(seg(hit, 0, 0.15))];
       leave(s, c, 540, CY);
       s.draw = () => {
         pen.save(); pen.translate(540, 300); pen.scale(1 - sq * 0.6, 1 + sq); pen.translate(-540, -300);
@@ -163,7 +166,7 @@
     turn(c) {
       const s = blank(c), t = c.t, at = c.hit.turn, once = spring(t - at, 1.05, 0.72), wind = c.last ? 0 : seg(t, c.D - 0.6, c.D), [x, y, inn] = grown(c, 540, KNOB);
       const angle = 2 * Math.PI * once - 0.16 * Math.sin(Math.PI * seg(t, at - 0.3, at)) - 0.2 * Math.sin(Math.PI * clamp(wind * 1.6)) + 0.9 * Math.PI * Math.pow(wind, 3.5);
-      s.spin = [540, KNOB, angle]; s.bodies = [[x, y, 190 * inn + 1, 190 * inn + 1, 200]]; s.glass = [1, seg(t, 0, 0.1), 1.04 + 0.05 * Math.sin(Math.PI * clamp(once)), 0];
+      s.spin = [540, KNOB, angle]; s.bodies = [[x, y, 190 * inn + 1, 190 * inn + 1, 200]]; s.glass = [1, seg(t, 0, 0.1), 1.04 + 0.05 * Math.sin(Math.PI * clamp(once)), glow(seg(t, at, at + 0.15))];
       s.box = [540, 860, 1080, 1000]; const come = outCubic(seg(t, 0.05, 0.45)); leave(s, c, 540, KNOB, 0.34);
       s.draw = () => {
         rise(c.word, 540, 310, fit(c.word, 800, 250), t);
@@ -210,7 +213,7 @@
         if ([0, 1, 2].some(k => bit(i, k) > 0 && step[k] <= 0)) continue;
         s.bodies.push([x + bit(i, 0) * 235 * step[0] * (1 - fly), y + (bit(i, 1) * 308 * step[1] + bit(i, 2) * 103 * step[2] + 10 * Math.sin(t * 2.2 + i * 1.7)) * (1 - fly), r, r, r]);
       }
-      s.glass = [70, seg(t, 0.1, 0.2), mix(1.32, 1.12, clamp(step[1])), 0]; s.box = [540, MID[1], 1080, Math.ceil(HALF[1] * 2)]; leave(s, c, 540, CY, 0.3);
+      s.glass = [70, seg(t, 0.1, 0.2), mix(1.32, 1.12, clamp(step[1])), glow(seg(t, c.hit.one, c.hit.one + 0.12))]; s.box = [540, MID[1], 1080, Math.ceil(HALF[1] * 2)]; leave(s, c, 540, CY, 0.3);
       s.draw = () => {
         const px = fit(c.word, 860, 215), y0 = CY - MID[1] + s.box[3] / 2; rise(c.word, 540, y0, px, t);
         [1, 2, 5].forEach((far, i) => { if (step[i] > 0) for (let k = [1, 2, 3][i]; k <= far; k++) for (const d of [-1, 1]) type(c.word, 540, y0 + d * 205 * mix(k - 1, k, step[i]), px, 1, clamp(step[i]), 0.36 * clamp(step[i])); });
@@ -221,7 +224,7 @@
     // Liquid of the next world rises in a glass, turns the letters over in colour, then runs over and fills the frame.
     level(c) {
       const s = blank(c), t = c.t, at = c.hit.rise, H = 230, up = outCubic(seg(t, at, at + 0.9)), over = c.last ? 0 : seg(t, c.D - 0.5, c.D - 0.03), [x, y, inn] = grown(c, 540, CY), k = ring(t - at - 0.55, 2.2, 4);
-      s.bodies = [[x, y, mix(60, 452, inn) * (1 - 0.012 * k), mix(60, H, inn) * (1 + 0.03 * k), 130]]; s.glass = [1, seg(t, 0, 0.1) * (1 - seg(over, 0.4, 0.8)), 1.03, 0];
+      s.bodies = [[x, y, mix(60, 452, inn) * (1 - 0.012 * k), mix(60, H, inn) * (1 + 0.03 * k), 130]]; s.glass = [1, seg(t, 0, 0.1) * (1 - (PLAIN ? seg(over, 0.2, 0.42) : seg(over, 0.4, 0.8))), 1.03, 0];
       s.pal1 = c.next; s.mute = 0; s.zoom1 = [540, CY, 1, c.n + 1]; const come = arrive(s, t, 0.05), gone = seg(t, c.D - 0.3, c.D - 0.06), top = MID[1] - HALF[1] - 60, low = MID[1] + HALF[1] + 60;
       if (over <= 0) s.flood = [mix(CY + H + 40, CY - H * 0.62, up) - 14 * k, 1]; else s.flood = [Math.min(mix(low, top, inOut(over)), mix(CY - H * 0.62, CY - H - 40, clamp(over * 2))), over < 0.45 ? 2 : 3, mix(low, top, inOut(over)), 0];
       s.ink = [s.ink[0] + 5 * gone, s.ink[1] * (1 - gone)];
@@ -252,7 +255,7 @@
       const letters = [...c.word], shown = Math.round(letters.length * seg(t, 0.35, send - 0.4)), px = fit(c.word, 610, 104), text = letters.slice(0, shown).join('');
       s.bodies = [[x, y, mix(60, 452, inn), mix(60, 104, inn) * (1 - 0.03 * sent), 104]]; s.glass = [1, seg(t, 0, 0.1), 1.02, 0];
       { const R = 72 * spring(t - 0.22, 2.4, 0.5) * (1 - 0.14 * sent) * (1 - (c.last ? 0 : inCubic(go))); s.lens = [mix(x, bx, clamp(inn)), y, R, R]; s.lensOpt = [Math.max(R, 1), R > 2 ? 1 : 0, 1.0, -10]; } s.lensLit = 0.35 + 1.4 * seg(t, send - 0.45, send - 0.25);
-      s.glass[1] *= 1 - (c.last ? 0 : go); leave(s, c, bx, CY, 0.36);
+      if (!PLAIN) s.glass[1] *= 1 - (c.last ? 0 : go); leave(s, c, bx, CY, 0.36);
       s.draw = () => {
         const left = 540 - 452 + 66, up = c.last ? 0 : go;
         pen.save(); pen.globalAlpha = 1 - up; set_(px); pen.textAlign = 'left'; pen.fillText(text, left, 300 + px * 0.34 - 90 * inCubic(up));
@@ -305,11 +308,11 @@
     countdown(c) {
       const s = blank(c), t = c.t, hits = [c.hit.three, c.hit.two, c.hit.one, c.hit.go], Y = CY + 70, k = hits.filter(h => t >= h).length - 1, since = t - hits[Math.max(0, k)], [x, y, inn] = grown(c, 540, Y);
       const go = seg(t, hits[3], c.D), R = 262 * inn * (1 + 0.03 * ring(since, 3, 7)) + (c.last ? 0 : COVER * 1.1 * Math.pow(go, 1.8)), tick = clamp((t - hits[0]) / (hits[3] - hits[0]));
-      s.bodies = [[x, y, R + 4, R + 4, R + 4, 58 * Math.min(1, inn)]]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; s.box = [540, CY, 1080, 1100];
+      s.bodies = [[x, y, R + 4, R + 4, R + 4, 58 * Math.min(1, inn)]]; s.glass = [1, seg(t, 0, 0.1), 1.0, glow(seg(go, 0, 0.1))]; s.box = [540, CY, 1080, 1100];
       if (!c.last && go > 0) { s.hole = [540, Y, R - 52]; s.wave = [540, Y, R, 40 * (1 - go)]; }
       s.draw = () => {
         rise(c.word, 540, 550 - 372, fit(c.word, 840, 170), t); if (go > 0) return;
-        const turn = 1 - tick; pen.save(); pen.lineWidth = 20; pen.lineCap = 'round'; pen.strokeStyle = '#fff'; pen.globalAlpha = seg(t, 0.2, 0.45); pen.beginPath(); pen.arc(x, y - CY + 550, Math.max(1, R - 25), -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, turn)); pen.stroke(); pen.restore();
+        const turn = 1 - tick; pen.save(); pen.lineWidth = 20; pen.lineCap = 'round'; pen.strokeStyle = PLAIN ? LIT : '#fff'; pen.globalAlpha = seg(t, 0.2, 0.45); pen.beginPath(); pen.arc(x, y - CY + 550, Math.max(1, R - 25), -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.001, turn)); pen.stroke(); pen.restore();
         const n = k < 0 ? 3 : 3 - k, u = k < 0 ? outCubic(seg(t, 0.12, 0.4)) : spring(since + 0.04, 2.6, 0.55); if (n > 0) type(String(n), x, y - CY + 550, 320, 0.6 + 0.4 * u, 0.6 + 0.4 * u, clamp(u * 1.5));
       };
       return s;
@@ -321,7 +324,7 @@
       const r = (190 * inn + 88 * (puffs[0] + puffs[1] + puffs[2])) * (1 + 0.05 * seg(t, burst - 0.2, burst)), wob = 0.05 * (ring(t - c.hit.one, 2.8, 4) + ring(t - c.hit.two, 2.8, 4) + ring(t - c.hit.three, 2.8, 4)), px = fit(c.word, 610, 240) * r / 470;
       if (t < burst || c.last) s.bodies = [[x, y, r * (1 + wob), r * (1 - wob), r]];
       else for (let i = 0; i < 9; i++) { const a = i * 2 * Math.PI / 9 + 0.5 * Math.sin(i * 7), far = r + (420 + 160 * Math.sin(i * 5)) * outCubic(gone), q = (30 + 16 * Math.sin(i * 3)) * (1 - gone); if (q > 9) s.bodies.push([x + Math.cos(a) * far, y + Math.sin(a) * far, q, q, 99]); }
-      s.glass = [1, seg(t, 0, 0.1), 1.05, 0]; s.box = [540, CY, 1080, 1080]; arrive(s, t, 0.08, 0.3);
+      s.glass = [1, seg(t, 0, 0.1), 1.05, glow(1)]; s.box = [540, CY, 1080, 1080]; arrive(s, t, 0.08, 0.3);
       if (!c.last && t >= burst) { s.hole = [540, CY, r * 0.92 + COVER * Math.pow(gone, 1.7)]; s.wave = [540, CY, s.hole[2], 90 * (1 - gone)]; }
       s.draw = () => { if (t < burst || c.last) type(c.word, 540, 540, px, 1 + wob, 1 - wob); };
       return s;
@@ -383,7 +386,7 @@
   // `at` of a scene: a place in the frame as shares of its width and height, for a way out that starts on something in the picture.
   const point = c => c.at ? [MID[0] + (c.at[0] * 2 - 1) * HALF[0], MID[1] + (c.at[1] * 2 - 1) * HALF[1]] : [540, CY];
   // The acts in acts/*.js. They get the tools of this file and return acts like the ones above.
-  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, TIP, SOLID, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled };
+  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, ON, PLAIN, glow, TIP, SOLID, cap, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled };
   for (const more of window.GESTURE_MORE || []) Object.assign(draw, more(TOOLS));
   // Where the hand was when a board ended ("touch" in acts.json): the next control grows from there.
   const TOUCH = Object.fromEntries(Object.entries(ACTS).filter(([, a]) => a.touch).map(([k, a]) => [k, a.touch]));
@@ -438,6 +441,7 @@
     uniform float mute;                     // 1: the next world has no words yet
     uniform sampler2D letters, logo;        // the sign: distance to its outline, order of the letter; its own colours
     uniform vec4 sign_;                     // the sign: shown, time since it began to grow, level of the liquid (y), light
+    uniform vec4 rest; uniform vec3 face, faceLit; // a plain film (rest.w 1): the colour of things at rest, of the type on them, of the type on them once lit
     uniform float own;                      // 1: the sign is filled with its own colours
     uniform vec3 liquid[5];
     const vec4 SIGN = vec4(540.0, 740.0, 1080.0, 800.0);
@@ -464,8 +468,13 @@
       float under = length(q + vec2(0.0, 256.0 * k)) - 330.0 * k, bite = 58.0 * k - length(q - vec2(132.0 * k, 0.0)), h = max(16.0 * k - abs(under - bite), 0.0);
       return max(max(under, bite) + h * h / (64.0 * k), q.x > 112.0 * k ? min(q.x - 74.0 * k, tip) : -1e4);
     }
+    float cap(vec2 p, int i) {               // a disc cut off by a level line: a dome, a bowl when turned over, a sun behind the horizon
+      vec2 v = p - a[i].xy; v.y *= a[i].z / a[i].w; vec2 q = vec2(length(v) - a[i].z, v.y - ak[i].z) + ar[i];
+      return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ar[i];
+    }
     float part(vec2 p, int i) {
       if (ak[i].x > 0.5 || ak[i].y != 0.0) p = a[i].xy + turned(p - a[i].xy, ak[i].y);
+      if (ak[i].x > 4.5) return cap(p, i);
       if (ak[i].x > 3.5) return heartOf((p - a[i].xy) / a[i].z) * a[i].z;
       if (ak[i].x > 2.5) return bubble(p, i);
       if (ak[i].x > 1.5) return outline((p - a[i].xy) / a[i].z) * a[i].z - ar[i];
@@ -487,6 +496,7 @@
     }
     // Sheets of paper lying on each other: bands of tone with a soft shadow at each edge. Or a picture that fills the frame.
     vec3 ground(vec3 pal[5], vec4 z, vec4 photo, sampler2D image, vec2 p) {
+      if (rest.w > 0.5 && photo.x < 0.5) return pal[0];
       p = z.xy + (p - z.xy) / z.z;
       if (photo.x > 0.5) {
         vec2 full = stage.zw * unit, uv = (p - stage.xy) / full; float frame = full.x / full.y;
@@ -501,6 +511,7 @@
     }
     vec2 open_;                              // how far the glass has bent this point: an opening and a liquid are not seen bent
     vec2 readAt;                             // the point of the words that was drawn last
+    float inside; vec3 faceNow;              // 1 while the inside of a thing is drawn: in a plain film the type on it has its own colour
     vec2 slip;                               // glass bends the ground far more than the words: how far the words lie from the bent point
     float word(vec2 p) {
       vec2 uv = (p - box.xy) / box.zw + 0.5;
@@ -511,8 +522,8 @@
     vec3 written(vec3 c, vec3 type, vec2 p, float soft, float keep) {
       readAt = p + slip; vec2 uv = (readAt - box.xy) / box.zw + 0.5;
       if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return c;
-      vec2 v = textureLod(text, uv, ink.x + soft).rg * ink.y * keep;
-      return mix(mix(c, tint, max(v.g - v.r, 0.0)), type, v.r);
+      vec3 v = textureLod(text, uv, ink.x + soft).rgb * ink.y * keep;
+      return mix(mix(c, tint, max(v.g - v.r, 0.0)), rest.w > 0.5 ? mix(mix(type, faceNow, inside), faceLit, clamp((v.r - v.b) / max(v.r, 0.01), 0.0, 1.0)) : type, v.r);
     }
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float rough(float x) { float i = floor(x), f = x - i; return mix(hash(vec2(i, 3.0)), hash(vec2(i + 1.0, 3.0)), f * f * (3.0 - 2.0 * f)) * 2.0 - 1.0; }
@@ -568,7 +579,7 @@
           float go = max(fa.w - 0.035 * float(k), 0.0), h1 = hash(id + 1.0), h2 = hash(id + 7.0), big = 1.0 + go * (k == 3 ? 0.35 : 0.5 + 1.2 * h1);
           vec2 out_ = vec2(cos(w), sin(w)), mid = fa.xy + out_ * r, now = mid + out_ * go * (k == 3 ? 900.0 : 380.0 + 700.0 * h2) + vec2(0.0, 3300.0 * go * go);
           vec2 b = mid + turned((p - now) / big, go * (h1 - 0.5) * 7.0); vec3 at_ = piece(b - fa.xy);
-          vec2 edge = abs(b - stage.xy) - full; if (at_.x == id.x && at_.y == id.y && max(edge.x, edge.y) < 0.0) { vec3 c = written(ground(pal0, zoom0, photo0, image0, b), pal0[4], b, 0.0, 1.0) * (1.0 + (h2 - 0.6) * min(go * 5.0, 0.6)); return vec4(c + 0.7 * exp(-at_.z * at_.z / 7.0), 1.0); }
+          vec2 edge = abs(b - stage.xy) - full; if (at_.x == id.x && at_.y == id.y && max(edge.x, edge.y) < 0.0) { vec3 c = written(ground(pal0, zoom0, photo0, image0, b), pal0[4], b, 0.0, 1.0) * (1.0 + (h2 - 0.6) * (rest.w > 0.5 ? 0.6 : 1.0) * min(go * 5.0, 0.6)); return vec4(c + 0.7 * exp(-at_.z * at_.z / 7.0), 1.0); }
         }
         m = 1.0;
       }
@@ -588,10 +599,10 @@
       {    // a card turned over: fa = angle, size
         float co = cos(fa.x), si = sin(fa.x), F = 2300.0; vec2 v = (p - stage.xy) / fa.y; float X = v.x * F / (co * F - v.x * si), k = 1.0 + X * si / F; vec2 b = vec2(X, v.y * k);
         bool behind = co < 0.0; float e = k > 0.0 ? body(b, vec4(0.0, 0.0, full), 90.0 * smoothstep(1.0, 0.95, fa.y)) : 1e4;
-        vec3 base = ground(pal1, zoom1, photo1, image1, p) * 0.30; base *= 1.0 - 0.5 * exp(-max(e, 0.0) / 60.0);
+        vec3 base = ground(pal1, zoom1, photo1, image1, p) * (rest.w > 0.5 ? 1.0 : 0.30); base *= 1.0 - (rest.w > 0.5 ? 0.3 : 0.5) * exp(-max(e, 0.0) / 60.0);
         vec2 b2 = stage.xy + vec2(behind ? -b.x : b.x, b.y);
         vec3 c = behind ? written(ground(pal1, zoom1, photo1, image1, b2), pal1[4], b2, 0.0, 1.0) : written(ground(pal0, zoom0, photo0, image0, b2), pal0[4], b2, 0.0, 1.0);
-        float face = abs(co); c = c * (0.55 + 0.45 * face) + 0.30 * exp(-pow((v.x + v.y * 0.35 - 1500.0 * (co - 0.1)) / 170.0, 2.0)) * si * si;   // a streak of light runs over it as it turns
+        float face = abs(co); c = c * mix(rest.w > 0.5 ? 0.84 : 0.55, 1.0, face) + 0.30 * exp(-pow((v.x + v.y * 0.35 - 1500.0 * (co - 0.1)) / 170.0, 2.0)) * si * si;   // a streak of light runs over it as it turns
         return vec4(mix(c + 0.45 * exp(-e * e / 9.0) * smoothstep(1.0, 0.97, fa.y), base, smoothstep(-1.2, 1.2, e)), 1.0);
       }
       #endif
@@ -644,8 +655,10 @@
         float e = length(h - hole3.xy) - hole3.z;
         if (e < 0.0) c = mix(c, c * c * 0.7, 0.55 * exp(e / 30.0));
         c += 0.40 * exp(-e * e / 9.0);
+        if (rest.w > 0.5) c = mix(c, tint, smoothstep(1.5, -1.5, e) * smoothstep(-1.5, 1.5, e + min(hole3.z * 0.6, 150.0)));   // white opens on white: a ring of colour carries the change
       }
       if (flood4.y > 0.5 && flood4.y < 2.5) { float e = h.y - flood4.x - swash(h.x); c += 0.45 * exp(-e * e / 10.0) * step(bodies(h), 0.0); }
+      if (rest.w > 0.5 && flood4.y > 1.5) { float e = h.y - flood4.z - 2.2 * swash(h.x); c = mix(c, tint, smoothstep(-1.5, 1.5, e) * smoothstep(620.0, 617.0, e)); }   // and it runs over the frame as a band
       if (lift < 9e3) c += 0.35 * exp(-lift * lift / 8.0);
       #if FX == 5
       { float l5 = length(p - fa.xy) - fa.z; c *= mix(1.0, 0.055 + 0.945 * smoothstep(46.0, -46.0, l5) * (1.0 + 0.22 * exp(-pow((l5 + 40.0) / 44.0, 2.0))), fa.w); }   // a lamp in the dark
@@ -682,7 +695,8 @@
       float d = bodies(p), under = bodies(p - vec2(0.0, 26.0));
       if (d > 220.0 && under > 220.0) return c;
       vec2 e = vec2(1.5, 0.0), n = normalize(vec2(bodies(p + e.xy) - bodies(p - e.xy), bodies(p + e.yx) - bodies(p - e.yx)) + 1e-5);
-      float fall = 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0);
+      float near_ = smoothstep(220.0, 110.0, d);   // both fade out before they are cut off
+      float fall = near_ * 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0); if (rest.w > 0.5) fall *= 0.7;
       float print = word(readAt); vec2 out_ = open_;
       c = mix(c, c * c * 0.55, shown * fall * smoothstep(-1.0, 1.0, d) * (1.0 - 0.75 * print));
       if (sign && sign_.w > 0.0) {
@@ -700,17 +714,19 @@
       }
       if (sign) { mid = a[0].xy; band = 30.0; tall = 1.0; } else { mid /= sum; band /= sum; tall /= sum; if (glass.x >= 1.5) lit = max(lit, warm / sum); }   // the neck between two lit bodies is lit too
       if (d > -1.0 && halo > 0.0) {   // a lit body lights the paper round it: light is added on a dark ground, a pale one takes its colour; the words stay clean
-        vec3 near = mix(c, tint * 1.08, 0.22 * min(halo, 2.0) * shown * (1.0 - print)); c = mix(max(near, c), near, smoothstep(0.5, 0.85, dot(c, vec3(0.3, 0.6, 0.1))));
+        vec3 near = mix(c, tint * 1.08, 0.22 * near_ * min(halo, 2.0) * shown * (1.0 - print)); c = mix(max(near, c), near, smoothstep(0.5, 0.85, dot(c, vec3(0.3, 0.6, 0.1))));
       }
       if (d > 1.0) return c;
       if (top >= 0 && count > 1) n = normalize(vec2(part(p + e.xy, top) - part(p - e.xy, top), part(p + e.yx, top) - part(p - e.yx, top)) + 1e-5); else own_ = d;   // a body that lies under another keeps its own shape
       float mask = d; d = own_;
-      vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g;
+      if (rest.w > 0.5 && flood4.y > 0.5 && flood4.y < 2.5) lit = max(lit, 1.9 * smoothstep(-1.5, 1.5, p.y - flood4.x - swash(p.x)));   // in a plain film the liquid is the colour itself
+      vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g; inside = 1.0; faceNow = sign ? pal0[4] : mix(face, faceLit, smoothstep(0.35, 0.6, lit)); if (milk > 0.6) faceNow = rest.rgb;
       for (int i = 0; i < 3; i++) { vec2 b = bend(p, mid, n, d, band, glass.z, 0.93 + 0.07 * float(i)); slip = pg - b; open_ = out_ + p - b; g[i] = world(b, next)[i]; }
-      slip = outer; open_ = out_; print = word(readAt);
+      slip = outer; open_ = out_; inside = 0.0; print = word(readAt);
       float high = clamp((p.y - mid.y) / tall, -1.0, 1.0);
       vec3 lamp = tint * (1.04 - 0.22 * high) * (0.90 + 0.18 * dot(g, vec3(0.3, 0.6, 0.1))) + 0.10 * pow(max(-high, 0.0), 2.0);   // light from inside: brighter at the top, the world still shines through
-      g = mix(mix(g, vec3(1.0), 0.07), lamp, min(0.85 * lit, 0.95) * (1.0 - print));
+      if (rest.w > 0.5) g = sign ? g * 0.86 : mix(g, rest.rgb * (1.10 - 0.34 * high) + 0.05 * pow(max(-high, 0.0), 2.0), 1.0 - print);
+      g = mix(mix(g, vec3(1.0), rest.w > 0.5 ? 0.0 : 0.07), lamp, min(0.85 * lit, 0.95) * (1.0 - print));
       if (milk > 0.0) g = mix(g, vec3(0.99 - 0.09 * max(high, 0.0)), milk * (1.0 - print * step(0.8, milk)));   // solid white: a knob
       if (sign) { float full = poured(p, 1.5); g = mix(g + 0.05, liquidAt(p), full); g += vec3(0.9) * full * exp(-pow((p.y - sign_.z - swash(p.x)) / 7.0, 2.0)); }
       if (!sign) g += 0.055 * pow(max(-high, 0.0), 2.0) * (1.0 - g);   // sheen of the upper half
@@ -731,21 +747,22 @@
       }
       if (lensOpt.y > 0.0) c *= 1.0 - 0.34 * lensOpt.y * exp(-max(body(p - vec2(0.0, 22.0), lens, lensOpt.x), 0.0) / 30.0) * smoothstep(-1.0, 1.0, d) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat);
       if (d < 1.0) {
+        if (rest.w > 0.5 && milk <= 0.0) g = mix(g, rest.rgb, 0.55 * exp(-d * d / 14.0));   // a clear lens on a plain ground needs a dark rim
         g = mix(mix(g, vec3(1.0), 0.05), tint, 0.5 * clamp(lensLit, 0.0, 1.9) * (1.0 - word(readAt)));
-        if (milk > 0.0) { float low = clamp((p.y - lens.y) / lens.w, 0.0, 1.0); g = mix(g, vec3(0.99 - 0.09 * low), milk * (1.0 - word(readAt) * step(0.8, milk))); }   // white: a knob (0.95) or a fingertip (0.5)
+        if (milk > 0.0) { float low = clamp((p.y - lens.y) / lens.w, 0.0, 1.0); g = mix(g, vec3(0.99 - 0.09 * low), milk * (1.0 - word(readAt) * step(0.8, milk))); if (rest.w > 0.5 && milk < 0.8) g = mix(g, rest.rgb, 0.42); }   // white: a knob (0.95) or a fingertip (0.5)
         c = mix(c, g + light(n, d) * (milk > 0.0 ? 0.6 : 1.1), lensOpt.y * smoothstep(1.0, -1.0, d) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat));
       }
       frag = vec4(mix(c, vec3(1.0), flash) * weight, 1.0);
     }`;
   // Average of the sub-frames, with a fixed dither against banding.
   const OUT = `#version 300 es
-    precision highp float; out vec4 frag; uniform sampler2D sum; uniform vec3 size;   // size: drawn width, height, number of the frame
+    precision highp float; out vec4 frag; uniform sampler2D sum; uniform float plain; uniform vec3 size;   // size: drawn width, height, number of the frame
     float grain(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
     void main() { vec3 c = texelFetch(sum, ivec2(gl_FragCoord.xy), 0).rgb;
       // One lamp over the whole film, from the upper left, and a little grain.
       vec2 v = gl_FragCoord.xy / size.xy - 0.5; float lamp = dot(v, normalize(vec2(-0.55, 0.83)));
-      c *= 1.0 + 0.13 * lamp - 0.20 * dot(v, v);
-      float g = grain(floor(gl_FragCoord.xy * 1080.0 / min(size.x, size.y) / 1.5) + 17.0 * mod(size.z, 97.0)) - 0.5; c += g * 0.022 * (0.4 + c * (1.0 - c) * 2.4);
+      if (plain < 0.5) c *= 1.0 + 0.13 * lamp - 0.20 * dot(v, v);
+      float g = grain(floor(gl_FragCoord.xy * 1080.0 / min(size.x, size.y) / 1.5) + 17.0 * mod(size.z, 97.0)) - 0.5; c += (1.0 - plain) * g * 0.022 * (0.4 + c * (1.0 - c) * 2.4);
       float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); frag = vec4(c + (n - 0.5) / 255.0, 1.0); }`;
   const build = source => {
     const program = gl.createProgram();
@@ -863,8 +880,9 @@
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, words);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.uniform3fv(at('liquid'), FILM.liquid.flatMap(rgb));
-    set('time', t); set('weight', weight); set('unit', FW / W / K); set('stage', [...MID, W, H]); set('tint', rgb(s.tint)); set('sign_', s.sign); set('own', FILM.own ? 1 : 0);
+    set('time', t); set('weight', weight); set('unit', FW / W / K); set('stage', [...MID, W, H]); set('tint', rgb(PLAIN && s.tint === '#ffffff' ? s.accent : s.tint)); set('rest', PLAIN ? [...rgb(PLAIN.rest), 1] : [0, 0, 0, 0]); set('face', rgb(PLAIN ? PLAIN.face : '#ffffff')); set('faceLit', rgb(PLAIN ? PLAIN.lit[s.accent] ?? '#ffffff' : '#ffffff')); set('sign_', s.sign); set('own', FILM.own ? 1 : 0);
     set('hole3', [...s.hole, 0]); set('flood4', [...s.flood, 0, 0].slice(0, 4));
+    if (PLAIN && s.tint === '#ffffff') s.glass[3] = Math.min(1.9, s.glass[3] * 4.6);   // where a colourful film turns the lamp white, a plain one turns the colour on
     for (const name of ['card', 'split', 'lensLit', 'zoom0', 'zoom1', 'wave', 'box', 'ink', 'glass', 'lens', 'lensOpt', 'spin', 'blade', 'mute']) set(name, s[name]);
     set('eat', s.eat); set('flash', s.flash); set('jag', s.jag); set('fa', s.fa);
     const line = s.poly.slice(0, 12); gl.uniform1i(at('polys'), line.length); if (line.length) gl.uniform2fv(at('poly'), line.flat());
@@ -881,7 +899,7 @@
     const b = boards.findLast(x => t + 1e-6 >= x.start) || boards[0], n = BLUR * (b.act === 'turn' ? 3 : 1);   // the whole frame turns: fewer would show as steps
     for (let i = 0; i < n; i++) pass(clamp(t + (i / n - 0.5) * SHUTTER, b.start, b.start + b.D - 1e-4), 1 / n);
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.useProgram(out); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(gl.getUniformLocation(out, 'sum'), 5); gl.uniform3f(gl.getUniformLocation(out, 'size'), W, H, Math.round(t * FPS)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
+    gl.useProgram(out); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(gl.getUniformLocation(out, 'sum'), 5); gl.uniform1f(gl.getUniformLocation(out, 'plain'), PLAIN ? 1 : 0); gl.uniform3f(gl.getUniformLocation(out, 'size'), W, H, Math.round(t * FPS)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   }
 
   let loaded = false; const FROM = Number(query.get('from') || 0);   // a part of the film rendered on its own starts here
