@@ -502,10 +502,11 @@
       if (ak[i].x > 0.5) { vec2 v = p - a[i].xy; return (v.y < 0.0 ? abs(length(v) - a[i].z) : length(vec2(abs(v.x) - a[i].z, max(v.y - (v.x > 0.0 ? ak[i].z : ak[i].w), 0.0)))) - ar[i]; }
       float d = body(p, a[i], ar[i]); return ah[i] == 0.0 ? d : abs(d + ah[i] * 0.5) - ah[i] * 0.5; }
     float rimOf(int i) { return ak[i].x > 2.5 && ak[i].x < 3.5 ? 28.0 * a[i].w / 100.0 : ak[i].x > 1.5 ? min(46.0, a[i].z * 0.24) : ak[i].x > 0.5 ? ar[i] * 0.8 : ah[i] != 0.0 ? ah[i] * 0.42 : min(58.0, min(a[i].z, a[i].w) * 0.28); }
+    float begun;                             // the shadow of the sign comes softly, not letter by letter with an edge
     float letter(vec2 p) {
-      vec2 v = textureLod(letters, clamp((p - SIGN.xy) / SIGN.zw + 0.5, 0.002, 0.998), 0.0).rg;
+      vec3 v = textureLod(letters, clamp((p - SIGN.xy) / SIGN.zw + 0.5, 0.002, 0.998), 0.0).rgb; begun = smoothstep(0.02, 0.36, sign_.y - v.b * 0.075);
       float u = max(sign_.y - v.g * 0.075, 0.0);     // each letter swells from its own bones, with one small overshoot
-      return v.r + 46.0 * exp(-7.0 * u) * cos(9.0 * u) + 130.0 * exp(-24.0 * u);   // the last term keeps a letter that has not begun from casting a shadow
+      return v.r + 46.0 * exp(-7.0 * u) * cos(9.0 * u);
     }
     int top;                                 // where bodies do not melt: the uppermost one under this point
     float bodies(vec2 p, int from, int to) {
@@ -723,7 +724,7 @@
       bool sign = sign_.x > 0.0;
       n = normalize(n);
       float near_ = smoothstep(220.0, 110.0, d);   // both fade out before they are cut off
-      float fall = near_ * 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0); if (rest.w > 0.5) fall *= 0.7;
+      float fall = near_ * 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0); if (rest.w > 0.5) fall *= 0.7; if (sign) { letter(p); fall *= begun; }
       float print = word(readAt); vec2 out_ = open_;
       c = mix(c, c * c * 0.55, shown * fall * smoothstep(-1.0, 1.0, d) * (1.0 - 0.75 * print));
       if (sign && sign_.w > 0.0) {
@@ -882,9 +883,15 @@
       return g;
     };
     const o2 = field(true), i2 = field(false), raw = new Float32Array(SW * SH).map((_, i) => Math.sqrt(o2[i]) - Math.sqrt(i2[i])), data = new Float32Array(SW * SH * 4);
+    let soft = order;   // away from the letters the order runs over smoothly, so that no shadow is cut off where the next letter begins
+    for (let turn = 0; turn < 4; turn++) {
+      const next = new Float32Array(SW * SH), [step, len, across, rows] = turn % 2 ? [SW, SH, 1, SW] : [1, SW, SW, SH], R = 48;
+      for (let l = 0; l < rows; l++) { const o = l * across, v = q => soft[o + clamp(q, 0, len - 1) * step]; let sum = 0; for (let q = -R; q <= R; q++) sum += v(q); for (let q = 0; q < len; q++) { next[o + q * step] = sum / (2 * R + 1); sum += v(q + R + 1) - v(q - R); } }
+      soft = next;
+    }
     for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) {   // smoothed a little, or the bones of the letters would crease the glass
       let s = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) s += raw[clamp(j + dy, 0, SH - 1) * SW + clamp(i + dx, 0, SW - 1)];
-      const o = (j * SW + i) * 4; data[o] = s / 25; data[o + 1] = order[j * SW + i];
+      const o = (j * SW + i) * 4; data[o] = s / 25; data[o + 1] = mix(order[j * SW + i], soft[j * SW + i], clamp(s / 25 / 7)); data[o + 2] = soft[j * SW + i];
     }
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sign); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, SW, SH, 0, gl.RGBA, gl.FLOAT, data);
     gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, logo); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
