@@ -1,6 +1,6 @@
 # The idea room
 
-How to find an idea when there is none, how to combine what is there, how to step aside and look again, and how to test an idea on someone who does not know what you meant. For FrameMotion's [stage 1](reel-workflow.md#stage-1-idea-and-look-one-package), the three directions of a [discovery talk](discovery.md) and the concepts after [the research of a song](song-and-artist.md). When Creative Studio leads, its idea method gives the directions; the cards, the look from the side and the blind test here still serve them.
+How to find an idea when there is none, how to combine what is there, how to step aside and look again, and how to test an idea on someone who does not know what you meant. For FrameMotion's [stage 1](reel-workflow.md#stage-1-idea-and-look-one-package), the three directions of a [discovery talk](discovery.md) and the concepts after [the research of a song](song-and-artist.md). When Creative Studio leads, its idea method gives the directions; use its decision without opening a second idea round.
 
 **Skip it** for an exact brief, an approved concept or a correction. The user's own idea is built, with at most one other view of it as an offer.
 
@@ -20,10 +20,10 @@ For someone who finds it hard to invent and easy to combine, this is the way in.
 
 ```bash
 python3 assets/idea-room/ideas.py deal --part "the bell over the door" --part "the first tram at 4:50" \
-  --part "a paper bag with a grease stain" --part "starter from 1987" --cards 10 --seed 1
+  --part "a paper bag with a grease stain" --part "starter from 1987" --cards 10
 ```
 
-Each card puts two parts under one operation, one drawing hand (an engine) and one rule. Most are nonsense; that is their job. Take the three that made you **see a picture**, finish them into a sentence with a change in it ("X happens, so Y is different, because Z"), and bin the rest. Swap hand and rule freely. Show the user about six finished ones as short lines and ask: "Which two would you put together?" Their mixture is usually better than any card. Another seed is another hand of cards.
+Each card puts two parts under one operation, one drawing hand (an engine) and one rule. Most are nonsense; that is their job. Take the three that made you **see a picture**, finish them into a sentence with a change in it ("X happens, so Y is different, because Z"), and bin the rest. Swap hand and rule freely. Show the user about six finished ones as short lines and ask: "Which two would you put together?" Their mixture is usually better than any card. Keep the printed seed privately. Use `--seed N` to replay the draw.
 
 Without a shell: write the parts in two columns, draw a line at random, and put between them one verb: *becomes, hides, replaces, obeys, follows, is made of, is missing from, does the work of*.
 
@@ -45,7 +45,7 @@ Borrow **ordinary people**, not famous directors: "think like a great creative" 
 
 ## 5. Step aside
 
-Three moments: **after the idea is chosen, after the key frames, after the preview.** Stop building for a minute. Put away what you have made, take only the brief (who, what they should remember, what must be on screen) and answer: *if I started today, knowing only this, what would I make?* Write one paragraph before looking back. With a fresh helper in the host, give it the brief alone, without your idea, and let it write the paragraph.
+Three moments: **after the idea is chosen, after the key frames, after the preview.** Stop building for a minute. Put away what you have made, take only the brief (who, what they should remember, what must be on screen) and answer: *if I started today, knowing only this, what would I make?* Write one paragraph before looking back. On open work, use the existing two-state test once for the lead idea. Privately predict one misreading. Which transformation rules it out? If neither state shows it, let a real constraint change what moves or what stays still. Preserve intended ambiguity.
 
 Then compare the two with the names taken off:
 
@@ -66,16 +66,16 @@ python3 assets/idea-room/ideas.py tally blind answers.json          # the reader
 
 Before the packets go out, do the **swap test** yourself: put a competitor's name and logo (for a song, another artist) in place of this one. If the film still works, the idea belongs to nobody. Go back to the parts and let something only this client has cause the event.
 
-Two packets come out in opposite orders, because readers, people and models alike, favour a place in the list. Give each to **a different reader who has not seen this conversation**: a person first of all, else two fresh helpers of the host. The key stays with you.
+Default to a labelled self-check. Never tally it. When unbriefed people are available locally, or isolated readers are already assigned after explicit team choice and crew cost approval, give each a single packet alone. Inspect the text for hints. Keep the key, brief, project, other answers and filenames private. Every idea changes position and letter. Retell each one before suggesting changes. One answer per packet, with its ticket. A null choice or repeated card leaves preference open.
 
 | Answer | What it decides |
 | --- | --- |
 | *Retell* | They tell another story than yours: the idea is not on screen yet, it is in your explanation |
-| *Remember tomorrow* | The strongest signal; both packets should agree |
+| *Stands out now* | Compare the event with the retelling before trusting agreement |
 | *Seen before, fits anyone* | Back to the parts: something only this client has must cause the event |
 | *Lost* | One thing too many; take out the one you are proudest of |
 
-The test finds weak ideas. It does not choose the best: a model as a reader prefers what is smooth and familiar, so an idea remembered by one and misread by another can be the one worth saving. You recommend and the user decides. No second reader available: read the packet yourself after other work, and say that it was not blind.
+The test finds weak ideas. It does not choose the best: a model as a reader prefers what is smooth and familiar, so an idea remembered by one and misread by another can be the one worth saving. You recommend and the user decides. One reader gives one opinion.
 
 ## 7. What the user sees
 

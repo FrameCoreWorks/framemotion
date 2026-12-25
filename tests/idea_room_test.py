@@ -1,9 +1,12 @@
 """The idea room: repeatable cards from the user's own parts, blind packets that give nothing away, and a tally that sees a biased list."""
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1] / 'plugins/framemotion' / 'skills/framemotion'
 spec = importlib.util.spec_from_file_location('ideas', SKILL / 'assets/idea-room/ideas.py')
@@ -35,7 +38,7 @@ class IdeaRoomTest(unittest.TestCase):
             for word in ('The Bell', 'Tramline', 'Classic', 'secret', 'obvious'):
                 self.assertNotIn(word, a + b)
             key = json.loads(Path(d, 'key.json').read_text())
-            self.assertEqual(list(key['key']['a'].values()), list(key['key']['b'].values())[::-1])
+            self.assertTrue(all(x != y for x, y in zip(key['key']['a'].values(), key['key']['b'].values())))
             self.assertEqual(key['obvious'], ['z'])
             for i in SET:
                 self.assertIn(i['happens'], a)
@@ -55,12 +58,48 @@ class IdeaRoomTest(unittest.TestCase):
         biased = ideas.tally(key, [{'packet': 'a', 'remember': 'A'}, {'packet': 'b', 'remember': 'A'}])
         self.assertIn('same place', biased['notes'][0])
         middle = ideas.tally(key, [{'packet': 'a', 'remember': 'B'}, {'packet': 'b', 'remember': 'B'}])
-        self.assertEqual(middle['notes'], [])       # the middle of three is the same idea in both packets
+        self.assertIn('same place', middle['notes'][0])  # old keys still warn
         obvious = ideas.tally(key, [{'packet': 'a', 'remember': 'C'}, {'packet': 'b', 'remember': 'A'}])
         self.assertIn('obvious', ' '.join(obvious['notes']))
         self.assertIn('Only one packet', ideas.tally(key, [{'packet': 'a', 'remember': 'A'}])['notes'][0])
         with self.assertRaises(ValueError):
             ideas.tally(key, [{'packet': 'a', 'remember': 'D'}])
+
+    def test_fresh_draws_print_replayable_seeds_including_zero(self):
+        def draw(*extra):
+            with contextlib.redirect_stdout(io.StringIO()) as stream:
+                self.assertEqual(ideas.main(['deal', '--part', 'a', '--part', 'b', '--part', 'c', *extra]), 0)
+                return stream.getvalue()
+        with patch.object(ideas.random.SystemRandom, 'randrange', side_effect=[0, 17]):
+            first, other = draw(), draw()
+            self.assertEqual(first, draw('--seed', '0'))
+            self.assertEqual(other, draw('--seed', '17'))
+            self.assertNotEqual(first.splitlines()[4], other.splitlines()[4])
+
+    def test_all_lengths_rotate_preserve_suggestions_and_allow_no_choice(self):
+        for n in range(2, 13):
+            with tempfile.TemporaryDirectory() as d:
+                ideas.blind([{'id': str(i), 'happens': 'same'} for i in range(n)], d, 23)
+                key = json.loads(Path(d, 'key.json').read_text())
+                a, b = key['key'].values()
+                self.assertTrue(all(a[k] != b[k] for k in a))
+                middle = list(a)[n // 2]
+                answers = [dict(packet=k, ticket=key['tickets'][k], remember=middle, retell=dict.fromkeys(a, 'unclear'), missing='show the rim') for k in 'ab']
+                tally = ideas.tally(key, answers)
+                self.assertIn('Repeated cards', str(tally['notes']))
+                self.assertEqual(max(row['remember'] for row in tally['ideas'].values()), 1)
+                self.assertEqual(tally['ideas'][b[middle]]['suggestions'], ['show the rim'])
+                with self.assertRaises(ValueError):
+                    ideas.tally(key, [dict(answers[0], ticket='old')])
+                answers[1]['remember'] = None
+                self.assertIn('insufficient', str(ideas.tally(key, answers)['notes']))
+                with self.assertRaises(ValueError):
+                    ideas.tally(key, [answers[0]] * 2)
+                with self.assertRaises(ValueError):
+                    ideas.tally(key, [dict(answers[0], retell={})])
+                for bad in ({'seen': [None]}, {'retell': None}, {'retell': dict.fromkeys(a, '...')}):
+                    with self.assertRaises(ValueError):
+                        ideas.tally(key, [{**answers[0], **bad}])
 
     def test_the_skill_leads_to_it(self):
         for file in ('SKILL.md', 'references/discovery.md', 'references/reel-workflow.md', 'references/song-and-artist.md'):
