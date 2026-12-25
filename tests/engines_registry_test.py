@@ -124,8 +124,8 @@ class EnginesRegistryTest(unittest.TestCase):
                 self.assertEqual(re.findall(r'new Worker\(([^,]*),', text), ['fileURLToPath(import.meta.url)'])
                 text = text.replace('new Worker(', 'same_file_worker(')
             if path.relative_to(ENGINES).as_posix() in {'kit/compose.mjs', 'kit/phone-copy.mjs'}:
-                # The film joiner and the phone copy run in Node and start only ffmpeg, with an argument list (no shell).
-                self.assertEqual(re.findall(r"spawnSync\(([^,]*),", text), ["'ffmpeg'"])
+                # The film joiner and the phone copy run in Node and start only ffmpeg and its ffprobe, with an argument list (no shell).
+                self.assertEqual(re.findall(r"spawnSync\(([^,]*),", text), ["'ffmpeg'", "'ffprobe'"] if path.name == 'compose.mjs' else ["'ffmpeg'"])
                 self.assertNotIn('shell', text)
                 text = text.replace("import {spawnSync} from 'node:child_process';", '')
             self.assertIsNone(bad.search(text), f'{path.relative_to(ENGINES)} reaches the network or a process')

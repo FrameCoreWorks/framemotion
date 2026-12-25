@@ -135,7 +135,7 @@ def load(path):
     if not 96 <= bpm <= 132:
         raise FilmError(f'bpm {bpm:g}: the gestures need 96 to 132; count a slower or faster track in double or half time')
     fps = raw.get('fps', 60)
-    if fps not in (24, 25, 30, 50, 60):
+    if not isinstance(fps, int) or not 24 <= fps <= 60:
         raise FilmError(f'fps {fps!r}: 60 for the gestures alone; 24, 25, 30 or 50 to match the footage they are cut with')
     file = lambda name: name if pathlib.Path(name).is_absolute() else str(path.parent / name)
 

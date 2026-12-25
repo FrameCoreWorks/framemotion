@@ -149,7 +149,7 @@ The word is large at the moment of the gesture or right after it. Letters cut by
 
 ## The film
 
-- **60 frames a second** for gestures and type; with 25 fps footage behind them 50, so that the footage stays even ([why](../assets/gesture-kit/README.md#the-frame-rate)).
+- **60 frames a second** for gestures and type; with 25 fps footage behind them 50, so that the footage stays even ([why](../assets/gesture-kit/README.md#the-frame-rate), and [how the rate of a film is chosen](frame-rate.md)).
 - **About two seconds a word, on the beat**: every touch falls on a beat, and the kit counts a longer word or line longer.
 - **The ending pays off the whole film** (`sign`): the music leaves for one beat, the name or logo grows in clear, empty glass, and then the colours the viewer has just been through are poured into it. An end card that only appears throws the build-up away.
 - **A sliced price must still read as that price**: the kit's halves slip little on purpose; look at the frames after a `cut` with digits.

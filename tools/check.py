@@ -82,6 +82,8 @@ def main():
     recorded = re.findall(r'This copy SHA-256: `([0-9a-f]{64})`', (sync / 'README.md').read_text())
     require(recorded and hashlib.sha256((sync / 'ctc_align.py').read_bytes()).hexdigest() == recorded[0],
             'ctc_align.py copy differs from its recorded hash (FrameCut owns the file)')
+    require(hashlib.sha256((sync / 'frame_rate.py').read_bytes()).hexdigest() == recorded[-1],
+            'frame_rate.py copy differs from its recorded hash (FrameCut owns the file)')
     # Motion library: full upstream copies must stay byte-identical and never register a second skill.
     LIBRARY = PLUGIN / 'skills/framemotion/assets/library'
     require(not any(LIBRARY.rglob('SKILL.md')), 'A SKILL.md inside the motion library would register a second skill')

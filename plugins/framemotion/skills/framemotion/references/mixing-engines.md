@@ -22,7 +22,7 @@ Ask it for every reel, before the storyboard is fixed: *would one beat be strong
      --format 9:16 --seconds 3,4,4,2.5 --look "#f4efe4,#1b1a22,#d7262b" --out plan.json
    ```
 
-   It gives an engine per beat with at most three media (`--looks`), prefers engines that take the film's colours and frame, marks where the medium changes and writes a draft plan. It ranks words, not pictures: swap freely, and build a beat yourself when none fits ([own engine](own-engine.md)); a finished MP4 or picture of any origin (HyperFrames, Remotion, Blender) is a scene too: `"clip": "beat.mp4"` or `"image": "still.png"`.
+   It gives an engine per beat with at most three media (`--looks`), prefers engines that take the film's colours and frame, marks where the medium changes, chooses the frame rate and says why (tell the user, [frame rate](frame-rate.md)) and writes a draft plan. It ranks words, not pictures: swap freely, and build a beat yourself when none fits ([own engine](own-engine.md)); a finished MP4 or picture of any origin (HyperFrames, Remotion, Blender) is a scene too: `"clip": "beat.mp4"` or `"image": "still.png"`.
 3. **Fill in** each scene's `params` (`menu.py show <id>`: words, values), its `start` inside the engine's own film, and the seams.
 4. **Sheet.** `node kit/compose.mjs plan.json --sheet seams.png` draws three moments of every scene and five of every cut, and prints a `Cohesion:` line for what still falls apart. Look at it, fix, repeat. This takes a minute or two; the film takes much longer.
 5. **Film.** `node kit/compose.mjs plan.json --out film.mp4`, then the usual frame review.
