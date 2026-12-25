@@ -1,0 +1,23 @@
+{
+  "about": "An order from a phone: thirteen things a finger does, one after another. Polish words, plain white.",
+  "size": "9:16",
+  "bpm": 126,
+  "key": "G major",
+  "plain": true,
+  "boards": [
+    {"act": "notify", "word": "Świeża kawa", "sub": "Palona dziś rano"},
+    {"act": "slide", "word": "Zamów."},
+    {"act": "add", "word": "Dla dwojga."},
+    {"act": "tune", "word": "Po swojemu."},
+    {"act": "drag", "word": "Ciastko", "sub": "koszyk"},
+    {"act": "hold", "word": "To ja."},
+    {"act": "pay", "word": "Zapłać.", "sub": "38 zł"},
+    {"act": "load", "word": "Robi się."},
+    {"act": "chat", "word": "Już gotowe?", "to": "Czeka!"},
+    {"act": "refresh", "word": "Jeszcze raz."},
+    {"act": "send", "word": "Podeślij."},
+    {"act": "like", "word": "Pyszna."},
+    {"act": "rate", "word": "Pięć gwiazdek.", "sub": "od 1 200 osób"},
+    {"act": "sign", "word": "Kawa\nobok", "sub": "Zawsze po drodze."}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "about": "People: a call, a voice, a vote and a signature. Thirteen acts on plain white. Polish words.",
+  "size": "9:16",
+  "bpm": 122,
+  "key": "A minor",
+  "plain": true,
+  "boards": [
+    {"act": "call", "word": "Zadzwoń.", "sub": "Halo?"},
+    {"act": "voice", "word": "Powiedz to."},
+    {"act": "poll", "word": "Góry", "to": "Morze"},
+    {"act": "route", "word": "Już jedzie."},
+    {"act": "glasses", "word": "Wyraźnie."},
+    {"act": "paint", "word": "Odśwież."},
+    {"act": "mend", "word": "Naprawimy."},
+    {"act": "mute", "word": "Cisza."},
+    {"act": "polaroid", "word": "Wspomnienie"},
+    {"act": "signature", "word": "Podpisz."},
+    {"act": "sing", "word": "Sto lat, sto lat!", "list": ["Sto", "lat", "sto", "lat"]},
+    {"act": "fireworks", "word": "Świętuj!"},
+    {"act": "follow", "word": "Obserwuj", "to": "Obserwujesz"},
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Baza gestów"}
+  ]
+}

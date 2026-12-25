@@ -1,0 +1,27 @@
+{
+  "about": "What a film can do to a word: seventeen acts in which the whole picture is touched. Polish words, plain white.",
+  "size": "9:16",
+  "bpm": 128,
+  "key": "A minor",
+  "plain": true,
+  "boards": [
+    {"act": "spotlight", "word": "Pomysł."},
+    {"act": "focus", "word": "Kadr."},
+    {"act": "record", "word": "Nagrywamy."},
+    {"act": "scan", "word": "Szczegół."},
+    {"act": "wipe", "word": "Czysto."},
+    {"act": "mark", "word": "To zostaje."},
+    {"act": "strike", "word": "Nuda.", "to": "Rytm."},
+    {"act": "stretch", "word": "Więcej."},
+    {"act": "flip", "word": "A gdyby?", "to": "Zróbmy."},
+    {"act": "peel", "word": "Pod spodem."},
+    {"act": "zip", "word": "Rozepnij."},
+    {"act": "tear", "word": "Zerwij."},
+    {"act": "blow", "word": "Stare."},
+    {"act": "shatter", "word": "Przełam."},
+    {"act": "tap", "word": "Raz.", "list": ["Dwa.", "Trzy."]},
+    {"act": "louder", "word": "Głośniej."},
+    {"act": "play", "word": "Gramy."},
+    {"act": "sign", "word": "Koniec\nnudy", "sub": "Animacje pisane w kodzie."}
+  ]
+}

@@ -143,6 +143,7 @@ When several fit, choose by the deliverable, say why in one line, and recommend 
 | Mascot with eyes, talking object, site bot | [Bot Avatar engine](assets/bot-avatar-engine/README.md) |
 | Photographic 3D product shot / filmed-looking outdoor scene | [photoreal blocks](assets/engines/photoreal/README.md) / [cinematic three.js](assets/library/threejs-cinematic/README.md) |
 | Motion over stills, footage or AI video | [mixed-media compositing](references/mixed-media-compositing.md); the footage itself belongs to FrameCut |
+| Reel built from words, or a word that should act (press, choose, compare, count, pay, like, unlock, stamp, tear, break… 100 acts), on colour or on plain white, alone or as the seam onto another engine's scene; any words, brand colours, photos, clips or logo | [the word does what it says](references/word-acts.md) and its [gesture kit](assets/gesture-kit/README.md) |
 | Type piece, title, transition, exact chart or map, loop | [coded looks](references/coded-look-library.md), [type and titles](references/type-title-and-format-recipes.md), [transitions and data](references/transition-effect-and-data-recipes.md), [meme inserts](references/meme-inserts.md) |
 | YouTube intro, outro, channel package | [YouTube intro and outro](references/youtube-intro-outro.md) |
 | Still plate: cover, title card, poster | [Takumi plates](assets/takumi-plates/README.md) |

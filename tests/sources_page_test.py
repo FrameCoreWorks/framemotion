@@ -10,7 +10,7 @@ ROOT = REPO / 'plugins/framemotion'
 SOURCES = json.loads((ROOT / 'integrations/sources.json').read_text(encoding='utf-8'))['sources']
 ENGINES = json.loads((ROOT / 'skills/framemotion/assets/engines/engines.json').read_text(encoding='utf-8'))['engines']
 LIBRARY = ROOT / 'skills/framemotion/assets/library'   # some packs keep their licence beside the copy
-OWN = {'meme-inserts'}   # drawn from nothing but our own code; add an engine here only when that is true
+OWN = {'meme-inserts', 'word-gestures'}   # drawn from nothing but our own code; add an engine here only when that is true
 
 
 class SourcesPageTest(unittest.TestCase):

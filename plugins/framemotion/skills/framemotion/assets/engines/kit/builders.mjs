@@ -1557,6 +1557,34 @@ ${code}
     return {dir, page: 'index.html', query: {}};
   },
   /**
+   * Word gestures (assets/gesture-kit): a film file, or its boards given here, made into one page by gestures.py. A world
+   * of a board may itself be a scene of another engine; it is rendered once and kept in a folder of its own.
+   */
+  async gestures(entry, enginesRoot, params = {}) {
+    const kit = sibling(enginesRoot, 'gesture-kit'), dir = temp(entry.id);
+    let film = params.film ? given(enginesRoot, params.film) : path.join(kit, entry.build.example);
+    if (!fs.existsSync(film) || !fs.statSync(film).isFile()) throw new Error(`${entry.id}: no film file "${params.film}"`);
+    const own = Object.fromEntries(['boards', 'bpm', 'look', 'worlds', 'font', 'accent', 'plain', 'fps'].filter((k) => params[k] !== undefined && params[k] !== '' && !(k !== 'boards' && typeof params[k] === 'object' && !Object.keys(params[k]).length)).map((k) => [k, params[k]]));
+    if (own.boards?.length === 0) delete own.boards;
+    if (own.boards && params.film) throw new Error(`${entry.id}: give "film" or "boards", not both`);
+    if (Object.keys(own).length) {   // file names inside the film stay relative to the film, those given here to the folder of the command
+      const from = own.boards ? process.cwd() : path.dirname(film), base = own.boards ? {} : JSON.parse(fs.readFileSync(film, 'utf8'));
+      const real = (v, root) => Array.isArray(v) ? v.map((x) => real(x, root)) : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' && ['font', 'logo', 'image', 'clip'].includes(k) ? path.resolve(root, x) : k === 'params' ? x : real(x, root)])) : v;
+      if ((own.look || own.worlds) && !own.plain) delete base.plain;   // colours given here take the place of the example's plain ground
+      film = path.join(dir, 'film.json');
+      fs.writeFileSync(film, JSON.stringify({...real(base, from), ...real(own, process.cwd())}));
+    }
+    const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    const cache = path.join(os.tmpdir(), 'framemotion-gesture-scenes');
+    const run = spawnSync('python3', ['-B', path.join(kit, 'gestures.py'), 'build', film, path.join(dir, 'page'), '--frame', `${width}x${height}`, '--cache', cache], {encoding: 'utf8', maxBuffer: 1 << 26});
+    if (run.error) throw new Error(`${entry.id}: python3 is needed (${run.error.message})`);
+    if (run.status !== 0) throw new Error(`${entry.id}: ${(run.stderr || run.stdout).trim().split('\n').pop()}`);
+    const page = path.join(dir, 'page', 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
+    fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/\s*<script src="https:[^>]*gsap[^>]*><\/script>/, ''));
+    return {dir: path.join(dir, 'page'), page: 'index.html', query: {}};
+  },
+  /**
    * Window: a finger writes on a fogged pane. The page with the lyric-sync engine's single-line letters, and the user's
    * picture behind the glass when one is given.
    */

@@ -1,0 +1,23 @@
+{
+  "about": "Things that work and move: thirteen acts on plain white. Polish words.",
+  "size": "9:16",
+  "bpm": 124,
+  "key": "D major",
+  "plain": true,
+  "boards": [
+    {"act": "sunrise", "word": "Dzień dobry."},
+    {"act": "battery", "word": "Energia.", "sub": "Pełna moc"},
+    {"act": "traffic", "word": "Ruszaj!"},
+    {"act": "gauge", "word": "Szybciej."},
+    {"act": "gears", "word": "Działa."},
+    {"act": "puzzle", "word": "Pasuje."},
+    {"act": "scales", "word": "Jakość", "to": "Cena"},
+    {"act": "coin", "word": "Oszczędź."},
+    {"act": "lift", "word": "Siła."},
+    {"act": "steps", "word": "Krok po kroku"},
+    {"act": "sprout", "word": "Rośnij."},
+    {"act": "balloon", "word": "Lekko."},
+    {"act": "rocket", "word": "Startuj!"},
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Baza gestów"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "about": "A made-up coffee offer in one brand colour family: how the kit carries a sale. English words, slower beat, 4:5.",
+  "size": "4:5", "bpm": 104, "key": "A minor", "accent": "#d9792b",
+  "worlds": {
+    "roast": {"color": "#4a2517"}, "cream": {"color": "#f1e3cd"}, "orange": {"color": "#d9792b"}, "leaf": {"color": "#1f5a46"}
+  },
+  "look": ["roast", "cream", "orange", "leaf"],
+  "boards": [
+    {"act": "say", "word": "Good\nmorning.", "world": "cream"},
+    {"act": "level", "word": "Refill.", "world": "orange"},
+    {"act": "pick", "word": "Choose.", "list": ["Espresso", "Filter", "Flat white", "Cold brew"], "world": "roast"},
+    {"act": "cut", "word": "-30%", "world": "cream"},
+    {"act": "say", "word": "Until Sunday.", "sub": "Beans and cups, in every shop", "glass": true, "world": "leaf"},
+    {"act": "sign", "word": "North\nRoast", "sub": "northroast.example", "world": "roast"}
+  ]
+}

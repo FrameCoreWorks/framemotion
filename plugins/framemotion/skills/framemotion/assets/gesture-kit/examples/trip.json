@@ -1,0 +1,15 @@
+{
+  "about": "A made-up weekend trip: gestures open onto live scenes of three other engines (a city map, a rainy window, a camp fire). Needs the packages of assets/engines.",
+  "bpm": 116,
+  "liquid": ["#ffc93d", "#ff7a2f", "#ff3f80", "#7a4dff", "#23d5ab"],
+  "boards": [
+    {"act": "press", "word": "Stop.", "world": "tomato"},
+    {"act": "unlock", "word": "Wyloguj się.", "world": "night"},
+    {"act": "type", "word": "Dokąd jedziemy?", "world": "blue"},
+    {"act": "scene", "beats": 6, "at": [0.73, 0.29], "world": {"engine": "reels-map-route", "from": 0.9, "params": {"values": {"destination": "Domek w lesie", "minutes": 48, "distance": 52, "words": {"in": "za", "to_go": "do celu", "arrived": "Na miejscu", "min": "min"}, "locale": "pl-PL", "places": ["Las Brzozowy", "Stary Młyn", "Rynek", "Jezioro", "Łąki"]}}}},
+    {"act": "compare", "word": "Miasto.", "to": "Las.", "world": {"engine": "fogged-window", "from": 0, "params": {"pages": ["a"], "layers_off": ["fog", "marks"], "duration": 9, "light": "night"}}, "then": {"engine": "quarks-3d-effects", "from": 1, "params": {"duration": 9, "camera": 60}}},
+    {"act": "count", "word": "48 h", "sub": "tylko dla was", "world": "plum"},
+    {"act": "level", "word": "Odpocznij.", "world": "butter"},
+    {"act": "sign", "word": "Weekend", "world": "night"}
+  ]
+}

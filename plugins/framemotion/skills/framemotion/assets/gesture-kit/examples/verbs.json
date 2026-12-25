@@ -1,0 +1,18 @@
+{
+  "about": "Nine verbs and a name: every act once. Polish words, plain white.",
+  "size": "9:16",
+  "bpm": 120,
+  "plain": true,
+  "boards": [
+    {"act": "press", "word": "Naciśnij."},
+    {"act": "switch", "word": "Przełącz."},
+    {"act": "zoom", "word": "Przybliż."},
+    {"act": "join", "word": "Połącz.", "half": 2},
+    {"act": "turn", "word": "Obróć."},
+    {"act": "pick", "word": "Wybierz.", "list": ["Rolka", "Reklama", "Logo", "Wykres", "Zwiastun", "Teledysk"]},
+    {"act": "cut", "word": "Przetnij."},
+    {"act": "multiply", "word": "Pomnóż."},
+    {"act": "level", "word": "Napełnij."},
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Animacje pisane w kodzie."}
+  ]
+}

@@ -53,6 +53,8 @@ Everything in `film-plan/1` ([engine routing](engine-routing.md#rendering-the-fi
 | `iris` (`at`) | a reveal from a point: a dot, a button, a light |
 | `ink`, `tear` (`at` / `direction`) | paper, print, handmade worlds. In a clean product film they look borrowed |
 
+A seam can also be **a hand's gesture**: the engine `word-gestures` presses, swipes, types or drags a bar across, and the next engine's scene opens from that touch, live behind the glass. It gives the change of medium its reason in one word ([with other engines](word-acts.md#with-other-engines)).
+
 Read a subject's place off the sheet: its centre and height as shares of the frame. For `match`, let a carrier in the accent ride from the first place to the second; the two together hide a complete change of medium.
 
 ## Pairs that worked, and why

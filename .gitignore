@@ -12,3 +12,4 @@ downloads/
 *.asset.json
 *.key
 node_modules/
+.gesture-scenes/
