@@ -65,6 +65,9 @@ export async function createScene({canvas, width = 1080, height = 1920, fps = 30
     g.globalAlpha = 1;
   }
   function drawAt(t) {
+    // A knock can expose a strip above the moving paper. Start every sample on clean paper.
+    g.clearRect(0, 0, width, height);
+    if (on('background')) { g.fillStyle = background; g.fillRect(0, 0, width, height); }
     g.save();
     if (on('motion')) {                                          // a slow push, and a small knock on every landing
       const push = 1 + 0.035 * ease.outCubic(clamp(t / duration)), knock = pulse(t, moments, {decay: 0.25}) * 7 * u;
@@ -85,11 +88,13 @@ export async function createScene({canvas, width = 1080, height = 1920, fps = 30
     events: [...moments.map((t, i) => ({t, sound: i === words.length - 1 ? 'impact' : 'landing', label: `${words[i].text} lands`}))],
     seek(t) {
       const times = subframeTimes(Math.round(t * fps), {fps, samples: on('motion') ? samples : 1, duration});
+      s.clearRect(0, 0, width, height);
       times.forEach((time, i) => {
         drawAt(time);
         s.globalAlpha = 1 / (i + 1);                             // a running average: 1, 1/2, 1/3 ...
         s.drawImage(canvas, 0, 0);
       });
+      g.clearRect(0, 0, width, height);
       g.drawImage(sum, 0, 0);
       if (on('look')) {
         g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.16;

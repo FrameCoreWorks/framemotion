@@ -26,7 +26,9 @@ def main():
     start = g["bar1"] + (a.from_bar - 1) * bar_len
     # Quantize the absolute bar end once, with half-frame ties going forward as in the film plan.
     exact = 60 * a.bars * g["beats_per_bar"] * fps / Fraction(str(g["bpm"]))
-    frames = int(exact + Fraction(1, 2))
+    # music_grid writes BPM as 60 / period. The decimal BPM may put a true
+    # half-frame just below the tie. Match the relative margin in compose.timeline.
+    frames = int(exact + Fraction(1, 2) + exact * Fraction(2, 2**52))
     if frames < 1:
         ap.error("the selected music covers less than one frame")
     length = float(frames / fps)

@@ -79,15 +79,15 @@
         ],
         [
           10.85,
-          0.4426,
-          0.4766,
-          0.077
+          0.6056,
+          0.4594,
+          0.0375
         ],
         [
           14.5,
-          0.4426,
-          0.4766,
-          0.077
+          0.6056,
+          0.4594,
+          0.0375
         ]
       ]
     }
@@ -152,11 +152,12 @@
     {
       "engine": "launch-type",
       "duration": 2.8,
-      "start": 7,
+      "start": 19.6,
       "params": {
+        "length": 22.4,
         "replace": {
-          "ACME": "KROPLA",
-          "EXAMPLE.COM": "ONE DROP, ONE LINE"
+          "ACME": "DROP",
+          "EXAMPLE.COM": "ONE LINE"
         }
       },
       "transition_in": {
@@ -168,9 +169,9 @@
           0.04
         ],
         "to": [
-          0.4426,
-          0.4766,
-          0.077
+          0.6056,
+          0.4594,
+          0.0375
         ]
       },
       "beat": "the pin lands as a letter of the name"

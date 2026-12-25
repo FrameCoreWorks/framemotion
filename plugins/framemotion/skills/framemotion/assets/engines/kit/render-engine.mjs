@@ -549,7 +549,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, wipeCovered: window.__fmWipeCovered, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png, times});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
@@ -713,6 +713,13 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
       : frames ?? [...new Set([0, Math.floor(info.totalFrames / 2), info.totalFrames - 1])];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
     if (outside.length) throw new Error(`${entry.id} has ${info.totalFrames} frames (0 to ${info.totalFrames - 1}); not a frame: ${outside.join(', ')}`);
+    // flat_frames belongs to the original scene clock. Use the same rounding and end clamp as seek.
+    const expectedFlats = new Set(entry.flat_frames?.length && retimed
+      ? await page.evaluate(({frames, flat}) => {
+        const e = window.__framemotion.engine;
+        return frames.filter((f) => flat.includes(e.sourceFrame?.(f) ?? f));
+      }, {frames: list, flat: entry.flat_frames})
+      : entry.flat_frames);
     const report = {engine: info, frames: []};
     // The last moment an engine may draw is its last frame: past it a film may already be blank.
     const moments = (frame) => (blur < 2 ? null : subframeTimes(frame, {fps: info.fps, samples: blur, duration: (info.totalFrames - 1) / info.fps,
@@ -730,11 +737,12 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     for (const frame of list) {
       const t0 = Date.now();
-      const {hash, png, drawn, ...stats} = await capture(page, frame, {png: Boolean(out), times: moments(frame)});
+      const {hash, png, drawn, wipeCovered, ...stats} = await capture(page, frame, {png: Boolean(out), times: moments(frame)});
       const seconds = (Date.now() - t0) / 1000;
       fail(`at frame ${frame}`);
       report.frames.push({frame, seconds, hash: hashOf(hash), deterministic: null, flat: drawn === undefined ? stats.max - stats.min < FLAT_SPREAD : !drawn,
-        ...((entry.flat_frames ?? []).includes(frame) ? {flatExpected: true} : {}), ...stats});
+        ...((entry.id === 'pixel-slash-wipe' && wipeCovered !== undefined ? wipeCovered : expectedFlats.has(frame))
+          ? {flatExpected: true} : {}), ...stats});
       if (out) {
         fs.mkdirSync(out, {recursive: true});
         fs.writeFileSync(path.join(out, `${entry.id}-${String(frame).padStart(5, '0')}.png`), Buffer.from(png.split(',')[1], 'base64'));
