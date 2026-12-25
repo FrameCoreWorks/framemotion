@@ -8,7 +8,7 @@ review or sound), so a caller such as Creative Studio can check the delivered fi
       [--warning TEXT] [--status succeeded] [--host claude-code] --out result.json
 
 `--summary` is the JSON line render.py prints; its glyph check, missing glyphs and text overflow become evidence.
-The status follows the checks: a failed check (or no delivered file) makes it `failed`, a check not run `partial`;
+The status follows the checks: a failed check (or no delivered file) makes it `failed`, a check not run or a render without checks `partial`;
 `--status` may name another state or a worse one, and one better than the checks show is refused (K-1).
 The envelope is validated against the shared schema (contracts/framecore-task.schema.json) before it is written,
 and an existing --out is never overwritten. Exit codes: 0 written, 1 refused or invalid, 2 bad arguments.
@@ -118,6 +118,8 @@ def build(args, contract):
             evidence.append({'check': 'text fits its column', 'result': 'fail', 'detail': summary['text_overflow']})
         if summary.get('font_warning'):
             warnings.append(summary['font_warning'])
+    if args.operation == 'render' and outputs and not evidence:
+        unexecuted.append({'check': 'render verification', 'reason': 'No render checks were supplied.'})
     failed = any(e['result'] == 'fail' for e in evidence)
     earned = 'failed' if failed or not outputs else 'partial' if unexecuted else 'succeeded'
     # Whoever builds does not grade: the checks set the status. --status may name another non-success state
