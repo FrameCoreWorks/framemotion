@@ -21,7 +21,7 @@ import path from 'node:path';
 import {LIGHT} from './light.mjs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {buildEntry} from './builders.mjs';
+import {buildForRender} from './render-inputs.mjs';
 import {subframeTimes} from './engine-kit.mjs';
 import {trackFaults} from './follow.mjs';
 
@@ -274,7 +274,7 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const {width, height} = drawSize(entry, params);
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
-  const built = entry.build ? await buildEntry(pixelSample(entry, drawn), root, drawn) : null;
+  const built = entry.build ? await buildForRender(pixelSample(entry, drawn), root, drawn) : null;
   let browser;
   const close = async () => {
     try { await browser?.close(); }
