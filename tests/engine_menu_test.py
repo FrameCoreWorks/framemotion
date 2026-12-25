@@ -128,6 +128,15 @@ class EngineMenuTest(unittest.TestCase):
             result = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'song lyrics', '--fps', bad], capture_output=True)
             self.assertEqual(result.returncode, 2, bad)
 
+    def test_cast_chooses_the_frame_rate_and_says_why(self):
+        for beats, wanted in ((('ink spreads in water',), 30), (('a finger swipes the card',), 60), (('a hand-drawn map',), 30),
+                              (('song lyrics', '--footage', '25:40'), 25), (('song lyrics', '--footage', '25', '--motion', 'fast'), 50),
+                              (('song lyrics', '--footage', '30000/1001'), '30000/1001'), (('song lyrics', '--footage', '25', '--fps', '30'), 30)):
+            got = menu('cast', *beats)
+            self.assertEqual(got['plan']['fps'], wanted, beats)
+            self.assertIn(got['plan']['fps_why'], got['frame_rate']['sentence'])
+        self.assertTrue(got['frame_rate']['warnings'])   # 25 in a film at 30, on the user's own word
+
     def test_cast_gives_one_film_not_a_showreel(self):
         beats = ('ink spreads in water', 'bar chart of cups per day', 'route on a city map', 'big words title')
         got = menu('cast', *beats, '--format', '9:16', '--seconds', '3,2,3,2', '--look', '#ffffff,#101010,#e4482b')

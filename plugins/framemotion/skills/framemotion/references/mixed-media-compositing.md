@@ -48,7 +48,7 @@ Sound is not a picture layer; it follows [section 10](#10-sound-and-sync).
 
 ## 3. Conform before compositing
 
-Every source must share one frame rate, frame size and colour space before a single graphic is placed, or the overlay will drift, judder or shift colour. FrameCut owns the full ingest checklist and its recipes. For a single clip without FrameCut:
+Every source must share one frame rate ([the main recording's, or exactly twice it](frame-rate.md)), frame size and colour space before a single graphic is placed, or the overlay will drift, judder or shift colour. FrameCut owns the full ingest checklist and its recipes. For a single clip without FrameCut (`fps=` is the clip's own steady rate, `r_frame_rate`; 30 is an example):
 
 ```bash
 ffprobe -v error -select_streams v:0 \

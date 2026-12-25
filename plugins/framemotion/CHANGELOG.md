@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.7 (2026-12-25)
+
+Trigger: the owner's request to put the frame-rate research into the plugins.
+
+- FrameMotion chooses the frame rate of a new film itself and says why in one sentence, with the other option: 30 for graphics that mostly stand, 60 for a hand, cursor, swipe or travelling type, 24 for drawn poses, a recording's own rate or exactly twice it. `menu.py cast` writes it into the draft plan (`--motion`, `--footage`, `--place`); `--fps` still sets it by hand. `motion-sync/frame_rate.py` gives the same answer for any other film.
+- Engines that draw from seconds follow the film's rate at 24, 25 and 59.94 too, so a steady move no longer skips or repeats a step there. Length and cuts do not change; `"params": {"fps": 30}` keeps the old pictures of an accepted plan.
+- The film report names every scene, layer and clip whose pictures do not match the film one to one, and whether that is even or uneven.
+- New reference: how the rate is chosen and what the services publish, read at the source on 2026-12-25.
+
 ## 0.53.6 (2026-12-25)
 
 Trigger: hostile post-release review of 0.53.5.

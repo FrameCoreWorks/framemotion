@@ -259,6 +259,8 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   if (s.clip) {
     ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${rate}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
     const have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
+    const uneven = cadence(clipRate(path.resolve(planDir, s.clip)), fps);
+    if (uneven) report.cadence = uneven;
     if (!have) throw new Error(`${s.clip} has no picture at ${s.start ?? 0} s.`);
     return (k) => path.join(folder, `${String(Math.min(k, have - 1) + 1).padStart(5, '0')}.png`);
   }
@@ -297,7 +299,8 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     return [...new Set(map.values())];
   };
   const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
-  Object.assign(report, {engine_fps: drawn.engine.fps, engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
+  const uneven = cadence(drawn.engine.fps, fps);
+  Object.assign(report, {engine_fps: drawn.engine.fps, ...(uneven ? {cadence: uneven} : {}), engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
     (f) => first + needed.find((k) => map.get(k) === f))});
   return (k) => path.join(folder, `${entry.id}-${String(map.get(k)).padStart(5, '0')}.png`);
 }
@@ -429,17 +432,28 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
   } finally { await finisher.close(); }
 }
 
-// These pages seek by seconds. Particle simulations use fps for their integration step.
-const CONTINUOUS = new Set(['gl-transition', 'paper-shader', 'pixi-filter', 'css-doodle', 'torph-text',
-  'meme-inserts', 'p5-brush', 'reanimate', 'lyric-sync', 'fogged-window']);
-
-/** Choose the scene or layer clock before probing. An authored rate always wins. */
+/** Choose the scene or layer clock before probing. An authored rate always wins. An engine marked "clock": "film" draws
+ * from seconds, so it can draw a new picture for every frame of the film; simulations step by fps and keep their own. */
 export function sceneParams(entry, scene, {width, height}, fps) {
-  const params = scene.params ?? {}, clock = entry.params?.fps;
-  const faster = CONTINUOUS.has(entry.id) && clock && Number.isInteger(fps) &&
-    fps > entry.fps && fps >= clock.min && fps <= clock.max;
+  const params = scene.params ?? {}, limits = entry.params?.fps, whole = Math.round(fps);
+  const film = entry.clock === 'film' && limits && Math.abs(fps - whole) < 0.1 && entry.fps % whole !== 0 && whole >= limits.min && whole <= limits.max;
   const follows = entry.frame === 'fitted' && scene.fit === undefined && !scene.box && !scene.key && followTrack(entry, params, {width, height});
-  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...(faster ? {fps} : {}), ...params};
+  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...(film ? {fps: whole} : {}), ...params};
+}
+
+/** What a viewer sees when a source has fewer or other pictures a second than the film; null when every film frame has its own. */
+export function cadence(own, fps) {
+  const near = (x) => Math.abs(x - Math.round(x)) < 0.005 * x;
+  if (!(own > 0) || near(own / fps) && own / fps > 0.5) return null;
+  const film = +fps.toFixed(2), source = +own.toFixed(2);
+  if (near(fps / own)) return `${source} pictures a second in a film at ${film}: each stays for ${Math.round(fps / own)} frames, evenly`;
+  return `${source} pictures a second in a film at ${film}: the steps are uneven, look at slow movement`;
+}
+
+function clipRate(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate', '-of', 'csv=p=0', file], {encoding: 'utf8'});
+  const [num, den] = (r.stdout ?? '').trim().split(/[/,]/).map(Number);
+  return num / den;
 }
 
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
@@ -478,7 +492,8 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
-    report.scenes.push({engine: scene.engine, engine_fps: rendered.engine.fps, engine_size: [rendered.engine.width, rendered.engine.height],
+    const uneven = cadence(rendered.engine.fps, fps);
+    report.scenes.push({engine: scene.engine, engine_fps: rendered.engine.fps, ...(uneven ? {cadence: uneven} : {}), engine_size: [rendered.engine.width, rendered.engine.height],
       frames: map.length, engine_frames: rendered.frames.length, ...quality, transition_in: scene.transition_in ?? null});
   }
   // Join: a chain of cuts and crossfades. Each crossfade overlaps the two scenes, so the film is
@@ -515,6 +530,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   console.log(JSON.stringify(report, null, 2));
   if (report.scenes.some((s) => [s, ...(s.layers ?? [])].some((l) => l.flat_frames?.length))) console.error('Some scene frames are flat (one colour): check them before delivery.');
+  report.scenes.forEach((s, i) => [s, ...(s.layers ?? [])].forEach((l) => l.cadence && console.error(`Frame rate: scene ${i + 1}, ${l.engine}: ${l.cadence}.`)));
   if (report.audio_note) console.error(`Sound: ${report.audio_note}.`);
   for (const line of report.cohesion ?? []) console.error(`Cohesion: ${line}`);
 }

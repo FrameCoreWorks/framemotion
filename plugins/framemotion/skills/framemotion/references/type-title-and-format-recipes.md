@@ -180,7 +180,7 @@ The first seven formats come from varg `motion-formats`. Shared rules for them:
 A method for a showreel-quality piece from a theme and a few materials, built in HyperFrames, after [Sunwood's motion-reel skill](https://github.com/Sunwood-ai-labs/hyperframes-motion-reel-skill/blob/be78681a88a70f1f66c82275299fe569a9a9fcaa/SKILL.md).
 
 - **Defaults and grid.**
-  - Defaults are 15 s at 120 BPM (one beat = 0.5 s) and 1920 × 1080, or 1080 × 1920 when vertical. 30 fps is FrameMotion's default; 60 fps is an option the user chooses.
+  - Defaults are 15 s at 120 BPM (one beat = 0.5 s) and 1920 × 1080, or 1080 × 1920 when vertical. 30 fps for titles that mostly stand, 60 for fast travelling type ([frame rate](frame-rate.md)).
   - Keep every constant in one config object at the top of the composition. The root's size and duration attributes are static HTML, so change them whenever the config changes.
   - Scene boundaries, hits, cuts and transitions are written as `b(n)` beats, never as bare seconds.
 - **Design system first.** Before building, write a short design system from the theme and save it with the project: background, main and one accent colour, display and data fonts, grid, shape language, motion language and camera. The colours live as tokens that CSS and canvas both read.
