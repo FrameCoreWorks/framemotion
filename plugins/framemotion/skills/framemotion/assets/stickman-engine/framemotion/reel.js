@@ -36,8 +36,14 @@
     if (!words.length || !m.length) return 0;
     let j = 0, hits = 0;
     const times = words.map((tw) => {
-      for (let k = j; k < Math.min(m.length, j + 4); k++) {
-        if (m[k].w === tw.word || m[k].w.startsWith(tw.word) || tw.word.startsWith(m[k].w)) { j = k + 1; hits++; return { a: m[k].a, b: m[k].b }; }
+      const word = norm(tw.word), nearby = m.slice(j, j + 4);
+      let hit = nearby.findIndex(({w}) => w === word);
+      if (hit < 0 && word.length >= 3) {
+        hit = nearby.findIndex(({w}) => w.length >= 3 && (w.startsWith(word) || word.startsWith(w)));
+      }
+      if (hit >= 0) {
+        j += hit + 1; hits++;
+        return { a: nearby[hit].a, b: nearby[hit].b };
       }
       return null;
     });
@@ -102,6 +108,15 @@
     const y = o.y || this.H * (vertical(this) ? 0.7 : 0.86);
     const size = o.size || (vertical(this) ? 96 : 72);
     const chunks = this.vo.chunks(o.words || 2).map((ch) => Object.assign({}, ch, { text: SM.reelCaptionText(ch.text) })).filter((ch) => ch.text);
+    // Words stamped at the same instant share a caption.
+    for (let i = chunks.length - 1; i > 0; i--) {
+      const ch = chunks[i], prev = chunks[i - 1];
+      if (ch.a <= prev.a) {
+        prev.text += " " + ch.text;
+        prev.b = Math.max(prev.b, ch.b);
+        chunks.splice(i, 1);
+      }
+    }
     return chunks.map((ch, i) => {
       const next = chunks[i + 1];
       const tx = this.text(ch.text, {
@@ -111,9 +126,11 @@
       // a thicker outline and a hard drop shadow keep white type readable on a pale sky
       tx.el.style.webkitTextStroke = `${Math.max(3, size * this.u * 0.075)}px ${this._col(o.outline || "#221C22")}`;
       tx.el.style.textShadow = `0 ${Math.round(size * this.u * 0.06)}px 0 ${this._col(o.outline || "#221C22")}`;
-      tx.in(ch.a, "pop", 0.12);
-      const end = next ? Math.max(ch.a + 0.12, next.a - 0.02) : Math.max(ch.a + 0.4, ch.b + 0.2);
-      tx.out(end - 0.06, "fade", 0.06);
+      const gap = next ? next.a - ch.a : Infinity;
+      const end = next ? next.a - Math.min(0.02, gap / 4) : Math.max(ch.a + 0.4, ch.b + 0.2);
+      const fade = Math.min(0.06, (end - ch.a) / 3);
+      tx.in(ch.a, "pop", Math.min(0.12, end - ch.a - fade));
+      tx.out(end - fade, "fade", fade);
       return tx;
     });
   };
