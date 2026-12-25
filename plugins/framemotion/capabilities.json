@@ -17,6 +17,7 @@
       "id": "framemotion",
       "kind": "built-in",
       "launcher": "skills/framemotion/SKILL.md",
+      "readiness_command": "python3 skills/framemotion/assets/motion-render/readiness.py",
       "envelope": "skills/framemotion/assets/motion-render/task_result.py",
       "operations": [
         "brief",
