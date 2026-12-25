@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-25
 
+- FrameMotion 0.53.8: starts for small everyday requests and asks for the one fact the viewer must take away before it builds.
 - FrameMotion 0.53.7: chooses the frame rate of a new film, says why in one sentence and keeps it changeable.
 - FrameMotion 0.53.6: fixes from the post-release review (mixed films under light palettes, stricter checks, cuts and layers, taste memory). See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.53.5: 54 fixes to timing and frame rates, revisions that left old frames, previews, charts, engine input checks and review.
