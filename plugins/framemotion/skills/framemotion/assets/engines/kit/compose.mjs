@@ -233,7 +233,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
   }
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
-  let params = framed(entry, {width, height}, s.params, s);
+  let params = sceneParams(entry, s, {width, height}, fps);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
   let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
@@ -387,12 +387,18 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
   } finally { await finisher.close(); }
 }
 
-/** A scene's settings with the film's frame, for every engine that can lay itself out for it. */
-/** A fixed wide film with a follow track comes framed by its track, unless the scene says how it is fitted. */
-const framed = (entry, {width, height}, params = {}, scene = {}) => {
+// These pages seek by seconds. Particle simulations use fps for their integration step.
+const CONTINUOUS = new Set(['gl-transition', 'paper-shader', 'pixi-filter', 'css-doodle', 'torph-text',
+  'meme-inserts', 'p5-brush', 'reanimate', 'lyric-sync', 'fogged-window']);
+
+/** Choose the scene or layer clock before probing. An authored rate always wins. */
+export function sceneParams(entry, scene, {width, height}, fps) {
+  const params = scene.params ?? {}, clock = entry.params?.fps;
+  const faster = CONTINUOUS.has(entry.id) && clock && Number.isInteger(fps) &&
+    fps > entry.fps && fps >= clock.min && fps <= clock.max;
   const follows = entry.frame === 'fitted' && scene.fit === undefined && !scene.box && !scene.key && followTrack(entry, params, {width, height});
-  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...params};
-};
+  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...(faster ? {fps} : {}), ...params};
+}
 
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
 export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null} = {}) {
@@ -411,7 +417,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     fs.mkdirSync(sceneDir, {recursive: true});
     // Probe the engine's real clock (bundled engines take theirs from the page) with one frame.
     const {entry} = resolveWay(reg.engines, scene.engine, scene.params ?? {}), {id} = entry;   // files carry the name of the way that drew them
-    const params = framed(entry, plan.size, scene.params, scene);
+    const params = sceneParams(entry, scene, plan.size, fps);
     const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
     const {fps: efps, totalFrames} = probe.engine;
     const map = frameMap({...scene, frames: line.scenes[i].frames}, fps, efps, totalFrames);
