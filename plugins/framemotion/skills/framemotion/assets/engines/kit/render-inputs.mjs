@@ -23,6 +23,55 @@ function labels(entry, params) {
   return {...params, replace: Object.fromEntries([...slots, ...slots.map(([key, id]) => [id, replace[key]])])};
 }
 
+// clip.js consumes only these paths. Protect filename-like copy before staging so
+// a label cannot cause a read, even if a real picture happens to have the same name.
+function artValues(entry, root, params) {
+  const file = params.spec ? path.resolve(fs.existsSync(params.spec) ? process.cwd() : root, params.spec)
+    : path.resolve(root, entry.build.clip);
+  let source = {};
+  if (params.spec) {
+    try { source = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch { throw new RangeError(`${entry.id}: cannot read JSON spec ${file}`); }
+  }
+  const plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const merge = (a, b) => plain(a) && plain(b) ? Object.fromEntries([...Object.entries(a),
+    ...Object.entries(b).map(([key, value]) => [key, merge(a[key], value)])]) : b;
+  const saved = new Map();
+  const visit = (v, field) => {
+    if (Array.isArray(v)) return v.map((x, i) => visit(x, field + '.' + i));
+    if (plain(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, visit(x, field ? field + '.' + k : k)]));
+    if (typeof v !== 'string' || !/\.(png|jpe?g|webp|gif|svg|mp4|webm)$/i.test(v) || /^[a-z]+:/i.test(v) || path.isAbsolute(v)) return v;
+    if (/^(cues\.\d+\.(image|frames\.\d+)|data\.(image|character\.frames\..+))$/.test(field)) {
+      if (!fs.statSync(path.resolve(path.dirname(file), v), {throwIfNoEntry: false})?.isFile()) {
+        throw new RangeError(`${entry.id}: ${field} has no file ${v} beside ${file}.`);
+      }
+      return v;
+    }
+    const token = `__fm_copy_${randomUUID()}__`;
+    saved.set(token, v);
+    return token;
+  };
+  const values = visit(merge(source, params.values ?? {}), '');
+  return {params: saved.size ? {...params, values} : params, saved};
+}
+
 export async function buildForRender(entry, root, params = {}) {
-  return buildEntry(entry, root, labels(entry, params));
+  const {tool, clip} = entry.build;
+  const input = tool === 'art' && clip ? artValues(entry, root, params) : {params: labels(entry, params)};
+  const built = await buildEntry(entry, root, input.params);
+  if (!input.saved?.size) return built;
+  try {
+    const page = path.join(built.dir, built.page);
+    let html = fs.readFileSync(page, 'utf8');
+    for (const [token, value] of input.saved) {
+      const key = JSON.stringify(token);
+      if (!html.includes(key)) throw new Error(`${entry.id}: lost a caption in the built page.`);
+      html = html.replaceAll(key, () => JSON.stringify(value).replace(/</g, '\\u003c'));
+    }
+    fs.writeFileSync(page, html);
+    return built;
+  } catch (e) {
+    fs.rmSync(built.dir, {recursive: true, force: true});
+    throw e;
+  }
 }
