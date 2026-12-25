@@ -10,9 +10,9 @@
     battery(c) {
       const s = blank(c), t = c.t, hits = [c.hit.one, c.hit.two, c.hit.three, c.hit.four], inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), Y = 940, W = 330 * inn, H = 158 * inn, done = t - hits[3], k = 1 + 0.02 * ring(done, 3, 6), cw = 62 * inn;
       s.bodies = [box(540 + (W + 26) * k, Y, 26 * inn, 58 * inn, 16), box(540, Y, W * k, H * k, 52), ...hits.map((h, i) => { const u = clamp(spring(t - h + 0.04, 2.4, 0.5), 0, 1.3); return u > 0.02 ? box(540 + (i - 1.5) * 149 * inn, Y, cw * Math.min(u, 1.12), (H - 36) * Math.min(1, 0.5 + 0.5 * u), 22, 1.9) : null; }).filter(Boolean)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
+      if (done > 0) { s.poly = [[0.16, -0.92], [-0.52, 0.14], [-0.08, 0.14], [-0.18, 0.92], [0.52, -0.20], [0.08, -0.20]]; s.bodies.push(shape(540, Y, 112 * Math.max(0.03, spring(done, 2.2, 0.5)), 7, SOLID)); }
       stage(s, () => {
         rise(c.word, 540, 590, fit(c.word, 860, 240), t); const a = seg(t, 0.15, 0.3); hits.forEach((h, i) => { if (t < h) { pen.save(); pen.globalAlpha = 0.16 * a; pen.beginPath(); pen.roundRect(540 + (i - 1.5) * 149 - 62, Y - 122, 124, 244, 22); pen.fill(); pen.restore(); } });
-        if (done > 0) { const b = spring(done, 2.2, 0.5); pen.save(); pen.translate(540, Y); pen.scale(b * 1.15, b * 1.15); pen.lineJoin = 'round'; pen.lineWidth = 34; pen.beginPath(); [[16, -92], [-52, 14], [-8, 14], [-18, 92], [52, -20], [8, -20]].forEach((p, i) => pen[i ? 'lineTo' : 'moveTo'](...p)); pen.closePath(); pen.strokeStyle = '#000'; pen.stroke(); pen.fillStyle = ON; pen.strokeStyle = ON; pen.lineWidth = 10; pen.stroke(); pen.fill(); pen.restore(); }
         if (c.sub) type(c.sub, 540, 1235, fit(c.sub, 780, 90), 1, 1, seg(done, 0.05, 0.25));
       });
       return s;

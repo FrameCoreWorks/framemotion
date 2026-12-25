@@ -71,7 +71,7 @@
       stage(s, () => {
         const a = seg(t, 0.1, 0.25), turn = -0.78 + 0.13 * ringing + 1.0 * 0, z = inn * k; pen.save(); pen.globalAlpha = a; pen.translate(540 + 22 * inn, Y + 22 * inn); pen.rotate(turn); pen.scale(z, z); pen.strokeStyle = pen.fillStyle = on > 0.8 ? ON : '#fff'; pen.lineWidth = 34; pen.lineCap = 'butt'; pen.beginPath(); pen.arc(0, -62, 78, Math.PI * 0.12, Math.PI * 0.88); pen.stroke(); for (const d of [-1, 1]) { pen.save(); pen.translate(d * 70, -36); pen.rotate(d * -0.12); pen.beginPath(); pen.roundRect(-27, -33, 54, 54, 15); pen.fill(); pen.restore(); } pen.restore();
         if (e < 0.25) for (let i = 0; i < 2; i++) { const v = ((t * 1.1 + i / 2) % 1), q = (1 - v) * a * (1 - seg(e, 0, 0.25)) * 0.55; arc(540, Y, R + 26 + 130 * v, 0, 6.283, 9 * (1 - v) + 2, '#fff', q); }
-        rise(c.word, 540, 1165, fit(c.word, 860, 230), t); const secs = Math.max(0, e), clock_ = '0:0' + Math.floor(secs); if (e < 0) { if (c.sub) type(c.sub, 540, 1300, fit(c.sub, 780, 66), 1, 1, seg(t, 0.2, 0.4)); } else { pen.fillStyle = LIT; mono(clock_, 540, 1300, 84); pen.fillStyle = '#fff'; }
+        rise(c.word, 540, 1165, fit(c.word, 860, 230), t); const secs = Math.max(0, e), clock_ = '0:0' + Math.floor(secs); if (e < 0) { if (c.sub) type(c.sub, 540, 1300, fit(c.sub, 780, 66), 1, 1, seg(t, 0.2, 0.4)); } else { mono(clock_, 540, 1300, 84); }
       });
       return s;
     },

@@ -67,8 +67,8 @@
     // A candle burns, one breath puts it out and the smoke goes up.
     candle(c) {
       const s = blank(c), t = c.t, at = c.hit.blow, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), H = 170 * inn, floor = 1060, top = floor - 2 * H, wick = [540, top - 34 * inn], gone = seg(e, 0.1, 0.34), lean = 0.9 * outCubic(seg(e, 0, 0.14)) + (e < 0 ? 0.07 * Math.sin(t * 7) + 0.04 * Math.sin(t * 13) : 0.12 * Math.sin(e * 60) * (1 - gone)), z = 74 * outCubic(seg(t, 0.25, 0.5)) * (1 - gone) * (1 + 0.05 * Math.sin(t * 17));
-      const P = 1 - 0.12 * Math.sin(t * 9); s.poly = [[0, -1.80 * P], [0.05, -1.30 * P], [0.13, -0.80], [0.17, -0.38], [0.13, -0.08], [0, 0.04], [-0.13, -0.08], [-0.17, -0.38], [-0.13, -0.80], [-0.05, -1.30 * P]];
-      const f = at_(...wick, lean, 0, -0.62 * z); s.bodies = [box(540, floor + 6, 190 * inn, 26, 26), box(540, floor - H, 74 * inn, H, 26), ...(z > 3 ? [shape(f[0], f[1], z, 0.42 * z, 1.9, lean)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, 760);
+      const P = 1 - 0.09 * Math.sin(t * 9), sway = 0.10 * Math.sin(t * 5.3); s.poly = [[sway, -1.62 * P], [0.13 + 0.55 * sway, -1.02 * P], [0.31, -0.46], ...Array.from({ length: 7 }, (_, i) => [0.37 * Math.cos(i * Math.PI / 6), 0.37 * Math.sin(i * Math.PI / 6) - 0.04]), [-0.31, -0.46], [-0.13 + 0.55 * sway, -1.02 * P]];
+      const f = at_(...wick, lean, 0, -0.62 * z); s.bodies = [box(540, floor + 6, 190 * inn, 26, 26), box(540, floor - H, 74 * inn, H, 26), ...(z > 3 ? [shape(f[0], f[1], z, 0.15 * z, 1.9, lean)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, 760);
       stage(s, () => {
         words(c, t, 1210, 220); stroke([[540, top + 6], [wick[0] + 8 * lean, wick[1] + 6]], 9, seg(t, 0.15, 0.3));
         const u = e - 0.22; if (u > 0) for (let i = 0; i < 26; i++) { const v = i / 25, h = Math.min(330, 420 * u) * v, a = Math.sin(Math.PI * Math.min(1, v * 1.02)) * 0.5 * (1 - seg(u, 0.8, 1.7)); pen.save(); pen.globalAlpha = a * 0.5; pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(wick[0] + (10 + 46 * v) * Math.sin(v * 7 - u * 3.2), wick[1] - 8 - h, 5 + 13 * v, 0, 7); pen.fill(); pen.restore(); }

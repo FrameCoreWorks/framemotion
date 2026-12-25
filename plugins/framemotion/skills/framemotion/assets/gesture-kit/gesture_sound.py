@@ -529,9 +529,9 @@ def gift(b, h, beat, fx):
 
 def doors(b, h, beat, fx):
     fx(h['open'] - 0.05, mechanism('latch', force=0.8, size=1.6), 'latch', gain=-2)
-    fx(h['open'], slide(swell(0.7, 0.45), 'steel', rough=0.35), 'doors slide', gain=-8)
+    fx(h['open'] + 0.03, creak(swell(0.6, 0.45), 0.55, seed=4), 'doors swing', gain=-12)
     fx(h['open'], air(swell(0.7, 0.5), 1.8), 'air from the hall', gain=-6)
-    fx(h['open'] + 0.68, clatter('steel', 0.5, 2.2, seed=3), 'doors stop', gain=-9)
+    fx(h['open'] + 0.68, clatter('wood', 0.5, 1.8, seed=3), 'doors stop', gain=-10)
     opens(b, fx)
 
 
@@ -674,7 +674,7 @@ def steps(b, h, beat, fx):
 
 def coin(b, h, beat, fx):
     fx(b['start'] + 0.1, hit('steel', weight=0.12, size=0.35, pull=0, tail=0.8, seed=5), 'coin spins', gain=-9)
-    fx(h['drop'] - 0.04, clatter('steel', 0.5, 0.4, seed=3), 'slot', gain=-3)
+    fx(h['drop'] - 0.02, clatter('stone', 0.5, 0.5, seed=3), 'slot of the pig', gain=-3)
     fx(h['drop'] + 0.12, clatter('steel', 0.7, 0.6, seed=7), 'coin lands', gain=-1)
     fx(h['drop'] + 0.2, clatter('steel', 0.4, 0.5, seed=9), 'coins move', gain=-8)
     ping(fx, h['drop'] + 0.14, 'saved', gain=-7)

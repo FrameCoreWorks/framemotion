@@ -83,8 +83,8 @@ The kit's acts are marked with their names. The first table is the way of thinki
 | open, unpack, show what is inside, fashion | `zip` | a zip runs down through the picture and it falls open |
 | forget, vanish, light as air, the past | `blow` | the word turns to dust and the wind takes it |
 | tear off, end, a ticket, away with it | `tear` | the picture is paper and is torn across |
-| invite, write to us, news in a letter | `envelope` | an envelope opens and the letter with the word rises out of it |
-| a present, a surprise, a bonus | `gift` | the lid flies off and the word jumps out of the box |
+| invite, write to us, news in a letter | `envelope` | a sealed envelope opens and the letter with the word rises out of it |
+| a present, a surprise, a bonus | `gift` | the lid with the bow flies off and the word jumps out in light and confetti |
 | welcome, come in, we are open | `doors` | two doors swing open and there is light behind them |
 | an idea, now I see, a solution | `bulb` | a bulb lights up and its rays go out |
 | a wish, a birthday, an evening | `candle` | a candle burns, is blown out and smokes |
@@ -96,14 +96,14 @@ The kit's acts are marked with their names. The first table is the way of thinki
 | a date, a day, save the date | `calendar` | two pages are torn off until the right day stands |
 | opening, a first day, a new place | `ribbon` | scissors cut the ribbon and its ends fall |
 | excuses, old habits, no more of this | `bin` | the word is crumpled and thrown into the bin |
-| energy, charged, full power | `battery` | four cells fill one after another |
-| faster, performance, full speed | `gauge` | the needle jumps to the top of the dial |
+| energy, charged, full power | `battery` | four cells fill one after another, then a bolt |
+| faster, performance, full speed | `gauge` | the needle jumps to the top of the dial and the arc fills behind it |
 | quality over price, what matters more | `scales` | one word outweighs the other |
 | start, launch, take off | `rocket` | a rocket lights up and leaves the picture |
 | lightness, relief, a party | `balloon` | a balloon takes the word off the ground |
-| it fits, together, a partnership | `puzzle` | two pieces slide into one |
-| step by step, a plan, progress | `steps` | a ball climbs the stairs, one a beat |
-| save, earn, a deposit | `coin` | a coin turns and drops into the slot |
+| it fits, together, a partnership | `puzzle` | the last of four jigsaw pieces is turned and pressed in |
+| step by step, a plan, progress | `steps` | a ball climbs the stairs to the flag, one a beat |
+| save, earn, a deposit | `coin` | a coin drops into a money pig |
 | strength, support, we carry it | `lift` | the word takes a barbell and lifts it |
 | grow, nature, a beginning | `sprout` | a seedling comes up and opens its leaves |
 | good morning, a new day, hope | `sunrise` | the sun rises over the horizon |
@@ -112,14 +112,14 @@ The kit's acts are marked with their names. The first table is the way of thinki
 | sign, a contract, done by hand | `signature` | a pen signs on the line |
 | sing along, a chorus, a rhyme | `sing` | a ball hops from word to word in time |
 | refresh, colour, a renovation | `paint` | a roller lays a coat of paint under the word |
-| on its way, delivery, a trip | `route` | a dot travels the dashed way to its pin |
+| on its way, delivery, a trip | `route` | a van drives the dashed way to its pin |
 | call us, talk, we answer | `call` | the phone rings, a finger answers, the time runs |
 | say it, a podcast, a voice | `voice` | the microphone hears the word and the wave moves |
 | a memory, a moment, a photo | `polaroid` | a camera flashes and the picture slides out and appears |
 | vote, choose, your opinion | `poll` | a tap, and two bars show who leads |
 | follow, join, subscribe | `follow` | the button is tapped and says so |
-| silence, peace, focus | `mute` | the waves lie down and the speaker is crossed out |
-| celebrate, a new year, a record | `fireworks` | three rockets burst over the word |
+| silence, peace, focus | `mute` | the waves die and the speaker is crossed out |
+| celebrate, a new year, a record | `fireworks` | three rockets burst in three colours over the word |
 | we repair, sorry, care | `mend` | a plaster closes the broken heart |
 | clearly, see better, understand | `glasses` | glasses are put on and the word gets sharp |
 

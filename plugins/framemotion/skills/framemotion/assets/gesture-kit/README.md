@@ -120,7 +120,12 @@ What keeps an act clean:
 
 It then works with every other act, size and look. `tests/gesture_kit_test.py` in the repository checks that the three agree.
 
+- Two more colours are at hand for the few acts that want a feast: `LIT2` and `LIT3` (fireworks, confetti). `jigsaw(x, y, half, corner, [right, below, left, above], light, turn)` is a piece of a jigsaw (0 socket, 1 straight, 2 knob), `wheel(x, y, radius, tooth, hole, teeth, light, turn)` a toothed wheel. `"bare": true` in `acts.json` says that no word stands on the lit part, so its own colour may stay as it is.
+- Ask for the shapes in one place of the shader only (`bodies` in `lower`). Every further place is compiled again in full: thirteen of them took a minute to start on a software renderer, two take about five seconds.
+
 ## Evidence
+
+2026-12-25, later: the kit grew to 100 acts and got the plain style. Every act was looked at on plain white in 9:16 at 1080 wide, four moments or more each; about thirty were redrawn after that and looked at again; the 39 newest also once in a coloured film. The redrawn ones were not looked at again in 16:9 and 1:1.
 
 2026-12-25, Linux container, Chromium with software WebGL, 540 wide, 60 frames a second, 4 pictures per frame, 4 jobs. `cafe.json`, `opening.json` and `film-crew.json` (145 s together, the 41 newer acts) took about 10 to 14 minutes each; every 0.5 s looked at; loudness -14.0 LUFS or within 0.1 of it, peak at most -1.3 dB. Every act was looked at as frames in 9:16, nearly all in 16:9 and thirty in 1:1. 4:5 and a full-width render of the new acts: NOT_RUN.
 
