@@ -21,5 +21,7 @@ export function retime(engine, {speed = 1, length = 0} = {}) {
   const duration = Math.max(1, Math.round((length > 0 ? length : engine.duration / speed) * engine.fps)) / engine.fps;
   const rate = engine.duration / duration, end = Math.max(0, engine.duration - 1 / engine.fps);
   const events = engine.events?.map((e) => ({...e, t: e.t / rate}));   // the sounds move with the picture
-  return defineEngine({...engine, duration, ...(events ? {events} : {}), seek: (t) => engine.seek(Math.min(end, t * rate))});
+  const sourceTime = (t) => Math.min(end, t * rate);
+  return defineEngine({...engine, duration, ...(events ? {events} : {}), seek: (t) => engine.seek(sourceTime(t)),
+    sourceFrame: (frame) => Math.round(sourceTime(frame / engine.fps) * engine.fps)});
 }

@@ -110,7 +110,7 @@ test('a film written for the style replaces the demo film; a missing one stops t
 
 // Frames the review found order-dependent or different on the first draw (papercut-red 367 and 1102, spy-titles 165 and 992).
 for (const [id, frames] of [['lemo-art-deco', [30, 525, 1200]], ['lemo-one-line', [15, 1416, 600]], ['lemo-tilt-shift', [20, 684]],
-  ['lemo-papercut-red', [367, 1102, 700]], ['lemo-spy-titles', [165, 992, 600]]]) {
+  ['lemo-papercut-red', [367, 1102, 700, 0, 1, 735, 1469]], ['lemo-spy-titles', [165, 992, 600]]]) {
   test(`${id}: a frame does not depend on the frames drawn before it`, {skip: browserSkip || (id === 'lemo-tilt-shift' && process.env.CI ? 'KNOWN-CI-ONLY (owner-approved 2026-11-18): differs on the GitHub runner, passes locally; fix tracked in its own PR. Runs everywhere else.' : false), timeout: 1500000}, async () => {
     const first = await kit.renderFrames(id, {frames, once: true});
     const back = await kit.renderFrames(id, {frames: [...frames].reverse(), once: true});
@@ -121,3 +121,25 @@ for (const [id, frames] of [['lemo-art-deco', [30, 525, 1200]], ['lemo-one-line'
     assert.deepEqual(first.blocked, []);
   });
 }
+
+test('the paper-cut bridge starts even its first requested frame on an empty canvas', async () => {
+  const {runInNewContext} = await import('node:vm');
+  const entry = entries.find((e) => e.id === 'lemo-papercut-red');
+  const built = await BUILDERS.lemo(entry, ENGINES);
+  try {
+    const html = fs.readFileSync(path.join(built.dir, built.page), 'utf8');
+    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+    const steps = [];
+    const g = {save() {}, resetTransform() {}, restore() {}, clearRect(...rect) { steps.push(rect); }};
+    const window = {READY: true, DUR: 49, render(t) { steps.push(t); }};
+    const document = {getElementById(id) {
+      assert.equal(id, 'cv');
+      return {width: 1920, height: 1080, getContext: () => g};
+    }};
+    runInNewContext(script, {window, document});
+    for (const t of [24.5, 1 / 30, 24.5]) {
+      await window.renderFrameAt(t);
+      assert.deepEqual(steps.slice(-2), [[0, 0, 1920, 1080], t]);
+    }
+  } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+});

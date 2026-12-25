@@ -87,6 +87,25 @@ class MusicMapTest(unittest.TestCase):
                         self.assertEqual(cut.getnframes(), samples)
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_period_round_trip_through_grid_keeps_half_frames(self):
+        # A 2.25 s bar at 30 fps ends at 67.5. Serialising 60 / .5625 as
+        # 106.66666666666667 used to cut one frame before the picture.
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            with wave.open(str(folder / 'song.wav'), 'wb') as track:
+                track.setparams((1, 2, 44100, 0, 'NONE', ''))
+                track.writeframes(bytes(4 * 44100 * 2))
+            for period, frames in ((.5625, 68), (.562499, 67), (.562501, 68), (.5125, 62), (.7625, 92)):
+                with self.subTest(period=period):
+                    found = song(kind='steady', segments=[{'start': 0, 'period': period, 'bpm': 60 / period}])
+                    found['bars'] = bars(0, 1, period * 4)
+                    (folder / 'grid.json').write_text(json.dumps(grid(found)))
+                    subprocess.run([sys.executable, str(SYNC / 'music_edit.py'), 'song.wav', 'grid.json', '--from-bar', '1',
+                                    '--bars', '1', '--fps', '30', '--out', 'cut'], cwd=folder, capture_output=True, check=True)
+                    with wave.open(str(folder / 'cut.wav')) as cut:
+                        self.assertEqual(cut.getnframes(), frames * 1470)
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
     def test_from_song_to_cut(self):
         rate, period = 11025, 60 / 96
         track = array.array('f', [0]) * (30 * rate)

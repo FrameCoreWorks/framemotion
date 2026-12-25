@@ -26,7 +26,7 @@
       "sha256": "a11f61bc0bb3f4d571215393801b32dc12a5f51c4b9064b39edf57d776123340",
       "meaning": "Cuts a supplied track to whole bars on the film frame grid.",
       "changed": true,
-      "current_sha256": "4a5307abfa4828fc7e1d6c53f75f5073e337391a0bf423c86f2220983afcefe4",
+      "current_sha256": "f17d9ab160a3896f79d6d86a20087c0bc8d0dcde322f763e5885bf0e610376bf",
       "change": "Accept fractional frame rates, round half-frame ties forward and derive the WAV sample count from the cut length."
     },
     {

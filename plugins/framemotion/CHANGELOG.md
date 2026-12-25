@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.6 (2026-12-25)
+
+Trigger: hostile post-release review of 0.53.5.
+
+- Ready-made launch scenes keep small text readable under a light brand palette, so more mixed films pass their own check.
+- The 2D starter, a solid pixel wipe and a paper style no longer fail the stricter checks without a real fault.
+- A layer covering the last shot stays to its last frame, and a bar-long music cut ends with the picture.
+- Taste memory deletes only the pictures it saved itself and no longer exports their names.
+
 ## 0.53.5 (2026-12-25)
 
 Trigger: the owner's full review of the plugins (Codex GPT-6.3 Astra analysis, reviewed patch by patch).

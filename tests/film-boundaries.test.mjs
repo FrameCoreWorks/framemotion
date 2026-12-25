@@ -61,3 +61,23 @@ test('a cut before a fade and four single frames encode to their planned lengths
       assert.equal(result.stdout.length / (32 * 32), line.total);
     }
   });
+
+test('ties go forward without duplicate ticks on an offset source', () => {
+  for (const [fps, start] of [[30, .35], [50, .15], [60, .175]]) {
+    const first = Math.round(fps * start);
+    assert.deepEqual(frameMap({duration: 1, start}, fps, fps, 500),
+      Array.from({length: fps}, (_, i) => i + first));
+    assert.equal(frameMap({duration: 1, start: start - 1e-7}, fps, fps, 500)[0], first - 1);
+  }
+  assert.deepEqual(frameMap({duration: 10}, 60, 30, 1000),
+    Array.from({length: 600}, (_, i) => Math.round(i / 2)));
+});
+
+test('layers share the absolute cut clock at both edges', () => {
+  for (const fps of [30, '30000/1001']) {
+    const scene = {...shot(.04), layers: [{from: 0, to: .04}, {from: .02}]};
+    const {scenes} = timeline(plan(fps, [shot(.04), shot(.04), scene]));
+    assert.equal(scenes[2].frames, 2);
+    assert.deepEqual(scenes[2].layers, [{from: 0, to: 2}, {from: 1, to: Infinity}]);
+  }
+});

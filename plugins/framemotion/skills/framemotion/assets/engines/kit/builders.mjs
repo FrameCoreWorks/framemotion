@@ -981,6 +981,9 @@ document.write('<script>window.ERAS = window.ERAS.filter((e) => ${JSON.stringify
   const step = ${typeof entry.build.warm === 'number' && entry.build.warm > 0 ? entry.build.warm : 1};
   window.renderFrameAt = async (t) => {
     if (!warm) { warm = true; for (let s = 0; s <= (window.DUR || 1); s += step) await window.render(s); }
+    ${style === 'papercut-red' ? `// Tiny gaps between pieces can show the previous shot through the paper.
+    const c = document.getElementById('cv'), g = c.getContext('2d');
+    g.save(); g.resetTransform(); g.clearRect(0, 0, c.width, c.height); g.restore();` : ''}
     await window.render(t);
   };
 }; wait(); })();

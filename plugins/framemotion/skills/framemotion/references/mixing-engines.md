@@ -27,6 +27,12 @@ Ask it for every reel, before the storyboard is fixed: *would one beat be strong
 4. **Sheet.** `node kit/compose.mjs plan.json --sheet seams.png` draws three moments of every scene and five of every cut, and prints a `Cohesion:` line for what still falls apart. Look at it, fix, repeat. This takes a minute or two; the film takes much longer.
 5. **Film.** `node kit/compose.mjs plan.json --out film.mp4`, then the usual frame review.
 
+### If a scene stops the render
+
+A launch page checks its entire source film, including text outside the selected seconds. Check the named scene or layer. Automatic palettes adjust small-print colours in the stock type, shapes, chart, overlay and cartoon templates. Explicit `params.colors` remain yours. For a failed colour change, try `"recolor": false, "match": 0` on that source, inspect the result, then choose readable colours. Inspect the finished layer over the actual background as well.
+
+For a draft only, `--allow-critique` accepts design failures. It still stops on changed pixels, broken pixels and unexpected solid frames. `--once` skips the repeat test and `--allow-flat` applies to the entire plan. Repair the source and rerun without overrides before approval.
+
 ## The plan
 
 Everything in `film-plan/1` ([engine routing](engine-routing.md#rendering-the-film)) still works. These fields turn on the finishing pass:

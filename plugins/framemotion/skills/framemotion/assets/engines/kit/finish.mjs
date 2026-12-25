@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {loadPlaywright, resolveInside, ENGINES_ROOT, BROWSER_ARGS} from './render-engine.mjs';
-import {okLab, okHex, clamp, lerp} from './craft.mjs';
+import {okLab, okHex, clamp, lerp, mixColor} from './craft.mjs';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export const BLENDS = ['over', 'screen', 'multiply', 'add'];
@@ -116,6 +116,39 @@ export function groundOf(colors, seen) {
   return [...pool].sort((a, b) => pool.filter((c) => c === b).length - pool.filter((c) => c === a).length)[0];
 }
 
+// In the stock launch templates these swatches carry small text or its plate.
+// Preserve the generated hue as far as the template's own 4.5:1 check allows.
+// A scene's explicit colors or custom film never passes through this adjustment.
+const SMALL_TYPE = new Map([
+  ['launch-shapes', [['#ffc21a', '#111018']]], // URL
+  ['launch-type', [['#b8ff00', '#0a0a0a']]], // demo line
+  ['launch-type-pl', [['#b8ff00', '#0a0a0a']]],
+  ['launch-charts', [['#ffa62b', '#140f0c'], ['#a8998a', '#140f0c']]], // crema and muted
+  ['launch-overlays', [['#ffb224', '#111318']]], // the role plate
+  ['launch-cartoon', [['#ffc43d', '#2b1b3d']]],
+]);
+
+function legiblePalette(id, colors, look) {
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const [key, other] of SMALL_TYPE.get(id) ?? []) {
+    const bg = light(colors[other] ?? other);
+    const reads = (hex) => Math.max(light(hex) / bg, bg / light(hex)) >= 4.5;
+    const original = colors[key] ?? key;
+    if (reads(original)) continue;
+    const target = [look.ink, look.ground].find(reads);
+    if (!target) continue; // keep the failed critique visible when the look itself is unreadable
+    for (let i = 1; i <= 32; i++) {
+      const shade = mixColor(original, target, i / 32);
+      if (reads(shade)) { colors[key] = shade; break; }
+    }
+  }
+  return colors;
+}
+
 /** Settings of an engine that take the film's palette, by the name of the setting. Settings already given win. */
 export function paletteParams(entry, look, given = {}, ground = undefined, sample = null) {
   const own = entry.params ?? {}, out = {};
@@ -124,7 +157,7 @@ export function paletteParams(entry, look, given = {}, ground = undefined, sampl
   for (const [name, value] of Object.entries(roles)) {
     if (own[name]?.type === 'string' && !own[name].enum && given[name] === undefined && !String(own[name].default).includes('transparent')) out[name] = value;
   }
-  if (entry.colors?.length && own.colors && given.colors === undefined && given.film === undefined) out.colors = recolour(entry.colors, look, ground);
+  if (entry.colors?.length && own.colors && given.colors === undefined && given.film === undefined) out.colors = legiblePalette(entry.id, recolour(entry.colors, look, ground), look);
   // A reel made from a spec names its accent there (reels-graph, reels-map-route).
   if ((sample?.accent || /graph\.html$/.test(sample?.template ?? '')) && given.spec === undefined && given.values?.accent === undefined) out.values = {...given.values, accent: look.accent};
   return out;

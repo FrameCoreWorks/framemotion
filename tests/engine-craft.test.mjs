@@ -137,6 +137,17 @@ for (const from of ['2d', '3d', 'shader']) {
   });
 }
 
+test('a first-beat knock and a clear 2D overlay survive reverse seeks', {skip: !playwright}, async (t) => {
+  const root = workspace(t);
+  newEngine('own-knock', {root, from: '2d', size: '270x480', seconds: 12});
+  for (const params of [{hits: [0, 0.25, 0.5]}, {}, {background: 'transparent', layers_off: ['background', 'look']}]) {
+    const report = await kit.renderFrames('own-knock', {root, frames: [0, 1, 15, 16, 42, 90], params});
+    assert.ok(report.frames.every((f) => f.deterministic), JSON.stringify(report.frames));
+    assert.equal(report.frames[4].flat, false);
+    if (params.background) assert.equal(report.frames[0].flat, true);
+  }
+});
+
 /** A workspace copy has no Playwright of its own: its command line gets the folder this checkout loads it from. */
 function playwrightFolders() {
   for (const from of [path.join(ENGINES_ROOT, 'package.json'), path.resolve(ENGINES_ROOT, '../animate-engine/package.json')]) {
