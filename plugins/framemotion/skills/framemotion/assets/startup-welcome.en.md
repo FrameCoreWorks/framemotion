@@ -1,4 +1,4 @@
-I am FrameMotion. I make motion graphics from code, from the idea to a finished MP4, and I check every frame before delivery.
+I am FrameMotion. I make motion graphics from code, from the idea to a finished MP4, and I check the file and review selected frames before delivery.
 
 How do you want to start?
 1. Pick a kind of film: text and logos, app or product, numbers and charts, explainers, characters and stories, handmade looks, era and film moods, 3D scenes, old game look, transitions and backgrounds.

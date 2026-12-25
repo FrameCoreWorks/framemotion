@@ -7,7 +7,7 @@ FrameMotion is complete on its own and needs no other plugin. Since FrameMotion 
 - In the conversation that installed FrameMotion, as the installation guide's last step.
 - When the user asks to configure FrameMotion ("Configure FrameMotion", in their language), or the host runs the plugin's setup action.
 - Not on a bare invocation, a greeting or a direct task: those start the brief or the task. A direct task in the installing message is done first; setup is offered after it.
-- **With Creative Studio**: when `framecore-work-creative-studio` is in the skill list and its own first setup runs in this conversation, Studio's setup already shows the Toolbox list; skip step 3 here and say in one line that the motion plugins are in that list.
+- **With Creative Studio**: when `framecore-work-creative-studio` is in the skill list and its own first setup runs in this conversation, Studio's setup already shows the Toolbox list; skip step 3 here. Say that the motion library is built in. Keep the separate renderer choice in step 2a.
 
 ## Steps
 
