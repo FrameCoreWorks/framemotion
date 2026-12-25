@@ -142,6 +142,7 @@
         s.pal1 = c.then; s.mute = 0; s.zoom1 = [540, CY, 0.62, c.n + 1]; arrive(s, t, 0.05);
         s.lens = [x, mix(fy, CY, glide), r * (1 + 0.10 * v), r * (1 - 0.06 * v)];
         s.lensOpt = [Math.min(s.lens[2], s.lens[3]), seg(t, 0.05, 0.15), M, (COVER * 1.1 / M + 200) * Math.pow(seg(t, fill - 0.1, fill + 0.62), 1.7) - 10];
+        const R = s.lens[3], rim = 26 + 0.05 * Math.max(0, R - 215), c_ = Math.SQRT1_2, hold = (R + rim + 104); s.bodies = [[s.lens[0], s.lens[1], s.lens[2] + rim, R + rim, R + rim, rim, 0], [s.lens[0] + (hold + s.lens[2] - R) * c_, s.lens[1] + hold * c_, 112, 34, 32, 0, 1.85, 0, Math.PI / 4]]; s.glass = [10, s.lensOpt[1], 1.0, 0];   // the frame and the handle of the glass
       }
       s.draw = () => type(c.word, 540, 300, px * (full ? M * slow * (1 + 0.9 * away) : 1));
       return s;
@@ -478,10 +479,11 @@
     }
     float side(vec2 v, float z, float r, float way) {   // a piece of a jigsaw: a rounded square; way holds its four sides as digits: 0 a socket, 1 straight, 2 a knob
       vec2 q = abs(v) - z + r; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+      vec2 to = vec2(1.0, 0.0);
       for (int n = 0; n < 4; n++) {
-        float kind = mod(floor(way / pow(3.0, float(n)) + 0.01), 3.0) - 1.0; vec2 to = n == 0 ? vec2(1.0, 0.0) : n == 1 ? vec2(0.0, 1.0) : n == 2 ? vec2(-1.0, 0.0) : vec2(0.0, -1.0);
-        if (kind > 0.5) d = melt(d, length(v - to * z * 1.19) - z * 0.30, z * 0.26);
-        if (kind < -0.5) d = -melt(-d, length(v - to * z * 0.81) - z * 0.31, z * 0.26);
+        float kind = mod(way + 0.01, 3.0) - 1.01; way = floor((way + 0.01) / 3.0);
+        if (abs(kind) > 0.5) { float up = sign(kind); d = up * melt(up * d, length(v - to * z * (1.0 + 0.19 * up)) - z * (0.305 - 0.005 * up), z * 0.26); }
+        to = vec2(-to.y, to.x);
       }
       return d;
     }
@@ -505,11 +507,11 @@
       float u = max(sign_.y - v.g * 0.075, 0.0);     // each letter swells from its own bones, with one small overshoot
       return v.r + 46.0 * exp(-7.0 * u) * cos(9.0 * u) + 130.0 * exp(-24.0 * u);   // the last term keeps a letter that has not begun from casting a shadow
     }
-    float bodies(vec2 p) {
+    int top;                                 // where bodies do not melt: the uppermost one under this point
+    float bodies(vec2 p, int from, int to) {
       if (sign_.x > 0.0) return letter(p);
-      if (count == 0) return 1e4;
-      float d = part(p, 0);
-      for (int i = 1; i < count; i++) { float q = part(p, i); d = glass.x < 1.5 ? min(max(d, -q), q) : melt(d, q, glass.x); }   // no melting: a later body lies on the earlier ones
+      float d = 1e4;
+      for (int i = from; i < to; i++) { float q = part(p, i); if (q < 1.0) top = i; d = i == from ? q : glass.x < 1.5 ? min(max(d, -q), q) : melt(d, q, glass.x); }   // no melting: a later body lies on the earlier ones
       return d;
     }
     // Sheets of paper lying on each other: bands of tone with a soft shadow at each edge. Or a picture that fills the frame.
@@ -528,6 +530,7 @@
       return mix(c, c * c * 0.75, shade * 1.5) + 0.13 * exp((f - 1.0) * 70.0) + 0.045 * exp((f - 1.0) * 9.0);   // the lit edge of the sheet above
     }
     vec2 open_;                              // how far the glass has bent this point: an opening and a liquid are not seen bent
+    float within;                            // 1 inside the vessel that a liquid fills
     vec2 readAt;                             // the point of the words that was drawn last
     float inside, paper; vec3 faceNow;              // 1 while the inside of a thing is drawn: in a plain film the type on it has its own colour
     vec2 slip;                               // glass bends the ground far more than the words: how far the words lie from the bent point
@@ -634,7 +637,7 @@
       p -= r / l * wave.w * w * exp(-w * w);
       float m = max(smoothstep(1.5, -1.5, length(p - lens.xy) - next), smoothstep(1.5, -1.5, length(h - hole3.xy) - hole3.z)), dark = 1.0;
       if (flood4.y > 0.5) {
-        float f = smoothstep(-1.5, 1.5, h.y - flood4.x - swash(h.x)) * step(bodies(h), 0.0);
+        float f = smoothstep(-1.5, 1.5, h.y - flood4.x - swash(h.x)) * within;
         if (flood4.y > 2.5) f = 0.0;
         if (flood4.y > 1.5) f = max(f, smoothstep(-1.5, 1.5, h.y - flood4.z - 2.2 * swash(h.x)));
         m = max(m, f);
@@ -677,7 +680,7 @@
         c += 0.40 * exp(-e * e / 9.0);
         if (rest.w > 0.5) c = mix(c, tint, smoothstep(1.5, -1.5, e) * smoothstep(-1.5, 1.5, e + min(hole3.z * 0.6, 150.0)));   // white opens on white: a ring of colour carries the change
       }
-      if (flood4.y > 0.5 && flood4.y < 2.5) { float e = h.y - flood4.x - swash(h.x); c += 0.45 * exp(-e * e / 10.0) * step(bodies(h), 0.0); }
+      if (flood4.y > 0.5 && flood4.y < 2.5) { float e = h.y - flood4.x - swash(h.x); c += 0.45 * exp(-e * e / 10.0) * within; }
       if (rest.w > 0.5 && flood4.y > 1.5) { float e = h.y - flood4.z - 2.2 * swash(h.x); c = mix(c, tint, smoothstep(-1.5, 1.5, e) * smoothstep(620.0, 617.0, e)); }   // and it runs over the frame as a band
       if (lift < 9e3) c += 0.35 * exp(-lift * lift / 8.0);
       #if FX == 5
@@ -708,13 +711,17 @@
       return c * (1.0 - 0.16 * exp(-f * 8.0)) + 0.06 * f * f;
     }
     vec3 lower(vec2 p, float next) {
-      vec2 outer = slip; vec3 c = world(p, next);
+      vec2 outer = slip, n = vec2(1e-5); float d = 1e4, under = 1e4; int over = -1; within = 0.0;
+      if (count > 0 || sign_.x > 0.0) for (int k = flood4.y > 0.5 ? -1 : 0; k < 6; k++) {   // one place that asks for the shapes: every further one makes the program start later
+        vec2 o = k == -1 ? open_ : k == 0 ? vec2(0.0) : k == 1 ? vec2(0.0, -26.0) : k == 2 ? vec2(1.5, 0.0) : k == 3 ? vec2(-1.5, 0.0) : k == 4 ? vec2(0.0, 1.5) : vec2(0.0, -1.5);
+        bool one = k > 1 && over >= 0; top = -1; float v = bodies(p + o, one ? over : 0, one ? over + 1 : count);   // a body that lies on others keeps its own shape
+        if (k == -1) within = step(v, 0.0); else if (k == 0) { d = v; if (glass.x < 1.5) over = top; } else if (k == 1) { under = v; if (d > 220.0 && under > 220.0) break; } else n += o * v;
+      }
+      vec3 c = world(p, next);
       float shown = glass.y * smoothstep(-1.5, 1.5, length(p - lens.xy) - next) * mix(1.0, smoothstep(-1.5, 1.5, length(p - hole3.xy) - hole3.z), eat);   // a control does not follow into the next world
-      if (shown <= 0.0) return c;
+      if (shown <= 0.0 || (d > 220.0 && under > 220.0)) return c;
       bool sign = sign_.x > 0.0;
-      float d = bodies(p), under = bodies(p - vec2(0.0, 26.0));
-      if (d > 220.0 && under > 220.0) return c;
-      vec2 e = vec2(1.5, 0.0), n = normalize(vec2(bodies(p + e.xy) - bodies(p - e.xy), bodies(p + e.yx) - bodies(p - e.yx)) + 1e-5);
+      n = normalize(n);
       float near_ = smoothstep(220.0, 110.0, d);   // both fade out before they are cut off
       float fall = near_ * 0.55 * exp(-max(under, 0.0) / 40.0) + 0.35 * exp(-max(d, 0.0) / 9.0); if (rest.w > 0.5) fall *= 0.7;
       float print = word(readAt); vec2 out_ = open_;
@@ -725,10 +732,9 @@
       }
       // Each body bends the picture round its own middle with its own rim; where two melt, so do these. Thin glass has a thin rim: it must not reach the words.
       vec2 mid = vec2(0.0); float band = 0.0, tall = 0.0, sum = 0.0, warm = 0.0, lit = glass.w, halo = 0.0, milk = 0.0, under_ = 0.0, own_ = d, soft = max(glass.x * 0.28, 5.0);
-      int top = -1;
       if (!sign) for (int i = 0; i < count; i++) {
         float q = part(p, i), w = exp(-clamp((q - d) / soft, 0.0, 40.0));
-        if (glass.x < 1.5) { float on = smoothstep(1.0, -1.0, q); if (q < 1.0 || i == 0) { mid = vec2(0.0); band = tall = sum = under_ = 0.0; w = 1.0; own_ = q; if (q < 1.0) top = i; } else { w = 0.0; under_ = max(under_, exp(-q / 11.0)); } lit = mix(lit, max(glass.w, al[i]), on); milk = mix(milk, max(-al[i], 0.0), on); }
+        if (glass.x < 1.5) { float on = smoothstep(1.0, -1.0, q); if (q < 1.0 || i == 0) { mid = vec2(0.0); band = tall = sum = under_ = 0.0; w = 1.0; own_ = q; } else { w = 0.0; under_ = max(under_, exp(-q / 11.0)); } lit = mix(lit, max(glass.w, al[i]), on); milk = mix(milk, max(-al[i], 0.0), on); }
         mid += w * a[i].xy; band += w * rimOf(i); warm += w * max(al[i], 0.0); tall += w * (ak[i].x > 0.5 ? a[i].z : a[i].w); sum += w;
         if (al[i] > 0.0) { if (glass.x >= 1.5) lit = max(lit, al[i] * smoothstep(1.0, -1.0, q)); halo = max(halo, al[i] * exp(-max(q, 0.0) / 60.0)); }
       }
@@ -737,7 +743,7 @@
         vec3 near = mix(c, tint * 1.08, 0.22 * near_ * min(halo, 2.0) * shown * (1.0 - print)); c = mix(max(near, c), near, smoothstep(0.5, 0.85, dot(c, vec3(0.3, 0.6, 0.1))));
       }
       if (d > 1.0) return c;
-      if (top >= 0 && count > 1) n = normalize(vec2(part(p + e.xy, top) - part(p - e.xy, top), part(p + e.yx, top) - part(p - e.yx, top)) + 1e-5); else own_ = d;   // a body that lies under another keeps its own shape
+      if (over < 0) own_ = d;
       float mask = d; d = own_;
       if (rest.w > 0.5 && flood4.y > 0.5 && flood4.y < 2.5) lit = max(lit, 1.9 * smoothstep(-1.5, 1.5, p.y - flood4.x - swash(p.x)));   // in a plain film the liquid is the colour itself
       vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g; inside = 1.0; faceNow = sign ? pal0[4] : mix(face, faceLit, smoothstep(0.35, 0.6, lit)); paper = step(0.6, milk) * step(0.4, dot(pal0[4], vec3(0.3, 0.6, 0.1))); if (milk > 0.6) faceNow = rest.w > 0.5 ? rest.rgb : vec3(0.08, 0.086, 0.12);   // pale type on white paper turns dark
