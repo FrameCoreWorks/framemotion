@@ -161,6 +161,35 @@ class WorkprintTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def test_workprint_and_delivery_share_the_exact_clock(self):
+        for fps, count, cut in (('60', 252, 90), ('24000/1001', 101, 36), ('30000/1001', 126, 45), ('60000/1001', 252, 90)):
+            with self.subTest(fps=fps):
+                path = self.root / (fps.replace('/', '-') + '.mp4')
+                made = gate('workprint', self.stills, '--duration', 4.2, '--out', path, '--size', '64x48', '--fps', fps)
+                self.assertEqual(made.returncode, 0, made.stderr)
+                info = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'stream=avg_frame_rate', '-of', 'json', str(path)]))
+                self.assertEqual(info['streams'][0]['avg_frame_rate'], fps if '/' in fps else fps + '/1')
+                raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path), '-vf', 'scale=1:1:flags=area',
+                                               '-pix_fmt', 'rgb24', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'])
+                self.assertEqual(len(raw), 3 * count)
+                self.assertGreater(raw[3 * (cut - 1)], 160)
+                self.assertGreater(raw[3 * cut + 1], 160)
+                report = path.with_suffix('.json')
+                result = gate('deliver', path, '--no-audio', '--fps', fps, '--json', report)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(checks(report)[1]['fps'], 'pass')
+                if fps == '30000/1001':
+                    self.assertEqual(gate('deliver', path, '--no-audio', '--fps', '29.97').returncode, 0)
+                    self.assertEqual(gate('deliver', path, '--no-audio', '--fps', '2997/100').returncode, 1)
+
+    def test_invalid_rates_are_usage_errors(self):
+        for fps in ('-1', '0', 'nan', '30/0', 'a/b'):
+            for action in ('deliver', 'workprint'):
+                args = [self.workprint] if action == 'deliver' else [self.stills, '--out', self.root / 'invalid.mp4', '--duration', 4]
+                result = gate(action, *args, '--fps', fps)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn('Traceback', result.stderr)
+
     def test_stills_land_on_their_times(self):
         self.assertEqual(self.made.returncode, 0, self.made.stderr)
         # the stills are letterboxed into 180x320, so compare channels, not absolute levels

@@ -8,6 +8,10 @@ For every scene that an engine might draw, ask the list before building by hand,
 
 `python3 assets/engines/menu.py pick "<the task in a few English words>" --format 9:16 --seconds 8 --have logo,data`
 
+Keep the subject in the query and put timing and aspect ratio in the options. For four app screenshots over 20 seconds, search for “app from screenshots”. Keep the count in the shot plan. For a sales chart followed by a logo, search each beat separately. Reject matches based only on numbers or units.
+
+`--have` names input types. It does not attach files. For real screens, check [the launch chooser](../assets/launch-engine/README.md#pick-a-launch-film) and inspect the actual captures on the sheet. Label any style sample and replace all demo text and pictures before approval.
+
 It prints three different engines, each with why it matched, its settings, the words and colours of its film that can be replaced, how it meets the format (its own, laid out again, or fitted) and a command that renders check frames. `menu.py show <id>` lists every setting. Look at the check frames before choosing; the ranking reads words, not pictures.
 
 When none of the three is the scene, do not force one: [use, rebuild or write an engine](own-engine.md) says how to find another engine and rebuild it, or write one for this film; [building an engine](engine-building.md) has the starters and the know-how.

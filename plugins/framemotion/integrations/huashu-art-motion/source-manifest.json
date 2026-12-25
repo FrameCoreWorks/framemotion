@@ -472,7 +472,10 @@
     {
       "source_path": "scripts/engine/clips/t3_finance_chart.js",
       "destination_path": "../../skills/framemotion/assets/art-engine/scripts/engine/clips/t3_finance_chart.js",
-      "sha256": "f175d45ea92e0a680fea9e08ce9270a59a63a5b4bb3d00db5a894848e2407b36"
+      "sha256": "f175d45ea92e0a680fea9e08ce9270a59a63a5b4bb3d00db5a894848e2407b36",
+      "changed": true,
+      "current_sha256": "f151705b32f2a533e10b3cd6e1e39d16bccb785f39f2df10f9689d0b1fe12e12",
+      "change": "a finite axis for constant data, marked by a FrameMotion comment"
     },
     {
       "source_path": "scripts/engine/clips/y1_kurzgesagt.js",
@@ -645,7 +648,10 @@
     {
       "source_path": "scripts/engine/engine.js",
       "destination_path": "../../skills/framemotion/assets/art-engine/scripts/engine/engine.js",
-      "sha256": "04b64953037ced7016ffb211cb12891dc4f1c840378a366e35572db8098fd3cd"
+      "sha256": "04b64953037ced7016ffb211cb12891dc4f1c840378a366e35572db8098fd3cd",
+      "changed": true,
+      "current_sha256": "34bbcf9097112d5dba567a9f7837cfe41e6ae46362880537ed43ecb32b93b5b5",
+      "change": "a one-frame clip holds on its only picture, marked by a FrameMotion comment"
     },
     {
       "source_path": "scripts/engine/eras.js",

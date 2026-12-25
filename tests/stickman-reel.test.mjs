@@ -90,3 +90,26 @@ test('a painted place stands behind the figures, moves with the camera, and only
   } finally { await session.close(); }
   await assert.rejects(kit.renderFrames('stickman-hello', {frames: [0], params: {place: 'moon'}}), /place/);
 });
+
+test('short words never match a longer prefix, exact matches win the search window', () => {
+  const SM = loadSM();
+  const vo = new SM.VoCues({vo: 'a sun', voStart: 0, voDuration: 2});
+  const take = ['and', 'a', 'sunset', 'sun'].map((word, i) => ({word, start: i / 2, end: i / 2 + .3}));
+  assert.equal(SM.applyWordTimes(vo, take), 2);
+  assert.equal(vo.words[0].a, .5);
+  assert.equal(vo.words[1].a, 1.5);
+});
+
+test('crowded captions finish before the next onset and merge ties', () => {
+  const SM = loadSM();
+  function run(gap) {
+    const chunks = [{text: 'one', a: 0, b: .05}, {text: 'two', a: gap, b: gap + .1}];
+    const scene = {vo: {text: 'one two', chunks: () => chunks}, H: 900, W: 500, u: 1, _col: String,
+      text: text => ({text, el: {style: {}}, in(t, _, d) { this.arrive = t + d; }, out(t, _, d) { this.leave = t; this.end = t + d; }})};
+    return SM.Scene.prototype.reelCaptions.call(scene);
+  }
+  const [a] = run(.08);
+  assert.ok(a.arrive <= a.leave + 1e-9 && a.end <= .08);
+  assert.equal(run(0)[0].text, 'one two');
+  assert.equal(run(.5)[0].end, .48);
+});

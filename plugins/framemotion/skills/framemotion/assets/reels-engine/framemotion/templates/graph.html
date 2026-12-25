@@ -50,7 +50,9 @@ function value(u) {   // u from 0 to n - 1
   const i = Math.min(n - 2, Math.floor(u)), k = u - i, k2 = k * k, k3 = k2 * k;
   return (2 * k3 - 3 * k2 + 1) * V[i] + (k3 - 2 * k2 + k) * slope[i] + (3 * k2 - 2 * k3) * V[i + 1] + (k3 - k2) * slope[i + 1];
 }
-const last = V[n - 1] || 1, FINAL = SPEC.final != null ? Number(SPEC.final) : V[n - 1], scale = FINAL / last, dec = SPEC.decimals || 0;
+const last = V[n - 1], FINAL = SPEC.final != null ? Number(SPEC.final) : last;
+if (!Number.isFinite(FINAL) || (last === 0 && FINAL !== 0)) throw new RangeError('spec: a finite final value must agree with a zero endpoint');
+const scale = last === 0 ? 1 : FINAL / last, dec = SPEC.decimals || 0;
 const fmt = (x) => (SPEC.prefix || '') + x.toLocaleString(SPEC.locale || 'en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec}) + (SPEC.suffix || '');
 { // the number at its widest must fit between the margins
   const widest = V.reduce((a, v) => fmt(v * scale).length > a.length ? fmt(v * scale) : a, fmt(FINAL));

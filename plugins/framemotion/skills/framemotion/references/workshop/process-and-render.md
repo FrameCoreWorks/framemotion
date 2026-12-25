@@ -49,7 +49,7 @@ How to check:
 - Stills: start, middle and end of each scene, every cut ±1 frame, first and last frame; tiles at 360×640 for a phone view.
 - Measure size, fps, frame count, audio codec, loudness and true peak, flashes (at most 3 per second) and freezes (under 2 s outside the last 5 s).
 - Each check is pass, fail or unknown; no evidence means unknown, never pass. Listening stays with a person.
-- **Independent reviewer:** another model or a fresh agent sees only the frames, the cues and the lessons, never the builder's report. At most two revision rounds, each verified from zero.
+- **Reviewer:** self-check by default. Only after explicit team choice and crew cost approval, an isolated reviewer sees only the frames, the cues and the lessons, never the builder's report. At most two revision rounds, each verified from zero.
 
 The user should not have to find these errors; detect them before showing.
 

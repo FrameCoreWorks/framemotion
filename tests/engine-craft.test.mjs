@@ -179,3 +179,29 @@ test('alive stays small, depends on the time only and reaches the next link late
   assert.ok(Math.abs(craft.alive(2.24, {seed: 3, link: 2, lag: 0.12}) - craft.alive(2, {seed: 3})) < 1e-9);
   assert.notEqual(craft.alive(1, {seed: 3}), craft.alive(1, {seed: 4}));
 });
+
+test('each starter is inspectable and stays out of search until proved', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-menu-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const root = path.join(dir, 'engines');
+  for (const part of ['starter', 'menu.py', 'engines.json', 'kit/follow.json']) {
+    fs.cpSync(path.join(ENGINES_ROOT, part), path.join(root, part), {recursive: true});
+  }
+  fs.cpSync(path.join(ENGINES_ROOT, '../style-finder'), path.join(dir, 'style-finder'), {recursive: true});
+  const run = (...args) => {
+    const r = spawnSync('python3', ['-B', 'menu.py', ...args], {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout;
+  };
+  assert.throws(() => newEngine('tiny', {root, seconds: 0.01}), /one frame/);
+  for (const from of ['2d', '3d', 'shader']) {
+    const id = `sun-stitch-${from}`;
+    newEngine(id, {root, from});
+    const e = kit.registry(root).engines.at(-1);
+    assert.ok(e.provisional && fs.existsSync(path.join(root, e.readme)));
+    assert.match(run('show', id), /scene|guide/);
+    assert.throws(() => kit.validateParams(e, {title: 'X'.repeat(61)}), /60 characters/);
+    assert.ok(run('--json').includes(id));
+  }
+  assert.ok(!run('pick', 'sun stitch', '--json').includes('sun-stitch-'));
+});

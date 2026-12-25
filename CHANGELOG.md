@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-25
+
+- FrameMotion 0.53.5: 54 fixes to timing and frame rates, revisions that left old frames, previews, charts, engine input checks and review.
+
 ## 2026-12-24
 
 - FrameMotion 0.53.4: a page on using the Motion library (motion.dev) for frames, with five tested patterns. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

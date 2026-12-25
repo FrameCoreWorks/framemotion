@@ -14,6 +14,13 @@
   const W = SPEC.width, H = SPEC.height, fps = SPEC.fps;
   const sub = Math.max(1, Math.round(60 / fps)), dt = 1 / (fps * sub);
   const film = SPEC.film;
+  (film.emitters ?? []).forEach((e, i) => {
+    if (!(Number(e.from) < Number(film.seconds))) throw new RangeError(`fluid: emitter ${i} starts outside the film`);
+  });
+  (film.bursts ?? []).forEach((b, i) => {
+    if (!(Number(b.t) < Number(film.seconds))) throw new RangeError(`fluid: burst ${i} starts outside the film`);
+    if (b.colours?.length === 0) throw new RangeError(`fluid: burst ${i} has an empty colours array`);
+  });
   const out = document.getElementById('c');
   out.width = W; out.height = H;
   const g = out.getContext('2d');

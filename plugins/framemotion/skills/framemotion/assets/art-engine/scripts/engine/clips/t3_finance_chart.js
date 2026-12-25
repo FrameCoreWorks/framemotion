@@ -52,6 +52,15 @@ return {
     let lo = Math.min(...vals), hi = Math.max(...vals);
     let zeroBased = kind === 'bar' || lo <= 0 || (hi - lo) / hi > 0.6;
     if (zeroBased) lo = Math.min(0, lo);
+    // FrameMotion: anchor a constant series to zero, with headroom for an all-zero series.
+    if (!vals.length || !vals.every(Number.isFinite)) throw new RangeError('Expected a nonempty numeric series');
+    if (lo === hi) {
+      zeroBased = true;
+      if (lo > 0) lo = 0;
+      else hi = lo < 0 ? 0 : 1;
+    }
+    if (!Number.isFinite(hi - lo) || hi - lo < Math.max(1e-9, Math.max(Math.abs(lo), Math.abs(hi)) * Number.EPSILON * 16))
+      throw new RangeError('Rescale the series to draw distinct tick marks');
     const pad = (hi - lo) * 0.08, ticks = CH.ticks(zeroBased ? lo : lo - pad, hi + pad, ctx.portrait ? 5 : 4);
     const step = ticks[1] - ticks[0];                                     // 刻度要把数据整个包住（CH.ticks 只给区间内的整刻度）
     while (ticks[ticks.length - 1] < hi + pad * 0.5) ticks.push(+(ticks[ticks.length - 1] + step).toFixed(10));

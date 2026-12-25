@@ -1,4 +1,4 @@
-"""The bundled Art engine matches its upstream files, with marked changes in eleven files, and leaves out what it must."""
+"""The bundled Art engine matches its upstream files, with marked changes in thirteen files, and leaves out what it must."""
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +15,8 @@ LEFT_OUT_SCENES = {'21_kusama', '23_dali', '24_hopper', '25_ghibli', '27_kirby',
 LEFT_OUT_CARDS = {'21_kusama', '23_dali', '24_hopper', '25_ghibli', '27_kirby', '31_haring', '35_shinkai',
                   '36_picasso_blue', '37_rick_morty', '49_chagall', '52_south_park', '53_pixar'}
 # Upstream files with marked changes, and how many FrameMotion marks each carries.
-CHANGED = {'scripts/engine/render.py': 1, 'scripts/engine/lib/typo.js': 2, 'scripts/engine/clips/y1_kurzgesagt.js': 1, 'scripts/engine/scenes/14_8bit.js': 1, 'scripts/engine/index.html': 1, 'scripts/engine/transitions.js': 1,
+CHANGED = {'scripts/engine/engine.js': 1, 'scripts/engine/clips/t3_finance_chart.js': 1,
+           'scripts/engine/render.py': 1, 'scripts/engine/lib/typo.js': 2, 'scripts/engine/clips/y1_kurzgesagt.js': 1, 'scripts/engine/scenes/14_8bit.js': 1, 'scripts/engine/index.html': 1, 'scripts/engine/transitions.js': 1,
            'SKILL.md': 2, 'references/风格配方/INDEX.md': 1, 'references/角色精细度.md': 1,
            'references/16-风格演示95分协议.md': 1, 'references/10-角色.md': 1}
 

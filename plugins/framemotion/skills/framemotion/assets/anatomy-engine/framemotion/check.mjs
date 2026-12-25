@@ -9,7 +9,7 @@ export function checkFilm(film) {
   for (const key of ['paper', 'ink', 'accent']) need(HEX.test(film[key]), `${key} must be a #rrggbb colour.`);
   for (const [name, c] of Object.entries(film.materials ?? {})) need(HEX.test(c), `materials.${name} must be a #rrggbb colour.`);
   for (const key of ['turn', 'apart', 'close']) need(pair(film[key]), `${key} must be two numbers.`);
-  need(film.apart[0] < film.apart[1] && film.apart[1] < film.close[0] && film.close[0] < film.close[1] && film.close[1] <= film.seconds, 'the times must follow each other: apart, then close, inside seconds.');
+  need(film.apart[0] >= 0 && film.apart[0] < film.apart[1] && film.apart[1] < film.close[0] && film.close[0] < film.close[1] && film.close[1] <= film.seconds, 'the times must follow each other: apart, then close, inside seconds.');
   need(Array.isArray(film.parts) && film.parts.length >= 2 && film.parts.length <= 10, 'parts must list 2 to 10 parts, from the bottom up.');
   const names = new Set();
   film.parts.forEach((p, i) => {

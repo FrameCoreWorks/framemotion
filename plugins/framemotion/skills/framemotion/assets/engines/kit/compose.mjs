@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Join scenes from different engines into one film (film-plan/1), on one clock, size and frame rate.
 //
-//   node kit/compose.mjs plan.json --out film.mp4 [--work DIR] [--gpu]
+//   node kit/compose.mjs plan.json --out film.mp4 [--work DIR] [--gpu] [--once] [--allow-flat] [--allow-critique]
 //   node kit/compose.mjs plan.json --sheet seams.png     every cut and one picture per scene, without the film
 //
 // Each scene is rendered by its own engine at the engine's size and frame rate, then retimed to the
@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {registry, followTrack, renderFrames, resolveWay, ENGINES_ROOT} from './render-engine.mjs';
+import {registry, followTrack, renderFailure, renderFrames, resolveWay, whiteJumps, ENGINES_ROOT} from './render-engine.mjs';
 import {SEAMS, groundOf, openFinisher, paletteParams, colorDistance, lookProblems, seamProblems, layerProblems, carrierProblems} from './finish.mjs';
 
 export const SCHEMA = 'film-plan/1';
@@ -32,12 +32,29 @@ export function isMixed(plan) {
     s?.layers?.length || s?.blur || s?.clip !== undefined || s?.image !== undefined || s?.transition_in?.type in SEAMS)));
 }
 
+// Keep the rational spelling for FFmpeg and reports. Only seconds arithmetic uses a Number.
+function filmClock(value) {
+  const match = typeof value === 'string' && /^(\d+)\/(\d+)$/.exec(value);
+  const [num, den] = match ? [Number(match[1]), Number(match[2])]
+    : typeof value === 'number' ? [value, 1] : [value?.num, value?.den];
+  if (![num, den].every((x) => Number.isInteger(x) && x > 0 && x <= 2147483647) || num < den || num > 120 * den) return null;
+  return {fps: num / den, rate: den === 1 ? num : `${num}/${den}`};
+}
+
+// The mapping helpers also accept the numeric quotient used internally for time arithmetic.
+function numericFps(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  const clock = filmClock(value);
+  if (!clock) throw new RangeError('Invalid film frame rate');
+  return clock.fps;
+}
+
 /** Problems with a plan, as plain sentences; an empty list means it can be rendered. */
 export function validatePlan(plan, reg = registry()) {
   const errors = [];
   const ids = new Map(reg.engines.map((e) => [e.id, e]));
   if (plan?.schema !== SCHEMA) errors.push(`schema must be "${SCHEMA}"`);
-  if (!Number.isInteger(plan?.fps) || plan.fps < 1 || plan.fps > 120) errors.push('fps must be a whole number from 1 to 120');
+  if (!filmClock(plan?.fps)) errors.push('fps must be 1 to 120 as an integer, a fraction such as 30000/1001 or {num, den}');
   const {width, height} = plan?.size ?? {};
   for (const [k, v] of [['width', width], ['height', height]]) {
     if (!Number.isInteger(v) || v < 16 || v > 7680 || v % 2) errors.push(`size.${k} must be an even whole number from 16 to 7680`);
@@ -56,11 +73,14 @@ export function validatePlan(plan, reg = registry()) {
     } else {
       const entry = ids.get(s?.engine);
       if (!entry) { errors.push(`${where}: unknown engine "${s?.engine}"`); return false; }
-      const end = typeof entry.duration === 'number' ? s.params?.length || entry.duration / (s.params?.speed || 1) : Infinity;
+      // A style, replacement film or timing setting can change the end. Check the actual page below.
+      const dynamic = entry.styles || ['way', 'film', 'spec', ...Object.keys(entry.params ?? {}).filter((k) => entry.params[k].timing)]
+        .some((k) => s.params?.[k] !== undefined);
+      const end = !dynamic && typeof entry.duration === 'number' ? entry.duration : Infinity;
       if ((s.start ?? 0) >= end) errors.push(`${where}: start ${s.start} s is past the end of ${s.engine} (${end} s)`);
       if (s.params !== undefined && (s.params === null || typeof s.params !== 'object' || Array.isArray(s.params))) errors.push(`${where}: params must be an object`);
     }
-    if (s.start !== undefined && !(s.start >= 0)) errors.push(`${where}: start must be 0 or more seconds`);
+    if (s.start !== undefined && !(Number.isFinite(s.start) && s.start >= 0)) errors.push(`${where}: start must be 0 or more seconds`);
     if (s.fit !== undefined && !['cover', 'contain'].includes(s.fit)) errors.push(`${where}: fit must be cover or contain`);
     if (s.blur !== undefined && !(Number.isInteger(s.blur) && s.blur >= 0 && s.blur <= 64)) errors.push(`${where}: blur must be a whole number of samples from 0 to 64`);
     if (s.match !== undefined && !(s.match >= 0 && s.match <= 1)) errors.push(`${where}: match must be from 0 to 1`);
@@ -69,7 +89,7 @@ export function validatePlan(plan, reg = registry()) {
   (plan?.scenes ?? []).forEach((s, i) => {
     const where = `scene ${i + 1}`;
     if (!source(s, where)) return;
-    if (!(s.duration > 0)) errors.push(`${where}: duration must be more than 0 seconds`);
+    if (!(Number.isFinite(s.duration) && s.duration > 0)) errors.push(`${where}: duration must be more than 0 seconds`);
     if (s.layers !== undefined && !Array.isArray(s.layers)) errors.push(`${where}: layers must be a list`);
     else (s.layers ?? []).forEach((l, n) => {
       if (source(l, `${where}, layer ${n + 1}`)) errors.push(...layerProblems(l).map((e) => `${where}, layer ${n + 1}: ${e}`));
@@ -80,7 +100,7 @@ export function validatePlan(plan, reg = registry()) {
       if (!TRANSITIONS.includes(t?.type) && !(t?.type in SEAMS)) errors.push(`${where}: transition_in.type must be one of ${[...Object.keys(SEAMS), ...TRANSITIONS].join(', ')}`);
       if (t?.type in SEAMS) errors.push(...seamProblems(t).map((e) => `${where}: ${e}`));
       const prev = plan.scenes[i - 1];
-      if (!(t?.duration > 0) || t.duration >= Math.min(s.duration ?? 0, prev?.duration ?? 0)) {
+      if (!(Number.isFinite(t?.duration) && t.duration > 0) || t.duration >= Math.min(s.duration ?? 0, prev?.duration ?? 0)) {
         errors.push(`${where}: transition_in.duration must be more than 0 and shorter than both scenes`);
       }
     }
@@ -89,14 +109,28 @@ export function validatePlan(plan, reg = registry()) {
   const kinds = new Set((plan?.scenes ?? []).map((s) => s?.transition_in?.type).filter(Boolean).map((t) => t in SEAMS));
   if (isMixed(plan) && kinds.has(false)) errors.push(`a film with a look, layers, carriers, blur or a seam uses the seams ${Object.keys(SEAMS).join(', ')} or straight cuts`);
   if (plan?.audio !== undefined && typeof plan.audio?.file !== 'string') errors.push('audio.file must name a sound file');
+  if (!errors.length) {
+    const {scenes} = timeline(plan);
+    scenes.forEach(({frames, seam}, i) => {
+      if (!Number.isSafeInteger(frames) || frames < 1) errors.push(`scene ${i + 1}: duration must cover at least one frame`);
+      if (!plan.scenes[i].transition_in) return;
+      const previous = scenes[i - 1];
+      if (!seam || seam >= frames || seam >= previous.frames) {
+        errors.push(`scene ${i + 1}: transition must occupy whole frames and be shorter than both scenes`);
+      } else if (seam + previous.seam > previous.frames) {
+        errors.push(`scene ${i + 1}: transitions overlap on the frame grid`);
+      }
+    });
+  }
   return errors;
 }
 
 /** Engine frame shown at each film frame of a scene (nearest frame, held at the end). */
 export function frameMap(scene, filmFps, engineFps, engineFrames) {
+  filmFps = numericFps(filmFps);
   const n = Math.round(scene.duration * filmFps);
   const start = scene.start ?? 0;
-  return Array.from({length: n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
+  return Array.from({length: scene.frames ?? n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
 }
 
 // RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
@@ -112,7 +146,7 @@ export function fitFilter(fit, width, height, background = '#000000') {
 }
 
 function ffmpeg(args) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8'});
+  const r = spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
   if (r.error) throw new Error(`ffmpeg is not available: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr.trim().slice(-800)}`);
   return r.stdout;
@@ -135,15 +169,45 @@ export function deliver(plan, video, out, planDir, seconds) {
 
 /** Where every scene starts and which film frames lie inside a seam, in frames. */
 export function timeline(plan) {
+  plan = {...plan, fps: numericFps(plan.fps)};
   const scenes = [];
-  let at = 0;
+  // Sum unrounded spans with compensation so small errors do not move half-frame ties.
+  let at = 0, error = 0, end = 0;
+  const advance = (seconds) => {
+    const delta = seconds * plan.fps - error, next = at + delta;
+    error = (next - at) - delta;
+    at = next;
+    return Math.round(at + Math.abs(at) * Number.EPSILON * 2);
+  };
   plan.scenes.forEach((s, i) => {
-    const frames = Math.round(s.duration * plan.fps), seam = i && s.transition_in ? Math.max(1, Math.round(s.transition_in.duration * plan.fps)) : 0;
-    at -= seam;
-    scenes.push({first: at, frames, seam});
-    at += frames;
+    const first = i && s.transition_in ? advance(-s.transition_in.duration) : end;
+    const seam = end - first;
+    end = advance(s.duration);
+    scenes.push({first, frames: end - first, seam});
   });
-  return {scenes, total: at};
+  return {scenes, total: end};
+}
+
+export function joinFilter(plan, line, fps) {
+  // Concat uses microseconds and cannot infer the length of a single-frame clip.
+  // Count the joined frames on the film clock before another cut or crossfade.
+  const clock = `settb=1/(${fps}),setpts=N`;
+  let filter = '';
+  let last = '[0:v]';
+  plan.scenes.slice(1).forEach((s, j) => {
+    const i = j + 1;
+    const t = s.transition_in;
+    const label = `[v${i}]`;
+    if (t) {
+      const {first, seam} = line.scenes[i];
+      filter += `${last}${clock}[left${i}];[${i}:v]${clock}[right${i}];`;
+      filter += `[left${i}][right${i}]xfade=transition=${t.type}:duration=${(seam / fps).toFixed(6)}:offset=${(first / fps).toFixed(6)}${label};`;
+    } else {
+      filter += `${last}[${i}:v]concat=n=2:v=1:a=0,${clock}${label};`;
+    }
+    last = label;
+  });
+  return {filter, last};
 }
 
 /** What is on screen at a film frame: the scene, and the next one with 0..1 of the way through the seam. */
@@ -154,9 +218,27 @@ export function frameAt({scenes}, f) {
   return seam && f < first + seam ? {scene: i - 1, next: i, k: (f - first + 0.5) / seam} : {scene: i};
 }
 
+function checkStart(source, engine, name) {
+  if ((source.start ?? 0) >= engine.duration) throw new RangeError(`${name}: start ${source.start} s is past the end of ${engine.id} (${engine.duration} s)`);
+}
+
+/** Keep the source checks in the report. A failed source must stop before a layer can hide the mistake. */
+export function sourceChecks(drawn, name, checks, filmFrame) {
+  const failure = renderFailure(drawn, checks);
+  if (failure) {
+    const f = failure.frames[0];
+    const where = f ? `, film frame ${filmFrame(f.frame)}` : '';
+    throw Object.assign(new Error(`${name} (${drawn.engine.id}${where}): ${failure.message}`), {code: failure.code});
+  }
+  const repeated = drawn.frames.filter((f) => f.deterministic === true).map((f) => f.frame);
+  return {repeated, checked: repeated.length > 0, critique: drawn.critique ?? [],
+    white_jumps: whiteJumps(drawn.frames), flat_frames: drawn.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame)};
+}
+
 /** Frames of one scene or layer, drawn at the film's rate: a list of files by scene frame number. */
-async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, report}) {
-  const {fps, size: {width, height}} = plan, folder = path.join(dir, name);
+async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, report, checks, first}) {
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size, folder = path.join(dir, name);
   fs.mkdirSync(folder, {recursive: true});
   if (s.image) {
     const file = path.join(folder, 'image.png');
@@ -164,23 +246,28 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     return () => file;
   }
   if (s.clip) {
-    ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${fps}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
+    ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${rate}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
     const have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
     if (!have) throw new Error(`${s.clip} has no picture at ${s.start ?? 0} s.`);
     return (k) => path.join(folder, `${String(Math.min(k, have - 1) + 1).padStart(5, '0')}.png`);
   }
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
-  let params = framed(entry, {width, height}, s.params, s);
+  let params = sceneParams(entry, s, {width, height}, fps);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
-  let probe = await renderFrames(s.engine, {frames: [0], params, gpu, root, once: true});
-  const clock = () => { const {fps: efps, totalFrames} = probe.engine; return {efps, map: new Map(needed.map((k) => [k, Math.min(totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * efps))]))}; };
-  let {efps, map} = clock();
+  const sourceMap = (engine) => {
+    checkStart(s, engine, name);
+    return new Map(needed.map((k) => [k, Math.min(engine.totalFrames - 1, Math.round(((s.start ?? 0) + k / fps) * engine.fps))]));
+  };
   if (plan.look && plan.look.recolor !== false && s.recolor !== false) {
     let ground;
     if (entry.colors?.length && !s.params?.colors && s.params?.film === undefined) {   // which of its colours fills the picture is measured, not guessed
-      const look = path.join(folder, 'probe'), all = [...new Set(map.values())], three = [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
+      const look = path.join(folder, 'probe');
+      const three = (engine) => {
+        const all = [...new Set(sourceMap(engine).values())];
+        return [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
+      };
       await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, once: true});
       const seen = [];
       for (const f of fs.readdirSync(look)) seen.push((await report.finisher.measure([path.join(look, f)])).ground);
@@ -193,9 +280,14 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     report.accented = Boolean(mine.values);
     if (mine.colors) report.colors = mine.colors;
   }
-  const frames = [...new Set(map.values())];
-  const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, once: true, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
-  Object.assign(report, {engine_fps: efps, engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: frames.length, flat_frames: drawn.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame)});
+  let map;
+  const frames = (engine) => {
+    map = sourceMap(engine);
+    return [...new Set(map.values())];
+  };
+  const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
+  Object.assign(report, {engine_fps: drawn.engine.fps, engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
+    (f) => first + needed.find((k) => map.get(k) === f))});
   return (k) => path.join(folder, `${entry.id}-${String(map.get(k)).padStart(5, '0')}.png`);
 }
 
@@ -237,8 +329,9 @@ async function together(jobs, n = Math.max(1, Math.min(3, os.availableParallelis
   if (failed) throw failed.reason;
 }
 
-async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
-  const {fps, size: {width, height}} = plan, line = timeline(plan), report = {film: {fps, width, height}, scenes: []};
+async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, checks}) {
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size, line = timeline(plan), report = {film: {fps: rate, width, height}, scenes: []};
   fs.mkdirSync(dir, {recursive: true});
   const plain = plan.scenes.some((s) => TRANSITIONS.includes(s.transition_in?.type));
   if (plain) throw new Error(`--sheet shows straight cuts and the seams ${Object.keys(SEAMS).join(', ')}; ffmpeg crossfades are joined later.`);
@@ -264,8 +357,8 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
         const from = n ? Math.round((l.from ?? 0) * fps) : 0, to = n && l.to !== undefined ? Math.round(l.to * fps) : Infinity;
         const own = needed.filter((k) => k >= from && k < to).map((k) => k - from);
         if (n) row.layers.push(part);
-        if (!own.length) continue;
-        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, reg, planDir, report: part});
+        if (!own.length) { part.checked = false; continue; }
+        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
         // Three frames say how dark and light the source is; the grade then moves those ends to the film's.
         const some = [own[0], own[own.length >> 1], own.at(-1)].map(file), measured = plan.look ? await finisher.measure([...new Set(some)]) : null;
         const amount = l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);   // its own colours are the film's already
@@ -302,6 +395,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
     report.cohesion = cohesion(cuts, middles, plan.look);
     report.film.duration = line.total / fps;
     report.film.frames = line.total;
+    report.checks = checks;
     report.work = dir;
     if (sheet) {
       const rows = [];
@@ -317,79 +411,78 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
       return report;
     }
     const video = path.join(dir, 'video.mp4');
-    ffmpeg(['-framerate', String(fps), '-i', path.join(film, '%05d.png'), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(fps), '-movflags', '+faststart', video]);
+    ffmpeg(['-framerate', String(rate), '-i', path.join(film, '%05d.png'), '-frames:v', String(line.total), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(rate), '-movflags', '+faststart', video]);
     report.audio_note = deliver(plan, video, out, planDir, line.total / fps);
     report.out = path.resolve(out);
     return report;
   } finally { await finisher.close(); }
 }
 
-/** A scene's settings with the film's frame, for every engine that can lay itself out for it. */
-/** A fixed wide film with a follow track comes framed by its track, unless the scene says how it is fitted. */
-const framed = (entry, {width, height}, params = {}, scene = {}) => {
+// These pages seek by seconds. Particle simulations use fps for their integration step.
+const CONTINUOUS = new Set(['gl-transition', 'paper-shader', 'pixi-filter', 'css-doodle', 'torph-text',
+  'meme-inserts', 'p5-brush', 'reanimate', 'lyric-sync', 'fogged-window']);
+
+/** Choose the scene or layer clock before probing. An authored rate always wins. */
+export function sceneParams(entry, scene, {width, height}, fps) {
+  const params = scene.params ?? {}, clock = entry.params?.fps;
+  const faster = CONTINUOUS.has(entry.id) && clock && Number.isInteger(fps) &&
+    fps > entry.fps && fps >= clock.min && fps <= clock.max;
   const follows = entry.frame === 'fitted' && scene.fit === undefined && !scene.box && !scene.key && followTrack(entry, params, {width, height});
-  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...params};
-};
+  return {...(entry.frame === 'fitted' && !follows ? {} : {width, height}), ...(faster ? {fps} : {}), ...params};
+}
 
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
-export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null} = {}) {
+export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null, once = false, allowFlat = false, allowCritique = false} = {}) {
   const reg = registry(root);
   const errors = validatePlan(plan, reg);
   if (errors.length) throw new Error(`The film plan is not valid:\n- ${errors.join('\n- ')}`);
-  const dir = work ?? fs.mkdtempSync(path.join(os.tmpdir(), 'framemotion-film-'));
-  if (isMixed(plan) || sheet) return composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet});
-  const {fps, size: {width, height}} = plan;
-  const report = {film: {fps, width, height}, scenes: []};
+  const checks = {once, allowFlat, allowCritique};
+  // A previous run can be longer. Numbered clips, probes and mixed frames must start empty.
+  if (work != null) fs.mkdirSync(work, {recursive: true});
+  const dir = fs.mkdtempSync(path.join(work ?? os.tmpdir(), 'framemotion-film-'));
+  if (isMixed(plan) || sheet) return composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, checks});
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size;
+  const report = {film: {fps: rate, width, height}, scenes: []};
   const clips = [];
+  const line = timeline(plan);
   for (const [i, scene] of plan.scenes.entries()) {
     const sceneDir = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}`);
     fs.mkdirSync(sceneDir, {recursive: true});
-    // Probe the engine's real clock (bundled engines take theirs from the page) with one frame.
     const {entry} = resolveWay(reg.engines, scene.engine, scene.params ?? {}), {id} = entry;   // files carry the name of the way that drew them
-    const params = framed(entry, plan.size, scene.params, scene);
-    const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
-    const {fps: efps, totalFrames} = probe.engine;
-    const map = frameMap(scene, fps, efps, totalFrames);
-    const unique = [...new Set(map)];
-    const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params, gpu, root, once: true});
-    const bad = rendered.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame);
+    const params = sceneParams(entry, scene, plan.size, fps);
+    let map;
+    const frames = (engine) => {
+      checkStart(scene, engine, `scene ${i + 1}`);
+      map = frameMap({...scene, frames: line.scenes[i].frames}, fps, engine.fps, engine.totalFrames);
+      return [...new Set(map)];
+    };
+    const rendered = await renderFrames(scene.engine, {frames, out: sceneDir, params, gpu, root, once});
+    const quality = sourceChecks(rendered, `scene ${i + 1}`, checks, (f) => line.scenes[i].first + map.indexOf(f));
     const seq = path.join(sceneDir, 'seq');
     fs.mkdirSync(seq, {recursive: true});
     map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),
       path.join(seq, `${String(k).padStart(5, '0')}.png`)));
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
-    ffmpeg(['-framerate', String(fps), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), clip]);
+    ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
-    report.scenes.push({engine: scene.engine, engine_fps: efps, engine_size: [probe.engine.width, probe.engine.height],
-      frames: map.length, engine_frames: unique.length, flat_frames: bad, transition_in: scene.transition_in ?? null});
+    report.scenes.push({engine: scene.engine, engine_fps: rendered.engine.fps, engine_size: [rendered.engine.width, rendered.engine.height],
+      frames: map.length, engine_frames: rendered.frames.length, ...quality, transition_in: scene.transition_in ?? null});
   }
   // Join: a chain of cuts and crossfades. Each crossfade overlaps the two scenes, so the film is
   // shorter than the sum of the scenes by the transitions' lengths.
   const inputs = clips.flatMap((c) => ['-i', c]);
-  let filter = '';
-  let last = '[0:v]';
-  let offset = plan.scenes[0].duration;
-  plan.scenes.slice(1).forEach((s, j) => {
-    const i = j + 1;
-    const t = s.transition_in;
-    const label = `[v${i}]`;
-    if (t) {
-      offset -= t.duration;
-      filter += `${last}[${i}:v]xfade=transition=${t.type}:duration=${t.duration}:offset=${offset.toFixed(4)}${label};`;
-    } else {
-      filter += `${last}[${i}:v]concat=n=2:v=1:a=0${label};`;
-    }
-    offset += s.duration;
-    last = label;
-  });
+  const offset = line.total / fps;
+  const {filter, last} = joinFilter(plan, line, fps);
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
-  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), video]);
+  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), video]);
   report.audio_note = deliver(plan, video, out, planDir, offset);
   report.film.duration = offset;
-  report.film.frames = Math.round(offset * fps);
+  report.film.frames = line.total;
   report.out = path.resolve(out);
+  report.checks = checks;
   report.work = dir;
   return report;
 }
@@ -402,9 +495,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
   const errors = validatePlan(plan);
   if (errors.length) { console.error(`The film plan is not valid:\n- ${errors.join('\n- ')}`); process.exit(3); }
-  const report = await compose(plan, {out: opt('out'), work: opt('work'), sheet: opt('sheet'), gpu: args.includes('--gpu'), planDir: path.dirname(path.resolve(planPath))});
+  const report = await compose(plan, {out: opt('out'), work: opt('work'), sheet: opt('sheet'), gpu: args.includes('--gpu'),
+    once: args.includes('--once'), allowFlat: args.includes('--allow-flat'), allowCritique: args.includes('--allow-critique'),
+    planDir: path.dirname(path.resolve(planPath))}).catch((error) => {
+    if (![3, 4, 5, 6].includes(error.code)) throw error;
+    console.error(error.message);
+    process.exit(error.code);
+  });
   console.log(JSON.stringify(report, null, 2));
-  if (report.scenes.some((s) => s.flat_frames?.length)) console.error('Some scene frames are flat (one colour): check them before delivery.');
+  if (report.scenes.some((s) => [s, ...(s.layers ?? [])].some((l) => l.flat_frames?.length))) console.error('Some scene frames are flat (one colour): check them before delivery.');
   if (report.audio_note) console.error(`Sound: ${report.audio_note}.`);
   for (const line of report.cohesion ?? []) console.error(`Cohesion: ${line}`);
 }

@@ -7,7 +7,7 @@
 
 `deal` puts two real things from the brief together under one operation, one drawing hand (a FrameMotion engine) and one rule.
 A card is a provocation to finish or throw away, not an idea. The same seed deals the same cards.
-`blind` turns named, argued ideas into two anonymous packets in opposite orders, with an outsider's questions; the key stays apart.
+`blind` turns named, argued ideas into two anonymous packets in different orders, with an outsider's questions; the key stays apart.
 `tally` puts the readers' answers back on the ideas and says when the place in the list, not the idea, was chosen.
 Offline, standard library only. When to use which: references/idea-room.md.
 """
@@ -16,6 +16,7 @@ import itertools
 import json
 from pathlib import Path
 import random
+import secrets
 import sys
 
 ENGINES = Path(__file__).resolve().parents[1] / 'engines/engines.json'
@@ -47,10 +48,10 @@ RULES = (
 )
 QUESTIONS = (
     ('retell', 'Without looking back: what happens in each? One sentence each.'),
-    ('remember', 'Which ONE would you still remember tomorrow? (letter)'),
+    ('remember', 'Which event stands out now? Give one letter or null for a tie or insufficient evidence.'),
     ('seen', 'Which have you seen before, or could any other company or artist use as it is? (letters, may be none)'),
     ('lost', 'In which did you not understand what happens? (letters, may be none)'),
-    ('missing', 'What would you change in the one you remember?'),
+    ('missing', 'Optional: one suggestion for that idea, after the retellings.'),
 )
 
 
@@ -103,31 +104,57 @@ def blind(ideas, out, seed):
             raise ValueError(f'The name of {i["id"]} stands in its "happens"; take it out')
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        raise ValueError('Use an empty folder for each blind test')
     order = list(ideas)
     random.Random(seed).shuffle(order)
-    key = {}
-    for packet, row in (('a', order), ('b', order[::-1])):
+    key, tickets = {}, {}
+    # A reversal leaves the middle card fixed on every odd-length list.
+    other = order[1:] + order[:1] if len(order) % 2 else order[::-1]
+    for packet, row in (('a', order), ('b', other)):
         letters = [chr(65 + n) for n in range(len(row))]
+        tickets[packet] = secrets.token_hex(6)
         key[packet] = dict(zip(letters, (i['id'] for i in row)))
         lines = ['# Short films, not made yet', '', 'You know nothing about who wants them or why. Read once, then answer.', '']
         lines += [f'**{letter}.** {i["happens"].strip()}\n' for letter, i in zip(letters, row)]
         lines += ['## Questions', ''] + [f'{n}. ({q}) {text}' for n, (q, text) in enumerate(QUESTIONS, 1)]
-        lines += ['', 'Answer as JSON: ' + json.dumps({'packet': packet, 'retell': {'A': '...'}, 'remember': 'A', 'seen': [], 'lost': [], 'missing': '...'})]
+        lines += ['', 'Answer as JSON. Retell each letter or say "unclear".',
+                  json.dumps({'packet': packet, 'ticket': tickets[packet], 'retell': dict.fromkeys(letters, '...'), 'remember': None, 'seen': [], 'lost': [], 'missing': ''})]
         (out / f'packet-{packet}.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    (out / 'key.json').write_text(json.dumps({'key': key, 'obvious': [i['id'] for i in ideas if i.get('obvious')]}, indent=2) + '\n', encoding='utf-8')
+    repeated = len({' '.join(i['happens'].split()) for i in ideas}) != len(ideas)
+    (out / 'key.json').write_text(json.dumps({'key': key, 'tickets': tickets, 'duplicates': repeated, 'obvious': [i['id'] for i in ideas if i.get('obvious')]}, indent=2) + '\n', encoding='utf-8')
     return [str(out / n) for n in ('packet-a.md', 'packet-b.md', 'key.json')]
 
 
 def tally(key, answers):
     ids = list(key['key']['a'].values())
-    table = {i: {'remember': 0, 'seen': 0, 'lost': 0, 'retold': []} for i in ids}
+    table = {i: {'remember': 0, 'seen': 0, 'lost': 0, 'retold': [], 'suggestions': []} for i in ids}
     places = []
+    used = set()
     for n, answer in enumerate(answers, 1):
+        if not isinstance(answer, dict) or not isinstance(answer.get('packet'), str):
+            raise ValueError('Each answer needs a packet letter')
+        if not isinstance(answer.get('retell', {}), dict) or not all(
+                isinstance(answer.get(k, []), list) for k in ('seen', 'lost')):
+            raise ValueError('Give retellings by letter and lists of seen and lost letters')
         letters = key['key'].get(answer.get('packet'))
         named = [answer.get('remember'), *answer.get('seen', []), *answer.get('lost', []), *answer.get('retell', {})]
-        if not letters or any(x is not None and x not in letters for x in named):
+        if not letters or any(not isinstance(x, str) or x not in letters
+                              for x in (named[1:] if named[0] is None else named)):
             raise ValueError(f'Answer {n} names a packet or a letter that was not in the test')
+        if 'tickets' in key:
+            retell = answer.get('retell')
+            if answer.get('ticket') != key['tickets'][answer['packet']]:
+                raise ValueError('Copy the ticket from the assigned packet')
+            if answer['packet'] in used or 'remember' not in answer:
+                raise ValueError('Give one answer per packet, with a letter or null for remember')
+            if not isinstance(retell, dict) or set(retell) != set(letters) or not all(isinstance(t, str) and t.strip() not in ('', '...', '…') for t in retell.values()):
+                raise ValueError('Retell each idea or say "unclear"')
+            used.add(answer['packet'])
         if answer.get('remember'):
+            suggestion = answer.get('missing')
+            if isinstance(suggestion, str) and suggestion.strip():
+                table[letters[answer['remember']]]['suggestions'].append(suggestion.strip())
             table[letters[answer['remember']]]['remember'] += 1
             places.append((answer['packet'], list(letters).index(answer['remember'])))
         for what in ('seen', 'lost'):
@@ -136,10 +163,16 @@ def tally(key, answers):
         for letter, text in answer.get('retell', {}).items():
             table[letters[letter]]['retold'].append(text)
     notes = []
-    if len({p for p, _ in places}) < 2:
-        notes.append('Only one packet was answered: the order may have chosen. Give the other packet to another reader.')
-    elif len({place for _, place in places}) == 1 and places[0][1] * 2 != len(ids) - 1:
-        notes.append('Every reader chose the same place in the list, not the same idea: this test decides nothing.')
+    if key.get('duplicates'):
+        notes.append('Repeated cards: do not infer a preference from this test.')
+    if len(places) < len(answers):
+        notes.append('A tie or insufficient evidence leaves this unresolved.')
+    elif len({p for p, _ in places}) < 2:
+        notes.append('Only one packet has a choice. The order may have decided.')
+    elif len({place for _, place in places}) == 1:
+        notes.append('Every reader chose the same place in the list. The comparison is unresolved.')
+    elif sum(t['remember'] > 0 for t in table.values()) > 1:
+        notes.append('The readers disagree. Compare their retellings.')
     best = max(t['remember'] for t in table.values())
     for i in key.get('obvious', []):
         if best and table[i]['remember'] == best:
@@ -158,12 +191,12 @@ def main(argv=None):
     d = sub.add_parser('deal')
     d.add_argument('--part', action='append', required=True, help='a real thing from the brief: an object, a gesture, a place, a sound, a fact')
     d.add_argument('--cards', type=int, default=10)
-    d.add_argument('--seed', type=int, default=1)
+    d.add_argument('--seed', type=int, help='replay a printed seed')
     d.add_argument('--out')
     b = sub.add_parser('blind')
     b.add_argument('ideas')
     b.add_argument('--out', required=True)
-    b.add_argument('--seed', type=int, default=1)
+    b.add_argument('--seed', type=int)
     t = sub.add_parser('tally')
     t.add_argument('folder')
     t.add_argument('answers', nargs='+')
@@ -174,7 +207,8 @@ def main(argv=None):
             if len(parts) < 3 or not 1 <= a.cards <= 40:
                 raise ValueError('Give at least three different parts (six to ten are better) and 1 to 40 cards')
             engines = [e for e in json.loads(ENGINES.read_text(encoding='utf-8'))['engines'] if e['status'] == 'ready']
-            text = show(deal(parts, a.cards, a.seed, engines), a.seed)
+            seed = random.SystemRandom().randrange(2**32) if a.seed is None else a.seed
+            text = show(deal(parts, a.cards, seed, engines), seed)
             if a.out:
                 Path(a.out).write_text(text, encoding='utf-8')
             print(text)

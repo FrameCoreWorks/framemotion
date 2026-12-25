@@ -22,6 +22,8 @@ export function newEngine(id, {from = '2d', size = '1080x1920', seconds, fps = 3
   const duration = Number(seconds ?? start.seconds), rate = Number(fps);
   if (!(duration > 0 && duration <= 600)) throw new RangeError('--seconds must be above 0 and at most 600.');
   if (!(rate > 0 && rate <= 240)) throw new RangeError('--fps must be above 0 and at most 240.');
+  const total = Math.round(duration * rate);
+  if (total < 1) throw new RangeError('--seconds must cover at least one frame.');
   if (fs.existsSync(path.resolve(root, '../../SKILL.md'))) {
     throw new RangeError('This is the installed plugin, which updates overwrite. Copy the engines folder to the project first (cp -R <this folder> engines), run npm ci --ignore-scripts there, then start from the copy.');
   }
@@ -34,14 +36,35 @@ export function newEngine(id, {from = '2d', size = '1080x1920', seconds, fps = 3
     if (next === scene && !scene.includes(b)) throw new Error(`The starter ${start.file} no longer has ${a}.`);
     scene = next;
   }
-  fs.mkdirSync(folder);
-  fs.writeFileSync(path.join(folder, 'scene.mjs'), scene);
-  fs.copyFileSync(path.join(root, 'starter/index.html'), path.join(folder, 'index.html'));
-  registry.engines.push({id, title: id, about: start.about, status: 'experimental', kind: start.kind, page: `${id}/index.html`,
+  const [group, about, good] = {
+    '2d': ['text-titles-logos', 'Project draft with words that land and throw sparks.', 'title'],
+    '3d': ['3d-scenes', 'Project draft with solid parts coming together in studio light.', 'product'],
+    shader: ['transitions-effects-backgrounds', 'Project draft with lamps reflected in moving water.', 'background'],
+  }[from];
+  const readme = `${id}/README.md`;
+  registry.engines.push({id, title: id, group, about, good_for: [good], inputs: ['text'], readme,
+    status: 'experimental', provisional: true, kind: start.kind, page: `${id}/index.html`,
     size: {width, height}, fps: rate, duration, sources: [], blocks: [], params: {seed: {type: 'integer', default: 1, min: 0, max: 4294967295, about: 'another roll of the same dice'}, ...start.params}});
-  fs.writeFileSync(registryFile, `${JSON.stringify(registry, null, 2)}\n`);
-  const last = Math.round(duration * rate) - 1;
-  return {folder, scene: path.join(folder, 'scene.mjs'), frames: [0, Math.round(last * 0.3), Math.round(last * 0.6), last]};
+  const last = total - 1;
+  const temp = fs.mkdtempSync(path.join(root, '.new-engine-'));
+  try {
+    fs.mkdirSync(folder);
+    try {
+      fs.writeFileSync(path.join(folder, 'scene.mjs'), scene);
+      fs.copyFileSync(path.join(root, 'starter/index.html'), path.join(folder, 'index.html'));
+      fs.writeFileSync(path.join(root, readme), `# ${id}\n\n${about} ${width}×${height}, ${rate} fps, frames 0–${last}.\n\n` +
+        `From the parent directory run \`node kit/render-engine.mjs --engine ${id} --out frames\`.\n\n` +
+        'Record the real input, a controlled edit, its expected and observed effect, and the fallback here. ' +
+        'Update the menu fields and remove provisional only after the scene passes those checks.\n');
+      const staged = path.join(temp, 'registry.json');
+      fs.writeFileSync(staged, `${JSON.stringify(registry, null, 2)}\n`);
+      fs.renameSync(staged, registryFile);
+    } catch (error) {
+      fs.rmSync(folder, {recursive: true, force: true});
+      throw error;
+    }
+  } finally { fs.rmSync(temp, {recursive: true, force: true}); }
+  return {folder, scene: path.join(folder, 'scene.mjs'), frames: [...new Set([0, Math.round(last * 0.3), Math.round(last * 0.6), last])]};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

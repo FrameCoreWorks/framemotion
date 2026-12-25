@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.53.5 (2026-12-25)
+
+Trigger: the owner's full review of the plugins (Codex GPT-6.3 Astra analysis, reviewed patch by patch).
+
+- A mixed film now stops when a scene fails its own readability or repeat check, as a single scene already did; `--allow-critique` still renders a draft.
+- Short scenes and fades now stay in time across a long sequence of cuts.
+- The film planner and encoder keep exact rates such as 30000/1001.
+- Ten engines can draw extra frames at higher whole-number rates while respecting a chosen frame rate.
+- A whole-bar music cut now ends on the same frame as the picture.
+- Storyboard stills keep their intended lengths, including at fractional frame rates.
+- Every idea changes position between readings, and ballots are checked against the packet each reader saw.
+- Approving a revision requires matching pictures and a recorded check of every repair.
+- Long recordings can use faster sound analysis when NumPy is available.
+- Music grids retain coverage warnings and cue checks distinguish unheard sections from the end of the file.
+- Earshot can verify large files without loading the whole recording into memory.
+- Repeated choruses reuse word comparisons during lyric alignment.
+- Each sound effect is checked in isolation as the mix is made, without rebuilding a full track per cue.
+- Replacing the project text keeps the user's locked lines intact unless the user authorizes a change.
+- A render delivered without checks is reported as only partly verified.
+- Setup lists local rendering tools and says when a render has yet to be tested.
+- Installation instructions check for an existing copy before adding another.
+- The English and Polish welcomes describe which frames get reviewed, and setup explains the optional renderer.
+- Engine search examples keep shot counts and time limits separate from the subject.
+- A failed style preview explains what went wrong and when offline browsing is still available.
+- External render checks now catch changes in transparency, image size and solid-colour frames.
+- Motion blur keeps a brief flash even when the exposure starts and ends in darkness.
+- The picture check recognizes silhouettes and colours of equal brightness.
+- A faulty engine frame can stop a film before another layer covers up the mistake.
+- A shortened revision no longer picks up leftover frames from a longer edit.
+- The composer reads timing from the page that draws the shot, saving a separate launch.
+- Smaller pixel-art previews keep the original framing at whole-pixel scales.
+- Pixel wipes can switch from a flat backdrop into a lit room.
+- The menu shows available lighting controls and avoids suggesting frames outside a short clip.
+- A duration too short to draw even one frame now gets a clear error.
+- Engines check label lengths before rendering, including letters and symbols outside basic Latin.
+- Swapping two titles keeps both words in the intended places.
+- A filename used as a caption stays on screen as written.
+- Styles that cannot use a replacement film explain which input to use.
+- Aurora places its ring consistently when an accented letter is typed two different ways.
+- New project engines appear in the menu without being recommended while still in draft.
+- The big explosion can move forward without replaying the whole effect for each frame.
+- A falling graph counts down to zero instead of displaying zero from the start.
+- Finance charts keep their line when every value is the same, including zero.
+- A one-picture loop holds its only picture.
+- Lyrics reject duplicate or invalid beat times and allow a musical pickup before zero.
+- The switch animation flags an opening scheduled before the film starts.
+- Spark lettering now explains when a word contains only spaces.
+- A teardown flags parts with no usable size and ambiguous camera targets.
+- Avatars flag invalid voice samples and actions that fall beyond the last frame.
+- Fluid effects flag events that start too late and bursts with an empty colour list.
+- Swiss titles keep their first letter when the text has no line break.
+- Whiteboard drawings follow the whole spoken word even if a similar word comes first.
+- Fast captions avoid overlapping and words spoken together share a caption.
+- Sprite stacks wait for the model to load and explain a stalled load.
+- A doodle reports when its animations fail to settle before capture.
+- Insert sound cues follow playback speed and the sound command includes only effects it can use.
+- A custom map stops with an explanation if it would ignore the requested language, labels or lighting.
+- The engine guide demonstrates a measurable input change and explains how to estimate rendering time.
+- The rendering guide explains where revised frames are saved and how to read the checks.
+
 ## 0.53.4 (2026-12-24)
 
 Trigger: the owner asked about motion.dev and chose to add its patterns.

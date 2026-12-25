@@ -14,7 +14,7 @@ The upstream skill builds each film as an HTML page whose every frame is a funct
 | Video types with lengths and formats | [motion craft](motion-craft.md#video-types) |
 | Review passes: phone size, frame 0 as the thumbnail, fresh eyes, seven scores with a pass mark, a failure catalogue | [motion quality direction](motion-quality-direction.md#review-passes-and-scores) |
 | Motion blur by averaging subframes over a 180-degree shutter; phone-size stills | `--blur` and `--stills-width` in the [Python renderer](../assets/motion-render/README.md) |
-| Tempo, bar 1 and drop detection of a supplied track; cutting it to whole bars exact to the frame; the sound brief | `beats.py` and `music_edit.py` (unchanged) and the sound brief in [motion sync](../assets/motion-sync/README.md#analysing-a-supplied-track) |
+| Tempo, bar 1 and drop detection of a supplied track; cutting it to whole bars exact to the frame; the sound brief | Unchanged `beats.py`, `music_edit.py` adapted for fractional frame rates and rounding, and the sound brief in [motion sync](../assets/motion-sync/README.md#analysing-a-supplied-track) |
 
 ## Not adopted
 

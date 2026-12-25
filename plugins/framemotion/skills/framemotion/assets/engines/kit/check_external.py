@@ -20,10 +20,26 @@ import time
 
 
 def pixels(path):
-    got = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True)
-    if got.returncode or not got.stdout:
-        raise SystemExit(f'{path} is not a readable picture: {got.stderr.decode()[-300:]}')
-    return got.stdout
+    # A PAM header carries the actual dimensions and channel count in the same decode.
+    got = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-frames:v', '1', '-pix_fmt', 'rgba',
+                          '-c:v', 'pam', '-f', 'image2pipe', '-'], capture_output=True)
+    header, _, rgba = got.stdout.partition(b'ENDHDR\n')
+    fields = dict(re.findall(rb'^(WIDTH|HEIGHT|DEPTH|MAXVAL) (\d+)$', header, re.M))
+    size = tuple(int(fields.get(k, 0)) for k in (b'WIDTH', b'HEIGHT'))
+    if (got.returncode or not rgba or fields.get(b'DEPTH') != b'4' or fields.get(b'MAXVAL') != b'255'
+            or len(rgba) != 4 * size[0] * size[1]):
+        print(f'{path} is not a readable picture: {got.stderr.decode()[-300:]}', file=sys.stderr)
+        raise SystemExit(2)
+    # Compare visible colour and coverage. Ignore the paint behind a completely clear pixel.
+    alpha = rgba[3::4]
+    if alpha.count(255) != len(alpha):
+        visible = bytearray(rgba)
+        for i, a in enumerate(alpha):
+            if a != 255:
+                for j in range(4 * i, 4 * i + 3):
+                    visible[j] = (rgba[j] * a + 127) // 255
+        rgba = bytes(visible)
+    return size, rgba
 
 
 def run(command, frames, out):
@@ -38,7 +54,11 @@ def run(command, frames, out):
     for p in sorted(Path(out).rglob('*.png')):
         number = re.findall(r'\d+', p.stem)
         if number:
-            found[int(number[-1])] = p
+            frame = int(number[-1])
+            if frame in found and frame in frames:
+                print(f'Two PNGs for frame {frame}: {found[frame]} and {p}', file=sys.stderr)
+                raise SystemExit(2)
+            found[frame] = p
     missing = [f for f in frames if f not in found]
     if missing:
         print(f'No PNG for frames {missing}. Saved: {sorted(found)}', file=sys.stderr)
@@ -52,28 +72,42 @@ def compare(a, b):
         return 255, max(len(a), len(b))
     if a == b:
         return 0, 0
-    gaps = [abs(x - y) for x, y in zip(a, b) if x != y]
-    return max(gaps), len(gaps)
+    worst = count = 0
+    for x, y in zip(a, b):
+        if x != y:
+            count += 1
+            worst = max(worst, abs(x - y))
+    return worst, count
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--cmd', required=True, help='the render command with {frames} and {out}')
     p.add_argument('--frames', required=True, help='at least two frame numbers with commas')
-    p.add_argument('--tolerance', type=int, default=0, help='levels (0 to 255) a repeat may differ by; say so in the README when above 0')
+    p.add_argument('--tolerance', type=int, default=0, help='premultiplied RGB tolerance, 0 to 255. Size and alpha must match exactly.')
     p.add_argument('--allow-flat', action='store_true')
     o = p.parse_args(argv)
     frames = [int(f) for f in o.frames.split(',')]
     if len(set(frames)) < 2 or '{frames}' not in o.cmd or '{out}' not in o.cmd:
         p.error('give two or more different frames, and a command with {frames} and {out}')
+    if not 0 <= o.tolerance <= 255:
+        p.error('--tolerance must be in [0, 255]')
     report = []
     with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
         first, seconds = run(o.cmd, frames, a)
         second, _ = run(o.cmd, frames[::-1], b)
+        expected = None
         for f in frames:
-            one = pixels(first[f])
-            worst, count = compare(one, pixels(second[f]))
-            report.append({'frame': f, 'deterministic': worst <= o.tolerance, 'max_difference': worst, 'different_values': count, 'flat': max(one) - min(one) < 1})
+            size, one = pixels(first[f])
+            other, two = pixels(second[f])
+            expected = expected or size
+            same_size = size == other == expected
+            same_alpha = one[3::4] == two[3::4]
+            worst, count = compare(one, two)
+            report.append({'frame': f, 'size': size, 'repeat_size': other, 'same_size': same_size, 'same_alpha': same_alpha,
+                           'deterministic': same_size and same_alpha and worst <= o.tolerance,
+                           'max_difference': worst, 'different_values': count,
+                           'flat': one.count(one[:4]) == len(one) // 4})
     print(json.dumps({'seconds_per_frame': round(seconds, 2), 'frames': report}, indent=2))
     if not all(r['deterministic'] for r in report):
         print('A frame came out differently when the order changed: look for a random number without a seed taken from the frame, '

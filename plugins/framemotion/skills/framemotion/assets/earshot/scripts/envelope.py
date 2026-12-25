@@ -113,7 +113,7 @@ def bind(request, launcher, input_paths):
                          f'requested {sorted(wanted)}, given {sorted(given)}')
     for path, digest in wanted.items():
         try:
-            actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+            actual = file_record(path)['sha256']
         except OSError as error:
             raise ValueError(f'request input unreadable ({error})') from error
         if actual != digest:
@@ -141,8 +141,12 @@ def identity(args, request=None):
 
 
 def file_record(path, **extra):
-    data = Path(path).read_bytes()
-    return {'path': str(path), 'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data), **extra}
+    digest, size = hashlib.sha256(), 0
+    with Path(path).open('rb') as source:
+        while block := source.read(1 << 20):
+            digest.update(block)
+            size += len(block)
+    return {'path': str(path), 'sha256': digest.hexdigest(), 'bytes': size, **extra}
 
 
 def build(args, argv, code, stdout, stderr, inputs, started, duration, who=None):

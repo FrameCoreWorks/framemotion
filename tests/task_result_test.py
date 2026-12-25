@@ -56,6 +56,18 @@ class TaskResultTest(unittest.TestCase):
         self.assertEqual(result['inputs'][0]['role'], 'brief')
         self.assertIn({'check': 'glyph check', 'result': 'pass', 'scope': 'pillow', 'detail': None}, result['verification_evidence'])
 
+    def test_unchecked_render_is_partial_and_cannot_claim_success(self):
+        out = self.tmp / 'r.json'
+        args = ('--operation', 'render', '--output', str(self.film))
+        self.assertEqual(run(*args, '--status', 'succeeded', '--out', str(out)).returncode, 1)
+        self.assertFalse(out.exists())
+        self.assertEqual(run(*args, '--out', str(out)).returncode, 0)
+        result = json.loads(out.read_text())
+        self.assertEqual(contract.validate(result, 'result'), [])
+        self.assertEqual(result['status'], 'partial')
+        self.assertEqual(result['unexecuted_checks'][0]['check'], 'render verification')
+        self.assertEqual(result['verification_evidence'], [])
+
     def test_a_check_not_run_makes_the_result_partial(self):
         out = self.tmp / 'r.json'
         done = run('--operation', 'render', '--output', str(self.film), '--not-run', 'GPU render on the Mac=Mac is off', '--out', str(out))

@@ -68,10 +68,11 @@ export function defineEngine(def) {
   for (const [key, value] of Object.entries({width, height})) {
     if (!Number.isInteger(value) || value < 16) throw new RangeError(`${key} must be an integer >= 16.`);
   }
-  if (!(fps > 0 && fps <= 240)) throw new RangeError('fps must be in (0, 240].');
-  if (!(duration > 0)) throw new RangeError('duration must be > 0 seconds.');
+  if (!(Number.isFinite(fps) && fps > 0 && fps <= 240)) throw new RangeError('fps must be in (0, 240].');
+  if (!(Number.isFinite(duration) && duration > 0)) throw new RangeError('duration must be > 0 seconds.');
   if (typeof seek !== 'function') throw new TypeError('seek(t) must be a function.');
   const totalFrames = Math.round(duration * fps);
+  if (!Number.isSafeInteger(totalFrames) || totalFrames < 1) throw new RangeError('duration must cover at least one frame.');
   const timeAt = (frame) => {
     if (!Number.isInteger(frame) || frame < 0 || frame >= totalFrames) {
       throw new RangeError('frame must be an integer in [0, totalFrames).');

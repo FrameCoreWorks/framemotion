@@ -18,7 +18,7 @@ from music_grid import grid  # noqa: E402
 # FrameCut owns music_map.py (its 0.2.0). Change it there first, then copy it here and update this hash.
 SHARED = '5382a7b818fe0f0a870edc76d854dcf7abdb7ff18cc4a9e02f613eed7e033e4a'
 # Toolbox owns sound_map.py (its 1.20.0), the same way.
-SOUND = 'b7309ca46e928fae6cb1429eda965d76cf2648380ea8e79caa9e75a888799c7f'
+SOUND = 'e61c131ffeb2f8f01426b32ce254edf165ad3038ea60a8c5b7169c4af3422fb1'
 
 
 def bars(first, count, length, number=1):
@@ -43,6 +43,11 @@ class MusicMapTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'holds no music'):
             grid({'schema': 'framecore-sound-map/1', 'warnings': [], 'music': None})
 
+    def test_partial_coverage_reaches_the_saved_grid(self):
+        found = song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}])
+        warnings = ['partial: only the first minute', 'music_under_voice: check']
+        self.assertEqual(grid({'schema': 'framecore-sound-map/1', 'warnings': warnings, 'music': found})['warnings'], warnings)
+
     def test_steady_song(self):
         made = grid(song(kind='steady', segments=[{'start': .5, 'bpm': 120, 'period': .5}]))
         self.assertEqual((made['bpm'], made['bar1'], len(made['bars'])), (120, .5, 8))
@@ -65,6 +70,21 @@ class MusicMapTest(unittest.TestCase):
             grid(song(kind='varying', range_bpm=[100, 120], segments=[]))
         with self.assertRaisesRegex(ValueError, 'no bars'):
             grid({'tempo': {'kind': 'none', 'segments': []}, 'meter': None, 'bars': []})
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
+    def test_bar_cut_matches_the_fractional_film_and_half_frame_ties(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / 'grid.json').write_text(json.dumps({'bpm': 96, 'bar1': 0, 'beats_per_bar': 4, 'bars': bars(0, 1, 2.5)}))
+            with wave.open(str(folder / 'song.wav'), 'wb') as track:
+                track.setparams((1, 2, 44100, 0, 'NONE', ''))
+                track.writeframes(bytes(3 * 44100 * 2))
+            for fps, samples in (('30000/1001', 110360), ('25', 111132)):
+                with self.subTest(fps=fps):
+                    subprocess.run([sys.executable, str(SYNC / 'music_edit.py'), 'song.wav', 'grid.json', '--from-bar', '1',
+                                    '--bars', '1', '--fps', fps, '--out', 'cut'], cwd=folder, capture_output=True, check=True)
+                    with wave.open(str(folder / 'cut.wav')) as cut:
+                        self.assertEqual(cut.getnframes(), samples)
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'needs ffmpeg')
     def test_from_song_to_cut(self):

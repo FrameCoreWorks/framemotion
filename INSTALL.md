@@ -45,14 +45,18 @@ Where the workspace supports repository marketplaces (Customize > Plugins), add 
 
 ## Codex
 
-Where Codex has its own plugin manager (`codex plugin marketplace --help` prints its commands):
+Check the user's ChatGPT Work account, enabled plugins and native skills first. Account copies can be absent from `codex plugin list`. Keep one route per plugin. If a copy exists, update it through its current route. Inspect local edits and get the user's approval before removing a duplicate.
+
+With Creative Studio and a plugin manager, use Studio's `framecore-works` marketplace for a missing copy (`codex plugin add framemotion@framecore-works`). For updates use that same marketplace. Confirm the enabled plugin and readable skill in a new session.
+
+For a standalone install with a plugin manager (`codex plugin marketplace --help` shows its commands), use this repository's marketplace.
 
 ```sh
 codex plugin marketplace add FrameCoreWorks/framemotion
 codex plugin add framemotion@framemotion
 ```
 
-`codex plugin list` then shows FrameMotion `installed, enabled`; a new session loads the skill. Update with `codex plugin marketplace upgrade framemotion` and the same `codex plugin add`. Without a plugin manager, use the host's native plugin flow with the complete `plugins/framemotion` folder. Codex is not a tested host: FrameMotion is tested in Claude only (Codex: NOT_TESTED, by policy).
+Check `codex plugin list` for `installed, enabled` and confirm the skill in a new session. For this standalone route update with `codex plugin marketplace upgrade framemotion` and the same `codex plugin add`. Without a plugin manager, use the host's native plugin flow with the complete `plugins/framemotion` folder. Codex is not a tested host: FrameMotion is tested in Claude only (Codex: NOT_TESTED, by policy).
 
 ## ChatGPT
 
@@ -71,7 +75,7 @@ In the installed plugin, the skill decides the route from the host: no code exec
 
 ## First setup
 
-Right after the first check, in the same conversation, the skill runs its [first setup](plugins/framemotion/skills/framemotion/references/first-setup.md): where code runs it first asks once whether to install Earshot, FrameMotion's built-in sound engine (full about 2.6 GB with models, light about 470 MB, or not now; it needs Python 3.12, and "not now" is remembered), then asks once, as one numbered list, whether to add the plugins that complement FrameMotion (Creative Studio, FrameCut, Open Assets and a few Toolbox helpers outside motion; every motion source is already built in). Earshot is bundled in FrameMotion, so Toolbox is not needed for sound; both plugins share one Earshot runtime. Only the picked numbers are installed, through this host's plugin manager; FrameMotion works fully without any of them. Later the user can say "Configure FrameMotion". With Creative Studio running its own setup, Studio's list covers these plugins and FrameMotion does not ask again.
+Right after the first check, in the same conversation, the skill runs its [first setup](plugins/framemotion/skills/framemotion/references/first-setup.md): where code runs it first asks once whether to install Earshot, FrameMotion's built-in sound engine (full about 2.6 GB with models, light about 470 MB, or not now; it needs Python 3.12, and "not now" is remembered), then separately offers a fast 2D renderer on supported systems. It reports the download size and location and waits for your yes. It then asks once, as one numbered list, whether to add the plugins that complement FrameMotion (Creative Studio, FrameCut, Open Assets and a few Toolbox helpers outside motion; every motion source is already built in). Earshot is bundled in FrameMotion, so Toolbox is not needed for sound; both plugins share one Earshot runtime. Only the picked numbers are installed, through this host's plugin manager; FrameMotion works fully without any of them. Later the user can say "Configure FrameMotion". With Creative Studio running its own setup, Studio's list covers these plugins and FrameMotion does not ask again.
 
 ## With Creative Studio
 

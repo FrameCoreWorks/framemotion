@@ -17,8 +17,8 @@ a source-manifest.json with the pinned commit):
 - wheresryan22/anatomy, commit e9488296a44211c42701ff71705b7901470ec78f, Copyright (c) 2026 Ryan, MIT.
   Bundled as skills/framemotion/assets/anatomy-engine/. See integrations/anatomy/.
 - kaventro/motion-designer, commit 7d0b8bb78ddd2c91c57db9d1e83fcf711304bdb8, Copyright (c) 2026 kaventro, MIT.
-  Two scripts and the film templates (skills/framemotion/assets/kaventro-engine/templates/) are unchanged
-  copies with their licence; see integrations/kaventro-motion-designer/.
+  beats.py and the film templates (skills/framemotion/assets/kaventro-engine/templates/) are unchanged.
+  FrameMotion adapted music_edit.py for fractional rates and frame rounding. See integrations/kaventro-motion-designer/.
 - aievolutionpl/motion-designer-studio, commit 7c215ed50355ca6ad592a3a4ed88e2ef49bb4bb3, Copyright (c) 2026
   Tabasco Creatives / AI Evolution Labs, MIT. See integrations/motion-designer-studio/ and its THIRD_PARTY_NOTICES.md.
 - gongnyang/awesome-ai-motion, commit 1e3c249073c61b42ceb556d7800f628d565d9312, Copyright (c) 2026 gongnyang, MIT:

@@ -425,3 +425,31 @@ test('faces without Polish letters give way to one that has them, never to a ser
   assert.match(polish, /outfit-latin-ext-900/);
   assert.doesNotMatch(polish, /fredoka|lilita/);
 });
+
+test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
+  const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.clearRect(0, 0, 64, 64); g.fillRect(0, 0, t * 10, 1);`});
+  let calls = 0;
+  const report = await kit.renderFrames('late-start', {root, frames: ({totalFrames}) => {
+    calls++;
+    return [1, totalFrames - 1];
+  }});
+  assert.equal(calls, 1);
+  assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[1, true], [9, true]]);
+  assert.deepEqual((await kit.renderFrames('late-start', {root, frames: []})).frames, []);
+});
+
+test('declared string limits, empty durations and the two Anidoodle length paths', async () => {
+  const {defineEngine} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/engine-kit.mjs');
+  const make = (duration) => defineEngine({id: 'tiny', width: 64, height: 64, fps: 30, duration, seek() {}});
+  for (const sec of [0.01, Infinity, '1']) assert.throws(() => make(sec), /duration/);
+  assert.equal(make(0.017).totalFrames, 1);
+  const entries = kit.registry().engines, e = entries.find((x) => x.id === 'anidoodle');
+  for (const extra of [{}, {scene: 'scene.svg'}]) {
+    assert.throws(() => kit.resolveStyle(e, {...extra, length: 0.01}), /one frame/);
+    assert.equal(kit.resolveStyle(e, {...extra, length: 0.017}).duration, 1 / 30);
+    assert.ok(kit.resolveStyle(e, {...extra, length: 0}).duration > 0);
+  }
+  const meme = entries.find((x) => x.id === 'meme-inserts');
+  kit.validateParams(meme, {text: '💡'.repeat(80)});
+  assert.throws(() => kit.validateParams(meme, {text: 'x'.repeat(81)}), /80 characters/);
+});

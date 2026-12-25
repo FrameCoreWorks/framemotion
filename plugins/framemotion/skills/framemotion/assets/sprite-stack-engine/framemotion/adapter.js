@@ -30,10 +30,8 @@
   let scale = 0;
 
   window.FILM_INFO = {W, H, FPS: SPEC.fps, frames: Math.round(SPEC.seconds * SPEC.fps)};
-  const ready = () => new Promise((resolve) => { const wait = () => (state.vol ? resolve() : setTimeout(wait, 20)); wait(); });
 
-  window.renderFrameAt = async (t) => {
-    await ready();
+  const renderFrameAt = async (t) => {
     const p = Math.min(1, Math.max(0, t / SPEC.seconds));
     state.playing = false;
     state.mode = SPEC.mode;
@@ -99,5 +97,15 @@
     const cx = view.width / 2;
     g.drawImage(view, Math.round(W / 2 - cx * scale), Math.round(H / 2 - cy * scale), w, h);
   };
-  window.__ready = true;
+  // The runner watches for renderFrameAt. Publish it only once the viewer has a volume.
+  const deadline = performance.now() + 30000;
+  function ready() {
+    if (state.vol) {
+      window.renderFrameAt = renderFrameAt;
+      window.__ready = true;
+    } else if (performance.now() >= deadline) {
+      throw new Error('sprite-stack: no volume after 30 seconds. Check the stack images and layer order.');
+    } else setTimeout(ready, 20);
+  }
+  ready();
 })();

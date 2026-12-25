@@ -117,7 +117,8 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
     {engine: 'launch-shapes', start: 1, duration: 0.4, layers: [{engine: 'launch-type', start: 2, key: 'ground', box: [0.1, 0.05, 0.8, 0.3], opacity: 0.9}]},
     {engine: 'launch-charts', start: 3, duration: 0.4, transition_in: {type: 'match', duration: 0.2, from: [0.5, 0.45, 0.2], to: [0.5, 0.5, 0.3]}}],
   {size: {width: 270, height: 480}, look: LOOK, carriers: [{shape: 'dot', color: 'accent', keys: [[0, 0.2, 0.2, 0.1], [0.6, 0.8, 0.8, 0.1]]}]});
-  const report = await compose(film, {out, work: path.join(dir, 'work')});
+  // The recoloured launch scenes fail their own contrast check under this light look; this test is about composing.
+  const report = await compose(film, {out, work: path.join(dir, 'work'), allowCritique: true});
   assert.equal(report.film.frames, 18);
   assert.deepEqual(report.scenes.map((s) => s.recoloured), [true, true]);
   assert.equal(report.scenes[0].layers[0].engine, 'launch-type');
@@ -125,11 +126,11 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
   const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height,nb_frames', '-of', 'json', out], {encoding: 'utf8'});
   const s = JSON.parse(probe.stdout).streams[0];
   assert.deepEqual([s.width, s.height, Number(s.nb_frames)], [270, 480, 18]);
-  const sheet = path.join(dir, 'seams.png'), seams = await compose(film, {sheet, work: path.join(dir, 'sheet')});
+  const sheet = path.join(dir, 'seams.png'), seams = await compose(film, {sheet, work: path.join(dir, 'sheet'), allowCritique: true});
   assert.ok(fs.statSync(sheet).size > 10000);
   assert.equal(seams.out, undefined);
   // The same frame comes out the same whichever of the two asked for it.
-  assert.ok(fs.readFileSync(path.join(dir, 'work/film/00008.png')).equals(fs.readFileSync(path.join(dir, 'sheet/film/00008.png'))));
+  assert.ok(fs.readFileSync(path.join(report.work, 'film/00008.png')).equals(fs.readFileSync(path.join(seams.work, 'film/00008.png'))));
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
@@ -154,4 +155,22 @@ test('a plain film can use one way of an engine that has several', {skip}, async
     {out: path.join(dir, 'film.mp4'), work: path.join(dir, 'work')});
   assert.equal(report.film.frames, 3);
   fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('a shorter revision never encodes a tail from the same work folder', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-revise-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const out = path.join(work, 'review.mp4');
+  for (const mixed of [false, true]) {
+    let previous;
+    for (const n of [8, 3]) {
+      const scene = {engine: 'meme-inserts', params: {insert: 'focus-lines', background: '#142036'}, duration: n / 30};
+      const r = await compose(plan([scene], {size: {width: 144, height: 256}, blur: mixed ? 1 : 0}), {work, out});
+      assert.equal(path.dirname(r.work), work);
+      assert.notEqual(previous, r.work);
+      previous = r.work;
+      const seen = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'json', out], {encoding: 'utf8'});
+      assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), n);
+    }
+  }
 });
