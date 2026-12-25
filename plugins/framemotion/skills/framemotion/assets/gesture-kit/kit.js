@@ -557,7 +557,7 @@
         float th = x > 0.0 ? asin(x / R) : 0.0, back = x > 0.0 ? R * (3.14159265 - th) : 3.14159265 * R - x; vec2 b = p + u * (fa.x + back - s);
         vec2 over = abs(b - stage.xy) - full;
         if (max(over.x, over.y) < 0.0) {     // the back of the sheet: pale, lit along the roll, the print shining through
-          vec3 c = mix(written(ground(pal0, zoom0, photo0, image0, b), pal0[4], b, 1.0, 0.8), vec3(0.97), 0.80);
+          vec3 c = mix(written(ground(pal0, zoom0, photo0, image0, b), pal0[4], b, 1.0, 0.8), rest.w > 0.5 ? tint : vec3(0.97), rest.w > 0.5 ? 0.94 : 0.80);
           float bow = x > 0.0 ? cos(th) : 1.0; return vec4(c * (0.62 + 0.38 * bow) + 0.10 * exp(-pow((x + 30.0) / 46.0, 2.0)), 1.0);
         }
         if (x > 0.0) q = p + u * (fa.x + R * th - s);
@@ -725,10 +725,10 @@
       slip = outer; open_ = out_; inside = 0.0; print = word(readAt);
       float high = clamp((p.y - mid.y) / tall, -1.0, 1.0);
       vec3 lamp = tint * (1.04 - 0.22 * high) * (0.90 + 0.18 * dot(g, vec3(0.3, 0.6, 0.1))) + 0.10 * pow(max(-high, 0.0), 2.0);   // light from inside: brighter at the top, the world still shines through
-      if (rest.w > 0.5) g = sign ? g * 0.86 : mix(g, rest.rgb * (1.10 - 0.34 * high) + 0.05 * pow(max(-high, 0.0), 2.0), 1.0 - print);
+      if (rest.w > 0.5) g = mix(g, rest.rgb * (1.10 - 0.34 * high) + 0.05 * pow(max(-high, 0.0), 2.0), 1.0 - print);
       g = mix(mix(g, vec3(1.0), rest.w > 0.5 ? 0.0 : 0.07), lamp, min(0.85 * lit, 0.95) * (1.0 - print));
       if (milk > 0.0) g = mix(g, vec3(0.99 - 0.09 * max(high, 0.0)), milk * (1.0 - print * step(0.8, milk)));   // solid white: a knob
-      if (sign) { float full = poured(p, 1.5); g = mix(g + 0.05, liquidAt(p), full); g += vec3(0.9) * full * exp(-pow((p.y - sign_.z - swash(p.x)) / 7.0, 2.0)); }
+      if (sign) { float full = poured(p, 1.5); g = mix(rest.w > 0.5 ? g : g + 0.05, liquidAt(p), full); g += vec3(0.9) * full * exp(-pow((p.y - sign_.z - swash(p.x)) / 7.0, 2.0)); }
       if (!sign) g += 0.055 * pow(max(-high, 0.0), 2.0) * (1.0 - g);   // sheen of the upper half
       g *= 1.0 - 0.34 * under_;
       return mix(c, g + light(n, d), shown * smoothstep(1.0, -1.0, mask));

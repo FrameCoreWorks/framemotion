@@ -7886,7 +7886,7 @@
     },
     {
       "id": "word-gestures",
-      "title": "Word gestures: one word at a time, acted out by a glass control (60 acts: press, slide, like, rate, pay, scan, count, unlock, chart, stamp, peel, zip, shatter and more), and every gesture opens the next scene",
+      "title": "Word gestures: one word at a time, acted out by a glass control (100 acts: press, slide, like, rate, pay, scan, count, unlock, chart, stamp, peel, zip, shatter and more), and every gesture opens the next scene",
       "group": "text-titles-logos",
       "about": "Each word is acted out by a glass control: pressed, swiped, counted. The gesture opens the next scene, even another engine's.",
       "good_for": [
@@ -7955,6 +7955,11 @@
           "type": "string",
           "default": "",
           "about": "#rrggbb a control lights up with; empty: pink, or a colour of `look`; where it would drown in the background the kit takes another of the film's colours"
+        },
+        "plain": {
+          "type": "string",
+          "default": "",
+          "about": "#ffffff or another light colour: every board on that one ground, things and type dark, a strong colour at the moment of the gesture; use it instead of `look`"
         }
       }
     }

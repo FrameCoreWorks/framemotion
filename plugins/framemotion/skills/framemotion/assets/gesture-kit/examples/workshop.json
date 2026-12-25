@@ -18,6 +18,6 @@
     {"act": "sprout", "word": "Rośnij."},
     {"act": "balloon", "word": "Lekko."},
     {"act": "rocket", "word": "Startuj!"},
-    {"act": "sign", "word": "FrameMotion", "low": "Baza gestów"}
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Baza gestów"}
   ]
 }

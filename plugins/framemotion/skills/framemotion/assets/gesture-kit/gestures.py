@@ -271,7 +271,9 @@ def load(path):
         own = ACTS[b['act']].get('light')   # the sun is warm and a plant is green, unless the film has its own accent
         b['accent'] = (own if own and not raw.get('accent') and contrast(own, plain) >= 1.8 else colours[i % len(colours)]) if b['world'] == 'plain' else light_for(worlds[b['world']], wanted, others)
     liquid = raw.get('liquid')
-    if not liquid and (plain or 'look' not in raw and 'worlds' not in raw):
+    if not liquid and plain:
+        liquid = [*colours, '#1d2130'] if raw.get('accent') else colours
+    if not liquid and 'look' not in raw and 'worlds' not in raw:
         liquid = LIQUID
     if not liquid:   # the film's own colours, those that stand out on the last board
         ground = worlds[boards[-1]['world']]['tones'][0]

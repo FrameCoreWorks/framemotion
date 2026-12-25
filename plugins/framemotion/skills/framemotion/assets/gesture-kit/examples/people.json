@@ -18,6 +18,6 @@
     {"act": "sing", "word": "Sto lat, sto lat!", "list": ["Sto", "lat", "sto", "lat"]},
     {"act": "fireworks", "word": "Świętuj!"},
     {"act": "follow", "word": "Obserwuj", "to": "Obserwujesz"},
-    {"act": "sign", "word": "FrameMotion", "low": "Baza gestów"}
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Baza gestów"}
   ]
 }

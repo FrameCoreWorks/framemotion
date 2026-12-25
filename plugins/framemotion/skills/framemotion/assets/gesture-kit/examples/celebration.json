@@ -18,6 +18,6 @@
     {"act": "hourglass", "word": "Czas leci."},
     {"act": "bulb", "word": "Pomysł!"},
     {"act": "bin", "word": "Wymówki."},
-    {"act": "sign", "word": "FrameMotion", "low": "Baza gestów"}
+    {"act": "sign", "word": "Frame\nMotion", "sub": "Baza gestów"}
   ]
 }

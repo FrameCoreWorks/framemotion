@@ -1564,13 +1564,14 @@ ${code}
     const kit = sibling(enginesRoot, 'gesture-kit'), dir = temp(entry.id);
     let film = params.film ? given(enginesRoot, params.film) : path.join(kit, entry.build.example);
     if (!fs.existsSync(film) || !fs.statSync(film).isFile()) throw new Error(`${entry.id}: no film file "${params.film}"`);
-    const own = Object.fromEntries(['boards', 'bpm', 'look', 'worlds', 'font', 'accent'].filter((k) => params[k] !== undefined && params[k] !== '' && !(k !== 'boards' && typeof params[k] === 'object' && !Object.keys(params[k]).length)).map((k) => [k, params[k]]));
+    const own = Object.fromEntries(['boards', 'bpm', 'look', 'worlds', 'font', 'accent', 'plain'].filter((k) => params[k] !== undefined && params[k] !== '' && !(k !== 'boards' && typeof params[k] === 'object' && !Object.keys(params[k]).length)).map((k) => [k, params[k]]));
     if (own.boards?.length === 0) delete own.boards;
     if (own.boards && params.film) throw new Error(`${entry.id}: give "film" or "boards", not both`);
     if (Object.keys(own).length) {   // file names inside the film stay relative to the film, those given here to the folder of the command
       const from = own.boards ? process.cwd() : path.dirname(film), base = own.boards ? {} : JSON.parse(fs.readFileSync(film, 'utf8'));
       const real = (v, root) => Array.isArray(v) ? v.map((x) => real(x, root)) : v && typeof v === 'object'
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' && ['font', 'logo', 'image', 'clip'].includes(k) ? path.resolve(root, x) : k === 'params' ? x : real(x, root)])) : v;
+      if ((own.look || own.worlds) && !own.plain) delete base.plain;   // colours given here take the place of the example's plain ground
       film = path.join(dir, 'film.json');
       fs.writeFileSync(film, JSON.stringify({...real(base, from), ...real(own, process.cwd())}));
     }
