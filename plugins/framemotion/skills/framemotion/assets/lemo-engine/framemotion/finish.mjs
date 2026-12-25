@@ -103,6 +103,7 @@ export function sign(text, {signature = '', line = ''} = {}) {
 
 // A sentence longer than Art Deco's caption card ran out over both ends of its gold frame: the letters shrink to fit.
 const FITS = {
+  'swiss-motion': [['film.js', "big = L.id === 'l5b' ? L.text", "big = i < 0 || L.id === 'l5b' ? L.text"]],
   'art-deco': [['engine/type.js', '  const tw = measure(g, text, size, FONTS.sans, 1, 600), icon', `  const need = measure(g, text, size, FONTS.sans, 1, 600) + size * (speaker ? 3.5 : 2.2);
   if (need > maxW) size *= .985 * maxW / need;
   const tw = measure(g, text, size, FONTS.sans, 1, 600), icon`]],
