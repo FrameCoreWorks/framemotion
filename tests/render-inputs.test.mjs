@@ -52,6 +52,15 @@ test('a style without a film module refuses a replacement before the browser sta
   for (const e of unsupported) await assert.rejects(page(e.id, {film: 'my-film.js'}), /no film.js entry/);
 });
 
+test('a custom map cannot silently lose a requested arrival message', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-map-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const spec = path.join(dir, 'input.json');
+  fs.writeFileSync(spec, JSON.stringify({destination: 'Port', distance: 5, minutes: 23,
+    template: 'map.html', words: {arrived: 'Na miejscu'}, locale: 'pl-PL'}));
+  await assert.rejects(page('reels-map-route', {spec}), /custom template/);
+});
+
 test('Aurora chooses one ring position for equivalent names', async () => {
   const ring = async (name) => {
     const b = await buildForRender(engine('mg-aurora-glass'), root, {replace: {Aurora: name}});

@@ -56,12 +56,25 @@ function artValues(entry, root, params) {
   return {params: saved.size ? {...params, values} : params, saved};
 }
 
+function checkMap(root, params) {
+  let spec = {};
+  if (params.spec) {
+    const file = path.resolve(fs.existsSync(params.spec) ? process.cwd() : root, params.spec);
+    try { spec = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch { throw new RangeError(`reels-map-route: cannot read JSON spec ${file}`); }
+  }
+  const {template, locale, words, mood} = {...spec, ...params.values};
+  if (template && (locale != null || words != null || mood != null))
+    throw new RangeError('reels-map-route: a custom template must supply its own labels and lighting. Remove locale, words and mood or use the stock template.');
+}
+
 export async function buildForRender(entry, root, params = {}) {
   const {tool, style, film, clip} = entry.build;
   if (tool === 'lemo' && (params.film || film) &&
       !fs.existsSync(path.resolve(root, '../lemo-engine/styles', style, 'demo/film.js'))) {
     throw new RangeError(`${entry.id}: this style has no film.js entry. Use its text settings or choose a style with a demo/film.js.`);
   }
+  if (tool === 'reels' && style === 'map-route') checkMap(root, params);
   const input = tool === 'art' && clip ? artValues(entry, root, params) : {params: labels(entry, params)};
   const built = await buildEntry(entry, root, input.params);
   if (!input.saved?.size) return built;
