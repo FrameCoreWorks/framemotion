@@ -23,3 +23,13 @@ test('sprite adapter waits to publish its clock, or reports a stuck stack', () =
   vm.runInNewContext(code, ctx);
   assert.equal(typeof ctx.window.renderFrameAt, 'function');
 });
+
+test('an absent or still changing shadow tree fails, a settled one passes', async () => {
+  const html = read('engines/libraries/css-doodle/index.html');
+  const code = html.slice(html.indexOf('let last = -1'), html.indexOf('// The doodle draws'));
+  const run = (shadowRoot) => vm.runInNewContext('(async () => {' + code + '})()', {el: {shadowRoot}, frames: async () => {}});
+  let n = 0;
+  await assert.rejects(run(null), /settle/);
+  await assert.rejects(run({getAnimations: () => ({length: ++n})}), /settle/);
+  await run({getAnimations: () => [1]});
+});
