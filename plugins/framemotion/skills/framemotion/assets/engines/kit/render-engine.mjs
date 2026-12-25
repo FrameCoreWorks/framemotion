@@ -157,17 +157,20 @@ export function validateParams(entry, params) {
   if (!entry.params) return params;
   for (const [key, value] of Object.entries(params)) {
     if (key === 'width' || key === 'height') continue;
-    const spec = entry.params[key];
+    const spec = Object.hasOwn(entry.params, key) ? entry.params[key] : undefined;
     if (!spec) throw new RangeError(`${entry.id} has no setting "${key}" (known: ${Object.keys(entry.params).join(', ')}).`);
     const ok = {integer: Number.isInteger(value), number: Number.isFinite(value), boolean: typeof value === 'boolean', string: typeof value === 'string',
       object: value !== null && typeof value === 'object' && !Array.isArray(value), array: Array.isArray(value)}[spec.type];
     if (!ok) throw new TypeError(`${entry.id}.${key} must be ${spec.type}.`);
     if (spec.enum && !spec.enum.includes(value)) throw new RangeError(`${entry.id}.${key} must be one of: ${spec.enum.join(', ')}.`);
+    if (spec.type === 'string' && spec.maxLength !== undefined && [...value].length > spec.maxLength) {
+      throw new RangeError(`${entry.id}.${key} must have at most ${spec.maxLength} characters.`);
+    }
     if (spec.type === 'array') {
       if ((spec.minItems !== undefined && value.length < spec.minItems) || (spec.maxItems !== undefined && value.length > spec.maxItems)) {
         throw new RangeError(`${entry.id}.${key} must have ${spec.minItems ?? 0} to ${spec.maxItems ?? 'any'} items.`);
       }
-      if (spec.items && !value.every((v) => typeof v === spec.items && (spec.items !== 'string' || spec.maxLength === undefined || v.length <= spec.maxLength))) {
+      if (spec.items && !value.every((v) => typeof v === spec.items && (spec.items !== 'string' || spec.maxLength === undefined || [...v].length <= spec.maxLength))) {
         throw new TypeError(`${entry.id}.${key} must hold ${spec.items} items${spec.maxLength ? ` of at most ${spec.maxLength} characters` : ''}.`);
       }
       continue;

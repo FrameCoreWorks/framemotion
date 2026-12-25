@@ -438,7 +438,7 @@ test('choose frames once from the actual page, without priming the scene at fram
   assert.deepEqual((await kit.renderFrames('late-start', {root, frames: []})).frames, []);
 });
 
-test('empty durations and the two Anidoodle length paths', async () => {
+test('declared string limits, empty durations and the two Anidoodle length paths', async () => {
   const {defineEngine} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/engine-kit.mjs');
   const make = (duration) => defineEngine({id: 'tiny', width: 64, height: 64, fps: 30, duration, seek() {}});
   for (const sec of [0.01, Infinity, '1']) assert.throws(() => make(sec), /duration/);
@@ -449,4 +449,7 @@ test('empty durations and the two Anidoodle length paths', async () => {
     assert.equal(kit.resolveStyle(e, {...extra, length: 0.017}).duration, 1 / 30);
     assert.ok(kit.resolveStyle(e, {...extra, length: 0}).duration > 0);
   }
+  const meme = entries.find((x) => x.id === 'meme-inserts');
+  kit.validateParams(meme, {text: '💡'.repeat(80)});
+  assert.throws(() => kit.validateParams(meme, {text: 'x'.repeat(81)}), /80 characters/);
 });
