@@ -68,6 +68,7 @@ export const lineSize = (text) => Math.min(74, 700 / [...writable(text)].reduce(
  * The word is as large as the badge allows; the sparks write it between `from` and `to` seconds.
  */
 export function wordStrokes(text, {width = 850, height = 288, cx = 960, cy = 428, gap = .27, from = 7.21, to = 8.3} = {}) {
+  if (!text.trim()) throw new RangeError("the sparks need a visible word");
   const word = [...writable(text)], strokes = [], places = [];
   let x = 0;
   for (const ch of word) { if (ch === ' ') { x += .42; continue; } const L = LETTERS[ch]; places.push({ch, L, x}); x += L.w + gap; }

@@ -178,8 +178,11 @@ export function readVoice(value, enginesRoot) {
   const buffer = fs.readFileSync(file);
   if (path.extname(file).toLowerCase() === '.json') {
     const env = JSON.parse(buffer.toString('utf8'));
-    if (!(env.rate > 0) || !Array.isArray(env.values)) throw new Error(`"${value}" is not an envelope {rate, values}`);
-    return {rate: env.rate, values: env.values.map((v) => Math.min(1, Math.max(0, +v || 0))), source: 'envelope file'};
+    if (!Number.isFinite(env?.rate) || !(env.rate > 0) || !Array.isArray(env.values) || !env.values.length) throw new Error(`"${value}" is not an envelope {rate, values}`);
+    return {rate: env.rate, values: env.values.map((v, i) => {
+      if (!Number.isFinite(v)) throw new Error(`"${value}": envelope sample ${i} must be a number`);
+      return Math.min(1, Math.max(0, v));
+    }), source: 'envelope file'};
   }
   return {rate: ENVELOPE_RATE, values: wavEnvelope(buffer), source: 'measured from ' + path.basename(file)};
 }

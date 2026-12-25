@@ -67,12 +67,19 @@ export function normalizeSpec(spec) {
       w: L.w ?? s.shape.w - 2 * inset, l: L.l ?? s.shape.l - 2 * inset, r: L.r ?? Math.max(0.05, s.shape.r - inset),
       x: L.x ?? 0, z: L.z ?? 0, level: keys.indexOf(key)};
   });
+  s.layers.forEach((layer, i) => {
+    for (const field of ['w', 'l', 'h']) {
+      if (!Number.isFinite(layer[field]) || layer[field] <= 0)
+        throw new Error(`teardown: layer ${i + 1} needs a positive ${field} after inset`);
+    }
+  });
   s.levels = keys.length;
   if (s.levels < 2) throw new Error('teardown: the parts need at least two levels');
   const names = s.layers.map((L) => L.name);
   s.focus = (s.focus || []).map((n) => {
     const i = names.indexOf(n);
     if (i < 0 || !n) throw new Error(`teardown: focus names "${n}", which is not a named layer`);
+    if (names.lastIndexOf(n) !== i) throw new Error(`teardown: focus name "${n}" is ambiguous`);
     return i;
   });
   return s;

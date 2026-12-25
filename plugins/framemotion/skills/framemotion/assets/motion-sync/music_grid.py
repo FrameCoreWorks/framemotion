@@ -21,7 +21,7 @@ def music_of(found):
         return found
     if not found.get("music"):
         raise ValueError("this sound map holds no music; run music_map.py on the song, or map it again with --music always")
-    return {**found["music"], "warnings": [*found["music"].get("warnings", []), *(w for w in found.get("warnings", []) if w.startswith("music_under_voice"))]}
+    return {**found["music"], "warnings": [*found["music"].get("warnings", []), *(w for w in found.get("warnings", []) if w.startswith(("music_under_voice", "partial:")))]}
 
 
 def grid(found, part=None):
@@ -48,6 +48,7 @@ def grid(found, part=None):
         raise ValueError("this part has no whole bar")
     enters = {s["bars"][0]: LIFTS.get(s["enters"]) for s in found.get("sections", [])}
     return {"bpm": 60 / beat, "beats_per_bar": count, "bar1": bars[0]["start"], "downbeat": meter["confidence"],
+            **({"warnings": found["warnings"]} if found.get("warnings") else {}),
             "bars": [{"bar": i, "song_bar": b["bar"], "start": b["start"], "mark": enters.get(b["bar"]) or ""} for i, b in enumerate(bars, 1)]}
 
 

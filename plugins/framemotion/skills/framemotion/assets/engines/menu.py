@@ -25,6 +25,7 @@ import json
 import re
 import shlex
 import sys
+from fractions import Fraction
 from math import gcd
 from pathlib import Path
 
@@ -62,7 +63,12 @@ def settings(e):
     table, build = REGISTRY.get('settings', {}), e.get('build', {})
     row = build.get('tool', '') + ('/spec' if build.get('spec') or build.get('clip') else '')
     own = e.get('params', {})
-    out = {**table.get('all', {}), **(table.get('fitted', {}) if e.get('frame') else {}), **table.get(row, {})}
+    light = {'light': {**table['lit']['light'], 'default': e['light']}} if 'light' in e else {}
+    out = {**table.get('all', {}), **light, **(table.get('fitted', {}) if e.get('frame') else {}), **table.get(row, {})}
+    if build.get('tool') == 'pixel' and 'enum' in out.get('background', {}):
+        rooms = [b[k] for r in REGISTRY['engines'] if (b := r.get('build', {})).get('tool') == 'pixel'
+                 for k in ('bg', 'bg2') if b.get(k)]
+        out['background'] = {**out['background'], 'enum': list(dict.fromkeys([*out['background']['enum'], *rooms]))}
     if 'duration' in own:
         out.pop('length', None)
     return {**out, **own}
@@ -70,7 +76,11 @@ def settings(e):
 
 def sample_spec(e):
     file = e.get('build', {}).get('spec') or e.get('build', {}).get('clip')
-    return json.loads((HERE / file).read_text(encoding='utf-8')) if file else None
+    if not file:
+        return None
+    if not (HERE / file).is_file():
+        sys.exit(f"menu: {e['id']} needs the sample {file} relative to {HERE}. Copy the engine folder beside engines.")
+    return json.loads((HERE / file).read_text(encoding='utf-8'))
 
 
 def layout(e, fmt):
@@ -148,7 +158,7 @@ def proposal(d, fmt=None, seconds=None):
     clock = next((k for k in ('length', 'duration', 'seconds') if k in own), None)
     if seconds and clock:
         params[clock] = seconds
-    command = f"node kit/render-engine.mjs --engine {e['id']} --frames 0,30,60 --out frames"
+    command = f"node kit/render-engine.mjs --engine {e['id']} --out frames"
     if params:
         command += ' --params ' + shlex.quote(json.dumps(params))
     film = {k: e[k] for k in ('words', 'colors') if e.get(k)}
@@ -229,6 +239,17 @@ def cast(beats, fmt, have=(), looks=3, depth=6):
     return list(states[0][2])
 
 
+def film_rate(text):
+    if re.fullmatch(r'[0-9]{1,10}(/[0-9]{1,10})?', text):
+        try:
+            rate = Fraction(text)
+            if 1 <= rate <= 120 and max(rate.numerator, rate.denominator) <= 2**31 - 1:
+                return int(rate) if rate.denominator == 1 else str(rate)
+        except ZeroDivisionError:
+            pass
+    raise argparse.ArgumentTypeError('use 1 to 120 fps as an integer or a fraction such as 30000/1001')
+
+
 def cmd_cast(argv):
     p = argparse.ArgumentParser(prog='menu.py cast')
     p.add_argument('beats', nargs='+', help='what each beat shows, in a few English words')
@@ -237,7 +258,7 @@ def cmd_cast(argv):
     p.add_argument('--looks', type=int, default=3)
     p.add_argument('--look', default='')
     p.add_argument('--have', default='')
-    p.add_argument('--fps', type=int, default=30)
+    p.add_argument('--fps', type=film_rate, default=30)
     p.add_argument('--out', type=Path)
     p.add_argument('--json', action='store_true')
     a = p.parse_args(argv)

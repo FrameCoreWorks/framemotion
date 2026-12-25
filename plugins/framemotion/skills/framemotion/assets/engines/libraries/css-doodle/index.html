@@ -46,6 +46,8 @@ for (let i = 0; i < 300 && steady < 5; i++) {
   last = n;
 }
 
+if (!el.shadowRoot || steady < 5) throw new Error('css-doodle: animations did not settle in 300 frames');
+
 // The doodle draws in its shadow root; document.getAnimations() does not reach into it.
 const animations = () => [...document.getAnimations(), ...el.shadowRoot.getAnimations()];
 

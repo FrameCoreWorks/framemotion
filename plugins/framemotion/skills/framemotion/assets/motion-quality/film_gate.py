@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from fractions import Fraction
 
 NOT_CHECKED = [
     'how it sounds (balance, masking, feel): measured here, not heard; say so when you deliver',
@@ -62,6 +63,16 @@ def probe(path):
     if result.returncode != 0:
         return None
     return json.loads(result.stdout or '{}')
+
+
+def frame_rate(text):
+    try:
+        value = Fraction(text)
+        if value <= 0 or max(value.numerator, value.denominator) > 2**31 - 1:
+            raise ValueError
+        return value
+    except (ValueError, ZeroDivisionError):
+        raise argparse.ArgumentTypeError('use a positive frame rate such as 30 or 30000/1001')
 
 
 def rate(text):
@@ -149,8 +160,14 @@ def deliver(args):
         got = (int(video.get('width', 0)), int(video.get('height', 0)))
         check(checks, 'size', got == want, f'frame {got[0]}x{got[1]}', value=f'{got[0]}x{got[1]}', expected=args.size)
     if args.fps:
-        ok = fps is not None and abs(fps - args.fps) < 0.01
-        check(checks, 'fps', ok, f'{fps:.3f} fps' if fps else 'frame rate unknown', value=fps, expected=args.fps)
+        expected = args.fps
+        if isinstance(expected, Fraction):
+            reported = video.get('avg_frame_rate') if rate(video.get('avg_frame_rate')) else video.get('r_frame_rate')
+            ok = fps is not None and Fraction(reported) == expected
+            expected = str(expected)
+        else:
+            ok = fps is not None and abs(fps - expected) < 0.01
+        check(checks, 'fps', ok, f'{fps:.3f} fps' if fps else 'frame rate unknown', value=fps, expected=expected)
     if args.duration is not None:
         tol = frame + 1e-3
         ok = vdur is not None and abs(vdur - args.duration) <= tol
@@ -378,16 +395,22 @@ def workprint(args):
         fail(f'a still starts at {items[-1][0]} s, after the end of the film ({total:.3f} s)')
     w, h = size_of(args.size)
     fps = args.fps
-    total_frames = round(total * fps)
+    def boundary(seconds):
+        return int(Fraction(str(seconds)) * fps + Fraction(1, 2))
+
+    total_frames = boundary(total)
     with tempfile.TemporaryDirectory() as tmp:
         listing = pathlib.Path(tmp) / 'stills.txt'
         lines = []
         for i, (start, path) in enumerate(items):
             end = items[i + 1][0] if i + 1 < len(items) else total
             # cut on whole frames of the film's clock so the stills land where the plan puts them
-            frames = round(end * fps) - round(start * fps)
-            lines.append(f"file '{path.resolve()}'\nduration {frames / fps:.6f}")
-        lines.append(f"file '{items[-1][1].resolve()}'")
+            frames = boundary(end) - boundary(start)
+            if frames < 1:
+                fail(f'{path.name} has no frame at {fps} fps')
+            # The concat demuxer otherwise timestamps stills at 25 fps before the fps filter.
+            lines.append(f"file '{path.resolve()}'\noption framerate {fps}\nduration {float(frames / fps):.6f}")
+        lines.append(f"file '{items[-1][1].resolve()}'\noption framerate {fps}")
         listing.write_text('\n'.join(lines) + '\n')
         vf = (f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,'
               f'setsar=1,fps={fps},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,'
@@ -463,7 +486,8 @@ def main(argv=None):
     d.add_argument('film')
     d.add_argument('--duration', type=float)
     d.add_argument('--size')
-    d.add_argument('--fps', type=float)
+    d.add_argument('--fps', type=lambda text: frame_rate(text) if '/' in text else float(frame_rate(text)),
+                   help='decimal label or exact fraction such as 30000/1001')
     d.add_argument('--no-audio', action='store_true')
     d.add_argument('--lufs', type=float, default=-14.0)
     d.add_argument('--lufs-tol', type=float, default=1.0)
@@ -476,7 +500,7 @@ def main(argv=None):
     w.add_argument('--audio')
     w.add_argument('--out', required=True)
     w.add_argument('--size', default='540x960')
-    w.add_argument('--fps', type=int, default=30)
+    w.add_argument('--fps', type=frame_rate, default=30, help='frame rate, e.g. 30 or 30000/1001')
     w.add_argument('--duration', type=float)
     c = sub.add_parser('compare', help='the same moments of two passes side by side')
     c.add_argument('before')

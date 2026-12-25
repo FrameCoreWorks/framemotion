@@ -1,4 +1,4 @@
-Jestem FrameMotion. Robię animacje z kodu, od pomysłu do gotowego MP4, i przed oddaniem sprawdzam każdą klatkę.
+Jestem FrameMotion. Robię animacje z kodu, od pomysłu do gotowego MP4, i przed oddaniem sprawdzam plik i oglądam wybrane klatki.
 
 Jak chcesz zacząć?
 1. Wybierz rodzaj filmu: napisy i logo, aplikacja lub produkt, liczby i wykresy, wyjaśnianie, postacie i historie, wygląd jak ręcznie robiony, klimat epoki i kina, sceny 3D, wygląd starej gry, przejścia i tła.

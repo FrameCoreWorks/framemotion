@@ -98,7 +98,7 @@
       "source_path": "plugins/toolbox/capabilities/earshot/scripts/envelope.py",
       "path": "skills/framemotion/assets/earshot/scripts/envelope.py",
       "source_sha256": "99c2892c3ba16dbaab144639c32fb753b0faf282df0a42ffc68cd4d52a49fb8d",
-      "sha256": "5e815a4f757c49ba1fb3e8023e301c80c9cc68a6cab7e1cc108bf583ad2e3220",
+      "sha256": "fbb02fcbb7ffdd32a2d726d4e1d32cb4bfec5f49cbdb461be564b4aa7a5f4b9a",
       "changed": true
     },
     {
@@ -182,7 +182,7 @@
       "source_path": "tests/earshot/envelope_test.py",
       "path": "tests/earshot/envelope_test.py",
       "source_sha256": "f66ea0d093c62e7187e9c5b590d109dcabdcff4cdeb91b4d94c8b696a044da21",
-      "sha256": "1c9408b99e55737bd8cca24fb351725d69f319a6bf0021b5f1991f28149ee50a",
+      "sha256": "8b5820150652671b1cfad49df5c884ddfd7dcb24698e473f18d9af08f3fb60f7",
       "changed": true
     },
     {

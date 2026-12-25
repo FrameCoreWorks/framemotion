@@ -20,6 +20,10 @@ class WelcomeTest(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0] + '\n', (SKILL / 'assets' / 'startup-welcome.pl.md').read_text(encoding='utf-8'))
 
+    def test_review_scope_in_both_languages(self):
+        for lang, scope in [('en', 'selected frames'), ('pl', 'wybrane klatki')]:
+            self.assertIn(scope, (SKILL / 'assets' / f'startup-welcome.{lang}.md').read_text(encoding='utf-8'))
+
     def test_welcome_shape(self):
         asset = (SKILL / 'assets' / 'startup-welcome.en.md').read_text(encoding='utf-8')
         self.assertTrue(asset.startswith('I am '))

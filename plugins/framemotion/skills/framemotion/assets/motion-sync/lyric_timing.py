@@ -22,6 +22,7 @@ this file (needs ffmpeg).
 """
 import argparse
 import difflib
+from functools import lru_cache
 import json
 import re
 import sys
@@ -52,6 +53,8 @@ def similarity(a, b):
 def align(lyric_words, heard, threshold=0.6):
     """Global alignment (Needleman-Wunsch) of lyric words to recognised words; returns lyric index -> heard index."""
     n, m = len(lyric_words), len(heard)
+    # Choruses compare the same ordered pairs thousands of times. Do not keep a song alive after alignment.
+    compare = lru_cache(maxsize=65536)(similarity) if len(set(lyric_words)) < n or len(set(heard)) < m else similarity
     gap = -0.4
     score = [[0.0] * (m + 1) for _ in range(n + 1)]
     move = [[0] * (m + 1) for _ in range(n + 1)]
@@ -61,7 +64,7 @@ def align(lyric_words, heard, threshold=0.6):
         score[0][j], move[0][j] = j * gap, 2
     for i in range(1, n + 1):
         for j in range(1, m + 1):
-            s = similarity(lyric_words[i - 1], heard[j - 1])
+            s = compare(lyric_words[i - 1], heard[j - 1])
             options = (score[i - 1][j - 1] + (2 * s - 1 if s >= threshold else -1.0), score[i - 1][j] + gap, score[i][j - 1] + gap)
             best = max(range(3), key=lambda k: options[k])
             score[i][j], move[i][j] = options[best], best
@@ -69,7 +72,7 @@ def align(lyric_words, heard, threshold=0.6):
     while i > 0 or j > 0:
         step = move[i][j] if i > 0 and j > 0 else (1 if i > 0 else 2)
         if step == 0:
-            if similarity(lyric_words[i - 1], heard[j - 1]) >= threshold:
+            if compare(lyric_words[i - 1], heard[j - 1]) >= threshold:
                 pairs[i - 1] = j - 1
             i, j = i - 1, j - 1
         elif step == 1:

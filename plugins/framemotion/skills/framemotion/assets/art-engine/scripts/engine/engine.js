@@ -194,6 +194,9 @@ U.steam = function (c, t, { x, y, h = 70, n = 3, w = 3, color = 'rgba(255,255,25
 const FRAMES = new Map();                 // url -> Image（已 decode）
 function clipFrameUrl(e, lt) {
   const c = e.clip; let ct = (c.in || 0) + Math.max(0, lt) * (c.speed || 1);
+  // FrameMotion: a single image holds throughout a ping-pong loop.
+  if (!Number.isInteger(c.n) || c.n < 1) throw new RangeError('clip.n must count one or more frames');
+  if (c.n === 1) return c.dir + '/0001.jpg';
   let i = Math.round(ct * c.fps);
   if (c.loop === 'pingpong') { const m = 2 * (c.n - 1); i = i % m; if (i >= c.n) i = m - i; } else i = Math.min(c.n - 1, i);
   return `${c.dir}/${String(i + 1).padStart(4, '0')}.jpg`;

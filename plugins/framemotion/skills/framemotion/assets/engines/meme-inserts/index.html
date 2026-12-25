@@ -64,7 +64,8 @@ function seek(t) {
   insert.draw(ctx, clamp(t, 0, duration), s);
 }
 seek(0);
-const engine = defineEngine({id: 'meme-inserts', width, height, fps, duration, seek});
+const events = insert.cues.filter(cue => cue.t < duration).map(({t, kind}) => ({t, sound: kind, label: name}));
+const engine = defineEngine({id: 'meme-inserts', width, height, fps, duration, seek, events});
 window.__framemotion = {engine, canvas: view, ready: true, cues: insert.cues, cover: insert.cover};
 </script>
 </body>

@@ -4,7 +4,7 @@ The standard order for every reel, ad or short motion film (owner decision 2026-
 
 ## A team of three
 
-Work as three professionals at once: a **motion designer**, a **film editor** and a **composer and sound designer**. Each one checks every stage against their own list in the [quality loop](#quality-loop) before the user sees it.
+One agent takes three roles: a **motion designer**, a **film editor** and a **composer and sound designer**. Each one checks every stage against their own list in the [quality loop](#quality-loop) before the user sees it.
 
 The user sees four stages for acceptance, plus the final render on request. Everything in between (layers, sketches, stems, frame checks) is your own work, done one layer at a time ([layered work](layered-work.md)): layout and timing, typography, motion, depth and effects, colour, sound, control.
 
@@ -15,7 +15,7 @@ The user sees four stages for acceptance, plus the final render on request. Ever
 - **A supplied song or a named artist:** the [research of the song and the artist](song-and-artist.md) comes first and its sheet opens this package.
 - **The hook** that stops the scroll in the first second.
 - **The film in two sentences:** what happens, and what is different at the end ("this happens, so that changes"). Write them at the top of the plan and of the critic's `brief.md`. Each scene causes the next: if the scenes could be shuffled without loss, there is a list, not a film, so find the one change the film is about before planning shots. A brand film counts too: the product does something and something is different afterwards. Weigh other ideas briefly in your head; plan one.
-- **Open topic: [the idea room](idea-room.md).** Clear the obvious, combine real parts of the brief, look from another side, and give the ideas to a reader who does not know what you meant. After this stage, stage 3 and stage 4, [step aside](idea-room.md#5-step-aside) once.
+- **Open topic: [the idea room](idea-room.md).** Clear the obvious, combine real parts of the brief, look from another side, and test the lead idea for a misreading without its explanation. After this stage, stage 3 and stage 4, [step aside](idea-room.md#5-step-aside) once.
 - **The biggest doubt, settled small.** Name the one thing you are least sure will work (often where one thing turns into or meets another: a match cut, a morph, a logo forming, a product meeting a hand) and make the smallest test that settles it: the two sides next to each other as stills, or a clip of a second or two in the chosen runtime, looked at or measured. Write one line: what it confirmed or what it changed. Change the staging or the means, and keep the idea unless nothing makes it read. The test is your own; what the user sees of it is dressed as a key frame, never a raw proof ([process](workshop/process-and-render.md#order-of-work), rule 4).
 - **Page or picture.** Beside every scene of the plan write two words. *Page*: words, cards or numbers laid out on a ground; *picture*: a thing or a place that is seen. *State*: something is shown; *event*: something happens to it. When more than about a third are pages or states, the film will look like a slide deck: change those scenes now, on paper. Usual repairs: the words are carried by the thing they name, the number is built out of what it counts, the card opens onto the place. A film made of type is the exception, and there every line must be an event.
 - **A short scene plan with times.** The times must be firm: the music in stage 2 is composed to them, and the music's grid becomes the cut.
@@ -78,7 +78,7 @@ Before showing any stage, run the loop:
 3. Fix only what did not pass, then let the [verifier](#blind-critic-and-verifier) judge each point.
 4. At most two rounds per stage (owner approval 2026-12-03), each logged.
 
-Run the checks in this order: the automatic checks with their thresholds first, then the [brief check](#quality-loop), then the blind critic; after the fixes, the verifier.
+Run the checks in this order: the automatic checks with their thresholds first, then the [brief check](#quality-loop), then the briefed critic; after the fixes, the verifier.
 
 If something still fails after two rounds, show the stage and name the weak spot plainly. When showing a stage, add one sentence: what the loop fixed and what the weakest spot is.
 
@@ -105,21 +105,21 @@ If something still fails after two rounds, show the stage and name the weak spot
 - Mono fold-down, as on a phone: downmix (`ffmpeg -i in.mp4 -af "pan=mono|c0=0.5*c0+0.5*c1" mono.wav`) and measure again; wide effects that vanish or a level drop of more than about 3 dB are findings.
 - Comparison with the reference and with the user's music profile.
 
-**The brief check** (after the automatic checks, before the blind critic)
+**The brief check** (after the automatic checks, before the briefed critic)
 
 A pass that reads only the brief and the stage, as the client would: delivery format and size, length, logo, brand colours, required lines and everything the brief forbids. Any mismatch is a finding, however good the craft (a 9:16 reel for a brief that asked for 16:9 in 4K fails here). Show the stage only when the automatic checks and this check pass.
 
 ### Blind critic and verifier
 
-Whoever builds does not grade (owner approval 2026-12-03, from the motion project's critic handover of 2026-11-30). Two separate reviewers, each a separate agent that gets only a packet folder and none of your plan, notes or explanations:
+Run both passes yourself by default and label them self-checks. Only after explicit team choice and crew cost approval may assigned isolated reviewers take separate roles. Keep the briefed craft check distinct from a first impression. For the latter, use only the existing uncaptioned frames or approved playback with no project access. Save what changed and the detail that showed it before revealing intent.
 
-1. **Packet.** `python3 assets/motion-critic/critic.py packet STAGE.mp4 --brief brief.md --out critic/stage-N-round-R` cuts the frames from the rendered file itself (every 0.5 s, the last frame, and both sides of every detected cut, where text on text in a single frame hides), draws the safe zones on contact sheets and writes `CRITIC.md`: 9:16 text out of the top 14 % and the bottom 35 % and 90 px from the sides, elements without text out of the top 10 % and the bottom 20 %, letters at least 1/48 of the frame height. A plan that sets other zones for this job passes them with `--text-zone TOP,BOTTOM` and gives the reason. Stage 3 renders its contact-sheet frames to a short MP4 first.
-2. **Blind critic.** Hand the agent only the packet folder. It answers `critic.json`: a score from 1 to 10 and numbered findings (time, error or warning, one plain sentence). Below 8 it names at least the three weakest spots.
+1. **Packet.** `python3 assets/motion-critic/critic.py packet STAGE.mp4 --brief brief.md --out review` cuts the frames from the rendered file itself (every 0.5 s, the last frame, and both sides of every detected cut, where text on text in a single frame hides), draws the safe zones on contact sheets and writes `CRITIC.md`: 9:16 text out of the top 14 % and the bottom 35 % and 90 px from the sides, elements without text out of the top 10 % and the bottom 20 %, letters at least 1/48 of the frame height. A plan that sets other zones for this job passes them with `--text-zone TOP,BOTTOM` and gives the reason. Stage 3 renders its contact-sheet frames to a short MP4 first.
+2. **Briefed critic.** Inspect only the packet. Save `critic.json` inside it, copying its packet code: a score from 1 to 10 and numbered findings (time, error or warning, one plain sentence). Below 8 it names at least the three weakest spots.
 3. **Fix** the findings in their own layers and render the changed part.
-4. **Verifier.** A new agent, not the critic and not you, gets `critic.py packet NEW.mp4 --brief brief.md --out critic/stage-N-verify-R --findings critic.json` and answers `verifier.json`: for every point `fixed`, `partial` or `still_there`, and a new score.
-5. **Record.** `critic.py record --stage N --critic critic.json --verifier verifier.json --log critic/critic-log.jsonl` refuses a missing verdict and a third round, and logs the round (also as `critic-log.md`). `pass` (every point fixed, score 8 or more): show the stage. `fix_again`: fix what is partial or still there and run a new verifier. `show_with_weak_spots`: show the stage and name what is still open.
+4. **Verifier.** Use fresh folders per round. Run `critic.py packet NEW.mp4 --brief brief.md --out verify --findings review/critic.json --same-timing` only for unchanged timing. After a recut replace that flag with `--at ID=SECONDS` for every finding. Leave uncertain mappings open. Inspect each listed window. In `verify/verifier.json` copy the packet code, score and record each observation as `fixed`, `partial`, `still_there` or `unverified`. Timing and sound still need playback.
+5. **Record.** `critic.py record --stage N --video NEW.mp4 --critic review/critic.json --verifier verify/verifier.json --log critic/critic-log.jsonl` checks the current packet and refuses a missing verdict or third round. `pass` (every point fixed, score 8 or more): show the stage. `fix_again`: fix what is partial or still there and run a new verifier. `show_with_weak_spots`: show the stage and name what is still open.
 
-A critique without findings and a score of 8 or more passes without a verifier. Where no separate agent can be started, run each review as a separate pass that reads only its packet, and say that the review was not fully independent. Cost: about 150,000 to 250,000 tokens per reel for both reviewers at every stage (the 2026-11-30 test on one episode took about 142,000 tokens and found the weak opening the owner had named), so a very short simple job keeps the single craft critique of the skill instead, with the reason in the plan.
+With no findings, use the original video and omit `--verifier`. A score of 8 or more passes. Cost: about 150,000 to 250,000 tokens per reel for both reviewers at every stage (the 2026-11-30 test on one episode took about 142,000 tokens and found the weak opening the owner had named), so a very short simple job keeps the single craft critique of the skill instead, with the reason in the plan.
 
 ## Music profile
 

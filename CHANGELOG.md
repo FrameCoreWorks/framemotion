@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-25
+
+- FrameMotion 0.53.5: 54 fixes to timing and frame rates, revisions that left old frames, previews, charts, engine input checks and review.
+
 ## 2026-12-24
 
 - FrameMotion 0.54.0: a base for reels made of words: write a list, and a glass control does to each word what it says, with transitions, a beat, any brand colours, photos, clips or logo; the touch can open a scene of any other engine. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

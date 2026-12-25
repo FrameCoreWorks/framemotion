@@ -1,6 +1,7 @@
 import argparse
 import json
 import subprocess
+from fractions import Fraction
 
 
 def main():
@@ -9,21 +10,32 @@ def main():
     ap.add_argument("grid")
     ap.add_argument("--from-bar", type=int, required=True)
     ap.add_argument("--bars", type=int, required=True)
-    ap.add_argument("--fps", type=int, default=60)
+    ap.add_argument("--fps", default="60", help="positive film rate such as 30 or 30000/1001")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    try:
+        fps = Fraction(a.fps)
+        if fps <= 0:
+            raise ValueError
+    except (ValueError, ZeroDivisionError):
+        ap.error("--fps must be a positive number or fraction")
 
     g = json.load(open(a.grid))
     beat = 60 / g["bpm"]
     bar_len = beat * g["beats_per_bar"]
     start = g["bar1"] + (a.from_bar - 1) * bar_len
-    frames = round(a.bars * bar_len * a.fps)
-    length = frames / a.fps
+    # Quantize the absolute bar end once, with half-frame ties going forward as in the film plan.
+    exact = 60 * a.bars * g["beats_per_bar"] * fps / Fraction(str(g["bpm"]))
+    frames = int(exact + Fraction(1, 2))
+    if frames < 1:
+        ap.error("the selected music covers less than one frame")
+    length = float(frames / fps)
+    samples = round(frames * 44100 / fps)
     assert start >= 0, f"bar {a.from_bar} starts before the track does"
     last = max(b["bar"] for b in g["bars"])
     assert a.from_bar + a.bars - 1 <= last, f"the track has {last} whole bars; bars {a.from_bar}–{a.from_bar + a.bars - 1} run past it"
 
-    af = (f"aresample=44100,apad,atrim=end_sample={round(length * 44100)},"
+    af = (f"aresample=44100,apad,atrim=end_sample={samples},"
           f"afade=t=in:d=0.006,afade=t=out:st={length - 0.012:.6f}:d=0.012")
     wav, m4a = a.out + ".wav", a.out + ".m4a"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.6f}", "-t", f"{length + 0.1:.6f}", "-i", a.track,
@@ -33,7 +45,7 @@ def main():
     beats = a.bars * g["beats_per_bar"]
     print(f"bars {a.from_bar}–{a.from_bar + a.bars - 1}: {start:.4f}s → {start + length:.4f}s, "
           f"{beats} beats at {g['bpm']:.3f} BPM = {frames} frames ({length:.4f}s at {a.fps} fps)")
-    print(f"film: BEATS {beats}, DURATION {frames} / {a.fps}, beat n at (n - 1) * {beat:.6f}s")
+    print(f"film: BEATS {beats}, DURATION {frames} / ({fps}), beat n at (n - 1) * {beat:.6f}s")
     for b in g["bars"]:
         if b.get("mark") and a.from_bar <= b["bar"] < a.from_bar + a.bars:
             film_beat = (b["bar"] - a.from_bar) * g["beats_per_bar"] + 1

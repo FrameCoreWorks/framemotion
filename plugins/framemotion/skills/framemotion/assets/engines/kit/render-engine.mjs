@@ -21,7 +21,7 @@ import path from 'node:path';
 import {LIGHT} from './light.mjs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {buildEntry} from './builders.mjs';
+import {buildForRender} from './render-inputs.mjs';
 import {subframeTimes} from './engine-kit.mjs';
 import {trackFaults} from './follow.mjs';
 
@@ -87,6 +87,11 @@ export function registry(root = ENGINES_ROOT) {
   if (reg.settings) {
     for (const e of reg.engines) {
       const shared = {...reg.settings.all, ...(e.light !== undefined ? {light: {...reg.settings.lit.light, default: e.light}} : {}), ...(e.frame ? reg.settings.fitted : {}), ...reg.settings[settingsRow(e)]};
+      // The pixel samples name their rooms in build.bg / bg2 as well as offering flat backdrops.
+      if (e.build?.tool === 'pixel' && shared.background?.enum) {
+        const rooms = reg.engines.filter((r) => r.build?.tool === 'pixel').flatMap((r) => [r.build.bg, r.build.bg2]).filter(Boolean);
+        shared.background = {...shared.background, enum: [...new Set([...shared.background.enum, ...rooms])]};
+      }
       if (e.params?.duration) delete shared.length;   // its own duration setting already says how long it is
       for (const [name, spec] of Object.entries(shared)) shared[name] = {...spec, shared: true};
       e.params = {...shared, ...e.params};
@@ -152,17 +157,20 @@ export function validateParams(entry, params) {
   if (!entry.params) return params;
   for (const [key, value] of Object.entries(params)) {
     if (key === 'width' || key === 'height') continue;
-    const spec = entry.params[key];
+    const spec = Object.hasOwn(entry.params, key) ? entry.params[key] : undefined;
     if (!spec) throw new RangeError(`${entry.id} has no setting "${key}" (known: ${Object.keys(entry.params).join(', ')}).`);
     const ok = {integer: Number.isInteger(value), number: Number.isFinite(value), boolean: typeof value === 'boolean', string: typeof value === 'string',
       object: value !== null && typeof value === 'object' && !Array.isArray(value), array: Array.isArray(value)}[spec.type];
     if (!ok) throw new TypeError(`${entry.id}.${key} must be ${spec.type}.`);
     if (spec.enum && !spec.enum.includes(value)) throw new RangeError(`${entry.id}.${key} must be one of: ${spec.enum.join(', ')}.`);
+    if (spec.type === 'string' && spec.maxLength !== undefined && [...value].length > spec.maxLength) {
+      throw new RangeError(`${entry.id}.${key} must have at most ${spec.maxLength} characters.`);
+    }
     if (spec.type === 'array') {
       if ((spec.minItems !== undefined && value.length < spec.minItems) || (spec.maxItems !== undefined && value.length > spec.maxItems)) {
         throw new RangeError(`${entry.id}.${key} must have ${spec.minItems ?? 0} to ${spec.maxItems ?? 'any'} items.`);
       }
-      if (spec.items && !value.every((v) => typeof v === spec.items && (spec.items !== 'string' || spec.maxLength === undefined || v.length <= spec.maxLength))) {
+      if (spec.items && !value.every((v) => typeof v === spec.items && (spec.items !== 'string' || spec.maxLength === undefined || [...v].length <= spec.maxLength))) {
         throw new TypeError(`${entry.id}.${key} must hold ${spec.items} items${spec.maxLength ? ` of at most ${spec.maxLength} characters` : ''}.`);
       }
       continue;
@@ -218,6 +226,7 @@ export function resolveStyle(entry, params, root = ENGINES_ROOT, own = process.e
     const sfps = 30, sfilm = 10, sfrom = params.from ?? 0;
     if (!(sfrom < sfilm - 1 / sfps)) throw new RangeError(`${entry.id}: a scene is ${sfilm} s long; from ${sfrom} s nothing is left.`);
     const sdur = Math.round((params.length || sfilm - sfrom) * sfps) / sfps;
+    if (!(Number.isFinite(sdur) && sdur > 0)) throw new RangeError(`${entry.id}: length must cover at least one frame.`);
     return {...entry, size: {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height}, fps: sfps, duration: sdur,
       build: {...entry.build, film: 'sceneDraw', folder: '../anidoodle-engine/scene', from: sfrom, rate: (sfilm - sfrom) / sdur, brightness: params.brightness ?? 1, contrast: params.contrast ?? 1, sceneStyle: name, ...(row.scene ? {sceneLook: row.scene} : {})}};
   }
@@ -228,9 +237,25 @@ export function resolveStyle(entry, params, root = ENGINES_ROOT, own = process.e
   const from = (params.blank_start ? 0 : row.start ?? 0) + (params.from ?? 0);
   if (!(from < film - 1 / fps)) throw new RangeError(`${entry.id}: the style "${name}" is ${film} s long; from ${from} s nothing is left.`);
   const duration = Math.round((params.length || film - from) * fps) / fps;
+  if (!(Number.isFinite(duration) && duration > 0)) throw new RangeError(`${entry.id}: length must cover at least one frame.`);
   const tone = {brightness: (row.brightness ?? 1) * (params.brightness ?? 1), contrast: (row.contrast ?? 1) * (params.contrast ?? 1)};
   return {...entry, size: row.size ?? entry.size, fps, duration,
     build: {...entry.build, film: row.film, ...(row.folder ? {folder: row.folder} : {}), from, rate: (film - from) / duration, ...tone}};
+}
+
+// A smaller copy of a pixel sample must show the same logical grid. Keep explicit whole-pixel
+// choices, custom effects and different shapes. Zero explicitly asks the player for an automatic fit.
+export function pixelSample(entry, params) {
+  const {build, size} = entry;
+  if (build?.tool !== 'pixel' || !build.scale || (params.fx && params.fx !== build.fx)) return entry;
+  const w = params.width ?? size.width, h = params.height ?? size.height;
+  const k = build.scale * w / size.width;
+  if (params.scale === 0) {
+    const {scale, ...auto} = build;
+    return {...entry, build: auto};
+  }
+  if (params.scale !== undefined || w >= size.width || w * size.height !== h * size.width || !Number.isInteger(k)) return entry;
+  return {...entry, build: {...build, scale: k}};
 }
 
 export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT} = {}) {
@@ -249,13 +274,16 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const {width, height} = drawSize(entry, params);
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
-  const built = entry.build ? await buildEntry(entry, root, drawn) : null;
-  const {chromium} = await loadPlaywright();
-  const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
-  const browser = await chromium.launch({args});
-  const close = async () => { await browser.close(); if (built) fs.rmSync(built.dir, {recursive: true, force: true}); };
-  // Any failure from here on closes the browser: one left open keeps the whole process alive.
+  const built = entry.build ? await buildForRender(pixelSample(entry, drawn), root, drawn) : null;
+  let browser;
+  const close = async () => {
+    try { await browser?.close(); }
+    finally { if (built) fs.rmSync(built.dir, {recursive: true, force: true}); }
+  };
   try {
+    const {chromium} = await loadPlaywright();
+    const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
+    browser = await chromium.launch({args});
     const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
     const page = await context.newPage();
     const errors = [];
@@ -379,16 +407,20 @@ let tracks = null;
 export const bundledTracks = () => (tracks ??= JSON.parse(fs.readFileSync(new URL('follow.json', import.meta.url), 'utf8')).tracks);
 
 /** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
-const COMPOSE = `window.__fmCompose = (source, w, h) => {
+export const COMPOSE = `// A silhouette can be black on clear. Two different hues can also have the same brightness.
+window.__fmHasDetail = (px) => {
+  const p = new Uint32Array(px.buffer, px.byteOffset, px.byteLength >> 2);
+  for (let i = 1; i < p.length; i++) if (p[i] !== p[0]) return true;
+  return false;
+};
+window.__fmCompose = (source, w, h) => {
   if (window.__fmLightAmount) {
     // The light paints an empty frame too, so whether anything was drawn is asked of the picture before it.
     if (!window.__fmDrawn) {
       const raw = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
       raw.canvas.width = w; raw.canvas.height = h; raw.drawImage(source, 0, 0, w, h);
       const px = raw.getImageData(0, 0, w, h).data;
-      let min = 765, max = 0;
-      for (let i = 0; i < px.length && max - min < 3; i += 4) { const l = px[i] + px[i + 1] + px[i + 2]; if (l < min) min = l; if (l > max) max = l; }
-      window.__fmDrawn = max - min >= 3;   // three channels summed: the same one level as FLAT_SPREAD
+      window.__fmDrawn = window.__fmHasDetail(px);
     }
     source = window.__fmLight(source, w, h);
   }
@@ -448,7 +480,7 @@ const hashOf = (h) => (h.length <= 16 ? h : crypto.createHash('sha256').update(h
  * sharp), and a frame inside whose shutter the picture jumps once between two still states (animation on twos, a cut)
  * keeps the state of its own moment, so stepped work gets no ghosts.
  */
-const AVERAGE = `window.__fmAverage = (() => {
+export const AVERAGE = `window.__fmAverage = (() => {
   const linear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const srgb = new Uint8ClampedArray(4096).map((_, i) => { const v = i / 4095; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
   const same = (a, b) => { const p = new Uint32Array(a.data.buffer), q = new Uint32Array(b.data.buffer); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false; return true; };
@@ -460,16 +492,23 @@ const AVERAGE = `window.__fmAverage = (() => {
       return g.getImageData(0, 0, pic.width, pic.height);
     };
     const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
-    const first = await read(0), last = await read(n - 1);
-    if (same(first, last)) return {picture: out(first), used: 1};
-    // One jump: every moment is the first picture or the last one. Middle moments decide it.
-    const mid = await read(n >> 1), kinds = (d) => same(d, first) || same(d, last);
-    let jump = kinds(mid);
-    const sum = new Float32Array(first.data.length);
+    // Read in time order. Equal endpoints can hide a flash. Delay the accumulator until
+    // the first change so a whole hold costs only comparisons.
+    const first = await read(0);
+    let prev = first, jumps = 0, mid, sum;
     const add = (d) => { const px = d.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; sum[i] += linear[px[i]] * a; sum[i + 1] += linear[px[i + 1]] * a; sum[i + 2] += linear[px[i + 2]] * a; sum[i + 3] += a; } };
-    add(first); add(last); if (n > 2) add(mid);
-    for (let i = 1; i < n - 1; i++) { if (i === n >> 1) continue; const d = await read(i); if (jump && !kinds(d)) jump = false; add(d); }
-    if (n > 3 && jump) return {picture: out(mid), used: 1};
+    for (let i = 1; i < n; i++) {
+      const d = await read(i);
+      if (i === (n >> 1)) mid = d;
+      if (jumps < 2 && !same(prev, d)) jumps++;
+      if (jumps && !sum) {
+        sum = new Float32Array(first.data.length);
+        for (let j = 0; j < i; j++) add(first);
+      }
+      if (sum) add(d);
+      prev = d;
+    }
+    if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
     const done = new ImageData(first.width, first.height), px = done.data;
     for (let i = 0; i < px.length; i += 4) {
       const a = sum[i + 3]; if (!a) continue;
@@ -489,7 +528,11 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     window.__fmDrawn = false;
     window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
-      const average = await window.__fmAverage(async (i) => { await fm.engine.seek(times[i]); return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height); }, times.length);
+      const average = await window.__fmAverage(async (i) => {
+        // At a clamped edge the same instant still has its full weight.
+        if (!i || times[i] !== times[i - 1]) await fm.engine.seek(times[i]);
+        return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
+      }, times.length);
       c = average.picture; used = average.used;
     } else {
       await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
@@ -506,7 +549,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png, times});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
@@ -523,7 +566,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
     let sum = 0, min = 255, max = 0, white = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), fitted: pic === img ? null : pic.toDataURL('image/png')};
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), fitted: pic === img ? null : pic.toDataURL('image/png')};
   }, `data:image/png;base64,${buffer.toString('base64')}`);
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
@@ -575,7 +618,12 @@ async function captureBlurredElement(page, frame, times, png) {
   };
   const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
   let drawn;
-  for (const t of times) { const shot = await at(t); shots.push(shot.png); if (shot.drawn !== undefined) drawn = drawn || shot.drawn; }
+  for (const [i, t] of times.entries()) {
+    if (i && t === times[i - 1]) { shots.push(shots.at(-1)); continue; }
+    const shot = await at(t);
+    shots.push(shot.png);
+    if (shot.drawn !== undefined) drawn = drawn || shot.drawn;
+  }
   const averaged = await page.evaluate(async ({shots, load, png}) => {
     const open = (0, eval)(load);
     const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
@@ -587,9 +635,9 @@ async function captureBlurredElement(page, frame, times, png) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), samples: used, png: png ? picture.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: window.__fmHasDetail(px), samples: used, png: png ? picture.toDataURL('image/png') : null};
   }, {shots, load, png});
-  return {...averaged, ...(drawn === undefined ? {} : {drawn})};
+  return {...averaged, drawn: averaged.drawn && drawn !== false};
 }
 
 /**
@@ -604,7 +652,9 @@ export function whiteJumps(frames) {
 
 /** `--hit TIME:SOUND:label` arguments of motion-sound/footage.py for an engine's events. */
 export function soundHits(events) {
-  return events.map(({t, sound, label}) => `--hit "${+t.toFixed(3)}:${sound}${label ? `:${String(label).replace(/["\\\\`$]/g, '')}` : ''}"`).join(' ');
+  // Preserve every event in the report. Only footage.py's vocabulary is valid on its command line.
+  const supported = new Set(['whoosh', 'landing', 'click', 'release', 'tick', 'impact', 'boom', 'riser', 'shimmer']);
+  return events.filter(({sound}) => supported.has(sound)).map(({t, sound, label}) => `--hit "${+t.toFixed(3)}:${sound}${label ? `:${String(label).replace(/["\\\\`$]/g, '')}` : ''}"`).join(' ');
 }
 
 /** Spread of a frame below this (0..255 brightness) counts as flat: nothing was drawn. */
@@ -645,6 +695,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
     const info = await page.evaluate(() => { const e = window.__framemotion.engine; return {id: e.id, fps: e.fps, totalFrames: e.totalFrames, width: e.width, height: e.height, duration: e.duration}; });
+    if (!Number.isSafeInteger(info.totalFrames) || info.totalFrames < 1) throw new RangeError(`${entry.id}: the page has no usable frames.`);
     const retimed = Object.keys(params).some((key) => entry.params?.[key]?.timing);
     const mine = params.film !== undefined || params.spec !== undefined;   // the user's own film sets its own size and length
     // "duration": "page" takes the length the page reports (a Stickman film timed from its voice lines).
@@ -655,8 +706,11 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // From here on the size is the frame the pictures are saved at, also when a fixed layout was fitted into it.
     Object.assign(info, await page.evaluate(() => { const f = window.__fmFit; return f ? {width: f.width, height: f.height} : {}; }));
+    // A composer chooses source frames from the page's own clock. This saves a separate
+    // build, launch and frame-zero capture, including for sources with a page-defined duration.
+    if (typeof frames === 'function') frames = frames({...info});
     const list = frames === 'all' ? Array.from({length: info.totalFrames}, (_, i) => i)
-      : frames ?? [0, Math.floor(info.totalFrames / 2), info.totalFrames - 1];
+      : frames ?? [...new Set([0, Math.floor(info.totalFrames / 2), info.totalFrames - 1])];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
     if (outside.length) throw new Error(`${entry.id} has ${info.totalFrames} frames (0 to ${info.totalFrames - 1}); not a frame: ${outside.join(', ')}`);
     const report = {engine: info, frames: []};
@@ -688,12 +742,13 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     }
     // An overlay is empty between its titles; only one that draws in none of the frames asked for has failed.
     if (entry.transparent && report.frames.some((f) => !f.flat)) for (const f of report.frames) if (f.flat) f.flatExpected = true;
-    if (!once) {
+    if (!once && list.length) {
       for (const {at, via} of repeatPlan(list, info.totalFrames)) {
         const {frame} = report.frames[at];
         if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);
         const again = await capture(page, frame, {times: moments(frame)});
         fail(`at frame ${frame} (repeat)`);
+        if (again.broken) report.frames[at].broken = Math.max(report.frames[at].broken ?? 0, again.broken);
         report.frames[at].deterministic = hashOf(again.hash) === report.frames[at].hash;
       }
     }
@@ -713,6 +768,20 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
   } finally {
     await close();
   }
+}
+
+// The command and the composer must agree about a failed source, even inside a layer.
+export function renderFailure(report, {allowFlat = false, allowCritique = false} = {}) {
+  const bad = report.frames.filter((f) => f.deterministic === false);
+  const broken = report.frames.filter((f) => f.broken);
+  const flat = report.frames.filter((f) => f.flat && !f.flatExpected);
+  const failed = (report.critique ?? []).filter((c) => c.status === 'FAIL' && !c.allowed);
+  const at = (list) => list.map((f) => f.frame).join(', ');
+  if (bad.length) return {code: 3, frames: bad, message: `Different pixels on repeat at frame(s) ${at(bad)}.`};
+  if (broken.length) return {code: 6, frames: broken, message: `Broken numbers (NaN or infinity) in ${broken.map((f) => `frame ${f.frame}: ${f.broken} pixels`).join(', ')}. Check division by zero and negative square roots.`};
+  if (failed.length && !allowCritique) return {code: 5, frames: [], message: `The engine's own check failed:\n${failed.map((c) => `  ${c.name}: ${c.detail}`).join('\n')}\nFix the film, or pass --allow-critique for a draft.`};
+  if (flat.length && !allowFlat) return {code: 4, frames: flat, message: `A frame is flat (one colour) at ${at(flat)}. Pass --allow-flat when that is intended, such as a fade from black.`};
+  return null;
 }
 
 function parseArgs(argv) {
@@ -743,22 +812,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     throw e;
   });
   console.log(JSON.stringify(report, null, 2));
-  if (report.frames.some((f) => f.deterministic === false)) process.exit(3);
-  const broken = report.frames.filter((f) => f.broken);
-  if (broken.length) {
-    console.error(`Broken numbers (NaN or infinity) in ${broken.map((f) => `frame ${f.frame}: ${f.broken} pixels`).join(', ')}. Look for a square root or a power of a negative number, a division by zero, or normalize() of a zero vector.`);
-    process.exit(6);
-  }
   const jumps = whiteJumps(report.frames);
   if (jumps.length) console.error(`Much more pure white than in the other frames: ${jumps.join(', ')}. Look at them: a flash or a white card is fine, a white blot is a mistake.`);
-  // Registry "flat_frames" lists frames that are one colour by design (a drawing that starts on blank paper).
-  const failed = (report.critique ?? []).filter((c) => c.status === 'FAIL' && !c.allowed);
-  if (failed.length && !o.allowCritique) {
-    console.error(`The engine's own check failed:\n${failed.map((c) => `  ${c.name}: ${c.detail}`).join('\n')}\nFix the film, or pass --allow-critique for a draft.`);
-    process.exit(5);
-  }
-  if (!o.allowFlat && report.frames.some((f) => f.flat && !f.flatExpected)) {
-    console.error('A frame is flat (one colour). Pass --allow-flat when that is intended, such as a fade from black.');
-    process.exit(4);
-  }
+  const failure = renderFailure(report, o);
+  if (failure) { console.error(failure.message); process.exit(failure.code); }
 }
