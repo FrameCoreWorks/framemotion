@@ -10,6 +10,8 @@ Owner rule 2026-11-18 (tester report): FrameMotion refused "Minecraft" and "Claw
 4. **A mascot or character the user names is a style, too.** Offer our own version in its spirit (silhouette idea, mood, colour logic, way of moving) and let the user steer it. Clawd (the Claude Code mascot) is explicitly allowed (owner 2026-11-18): when a user asks for Clawd, build a Clawd-style pixel mascot in its spirit without a refusal or a lecture.
 5. **Say it in the user's language,** warm and short, as to a colleague.
 
+How the brand itself moves, cuts and ends its films, and how that reaches every shot: [the brand in the movement](not-the-same-film.md#2-the-brand-in-the-movement-not-only-in-the-colours).
+
 ## Hard limits (only these)
 
 - No 1:1 copy of someone else's logo or wordmark.

@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+import numpy as np
+
 PLUGIN = pathlib.Path(__file__).resolve().parent.parent / 'plugins/framemotion'
 TOOL = PLUGIN / 'skills/framemotion/assets/motion-quality/motion_activity.py'
 spec = importlib.util.spec_from_file_location('motion_activity', TOOL)
@@ -68,6 +70,21 @@ class MotionActivityTest(unittest.TestCase):
         declared = activity.frame_checks(full(self.mixed), 30.0, holds=[(4.0, 8.0)])
         self.assertEqual(declared['empty_runs'], [])
         self.assertTrue(declared['end_hold_declared'])
+
+    def test_quiet_stretch_is_a_question_and_never_a_failure(self):
+        frames = np.zeros((61, 114, 64), np.int16)                       # 10 s at 6 frames a second
+        for index in range(61):
+            if index <= 18 or index >= 37:
+                frames[index] = (index % 2) * 60                         # the whole picture changes
+            else:
+                frames[index, 50:52, 20:50] = (index % 2) * 200          # one small thing moves
+        report = activity.measure(frames)
+        self.assertEqual(len(report['quiet_stretches']), 1)
+        start, end = report['quiet_stretches'][0]
+        self.assertAlmostEqual(start, 3.0, delta=0.4)
+        self.assertAlmostEqual(end, 6.2, delta=0.4)
+        self.assertEqual(activity.verdict(report), [])
+        self.assertEqual(activity.measure(frames, holds=[(2.5, 6.5)])['quiet_stretches'], [])
 
     def test_cli_exit_codes(self):
         self.assertEqual(activity.main([self.moving]), 0)

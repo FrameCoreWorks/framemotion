@@ -29,6 +29,7 @@ Derive these from the brief, the site and the assets actually available, and wri
 Two showcase ads were rejected by the owner (2026-10-30/31) although every check passed: a plant growing beside word captions and an invented lemonade whose liquid drop splits, floods and fizzes into the logo, with words at 70-90% of the frame. They were "too banal, no wow, no scroll stopper". Frame fill, motion activity and clean frames are not evidence of stopping power.
 
 - **Name the wow moment per concept.** In one line say what the viewer sees in the first second and what they have not seen before for this kind of product. Test each concept: would someone stop scrolling for this, and why this business and not any other? A generic product, a simple shape metaphor (a drop, a growing plant) or flat colours with big words fail that test.
+- **Several ads, or a named brand:** each needs its own hero, framing and build, and the brand's own way of moving ([not the same film again](not-the-same-film.md)).
 - **Vertical ads strike at full size.** In 9:16, plan at least one board where the main object or a word fills about 70% of the frame, and name the film's biggest change and the second it lands. Size is necessary, not sufficient.
 - **A precise brief keeps its idea.** When the user already gave the concept, build that, and offer a stronger alternative once, labelled optional.
 

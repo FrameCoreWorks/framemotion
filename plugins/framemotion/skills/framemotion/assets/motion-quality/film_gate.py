@@ -7,6 +7,9 @@
             as long as the music (or --duration). Kept unchanged as the baseline for later passes.
   compare   BEFORE.mp4 AFTER.mp4 --out sheet.png [--times 0,1.5,3] [--every 2]
             The same moments of two passes side by side (left before, right after), one row per time.
+  siblings  NEW OLDER... --out sheet.png [--columns 8]
+            The new film (or its folder of key frames, before anything is animated) above the earlier ones,
+            one row each, in grey: without colour it shows when a new film is the last one again.
   deliver   FILM.mp4 [--duration S] [--size WxH] [--fps N] [--no-audio] [--lufs -14] [--lufs-tol 1]
             [--true-peak-max -1] [--av-tol S] [--source-audio MASTER.wav] [--json REPORT.json]
             Measures the delivered file itself: it decodes in full without errors, its length (and size,
@@ -479,6 +482,71 @@ def compare(args):
     print(f'sheet: {out} (left {before.name}, right {after.name}; rows at ' + ', '.join(f'{t:g} s' for t in times) + ')')
 
 
+STILL_SUFFIXES = ('.png', '.jpg', '.jpeg', '.webp')
+SIBLING_QUESTIONS = [
+    'who is in it: the same figure (proportions, face, clothes) or the same kind of hero',
+    'how it is framed: the same shot size, number of figures and place on the frame',
+    'how it is built: the same order of events, turn and ending',
+]
+
+
+def siblings(args):
+    ffmpeg, _ = tools()
+    if args.columns < 2 or args.height < 40:
+        fail('--columns needs at least 2 and --height at least 40')
+    out = pathlib.Path(args.out)
+    sources = [pathlib.Path(item) for item in [args.new, *args.older]]
+    if out.resolve() in [path.resolve() for path in sources]:
+        fail('--out would overwrite an input')
+    width = max(2, round(args.height * 9 / 16))
+    fit = (f'scale={width}:{args.height}:force_original_aspect_ratio=decrease,'
+           f'pad={width}:{args.height}:(ow-iw)/2:(oh-ih)/2:gray,format=gray')
+    with tempfile.TemporaryDirectory() as tmp:
+        rows = []
+        for r, path in enumerate(sources):
+            if path.is_dir():
+                stills = sorted(p for p in path.iterdir() if p.suffix.lower() in STILL_SUFFIXES)
+                if not stills:
+                    fail(f'no stills (png, jpg, webp) in {path}')
+                count = min(args.columns, len(stills))
+                picks = [(stills[k * len(stills) // count], None) for k in range(count)]
+            elif path.is_file():
+                length = media_length(path)
+                picks = [(path, length * (k + 0.5) / args.columns) for k in range(args.columns)]
+            else:
+                fail(f'nothing at {path}')
+            cells = []
+            for c in range(args.columns):
+                cell = pathlib.Path(tmp) / f'{r:02d}-{c:02d}.png'
+                if c < len(picks):
+                    source, at = picks[c]
+                    seek = [] if at is None else ['-ss', f'{at:.3f}']
+                    run([ffmpeg, '-v', 'error', *seek, '-i', str(source), '-frames:v', '1', '-vf', fit, '-y', str(cell)])
+                    if not cell.is_file():
+                        fail(f'could not read a picture from {source}', code=1)
+                else:
+                    run([ffmpeg, '-v', 'error', '-f', 'lavfi', '-i', f'color=c=gray:s={width}x{args.height}',
+                         '-frames:v', '1', '-vf', 'format=gray', '-y', str(cell)])
+                cells.append(cell)
+            row = pathlib.Path(tmp) / f'row-{r:02d}.png'
+            inputs = [part for cell in cells for part in ('-i', str(cell))]
+            stack = ''.join(f'[{k}]' for k in range(len(cells))) + f'hstack=inputs={len(cells)},pad=iw:ih+10:0:0:white'
+            run([ffmpeg, '-v', 'error', *inputs, '-filter_complex', stack, '-frames:v', '1', '-y', str(row)])
+            if not row.is_file():
+                fail('could not join a row', code=1)
+            rows.append(row)
+        inputs = [part for row in rows for part in ('-i', str(row))]
+        stack = ''.join(f'[{k}]' for k in range(len(rows))) + f'vstack=inputs={len(rows)}'
+        result = run([ffmpeg, '-v', 'error', *inputs, '-filter_complex', stack, '-frames:v', '1', '-y', str(out)])
+    if result.returncode != 0 or not out.is_file():
+        fail('could not write the sheet: ' + result.stderr.strip()[-300:], code=1)
+    print(f'sheet: {out} (rows from the top: new {sources[0]}, then ' + ', '.join(str(path) for path in sources[1:]) + ')')
+    print('Look at it and answer for each earlier film:')
+    for question in SIBLING_QUESTIONS:
+        print(f'- {question}?')
+    print('Two of three the same: change the direction, unless the user asked for a series.')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
@@ -509,13 +577,20 @@ def main(argv=None):
     c.add_argument('--times')
     c.add_argument('--every', type=float, default=2.0)
     c.add_argument('--height', type=int, default=360)
+    b = sub.add_parser('siblings', help='a new film or board above earlier films, in grey')
+    b.add_argument('new', help='a film, or a folder of key frames')
+    b.add_argument('older', nargs='+', help='earlier films or folders of key frames')
+    b.add_argument('--out', required=True)
+    b.add_argument('--columns', type=int, default=8)
+    b.add_argument('--height', type=int, default=240)
     so = sub.add_parser('sound', help='loudness, peaks, clipping and silence of each scene')
     so.add_argument('film')
     so.add_argument('--scenes')
     so.add_argument('--waveform')
     so.add_argument('--json')
     args = parser.parse_args(argv)
-    {'deliver': deliver, 'sound': sound, 'workprint': workprint, 'compare': compare}[args.command](args)
+    {'deliver': deliver, 'sound': sound, 'workprint': workprint, 'compare': compare,
+     'siblings': siblings}[args.command](args)
 
 
 if __name__ == '__main__':

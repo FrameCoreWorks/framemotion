@@ -228,6 +228,23 @@ class WorkprintTest(unittest.TestCase):
         self.assertGreater(info['width'], info['height'] / 3 * 1.0)
         self.assertGreaterEqual(info['height'], 3 * 120)
 
+    def test_siblings_puts_films_and_boards_in_grey_rows(self):
+        sheet = self.root / 'siblings.png'
+        older = film(self.root / 'older.mp4')
+        result = gate('siblings', self.stills, older, self.workprint, '--out', sheet, '--columns', 5, '--height', 160)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Two of three the same', result.stdout)
+        info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(sheet)],
+                                         capture_output=True, text=True, check=True).stdout)['streams'][0]
+        self.assertEqual((info['width'], info['height']), (5 * 90, 3 * 170))
+        self.assertTrue(info['pix_fmt'].startswith('gray'), info['pix_fmt'])
+
+    def test_siblings_refuses_an_empty_folder_and_its_own_input(self):
+        empty = self.root / 'empty'
+        empty.mkdir()
+        self.assertEqual(gate('siblings', empty, self.workprint, '--out', self.root / 'x.png').returncode, 2)
+        self.assertEqual(gate('siblings', self.workprint, self.stills, '--out', self.workprint).returncode, 2)
+
 
 def scene_film(path, expression, seconds=3.0):
     """A film whose sound is an ffmpeg aevalsrc expression of t, so each scene's level is known."""
