@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {AVERAGE} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
+import {AVERAGE, COMPOSE} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 
 class ImageData {
   constructor(width, height) { Object.assign(this, {width, height, data: new Uint8ClampedArray(width * height * 4)}); }
@@ -12,7 +12,7 @@ const document = {createElement() {
   return ctx.canvas;
 }};
 const window = {};
-vm.runInNewContext(AVERAGE, {window, document, ImageData});
+vm.runInNewContext(COMPOSE + AVERAGE, {window, document, ImageData});
 
 test('a pulse, a return, a hold and a single jump under one shutter', async () => {
   for (const [levels, target, used] of [
@@ -30,4 +30,11 @@ test('a pulse, a return, a hold and a single jump under one shutter', async () =
     assert.equal(r.used, used);
     assert.deepEqual([...r.picture.data], [target, 0, 0, 255]);
   }
+});
+
+test('coverage and different colours of equal brightness count as detail', () => {
+  const detail = (...values) => window.__fmHasDetail(Uint8ClampedArray.from(values));
+  assert.ok(detail(0, 0, 0, 0, 0, 0, 0, 255));
+  assert.ok(detail(255, 0, 0, 255, 0, 255, 0, 255));
+  assert.ok(!detail(255, 0, 0, 255, 255, 0, 0, 255));
 });

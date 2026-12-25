@@ -379,16 +379,20 @@ let tracks = null;
 export const bundledTracks = () => (tracks ??= JSON.parse(fs.readFileSync(new URL('follow.json', import.meta.url), 'utf8')).tracks);
 
 /** Runs in the page: the drawn picture composed into the frame asked for (see fitFrame). */
-const COMPOSE = `window.__fmCompose = (source, w, h) => {
+export const COMPOSE = `// A silhouette can be black on clear. Two different hues can also have the same brightness.
+window.__fmHasDetail = (px) => {
+  const p = new Uint32Array(px.buffer, px.byteOffset, px.byteLength >> 2);
+  for (let i = 1; i < p.length; i++) if (p[i] !== p[0]) return true;
+  return false;
+};
+window.__fmCompose = (source, w, h) => {
   if (window.__fmLightAmount) {
     // The light paints an empty frame too, so whether anything was drawn is asked of the picture before it.
     if (!window.__fmDrawn) {
       const raw = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
       raw.canvas.width = w; raw.canvas.height = h; raw.drawImage(source, 0, 0, w, h);
       const px = raw.getImageData(0, 0, w, h).data;
-      let min = 765, max = 0;
-      for (let i = 0; i < px.length && max - min < 3; i += 4) { const l = px[i] + px[i + 1] + px[i + 2]; if (l < min) min = l; if (l > max) max = l; }
-      window.__fmDrawn = max - min >= 3;   // three channels summed: the same one level as FLAT_SPREAD
+      window.__fmDrawn = window.__fmHasDetail(px);
     }
     source = window.__fmLight(source, w, h);
   }
@@ -517,7 +521,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png, times});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
@@ -534,7 +538,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
     let sum = 0, min = 255, max = 0, white = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), ...(window.__fmLightAmount ? {drawn: window.__fmDrawn} : {}), fitted: pic === img ? null : pic.toDataURL('image/png')};
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), fitted: pic === img ? null : pic.toDataURL('image/png')};
   }, `data:image/png;base64,${buffer.toString('base64')}`);
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
@@ -603,9 +607,9 @@ async function captureBlurredElement(page, frame, times, png) {
       const v = words[i], l = ((v & 255) + ((v >>> 8) & 255) + ((v >>> 16) & 255)) / 3;
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
-    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), samples: used, png: png ? picture.toDataURL('image/png') : null};
+    return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: window.__fmHasDetail(px), samples: used, png: png ? picture.toDataURL('image/png') : null};
   }, {shots, load, png});
-  return {...averaged, ...(drawn === undefined ? {} : {drawn})};
+  return {...averaged, drawn: averaged.drawn && drawn !== false};
 }
 
 /**
