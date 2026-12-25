@@ -105,9 +105,9 @@ class GestureKit(unittest.TestCase):
 
     def test_the_frame_rate_is_the_films(self):
         self.assertEqual(self.load()['fps'], 60)
-        self.assertEqual(self.load(fps=25)['fps'], 25)
+        self.assertEqual([self.load(fps=f)['fps'] for f in (25, 48)], [25, 48])
         with self.assertRaisesRegex(gestures.FilmError, 'fps'):
-            self.load(fps=31)
+            self.load(fps=12)
 
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
