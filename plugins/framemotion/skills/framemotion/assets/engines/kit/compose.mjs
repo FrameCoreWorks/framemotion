@@ -89,6 +89,19 @@ export function validatePlan(plan, reg = registry()) {
   const kinds = new Set((plan?.scenes ?? []).map((s) => s?.transition_in?.type).filter(Boolean).map((t) => t in SEAMS));
   if (isMixed(plan) && kinds.has(false)) errors.push(`a film with a look, layers, carriers, blur or a seam uses the seams ${Object.keys(SEAMS).join(', ')} or straight cuts`);
   if (plan?.audio !== undefined && typeof plan.audio?.file !== 'string') errors.push('audio.file must name a sound file');
+  if (!errors.length) {
+    const {scenes} = timeline(plan);
+    scenes.forEach(({frames, seam}, i) => {
+      if (!Number.isSafeInteger(frames) || frames < 1) errors.push(`scene ${i + 1}: duration must cover at least one frame`);
+      if (!plan.scenes[i].transition_in) return;
+      const previous = scenes[i - 1];
+      if (!seam || seam >= frames || seam >= previous.frames) {
+        errors.push(`scene ${i + 1}: transition must occupy whole frames and be shorter than both scenes`);
+      } else if (seam + previous.seam > previous.frames) {
+        errors.push(`scene ${i + 1}: transitions overlap on the frame grid`);
+      }
+    });
+  }
   return errors;
 }
 
@@ -96,7 +109,7 @@ export function validatePlan(plan, reg = registry()) {
 export function frameMap(scene, filmFps, engineFps, engineFrames) {
   const n = Math.round(scene.duration * filmFps);
   const start = scene.start ?? 0;
-  return Array.from({length: n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
+  return Array.from({length: scene.frames ?? n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
 }
 
 // RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
@@ -136,14 +149,43 @@ export function deliver(plan, video, out, planDir, seconds) {
 /** Where every scene starts and which film frames lie inside a seam, in frames. */
 export function timeline(plan) {
   const scenes = [];
-  let at = 0;
+  // Sum unrounded spans with compensation so small errors do not move half-frame ties.
+  let at = 0, error = 0, end = 0;
+  const advance = (seconds) => {
+    const delta = seconds * plan.fps - error, next = at + delta;
+    error = (next - at) - delta;
+    at = next;
+    return Math.round(at + Math.abs(at) * Number.EPSILON * 2);
+  };
   plan.scenes.forEach((s, i) => {
-    const frames = Math.round(s.duration * plan.fps), seam = i && s.transition_in ? Math.max(1, Math.round(s.transition_in.duration * plan.fps)) : 0;
-    at -= seam;
-    scenes.push({first: at, frames, seam});
-    at += frames;
+    const first = i && s.transition_in ? advance(-s.transition_in.duration) : end;
+    const seam = end - first;
+    end = advance(s.duration);
+    scenes.push({first, frames: end - first, seam});
   });
-  return {scenes, total: at};
+  return {scenes, total: end};
+}
+
+export function joinFilter(plan, line, fps) {
+  // Concat uses microseconds and cannot infer the length of a single-frame clip.
+  // Count the joined frames on the film clock before another cut or crossfade.
+  const clock = `settb=1/(${fps}),setpts=N`;
+  let filter = '';
+  let last = '[0:v]';
+  plan.scenes.slice(1).forEach((s, j) => {
+    const i = j + 1;
+    const t = s.transition_in;
+    const label = `[v${i}]`;
+    if (t) {
+      const {first, seam} = line.scenes[i];
+      filter += `${last}${clock}[left${i}];[${i}:v]${clock}[right${i}];`;
+      filter += `[left${i}][right${i}]xfade=transition=${t.type}:duration=${(seam / fps).toFixed(6)}:offset=${(first / fps).toFixed(6)}${label};`;
+    } else {
+      filter += `${last}[${i}:v]concat=n=2:v=1:a=0,${clock}${label};`;
+    }
+    last = label;
+  });
+  return {filter, last};
 }
 
 /** What is on screen at a film frame: the scene, and the next one with 0..1 of the way through the seam. */
@@ -341,6 +383,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   const {fps, size: {width, height}} = plan;
   const report = {film: {fps, width, height}, scenes: []};
   const clips = [];
+  const line = timeline(plan);
   for (const [i, scene] of plan.scenes.entries()) {
     const sceneDir = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}`);
     fs.mkdirSync(sceneDir, {recursive: true});
@@ -349,7 +392,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     const params = framed(entry, plan.size, scene.params, scene);
     const probe = await renderFrames(scene.engine, {frames: [0], params, gpu, root, once: true});
     const {fps: efps, totalFrames} = probe.engine;
-    const map = frameMap(scene, fps, efps, totalFrames);
+    const map = frameMap({...scene, frames: line.scenes[i].frames}, fps, efps, totalFrames);
     const unique = [...new Set(map)];
     const rendered = await renderFrames(scene.engine, {frames: unique, out: sceneDir, params, gpu, root, once: true});
     const bad = rendered.frames.filter((f) => f.flat && !f.flatExpected).map((f) => f.frame);
@@ -367,28 +410,14 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   // Join: a chain of cuts and crossfades. Each crossfade overlaps the two scenes, so the film is
   // shorter than the sum of the scenes by the transitions' lengths.
   const inputs = clips.flatMap((c) => ['-i', c]);
-  let filter = '';
-  let last = '[0:v]';
-  let offset = plan.scenes[0].duration;
-  plan.scenes.slice(1).forEach((s, j) => {
-    const i = j + 1;
-    const t = s.transition_in;
-    const label = `[v${i}]`;
-    if (t) {
-      offset -= t.duration;
-      filter += `${last}[${i}:v]xfade=transition=${t.type}:duration=${t.duration}:offset=${offset.toFixed(4)}${label};`;
-    } else {
-      filter += `${last}[${i}:v]concat=n=2:v=1:a=0${label};`;
-    }
-    offset += s.duration;
-    last = label;
-  });
+  const offset = line.total / fps;
+  const {filter, last} = joinFilter(plan, line, fps);
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
   else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), video]);
   report.audio_note = deliver(plan, video, out, planDir, offset);
   report.film.duration = offset;
-  report.film.frames = Math.round(offset * fps);
+  report.film.frames = line.total;
   report.out = path.resolve(out);
   report.work = dir;
   return report;
