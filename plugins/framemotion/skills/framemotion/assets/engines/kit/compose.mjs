@@ -32,12 +32,29 @@ export function isMixed(plan) {
     s?.layers?.length || s?.blur || s?.clip !== undefined || s?.image !== undefined || s?.transition_in?.type in SEAMS)));
 }
 
+// Keep the rational spelling for FFmpeg and reports. Only seconds arithmetic uses a Number.
+function filmClock(value) {
+  const match = typeof value === 'string' && /^(\d+)\/(\d+)$/.exec(value);
+  const [num, den] = match ? [Number(match[1]), Number(match[2])]
+    : typeof value === 'number' ? [value, 1] : [value?.num, value?.den];
+  if (![num, den].every((x) => Number.isInteger(x) && x > 0 && x <= 2147483647) || num < den || num > 120 * den) return null;
+  return {fps: num / den, rate: den === 1 ? num : `${num}/${den}`};
+}
+
+// The mapping helpers also accept the numeric quotient used internally for time arithmetic.
+function numericFps(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  const clock = filmClock(value);
+  if (!clock) throw new RangeError('Invalid film frame rate');
+  return clock.fps;
+}
+
 /** Problems with a plan, as plain sentences; an empty list means it can be rendered. */
 export function validatePlan(plan, reg = registry()) {
   const errors = [];
   const ids = new Map(reg.engines.map((e) => [e.id, e]));
   if (plan?.schema !== SCHEMA) errors.push(`schema must be "${SCHEMA}"`);
-  if (!Number.isInteger(plan?.fps) || plan.fps < 1 || plan.fps > 120) errors.push('fps must be a whole number from 1 to 120');
+  if (!filmClock(plan?.fps)) errors.push('fps must be 1 to 120 as an integer, a fraction such as 30000/1001 or {num, den}');
   const {width, height} = plan?.size ?? {};
   for (const [k, v] of [['width', width], ['height', height]]) {
     if (!Number.isInteger(v) || v < 16 || v > 7680 || v % 2) errors.push(`size.${k} must be an even whole number from 16 to 7680`);
@@ -107,6 +124,7 @@ export function validatePlan(plan, reg = registry()) {
 
 /** Engine frame shown at each film frame of a scene (nearest frame, held at the end). */
 export function frameMap(scene, filmFps, engineFps, engineFrames) {
+  filmFps = numericFps(filmFps);
   const n = Math.round(scene.duration * filmFps);
   const start = scene.start ?? 0;
   return Array.from({length: scene.frames ?? n}, (_, k) => Math.min(engineFrames - 1, Math.round((start + k / filmFps) * engineFps)));
@@ -148,6 +166,7 @@ export function deliver(plan, video, out, planDir, seconds) {
 
 /** Where every scene starts and which film frames lie inside a seam, in frames. */
 export function timeline(plan) {
+  plan = {...plan, fps: numericFps(plan.fps)};
   const scenes = [];
   // Sum unrounded spans with compensation so small errors do not move half-frame ties.
   let at = 0, error = 0, end = 0;
@@ -198,7 +217,8 @@ export function frameAt({scenes}, f) {
 
 /** Frames of one scene or layer, drawn at the film's rate: a list of files by scene frame number. */
 async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, report}) {
-  const {fps, size: {width, height}} = plan, folder = path.join(dir, name);
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size, folder = path.join(dir, name);
   fs.mkdirSync(folder, {recursive: true});
   if (s.image) {
     const file = path.join(folder, 'image.png');
@@ -206,7 +226,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     return () => file;
   }
   if (s.clip) {
-    ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${fps}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
+    ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${rate}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
     const have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
     if (!have) throw new Error(`${s.clip} has no picture at ${s.start ?? 0} s.`);
     return (k) => path.join(folder, `${String(Math.min(k, have - 1) + 1).padStart(5, '0')}.png`);
@@ -280,7 +300,8 @@ async function together(jobs, n = Math.max(1, Math.min(3, os.availableParallelis
 }
 
 async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
-  const {fps, size: {width, height}} = plan, line = timeline(plan), report = {film: {fps, width, height}, scenes: []};
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size, line = timeline(plan), report = {film: {fps: rate, width, height}, scenes: []};
   fs.mkdirSync(dir, {recursive: true});
   const plain = plan.scenes.some((s) => TRANSITIONS.includes(s.transition_in?.type));
   if (plain) throw new Error(`--sheet shows straight cuts and the seams ${Object.keys(SEAMS).join(', ')}; ffmpeg crossfades are joined later.`);
@@ -359,7 +380,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet}) {
       return report;
     }
     const video = path.join(dir, 'video.mp4');
-    ffmpeg(['-framerate', String(fps), '-i', path.join(film, '%05d.png'), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(fps), '-movflags', '+faststart', video]);
+    ffmpeg(['-framerate', String(rate), '-i', path.join(film, '%05d.png'), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(rate), '-movflags', '+faststart', video]);
     report.audio_note = deliver(plan, video, out, planDir, line.total / fps);
     report.out = path.resolve(out);
     return report;
@@ -380,8 +401,9 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   if (errors.length) throw new Error(`The film plan is not valid:\n- ${errors.join('\n- ')}`);
   const dir = work ?? fs.mkdtempSync(path.join(os.tmpdir(), 'framemotion-film-'));
   if (isMixed(plan) || sheet) return composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet});
-  const {fps, size: {width, height}} = plan;
-  const report = {film: {fps, width, height}, scenes: []};
+  const {fps, rate} = filmClock(plan.fps);
+  const {width, height} = plan.size;
+  const report = {film: {fps: rate, width, height}, scenes: []};
   const clips = [];
   const line = timeline(plan);
   for (const [i, scene] of plan.scenes.entries()) {
@@ -401,8 +423,8 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),
       path.join(seq, `${String(k).padStart(5, '0')}.png`)));
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
-    ffmpeg(['-framerate', String(fps), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), clip]);
+    ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
     report.scenes.push({engine: scene.engine, engine_fps: efps, engine_size: [probe.engine.width, probe.engine.height],
       frames: map.length, engine_frames: unique.length, flat_frames: bad, transition_in: scene.transition_in ?? null});
@@ -414,7 +436,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   const {filter, last} = joinFilter(plan, line, fps);
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
-  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(fps), video]);
+  else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), video]);
   report.audio_note = deliver(plan, video, out, planDir, offset);
   report.film.duration = offset;
   report.film.frames = line.total;

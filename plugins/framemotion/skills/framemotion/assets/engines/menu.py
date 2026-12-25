@@ -25,6 +25,7 @@ import json
 import re
 import shlex
 import sys
+from fractions import Fraction
 from math import gcd
 from pathlib import Path
 
@@ -229,6 +230,17 @@ def cast(beats, fmt, have=(), looks=3, depth=6):
     return list(states[0][2])
 
 
+def film_rate(text):
+    if re.fullmatch(r'[0-9]{1,10}(/[0-9]{1,10})?', text):
+        try:
+            rate = Fraction(text)
+            if 1 <= rate <= 120 and max(rate.numerator, rate.denominator) <= 2**31 - 1:
+                return int(rate) if rate.denominator == 1 else str(rate)
+        except ZeroDivisionError:
+            pass
+    raise argparse.ArgumentTypeError('use 1 to 120 fps as an integer or a fraction such as 30000/1001')
+
+
 def cmd_cast(argv):
     p = argparse.ArgumentParser(prog='menu.py cast')
     p.add_argument('beats', nargs='+', help='what each beat shows, in a few English words')
@@ -237,7 +249,7 @@ def cmd_cast(argv):
     p.add_argument('--looks', type=int, default=3)
     p.add_argument('--look', default='')
     p.add_argument('--have', default='')
-    p.add_argument('--fps', type=int, default=30)
+    p.add_argument('--fps', type=film_rate, default=30)
     p.add_argument('--out', type=Path)
     p.add_argument('--json', action='store_true')
     a = p.parse_args(argv)

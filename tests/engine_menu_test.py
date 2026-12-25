@@ -108,6 +108,13 @@ class EngineMenuTest(unittest.TestCase):
         self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
         self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
 
+    def test_cast_preserves_an_exact_film_rate(self):
+        for value, wanted in (('30', 30), ('60/2', 30), ('60000/2002', '30000/1001')):
+            self.assertEqual(menu('cast', 'song lyrics', '--fps', value)['plan']['fps'], wanted)
+        for bad in ('30/0', '0', '1/2', '121', '29.97', 'nan'):
+            result = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'song lyrics', '--fps', bad], capture_output=True)
+            self.assertEqual(result.returncode, 2, bad)
+
     def test_cast_gives_one_film_not_a_showreel(self):
         beats = ('ink spreads in water', 'bar chart of cups per day', 'route on a city map', 'big words title')
         got = menu('cast', *beats, '--format', '9:16', '--seconds', '3,2,3,2', '--look', '#ffffff,#101010,#e4482b')
