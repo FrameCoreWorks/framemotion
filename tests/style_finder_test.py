@@ -28,6 +28,25 @@ def run(*args):
 
 
 class IndexTest(unittest.TestCase):
+    def test_frame_without_node_offers_offline_descriptions(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict('os.environ', {'PATH': tmp}):
+            result = run('frame', 'anidoodle', '--out', tmp)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Node.js', result.stderr)
+        self.assertIn('offline', result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
+
+    def test_only_missing_packages_suggest_setup(self):
+        for detail, setup in [('ERR_MODULE_NOT_FOUND: Cannot find package esbuild', True),
+                              ('ERR_MODULE_NOT_FOUND: Cannot find module /node_modules/esbuild/lib/main.js', True),
+                              ('ERR_MODULE_NOT_FOUND: Cannot find module /kit/foo.mjs', False),
+                              ('invalid scene', False)]:
+            with mock.patch.object(sf.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', detail)):
+                with self.assertRaises(SystemExit) as error:
+                    sf.render_engine('anidoodle', '0', '.')
+            self.assertEqual('permission' in str(error.exception), setup)
+            self.assertIn(detail, str(error.exception))
+
     def test_index_is_pinned_and_complete(self):
         src = SOURCES['cpp-3d-styles']
         self.assertEqual(INDEX['source']['commit'], src['commit'])

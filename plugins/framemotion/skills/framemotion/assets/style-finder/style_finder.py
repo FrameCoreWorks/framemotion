@@ -238,11 +238,19 @@ def engine(key):
 
 def render_engine(eid, frames, out):
     tool = HERE.parent / 'engines/kit/render-engine.mjs'
-    r = subprocess.run(['node', str(tool), '--engine', eid, '--frames', frames, '--out', str(out)],
-                       cwd=tool.parent.parent, capture_output=True, text=True)
+    try:
+        r = subprocess.run(['node', str(tool), '--engine', eid, '--frames', frames, '--out', str(out)],
+                           cwd=tool.parent.parent, capture_output=True, text=True)
+    except OSError as exc:
+        raise SystemExit(f'Cannot launch Node.js for {eid} ({exc}). Check Node.js 20+ and the engines folder. '
+                         'Use find or show offline to compare descriptions.') from None
     if r.returncode != 0:
-        raise SystemExit(f'The engine did not render ({r.stderr.strip()[-400:] or r.stdout.strip()[-400:]}). '
-                         'Run npm ci --ignore-scripts in assets/engines once.')
+        detail = r.stderr.strip() or r.stdout.strip()
+        reason = next((line for line in detail.splitlines() if 'Cannot find' in line), detail[-400:])
+        if 'ERR_MODULE_NOT_FOUND' in detail and ('Cannot find package' in reason or 'node_modules/' in reason.replace('\\', '/')):
+            raise SystemExit(f'No control frame for {eid}. An engine dependency is missing. With permission, '
+                             f'set up the engines workspace from its lockfile. Use find or show offline meanwhile. {reason[:240]}')
+        raise SystemExit(f'No control frame for {eid}. {reason}')
     return json.loads(r.stdout)
 
 
