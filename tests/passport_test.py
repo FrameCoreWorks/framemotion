@@ -10,8 +10,8 @@ import unittest
 
 SKILL = Path(__file__).resolve().parents[1] / 'plugins/framemotion' / 'skills/framemotion'
 TOOL = SKILL / 'assets/project-passport/passport.py'
-# Creative Studio owns passport.py (its 1.195.1). Change it there first, then copy it here and update this hash.
-SHARED = '5e775a91195cea589423b01b725de34c2f10eb7f9e6aaa7629d97cae6c773acc'
+# Creative Studio owns passport.py. Change it there first, then copy it here and update this hash.
+SHARED = 'ae74baa7b967e3efd95bf1393e9a2e31be1519f09c05133b0321b0210ca5c211'
 
 
 def run(folder, *args):
@@ -39,6 +39,13 @@ class PassportTest(unittest.TestCase):
             said = run(root, 'compare', 'plan.json').stdout
             self.assertIn('#ff0000', said)
             self.assertIn('Łódź nocą', said)
+
+    def test_locked_copy_cannot_be_dropped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(run(folder, 'init', '--title', 'Film').returncode, 0)
+            self.assertEqual(run(folder, 'add', 'copy', '{"text":"Keep","locked":true}').returncode, 0)
+            self.assertEqual(run(folder, 'set', 'copy', '[]').returncode, 2)
+            self.assertIn('Keep', run(folder, 'show').stdout)
 
     def test_a_locked_look_waits_for_the_users_words(self):
         with tempfile.TemporaryDirectory() as folder:
