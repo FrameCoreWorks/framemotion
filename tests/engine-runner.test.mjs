@@ -427,7 +427,7 @@ test('faces without Polish letters give way to one that has them, never to a ser
 });
 
 test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
-  const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.fillRect(0, 0, t * 10, 1);`});
+  const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.clearRect(0, 0, 64, 64); g.fillRect(0, 0, t * 10, 1);`});
   let calls = 0;
   const report = await kit.renderFrames('late-start', {root, frames: ({totalFrames}) => {
     calls++;
