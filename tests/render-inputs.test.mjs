@@ -44,3 +44,10 @@ test('an art caption and real media can have exactly the same spelling', async (
     await assert.rejects(page(id, {values: {cues: [{image: 'missing.png'}]}}), /cues.0.image/);
   }
 });
+
+test('a style without a film module refuses a replacement before the browser starts', async () => {
+  const unsupported = entries.filter((e) => e.build?.tool === 'lemo' &&
+    !fs.existsSync(path.resolve(root, '../lemo-engine/styles', e.build.style, 'demo/film.js')));
+  assert.equal(unsupported.length, 10);
+  for (const e of unsupported) await assert.rejects(page(e.id, {film: 'my-film.js'}), /no film.js entry/);
+});

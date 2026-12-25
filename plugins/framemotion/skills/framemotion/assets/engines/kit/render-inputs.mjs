@@ -56,7 +56,11 @@ function artValues(entry, root, params) {
 }
 
 export async function buildForRender(entry, root, params = {}) {
-  const {tool, clip} = entry.build;
+  const {tool, style, film, clip} = entry.build;
+  if (tool === 'lemo' && (params.film || film) &&
+      !fs.existsSync(path.resolve(root, '../lemo-engine/styles', style, 'demo/film.js'))) {
+    throw new RangeError(`${entry.id}: this style has no film.js entry. Use its text settings or choose a style with a demo/film.js.`);
+  }
   const input = tool === 'art' && clip ? artValues(entry, root, params) : {params: labels(entry, params)};
   const built = await buildEntry(entry, root, input.params);
   if (!input.saved?.size) return built;
