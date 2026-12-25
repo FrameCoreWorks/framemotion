@@ -448,7 +448,7 @@ const hashOf = (h) => (h.length <= 16 ? h : crypto.createHash('sha256').update(h
  * sharp), and a frame inside whose shutter the picture jumps once between two still states (animation on twos, a cut)
  * keeps the state of its own moment, so stepped work gets no ghosts.
  */
-const AVERAGE = `window.__fmAverage = (() => {
+export const AVERAGE = `window.__fmAverage = (() => {
   const linear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const srgb = new Uint8ClampedArray(4096).map((_, i) => { const v = i / 4095; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
   const same = (a, b) => { const p = new Uint32Array(a.data.buffer), q = new Uint32Array(b.data.buffer); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false; return true; };
@@ -460,16 +460,23 @@ const AVERAGE = `window.__fmAverage = (() => {
       return g.getImageData(0, 0, pic.width, pic.height);
     };
     const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
-    const first = await read(0), last = await read(n - 1);
-    if (same(first, last)) return {picture: out(first), used: 1};
-    // One jump: every moment is the first picture or the last one. Middle moments decide it.
-    const mid = await read(n >> 1), kinds = (d) => same(d, first) || same(d, last);
-    let jump = kinds(mid);
-    const sum = new Float32Array(first.data.length);
+    // Read in time order. Equal endpoints can hide a flash. Delay the accumulator until
+    // the first change so a whole hold costs only comparisons.
+    const first = await read(0);
+    let prev = first, jumps = 0, mid, sum;
     const add = (d) => { const px = d.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; sum[i] += linear[px[i]] * a; sum[i + 1] += linear[px[i + 1]] * a; sum[i + 2] += linear[px[i + 2]] * a; sum[i + 3] += a; } };
-    add(first); add(last); if (n > 2) add(mid);
-    for (let i = 1; i < n - 1; i++) { if (i === n >> 1) continue; const d = await read(i); if (jump && !kinds(d)) jump = false; add(d); }
-    if (n > 3 && jump) return {picture: out(mid), used: 1};
+    for (let i = 1; i < n; i++) {
+      const d = await read(i);
+      if (i === (n >> 1)) mid = d;
+      if (jumps < 2 && !same(prev, d)) jumps++;
+      if (jumps && !sum) {
+        sum = new Float32Array(first.data.length);
+        for (let j = 0; j < i; j++) add(first);
+      }
+      if (sum) add(d);
+      prev = d;
+    }
+    if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
     const done = new ImageData(first.width, first.height), px = done.data;
     for (let i = 0; i < px.length; i += 4) {
       const a = sum[i + 3]; if (!a) continue;
@@ -489,7 +496,11 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     window.__fmDrawn = false;
     window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
-      const average = await window.__fmAverage(async (i) => { await fm.engine.seek(times[i]); return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height); }, times.length);
+      const average = await window.__fmAverage(async (i) => {
+        // At a clamped edge the same instant still has its full weight.
+        if (!i || times[i] !== times[i - 1]) await fm.engine.seek(times[i]);
+        return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
+      }, times.length);
       c = average.picture; used = average.used;
     } else {
       await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
@@ -575,7 +586,12 @@ async function captureBlurredElement(page, frame, times, png) {
   };
   const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
   let drawn;
-  for (const t of times) { const shot = await at(t); shots.push(shot.png); if (shot.drawn !== undefined) drawn = drawn || shot.drawn; }
+  for (const [i, t] of times.entries()) {
+    if (i && t === times[i - 1]) { shots.push(shots.at(-1)); continue; }
+    const shot = await at(t);
+    shots.push(shot.png);
+    if (shot.drawn !== undefined) drawn = drawn || shot.drawn;
+  }
   const averaged = await page.evaluate(async ({shots, load, png}) => {
     const open = (0, eval)(load);
     const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
