@@ -419,13 +419,10 @@ def render_cue(score, cue, seed, key):
     return recipes.render(recipes.instantiate(designed[role], params), seed)
 
 
-def render_effects(score, cues, indexes=None):
-    """The effects bus and its reverb send, and each cue's hit sample with its alignment kind. `indexes` gives each cue's
-    position in the contract's full cue list when only some cues are rendered, so every cue keeps the seed of the mix."""
+def _placed_effects(score, cues, indexes=None):
+    """Yield the isolated, panned sound before it meets its neighbours or their reverb."""
     fps = score['fps']['num'] / score['fps']['den']
-    length = round(score['totalFrames'] / fps * RATE)
     key = ((score.get('soundDesign') or {}).get('music') or {}).get('key', 'D major')
-    dry, send, hits = np.zeros((length, 2)), np.zeros((length, 2)), []
     for position, cue in enumerate(cues):
         index = indexes[position] if indexes is not None else position
         seed = 1000 + ((score.get('soundDesign') or {}).get('seed') or 0) % 9973 + 7 * index
@@ -435,11 +432,24 @@ def render_effects(score, cues, indexes=None):
         gain = 10 ** (cue.get('gain', 0) / 20)
         theta = (max(-1.0, min(1.0, cue.get('pan', 0))) + 1) * math.pi / 4
         audio = audio * gain * np.array([math.cos(theta), math.sin(theta)]) * math.sqrt(2)
+        yield cue, audio, (hit, align_of(score, cue), start)
+
+
+def render_effects(score, cues, indexes=None, *, solo_checks=None):
+    """The effects bus and its reverb send, and each cue's hit sample with its alignment kind. `indexes` gives each cue's
+    position in the contract's full cue list when only some cues are rendered, so every cue keeps the seed of the mix."""
+    fps = score['fps']['num'] / score['fps']['den']
+    length = round(score['totalFrames'] / fps * RATE)
+    dry, send, hits = np.zeros((length, 2)), np.zeros((length, 2)), []
+    for cue, audio, placement in _placed_effects(score, cues, indexes):
+        start = placement[2]
+        if solo_checks is not None:
+            solo_checks.append(_solo_hit(audio, placement, length))
         a, b = max(0, start), min(length, start + len(audio))
         if b > a:
             dry[a:b] += audio[a - start:b - start]
             send[a:b] += audio[a - start:b - start] * SENDS.get(cue['sound'], 0.1)
-        hits.append((hit, align_of(score, cue), start))
+        hits.append(placement)
     return dry, send, hits
 
 
@@ -565,11 +575,11 @@ def read_wav(path):
     return np.frombuffer(raw, '<f4').reshape(-1, 2).astype(np.float64)
 
 
-def full_mix(score, base_dir):
+def full_mix(score, base_dir, *, solo_checks=None):
     """Effects, music (a supplied track, or the composed bed) and voice-over, with reverb, before mastering."""
     fps = score['fps']['num'] / score['fps']['den']
     length = round(score['totalFrames'] / fps * RATE)
-    dry, send, hits = render_effects(score, score.get('sfx') or [])
+    dry, send, hits = render_effects(score, score.get('sfx') or [], solo_checks=solo_checks)
     music_plan = (score.get('soundDesign') or {}).get('music') or {}
     bed_track = np.zeros((length, 2))
     source = (score.get('music') or {}).get('src')
@@ -677,15 +687,25 @@ def check_hits(effects, hits):
     return report
 
 
+def _solo_hit(audio, placement, length):
+    """Only the widest window read by check_hits, with silence up to the film edges."""
+    hit, align, start = placement
+    lo, hi = max(0, hit - RATE // 4), min(length, hit + RATE // 4)
+    solo = np.zeros((max(0, hi - lo), 2))
+    a, b = max(lo, start), min(hi, start + len(audio))
+    if b > a:
+        solo[a - lo:b - lo] = audio[a - start:b - start]
+    row = check_hits(solo, [(hit - lo, align, start - lo)])[0]
+    row['sample'] += lo
+    return row
+
+
 def timing_check(score):
-    """Check every cue in a solo render: its own sound alone on the timeline, with the seed it has in the mix, so no
-    neighbour can mask it. Every transient and swell is judged; risers end on their frame by construction."""
-    cues = score.get('sfx') or []
-    report = []
-    for index, cue in enumerate(cues):
-        effects, _, hits = render_effects(score, [cue], [index])
-        report += check_hits(effects, hits)
-    return summarize(report)
+    """Check cues without a mix, using the same isolated sounds and seeds as the mix."""
+    fps = score['fps']['num'] / score['fps']['den']
+    length = round(score['totalFrames'] / fps * RATE)
+    return summarize([_solo_hit(audio, placement, length)
+                      for _, audio, placement in _placed_effects(score, score.get('sfx') or [])])
 
 
 def summarize(report):
@@ -866,8 +886,9 @@ def main(argv=None):
         for path in (args.out, args.wav):
             if path and os.path.exists(path):
                 raise ValueError(f'Output file already exists: {path}')
-        mixed, effects, hits, music_stem = full_mix(score, os.path.dirname(os.path.abspath(args.contract)))
-        timing = timing_check(score)
+        solo_checks = []
+        mixed, effects, hits, music_stem = full_mix(score, os.path.dirname(os.path.abspath(args.contract)), solo_checks=solo_checks)
+        timing = summarize(solo_checks)
         mastered, notes = master(mixed, args.lufs, tone=args.tone)
         summary = {'cues': len(score.get('sfx') or []), 'timing': timing, 'loudness': notes}
         with tempfile.TemporaryDirectory() as tmp:
