@@ -27,7 +27,7 @@
     "umbrella":  {"light": "#3346f5", "bare": true, "beats": 6, "touch": [540, 700], "hits": {"open": 2}, "says": "protect, insurance, safe, cover", "does": "an umbrella opens over the word and the rain runs off it"},
     "hourglass": {"beats": 6, "touch": [540, 780], "hits": {"turn": 2}, "says": "time, wait, it runs out, once more", "does": "the hourglass is turned over and the sand runs"},
     "calendar":  {"beats": 7, "touch": [540, 830], "hits": {"one": 1, "two": 2}, "arrives": ["one", "two"], "says": "a date, a day, soon, book", "does": "two pages are torn off, the third is the date"},
-    "ribbon":    {"beats": 6, "touch": [540, 850], "hits": {"cut": 3}, "says": "opening, we are open, a start", "does": "scissors cut the ribbon and it falls away"},
+    "ribbon":    {"beats": 6, "touch": [540, 850], "hits": {"cut": 3}, "says": "opening, we are open, a start", "does": "scissors take the ribbon between their blades, cut it and it falls away"},
     "bin":       {"beats": 7, "touch": [540, 1165], "hits": {"crush": 3, "land": 5}, "says": "throw away, no more, delete, clean up", "does": "the word is crumpled into a ball and lands in the bin"},
     "battery":   {"light": "#12b35a", "bare": true, "beats": 7, "touch": [540, 940], "hits": {"one": 2, "two": 3, "three": 4, "four": 5}, "says": "energy, charge, ready, full power", "does": "four cells light up one after another, then a bolt"},
     "gauge":     {"beats": 6, "touch": [540, 870], "hits": {"max": 3}, "says": "speed, faster, results, full throttle", "does": "the needle runs to the end of the dial, its arc fills behind it"},

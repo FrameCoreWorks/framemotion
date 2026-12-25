@@ -94,7 +94,7 @@ The kit's acts are marked with their names. The first table is the way of thinki
 | protection, insurance, calm | `umbrella` | an umbrella opens and the rain runs off it |
 | time flies, the last days, patience | `hourglass` | the glass is turned over and the sand runs |
 | a date, a day, save the date | `calendar` | two pages are torn off until the right day stands |
-| opening, a first day, a new place | `ribbon` | scissors cut the ribbon and its ends fall |
+| opening, a first day, a new place | `ribbon` | scissors take the ribbon between their blades, cut it, and its ends fall |
 | excuses, old habits, no more of this | `bin` | the word is crumpled and thrown into the bin |
 | energy, charged, full power | `battery` | four cells fill one after another, then a bolt |
 | faster, performance, full speed | `gauge` | the needle jumps to the top of the dial and the arc fills behind it |

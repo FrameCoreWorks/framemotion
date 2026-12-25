@@ -160,11 +160,12 @@
     // Scissors cut the ribbon: open.
     ribbon(c) {
       const s = blank(c), t = c.t, at = c.hit.cut, e = t - at, Y = 850, come = outCubic(seg(t, 0.15, 0.6)), wide = e < 0 ? 0.42 * (0.35 + 0.65 * Math.sin(Math.PI * clamp(seg(t, 0.2, at) * 1.0))) * (1 - inCubic(seg(e, -0.16, 0))) : 0.02 + 0.30 * outCubic(seg(e, 0.1, 0.4)), py = Y + mix(700, 118, come) + 900 * inCubic(seg(e, 0.18, 0.8)), g = Math.max(0, e), edge = HALF[0] + 60, a = outCubic(seg(g, 0, 0.7)) * 1.15 + 0.08 * ring(g, 1.3, 2.2), L = edge / 2;
-      s.poly = [[-0.15, 0.9], [-0.15, -0.45], [-0.09, -0.85], [0.0, -1.08], [0.09, -0.85], [0.15, -0.45], [0.15, 0.9]];
-      const half = [-1, 1].map(d => { const hinge = [540 + d * edge, Y], q = at_(...hinge, d * -a, -d * L, 0); return box(q[0], q[1], L + (e < 0 ? 2 : -4), 46, e < 0 ? 0.5 : 8, 1.9, d * -a); }), p = [540, py];
-      const sc = py < 1900 ? [-1, 1].flatMap(d => { const w = d * wide, b = at_(...p, w, 0, -118), h = at_(...p, w, -d * 0 + d * -34, 128); return [[b[0], b[1], 150, 150, 7, 0, SOLID, 2, w], [h[0], h[1], 58, 72, 58, 22, 0, 1e-6, w - d * 0.2]]; }) : [];
-      s.bodies = [...half, ...sc, ...(sc.length ? [disc(p[0], p[1], 17)] : [])]; s.glass = [1, seg(t, 0, 0.12), 1.0, 0]; leave(s, c, 540, Y);
-      stage(s, () => { rise(c.word, 540, 560, fit(c.word, 860, 240), t); if (c.sub) type(c.sub, 540, 1290, fit(c.sub, 780, 66), 1, 1, seg(e, 0.5, 0.8)); burst(540, Y, e, 70, 210, 12, 0.35, 13); });
+      s.poly = [[-0.08, 1.40], [-0.09, 1.00], [-0.15, 0.86], [-0.15, -0.45], [-0.09, -0.85], [0.0, -1.08], [0.09, -0.85], [0.15, -0.45], [0.15, 0.86], [0.09, 1.00], [0.08, 1.40]];
+      const half = e < 0 ? [box(540, Y, edge, 46, 0.5, 1.9)] : [-1, 1].map(d => { const hinge = [540 + d * edge, Y], q = at_(...hinge, d * -a, -d * L, 0); return box(q[0], q[1], L - 4, 46, 8, 1.9, d * -a); }), p = [540, py];
+      const sc = py < 1900 ? [-1, 1].flatMap(d => { const w = d * wide, b = at_(...p, w, 0, -118), h = at_(...p, w, d * -58, 134); return [[b[0], b[1], 150, 150, 7, 0, SOLID, 2, w], [h[0], h[1], 58, 72, 58, 22, 0, 1e-6, w - d * 0.2]]; }) : [];
+      s.bodies = sc.length ? [sc[0], ...half, sc[1], sc[2], sc[3], disc(p[0], p[1], 17)] : half;   // one blade goes behind the ribbon, the other in front of it
+      s.glass = [1, seg(t, 0, 0.12), 1.0, 0]; leave(s, c, 540, Y);
+      stage(s, () => { rise(c.word, 540, 560, fit(c.word, 860, 240), t); if (c.sub) type(c.sub, 540, 1290, fit(c.sub, 780, 66), 1, 1, seg(e, 0.5, 0.8)); for (const d of [0, Math.PI]) for (let i = -2; i <= 2; i++) { const a = d + i * 0.30, q = outCubic(seg(e, 0, 0.45)), m = r => [540 + Math.cos(a) * r, Y + Math.sin(a) * r]; if (e > 0 && e < 0.45) line([m(110 + 130 * q), m(110 + 130 * q + 44 * (1 - q))], 13 * (1 - q), 1, i % 2 ? undefined : LIT); } });
       return s;
     },
 
