@@ -17,3 +17,9 @@ test('beat intervals support a pickup and reject repeated and nonfinite times', 
   for (const beats of [[0, 0], [0, -1], [0, NaN], [1]]) assert.throws(() => new BeatGrid({beats}), /beats/);
   assert.throws(() => new BeatGrid({bpm: 100, downbeats: [0, 0]}), /downbeats/);
 });
+
+test('the switch cannot begin opening before the film', () => {
+  const film = JSON.parse(read('anatomy-engine/framemotion/key-switch.json'));
+  checkFilm(film);
+  assert.throws(() => checkFilm({...film, apart: [-1, 2.7]}), /apart/);
+});
