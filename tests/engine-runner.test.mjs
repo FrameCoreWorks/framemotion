@@ -437,3 +437,16 @@ test('choose frames once from the actual page, without priming the scene at fram
   assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[1, true], [9, true]]);
   assert.deepEqual((await kit.renderFrames('late-start', {root, frames: []})).frames, []);
 });
+
+test('empty durations and the two Anidoodle length paths', async () => {
+  const {defineEngine} = await import('../plugins/framemotion/skills/framemotion/assets/engines/kit/engine-kit.mjs');
+  const make = (duration) => defineEngine({id: 'tiny', width: 64, height: 64, fps: 30, duration, seek() {}});
+  for (const sec of [0.01, Infinity, '1']) assert.throws(() => make(sec), /duration/);
+  assert.equal(make(0.017).totalFrames, 1);
+  const entries = kit.registry().engines, e = entries.find((x) => x.id === 'anidoodle');
+  for (const extra of [{}, {scene: 'scene.svg'}]) {
+    assert.throws(() => kit.resolveStyle(e, {...extra, length: 0.01}), /one frame/);
+    assert.equal(kit.resolveStyle(e, {...extra, length: 0.017}).duration, 1 / 30);
+    assert.ok(kit.resolveStyle(e, {...extra, length: 0}).duration > 0);
+  }
+});

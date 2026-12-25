@@ -223,6 +223,7 @@ export function resolveStyle(entry, params, root = ENGINES_ROOT, own = process.e
     const sfps = 30, sfilm = 10, sfrom = params.from ?? 0;
     if (!(sfrom < sfilm - 1 / sfps)) throw new RangeError(`${entry.id}: a scene is ${sfilm} s long; from ${sfrom} s nothing is left.`);
     const sdur = Math.round((params.length || sfilm - sfrom) * sfps) / sfps;
+    if (!(Number.isFinite(sdur) && sdur > 0)) throw new RangeError(`${entry.id}: length must cover at least one frame.`);
     return {...entry, size: {width: params.width ?? entry.size.width, height: params.height ?? entry.size.height}, fps: sfps, duration: sdur,
       build: {...entry.build, film: 'sceneDraw', folder: '../anidoodle-engine/scene', from: sfrom, rate: (sfilm - sfrom) / sdur, brightness: params.brightness ?? 1, contrast: params.contrast ?? 1, sceneStyle: name, ...(row.scene ? {sceneLook: row.scene} : {})}};
   }
@@ -233,6 +234,7 @@ export function resolveStyle(entry, params, root = ENGINES_ROOT, own = process.e
   const from = (params.blank_start ? 0 : row.start ?? 0) + (params.from ?? 0);
   if (!(from < film - 1 / fps)) throw new RangeError(`${entry.id}: the style "${name}" is ${film} s long; from ${from} s nothing is left.`);
   const duration = Math.round((params.length || film - from) * fps) / fps;
+  if (!(Number.isFinite(duration) && duration > 0)) throw new RangeError(`${entry.id}: length must cover at least one frame.`);
   const tone = {brightness: (row.brightness ?? 1) * (params.brightness ?? 1), contrast: (row.contrast ?? 1) * (params.contrast ?? 1)};
   return {...entry, size: row.size ?? entry.size, fps, duration,
     build: {...entry.build, film: row.film, ...(row.folder ? {folder: row.folder} : {}), from, rate: (film - from) / duration, ...tone}};
@@ -688,6 +690,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
     const info = await page.evaluate(() => { const e = window.__framemotion.engine; return {id: e.id, fps: e.fps, totalFrames: e.totalFrames, width: e.width, height: e.height, duration: e.duration}; });
+    if (!Number.isSafeInteger(info.totalFrames) || info.totalFrames < 1) throw new RangeError(`${entry.id}: the page has no usable frames.`);
     const retimed = Object.keys(params).some((key) => entry.params?.[key]?.timing);
     const mine = params.film !== undefined || params.spec !== undefined;   // the user's own film sets its own size and length
     // "duration": "page" takes the length the page reports (a Stickman film timed from its voice lines).
