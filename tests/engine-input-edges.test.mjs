@@ -59,3 +59,12 @@ test('avatar checks the final length, including an override', () => {
   assert.throws(() => check(1), /cue 1.*last frame/);
   check(4);
 });
+
+test('fluid inputs are checked before drawing', () => {
+  const code = read('fluid-engine/framemotion/driver.js');
+  const check = (params) => vm.runInNewContext(code.slice(code.indexOf('  const film ='), code.indexOf('  const out =')),
+    {SPEC: {film: {seconds: 2, ...params}}});
+  assert.throws(() => check({emitters: [{from: 2, to: 3}]}), /emitter 0/);
+  assert.throws(() => check({bursts: [{t: 1, colours: []}]}), /burst 0.*colours/);
+  check({emitters: [{from: 0, to: 2}], bursts: [{t: 1, colours: ['#ffffff']}]});
+});
