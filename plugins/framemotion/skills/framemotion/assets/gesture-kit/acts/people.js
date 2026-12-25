@@ -1,6 +1,6 @@
 // Acts with people in them: a call, a voice, a signature, a vote. How an act is written: README.md, "A new act".
 (window.GESTURE_MORE ??= []).push(tools => {
-  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, ON, PLAIN, TIP, SOLID, cap, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
+  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, LIT2, LIT3, ON, PLAIN, TIP, SOLID, cap, jigsaw, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
   const shape = (x, y, z, r, lit = 0, turn = 0) => [x, y, z, z, r, 0, lit, 2, turn];                  // the outline in s.poly
   const at_ = (x, y, a, dx, dy) => [x + Math.cos(a) * dx - Math.sin(a) * dy, y + Math.sin(a) * dx + Math.cos(a) * dy];   // a point fixed to a thing that is turned
   const words = (c, t, y = 1195, px = 240, later = 0) => { rise(c.word, 540, y, fit(c.word, 860, px), t); if (c.sub) type(c.sub, 540, y + 125, fit(c.sub, 780, 62), 1, 1, seg(t - later, 0.15, 0.4)); };
@@ -28,6 +28,7 @@
       s.bodies = [box(x, y + r * sq, r * (1 + 0.7 * sq) * inn, r * (1 - sq) * inn, r * inn, 1.9)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, x, top);
       stage(s, () => {
         letters(c.word, 540, Y, px, i => { const k = spot.findIndex(([, a, b]) => i >= a && i < b), e = k >= 0 ? t - hits[k] : -1; return { a: seg(t, 0.02 * i, 0.02 * i + 0.2) * (e >= 0 || k < 0 ? 1 : 0.32), dy: e > 0 ? 26 * Math.exp(-7 * e) * Math.sin(Math.min(1, e * 9) * Math.PI) : 0, ink: e >= 0 && (n - 1 === k) ? LIT : '#fff' }; });
+        for (let k = 0; k < n + (u > 0 ? 1 : 0) && k < hits.length; k++) { const xa = k ? spot[k - 1][0] : spot[0][0] - 190, xb = spot[k][0], to = k < n ? 1 : u, gone = k < n ? seg(t - hits[k], 0.25, 0.8) : 0; for (let i = 0; i <= 12; i++) { const v = i / 12; if (v > to - 0.10) break; pen.save(); pen.globalAlpha = 0.5 * (1 - gone); pen.fillStyle = LIT; pen.beginPath(); pen.arc(mix(xa, xb, v), top - 200 * 4 * v * (1 - v), 7.5, 0, 7); pen.fill(); pen.restore(); } }
         if (c.sub) type(c.sub, 540, Y + 190, fit(c.sub, 780, 70), 1, 1, seg(t, 0.2, 0.4)); if (done > 0) for (const [i, d] of [[0, -1], [1, 1], [2, -1]]) { const e = seg(done, 0.08 * i, 0.08 * i + 0.9); if (e > 0 && e < 1) { const nx = x + d * (90 + 120 * e + 30 * i), ny = top - 60 - 180 * e - 40 * i; pen.save(); pen.globalAlpha = Math.sin(Math.PI * e); pen.fillStyle = '#fff'; pen.translate(nx, ny); pen.rotate(0.25 * Math.sin(e * 8 + i)); pen.beginPath(); pen.ellipse(0, 0, 21, 16, -0.35, 0, 7); pen.fill(); stroke([[17, -4], [17, -70], [42, -56]], 8); pen.restore(); } }
       });
       return s;
@@ -50,11 +51,13 @@
     // From here to there: a dot runs along its way and arrives.
     route(c) {
       const s = blank(c), t = c.t, go = c.hit.go, end = c.hit.there, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), in2 = clamp(spring(t - 0.12, 1.8, 0.62), 0.02, 2), u = inOut(seg(t, go, end)), e = t - end, A = [210, 990], B = [860, 720], on = outCubic(seg(e, 0, 0.15)), hop = 1 + 0.12 * ring(e, 3, 6);
-      const P = v => { const a = 1 - v, C1 = [470, 1130], C2 = [500, 560]; return [a * a * a * A[0] + 3 * a * a * v * C1[0] + 3 * a * v * v * C2[0] + v * v * v * B[0], a * a * a * A[1] + 3 * a * a * v * C1[1] + 3 * a * v * v * C2[1] + v * v * v * B[1]]; }, d = P(u), R = 88 * in2 * hop, py = B[1] - 142 * in2 * hop;
-      s.poly = [[-0.78, 0.50], [0.78, 0.50], [0, 1.52]]; s.bodies = [hollow(...A, 50 * inn, 22 * inn, 0), shape(B[0], py, R - 8, 8, 1.9 * on), disc(B[0], py, R, 1.9 * on), ...(u < 1 ? [disc(...d, 34 * inn, 1.9)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, B[0], py);
-      s.bodies = [hollow(...A, 50 * inn, 22 * inn, 0), ...(u < 1 ? [disc(...d, 34 * inn, 1.9)] : []), shape(B[0], py, R - 8, 8, 1.9 * on), disc(B[0], py, R, 1.9 * on)];
+      const P = v => { const a = 1 - v, C1 = [470, 1130], C2 = [500, 560]; return [a * a * a * A[0] + 3 * a * a * v * C1[0] + 3 * a * v * v * C2[0] + v * v * v * B[0], a * a * a * A[1] + 3 * a * a * v * C1[1] + 3 * a * v * v * C2[1] + v * v * v * B[1]]; }, far = mix(0.22, 0.80, u), d = P(far), R = 88 * in2 * hop, py = B[1] - 142 * in2 * hop;
+      s.poly = [[-0.78, 0.50], [0.78, 0.50], [0, 1.52]]; s.bodies = [hollow(...A, 50 * inn, 22 * inn, 0), shape(B[0], py, R - 8, 8, 1.9 * on), disc(B[0], py, R, 1.9 * on)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, B[0], py);
       stage(s, () => {
-        words(c, t, 1195, 230); const g = seg(t, 0.15, 0.5), n = 26; for (let i = 2; i < n - 1; i++) { const v = i / n, q = P(v), w = P(v + 0.014); if (v > g) break; line([q, w], 13, 1, v < u ? LIT : '#fff', v < u ? 1 : 0.4); }
+        words(c, t, 1195, 230); const g = seg(t, 0.15, 0.5), n = 26; for (let i = 2; i < n - 1; i++) { const v = i / n, q = P(v), w = P(v + 0.014); if (v > g) break; line([q, w], 13, 1, v < far || e > 0 ? LIT : '#fff', v < far || e > 0 ? 1 : 0.4); }
+        { const q1 = P(far - 0.02), q2 = P(far + 0.02), speed = Math.sin(Math.PI * seg(t, go, end)), z = 1.25 * inn; pen.save(); pen.translate(...d); pen.rotate(Math.atan2(q2[1] - q1[1], q2[0] - q1[0]) * 0.85); pen.scale(z, z); pen.translate(0, -10 - 2 * Math.abs(Math.sin(t * 24)) * speed);
+          pen.fillStyle = '#000'; pen.beginPath(); pen.roundRect(-82, -68, 168, 96, 26); pen.fill(); pen.fillStyle = LIT; pen.beginPath(); pen.roundRect(-72, -58, 92, 66, 12); pen.fill(); pen.beginPath(); pen.moveTo(26, -40); pen.lineTo(50, -40); pen.quadraticCurveTo(58, -40, 63, -31); pen.lineTo(74, -13); pen.quadraticCurveTo(76, -9, 76, -4); pen.lineTo(76, 2); pen.quadraticCurveTo(76, 8, 70, 8); pen.lineTo(26, 8); pen.closePath(); pen.fill();   // a van
+          pen.fillStyle = '#000'; pen.beginPath(); pen.moveTo(36, -32); pen.lineTo(49, -32); pen.lineTo(60, -13); pen.lineTo(36, -13); pen.closePath(); pen.fill(); for (const x of [-42, 44]) { pen.fillStyle = '#000'; pen.beginPath(); pen.arc(x, 9, 20, 0, 7); pen.fill(); pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(x, 9, 14.5, 0, 7); pen.fill(); pen.fillStyle = '#000'; pen.beginPath(); pen.arc(x, 9, 5, 0, 7); pen.fill(); } pen.restore(); for (let i = 0; i < 3; i++) line([[d[0] - 118 - 20 * i, d[1] - 52 + 24 * i], [d[0] - 118 - 20 * i - 46 * speed, d[1] - 52 + 24 * i]], 8, 1, LIT, 0.6 * speed); }
         pen.save(); pen.fillStyle = on > 0.5 ? ON : '#fff'; pen.beginPath(); pen.arc(B[0], py, 32 * in2 * hop, 0, 7); pen.fill(); pen.restore(); burst(B[0], py, e, 100, 180, 12, 0.35, 13);
       });
       return s;
@@ -119,23 +122,55 @@
       return s;
     },
 
-    // The bars go flat: silence.
+    // It is loud, the word shakes; then the waves run back into the loudspeaker, a stroke goes through it and nothing moves any more.
     mute(c) {
-      const s = blank(c), t = c.t, at = c.hit.mute, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), Y = 760, loud = (1 - outCubic(seg(e, -0.02, 0.16))) * seg(t, 0.05, 0.3), n = 9, X = i => 480 + i * 56, press = Math.sin(Math.PI * seg(e, -0.05, 0.13));
-      s.poly = [[-0.92, -0.34], [-0.42, -0.34], [0.22, -0.92], [0.22, 0.92], [-0.42, 0.34], [-0.92, 0.34]]; s.bodies = [shape(300, Y, 158 * inn * (1 - 0.08 * press), 20, 1.8 * loud), ...Array.from({ length: n }, (_, i) => { const h = 17 + loud * (36 + 150 * Math.abs(Math.sin(t * (5 + 0.9 * i) + i * 2.1)) * (1 - 0.055 * i)); return box(X(i), Y, 17 * inn, h * inn, 17 * inn, 1.8 * loud); })]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
-      stage(s, () => { words(c, t, 1180, 240); const u = seg(e, 0, 0.16); if (u > 0) { stroke([[166, Y - 164], [166 + 268 * u, Y - 164 + 328 * u]], 46, 1, '#000'); stroke([[166, Y - 164], [166 + 268 * u, Y - 164 + 328 * u]], 22, 1, LIT); } });
+      const s = blank(c), t = c.t, at = c.hit.mute, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), Y = 740, X = 400, loud = seg(t, 0.08, 0.35) * (1 - seg(e, -0.02, 0.12)), beat = Math.abs(Math.sin(t * 13)) * loud, press = Math.sin(Math.PI * seg(e, -0.05, 0.16)), z = 205 * inn * (1 + 0.05 * beat - 0.07 * press), u = outCubic(seg(e, 0, 0.2)), A = [X - 190, Y - 238], B = [X + 236, Y + 238], M = [(A[0] + mix(A[0], B[0], u)) / 2, (A[1] + mix(A[1], B[1], u)) / 2], turn = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]) / 2 * u;
+      s.poly = [[-0.86, -0.30], [-0.36, -0.30], [0.44, -0.86], [0.44, 0.86], [-0.36, 0.30], [-0.86, 0.30]];
+      s.bodies = [shape(X, Y, z, 34 * inn, 1.85 * loud), ...(u > 0 ? [box(...M, L + 36, 40, 40, SOLID, turn), box(...M, L + 19, 23, 23, 1.9, turn)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
+      stage(s, () => {
+        for (let i = 0; i < 3; i++) {   // three waves; the outer one goes first
+          const back = seg(e, 0.02 + 0.07 * (2 - i), 0.16 + 0.07 * (2 - i)), show = seg(t, 0.08 + 0.09 * i, 0.24 + 0.09 * i) * (1 - back); if (show <= 0) continue;
+          const wob = 1 + 0.10 * Math.sin(t * 19 - i * 1.3) * loud, r = (170 + 104 * i) * wob * mix(1, 0.72, back), half = 0.66 * mix(0.35, 1, show); pen.save(); pen.globalAlpha = show; pen.lineCap = 'round'; pen.lineWidth = 34 * (1 - 0.35 * back); pen.strokeStyle = LIT; pen.beginPath(); pen.arc(X + 58, Y, r, -half, half); pen.stroke(); pen.restore();
+        }
+        const j = loud * 7; pen.save(); pen.translate(540 + j * Math.sin(t * 61), 1190 + j * Math.sin(t * 47 + 1)); pen.rotate(0.012 * loud * Math.sin(t * 53)); pen.translate(-540, -1190); words(c, t, 1190, 240); pen.restore();
+      });
       return s;
     },
 
-    // Rockets go up and burst: a feast.
+    // Rockets go up and burst into full, coloured flowers; their sparks droop, glitter and go out one by one.
     fireworks(c) {
-      const s = blank(c), t = c.t, hits = [c.hit.one, c.hit.two, c.hit.three], spots = [[300, 640, 250], [770, 560, 290], [530, 780, 330]]; s.glass = [1, 0, 1, 0]; leave(s, c, spots[2][0], spots[2][1]);
+      const s = blank(c), t = c.t, h = [c.hit.one, c.hit.two, c.hit.three], gap = h[1] - h[0];
+      const shells = [   // when, where, how large, how many sparks, colours from the outside in
+        [h[0], 330, 660, 300, 54, [LIT, LIT3, LIT2]], [h[0] + gap * 0.5, 850, 470, 170, 26, [LIT3, LIT3, LIT]], [h[1], 760, 640, 320, 58, [LIT2, LIT, LIT3]],
+        [h[1] + gap * 0.5, 215, 480, 180, 28, [LIT3, LIT3, LIT2]], [h[2], 540, 700, 390, 84, [LIT, LIT3, LIT2]], [h[2] + gap * 0.75, 200, 900, 150, 24, [LIT2, LIT2, LIT]], [h[2] + gap, 890, 880, 160, 24, [LIT3, LIT3, LIT]]];
+      const rand = (i, j) => { const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const kick = h.reduce((k, at) => k + (t > at ? Math.exp(-7 * (t - at)) * Math.sin((t - at) * 26) : 0), 0);
+      s.glass = [1, 0, 1, 0]; s.box = [540, CY, 1080, 1140]; leave(s, c, 540, 700);
       stage(s, () => {
-        words(c, t, 1200, 240); hits.forEach((h, j) => {
-          const [x, y, R] = spots[j], up = seg(t, h - 0.42, h), e = t - h; if (up > 0 && up < 1) { const q = v => [x + (540 - x) * 0.25 * (1 - v), mix(1090, y, 1 - (1 - v) * (1 - v))]; stroke(Array.from({ length: 8 }, (_, i) => q(clamp(up - 0.16 * (1 - i / 7)))), 13, 1, LIT); }
-          if (e <= 0 || e > 1.5) return; const n = 16; for (let i = 0; i < n * 2; i++) { const outer = i < n, a = (i / n) * 6.283 + (outer ? 0 : 0.2) + j, r = (outer ? 1 : 0.56) * R, head = r * (1 - Math.exp(-5.2 * e)), tail = r * (1 - Math.exp(-5.2 * Math.max(0, e - 0.13 - 0.10 * e))), fall = 130 * e * e, w = (outer ? 13 : 10) * (1 - seg(e, 0.55, 1.4)); if (w < 0.6) continue; const p = v => [x + Math.cos(a) * v, y + Math.sin(a) * v + fall * (v / r)]; line([p(tail), p(head)], w, 1, outer ? LIT : '#fff'); }
-          if (e < 0.16) { pen.fillStyle = LIT; pen.beginPath(); pen.arc(x, y, 60 * Math.sin(Math.PI * seg(e, 0, 0.16)), 0, 7); pen.fill(); pen.fillStyle = '#fff'; }
+        shells.forEach(([at, x, y, R, n, hues], j) => {
+          const e = t - at, big = n > 40, rise_ = big ? 0.5 : 0.36, up = seg(t, at - rise_, at);
+          if (up > 0 && up < 1) {   // the rocket: a bright head, a tapering tail and a few sparks falling off it
+            const q = v => [x + (540 - x) * 0.3 * (1 - v) + 7 * Math.sin(v * 15), mix(1075, y, 1 - (1 - v) * (1 - v))], show = seg(up, 0, 0.12);
+            for (let i = 0; i < 12; i++) { const a = q(clamp(up - 0.030 * i)), b = q(clamp(up - 0.030 * (i + 1))); line([a, b], (big ? 17 : 12) * (1 - i / 13), 1, hues[0], show); }
+            for (let i = 0; i < 6; i++) { const v = clamp(up - 0.10 - 0.07 * i), [a, b] = q(v); pen.fillStyle = hues[1]; pen.beginPath(); pen.arc(a + (rand(i, j) - 0.5) * 46, b + 30 * (up - v), 5.5 * (1 - i / 7) * show, 0, 7); pen.fill(); }
+          }
+          if (e <= 0 || e > 2.1) return;
+          const halo = Math.exp(-3.4 * e) * 0.42, g = pen.createRadialGradient(x, y, 0, x, y, R * 1.15);   // the sky lights up
+          g.addColorStop(0, hues[0]); g.addColorStop(1, '#000'); pen.save(); pen.globalAlpha = halo; pen.globalCompositeOperation = 'lighter'; pen.fillStyle = g; pen.beginPath(); pen.arc(x, y, R * 1.15, 0, 7); pen.fill(); pen.restore();
+          for (let i = n - 1; i >= 0; i--) {
+            const share = Math.sqrt((i + 0.6) / n), a = i * 2.39996 + j, r = R * share * (0.93 + 0.14 * rand(i, j)), life = 1.05 + 0.75 * rand(i + 9, j), old = e / life; if (old >= 1) continue;
+            const at_ = q => { const v = r * (1 - Math.exp(-5.0 * q)); return [x + Math.cos(a) * v, y + Math.sin(a) * v + 120 * q * q * (0.7 + 0.6 * share)]; }, lag = 0.30 * Math.exp(-1.1 * e), w = (big ? 15 : 11) * (0.72 + 0.5 * rand(i, j + 5)) * (1 - old * old);
+            const hue = hues[share > 0.74 ? 0 : share > 0.42 ? 1 : 2]; pen.fillStyle = hue;
+            const path = Array.from({ length: 7 }, (_, k) => at_(Math.max(0, e - lag * k / 6))), left = [], right = [];
+            path.forEach(([px, py], k) => { const [qx, qy] = path[Math.min(k + 1, 6)], [ox, oy] = path[Math.max(k - 1, 0)], dx = ox - qx, dy = oy - qy, m = Math.hypot(dx, dy) || 1, half = w * 0.5 * (1 - k / 6); left.push([px - dy / m * half, py + dx / m * half]); right.unshift([px + dy / m * half, py - dx / m * half]); });
+            pen.beginPath(); [...left, ...right].forEach((p, k) => pen[k ? 'lineTo' : 'moveTo'](...p)); pen.closePath(); pen.fill();
+            const [hx, hy] = path[0]; if (hy > 1062) continue; const star = old > 0.45 ? (0.5 + 0.5 * Math.sin(t * 34 + i * 2.1)) * 22 * (1 - seg(old, 0.75, 1)) * (big ? 1 : 0.7) : 0;   // in the end they glitter
+            pen.beginPath(); pen.arc(hx, hy, w * 0.56, 0, 7); pen.fill();
+            if (star > 3) { pen.beginPath(); for (let k = 0; k < 8; k++) { const z = k % 2 ? star * 0.26 : star, b = k * Math.PI / 4; pen[k ? 'lineTo' : 'moveTo'](hx + Math.cos(b) * z, hy + Math.sin(b) * z); } pen.closePath(); pen.fill(); }
+          }
+          if (e < 0.14) { const z = Math.sin(Math.PI * seg(e, 0, 0.14)) * R * 0.42; pen.fillStyle = hues[1]; pen.beginPath(); for (let k = 0; k < 24; k++) { const b = k * Math.PI / 12 + j, q = k % 2 ? z * 0.42 : z; pen[k ? 'lineTo' : 'moveTo'](x + Math.cos(b) * q, y + Math.sin(b) * q); } pen.closePath(); pen.fill(); }
         });
+        pen.save(); pen.translate(540, 1200); pen.scale(1 + 0.05 * kick, 1 + 0.05 * kick); pen.translate(-540, -1200); pen.fillStyle = '#fff'; words(c, t, 1200, 240); pen.restore();
       });
       return s;
     },
@@ -143,7 +178,7 @@
     // A broken heart gets a plaster and beats again.
     mend(c) {
       const s = blank(c), t = c.t, at = c.hit.stick, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), Y = 740, beat = e > 0.1 ? 0.07 * Math.max(0, Math.sin((e - 0.1) * 9)) * Math.exp(-0.9 * e) : 0, z = 236 * inn * (1 + beat - 0.05 * Math.sin(Math.PI * seg(e, 0, 0.12))), on = 1.9 * outCubic(seg(e, 0.02, 0.22)), fly = inCubic(seg(e, -0.22, 0)), a = -0.62, show = seg(e, -0.24, -0.16), P = [mix(900, 540, fly), mix(380, Y - 10, fly)], big = 1 + 0.5 * (1 - fly);
-      s.bodies = [...heart(540, Y, z, on), ...(show ? [box(...P, 158 * big, 50 * big, 48 * big, SOLID, a), box(...P, 54 * big, 38 * big, 10, 0.5, a)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
+      s.bodies = [...heart(540, Y, z, on), ...(show ? [box(...P, 158 * big, 50 * big, 48 * big, SOLID, a), box(...P, 54 * big, 38 * big, 10, -0.75, a)] : [])]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
       stage(s, () => {
         words(c, t, 1190, 230); const open = 1 - outCubic(seg(e, -0.02, 0.16)), q = z / 236, zig = [[0, -118], [34, -62], [-22, -8], [30, 50], [-14, 104], [4, 178]], show_ = seg(t, 0.15, 0.4);
         if (show_ > 0) { pen.save(); pen.translate(540, Y); pen.scale(q, q); pen.beginPath(); pen.rect(-300, -300, 600, 80 + 480 * show_); pen.clip(); pen.fillStyle = e > 0.05 ? ON : '#fff'; pen.beginPath(); const w = i => (3 + 19 * open) * (1 - i / 5.4); zig.forEach(([x, y], i) => pen[i ? 'lineTo' : 'moveTo'](x - w(i), y)); [...zig].reverse().forEach(([x, y], i) => pen.lineTo(x + w(5 - i), y)); pen.closePath(); pen.globalAlpha = e > 0.05 ? 0.55 : 1; pen.fill(); pen.restore(); }

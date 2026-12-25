@@ -59,7 +59,7 @@
   // ------------------------------------------------------------ the acts. t: seconds on this board; c: word, D (length), hit (seconds of each hit), last, from (where the last touch was)
   const blank = c => ({
     pal0: c.world, pal1: c.next, zoom0: [540, CY, 1 + 0.03 * c.t, c.n], zoom1: [540, CY, 1, c.n + 1], hole: [540, CY, -10], wave: [540, CY, 0, 0],
-    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: c.accent, accent: c.accent, lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10], lensLit: 0,
+    box: [540, CY, 1080, 600], ink: [0, 1], bodies: [], glass: [1, 0, 1, 0], tint: c.accent, accent: c.accent, more: c.more, lens: [0, 0, 1, 1], lensOpt: [1, 0, 1, -10], lensLit: 0,
     spin: [540, CY, 0], blade: [0, 0, 0, 0], flood: [9000, 0], card: [0, 0, 0, 0], split: [0, 0], mute: 1, sign: [0, 0, 9000, 0], eat: 0, flash: 0, jag: 0, fx: 0, fa: [0, 0, 0, 0], poly: [], draw: () => {},
   });
   // The way out most acts share: the next world opens from the point that was touched.
@@ -74,11 +74,13 @@
   const grown = (c, x, y, at = 0) => { const u = spring(c.t - at, 1.9, 0.62); return [mix(c.from[0], x, u), mix(c.from[1], y, u), Math.max(0, u)]; };
 
   // Pieces the acts share. Green ink is drawn in the colour of the light (accent).
-  const LIT = '#0f0', ON = '#ff0';   // ON: type on a painted colour
+  const LIT = '#0f0', LIT2 = '#00f', LIT3 = '#0ff', ON = '#ff0';   // ON: type on a painted colour
   const box = (x, y, w, h, r, lit = 0, turn = 0) => [x, y, w, h, r, 0, lit, 0, turn], disc = (x, y, r, lit = 0) => [x, y, r, r, r, 0, lit], hollow = (x, y, r, wall, lit = 0) => [x, y, r, r, r, wall, lit];
   const heart = (x, y, z, lit = 0) => [[x, y + z * 0.1, z, z, 0.1, 0, lit, 4]], bubble = (x, y, w, h, side, lit = 0) => [x, y, w, h, h * 0.8, 0, lit, 3, 0, side];   // side: 1 = the tail is on the right
   const glow = u => PLAIN ? 1.9 * u : 0;   // glass that stays clear in a colourful film takes the colour in a plain one
   const cap = (x, y, r, h, lit = 0, turn = 0, cut = 0, round = 26) => [x, y, r, h, round, 0, lit, 5, turn, cut];
+  const jigsaw = (x, y, z, r, sides, lit = 0, turn = 0) => [x, y, z, z, r, 0, lit, 6, turn, sides[0] + 3 * sides[1] + 9 * sides[2] + 27 * sides[3]];   // sides right, below, left, above: 0 socket, 1 straight, 2 knob
+  const wheel = (x, y, z, high, hole, teeth, lit = 0, turn = 0) => [x, y, z, high, 0, 0, lit, 7, turn, hole, teeth];
   const TIP = -0.5, SOLID = -0.95;   // light below 0 is white: a fingertip one sees through, a solid knob
   const line = (points, wide, u = 1, colour = '#fff', alpha = 1) => { pen.save(); pen.globalAlpha *= alpha; stroke(points, wide, u, colour); pen.restore(); };
   const tick = (x, y, z, u, wide = z * 0.24) => stroke([[x - z * 0.46, y + z * 0.02], [x - z * 0.12, y + z * 0.36], [x + z * 0.5, y - z * 0.36]], wide, u);
@@ -386,7 +388,7 @@
   // `at` of a scene: a place in the frame as shares of its width and height, for a way out that starts on something in the picture.
   const point = c => c.at ? [MID[0] + (c.at[0] * 2 - 1) * HALF[0], MID[1] + (c.at[1] * 2 - 1) * HALF[1]] : [540, CY];
   // The acts in acts/*.js. They get the tools of this file and return acts like the ones above.
-  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, ON, PLAIN, glow, TIP, SOLID, cap, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled };
+  const TOOLS = { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, point, LIT, LIT2, LIT3, ON, PLAIN, glow, TIP, SOLID, cap, jigsaw, wheel, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled };
   for (const more of window.GESTURE_MORE || []) Object.assign(draw, more(TOOLS));
   // Where the hand was when a board ended ("touch" in acts.json): the next control grows from there.
   const TOUCH = Object.fromEntries(Object.entries(ACTS).filter(([, a]) => a.touch).map(([k, a]) => [k, a.touch]));
@@ -434,6 +436,7 @@
     uniform vec4 fa;    // numbers of the effect. FX: 1 zip, 2 peel, 3 shatter, 4 frost, 5 spotlight, 6 scan, 7 card turned over
     uniform float jag;                      // the cut of a blade torn instead of sliced
     uniform vec4 glass;                     // melt distance, opacity, magnification, lit from inside
+    uniform vec3 tint2, tint3;              // two more colours for an act that needs them (fireworks)
     uniform vec3 tint;                      // the colour of that light
     uniform float lensLit; uniform vec4 lens; uniform vec4 lensOpt;// one more glass above: centre, half size; corner, opacity, magnification, how far the next world has opened inside
     uniform vec3 spin;                      // the world turned round a point: centre, angle
@@ -446,6 +449,7 @@
     uniform vec3 liquid[5];
     const vec4 SIGN = vec4(540.0, 740.0, 1080.0, 800.0);
 
+    float melt(float x, float y, float k) { float h = max(k - abs(x - y), 0.0) / k; return min(x, y) - h * h * k * 0.25; }
     float body(vec2 p, vec4 b, float r) { vec2 q = abs(p - b.xy) - b.zw + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
     vec2 turned(vec2 v, float w) { float co = cos(w), si = sin(w); return mat2(co, -si, si, co) * v; }
     float outline(vec2 p) {                  // signed distance to the outline in poly
@@ -472,8 +476,23 @@
       vec2 v = p - a[i].xy; v.y *= a[i].z / a[i].w; vec2 q = vec2(length(v) - a[i].z, v.y - ak[i].z) + ar[i];
       return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ar[i];
     }
+    float side(vec2 v, float z, float r, float way) {   // a piece of a jigsaw: a rounded square; way holds its four sides as digits: 0 a socket, 1 straight, 2 a knob
+      vec2 q = abs(v) - z + r; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+      for (int n = 0; n < 4; n++) {
+        float kind = mod(floor(way / pow(3.0, float(n)) + 0.01), 3.0) - 1.0; vec2 to = n == 0 ? vec2(1.0, 0.0) : n == 1 ? vec2(0.0, 1.0) : n == 2 ? vec2(-1.0, 0.0) : vec2(0.0, -1.0);
+        if (kind > 0.5) d = melt(d, length(v - to * z * 1.19) - z * 0.30, z * 0.26);
+        if (kind < -0.5) d = -melt(-d, length(v - to * z * 0.81) - z * 0.31, z * 0.26);
+      }
+      return d;
+    }
     float part(vec2 p, int i) {
       if (ak[i].x > 0.5 || ak[i].y != 0.0) p = a[i].xy + turned(p - a[i].xy, ak[i].y);
+      if (ak[i].x > 6.5) {   // a toothed wheel: ak.z its hole, ak.w the number of teeth
+        vec2 v = p - a[i].xy; float step_ = 6.2831853 / ak[i].w, w = atan(v.y, v.x), n = length(v); w = mod(w + step_ * 0.5, step_) - step_ * 0.5; vec2 q = abs(n * vec2(cos(w), sin(w)) - vec2(a[i].z, 0.0));
+        float slope = 0.16 * (n * cos(w) - a[i].z), tooth = length(max(q - vec2(a[i].w - 9.0, a[i].z * 0.185 - slope - 9.0), 0.0)) - 9.0;
+        return -melt(-melt(n - a[i].z, tooth, 16.0), n - ak[i].z, 4.0);
+      }
+      if (ak[i].x > 5.5) return side(p - a[i].xy, a[i].z, ar[i], ak[i].z);
       if (ak[i].x > 4.5) return cap(p, i);
       if (ak[i].x > 3.5) return heartOf((p - a[i].xy) / a[i].z) * a[i].z;
       if (ak[i].x > 2.5) return bubble(p, i);
@@ -481,7 +500,6 @@
       if (ak[i].x > 0.5) { vec2 v = p - a[i].xy; return (v.y < 0.0 ? abs(length(v) - a[i].z) : length(vec2(abs(v.x) - a[i].z, max(v.y - (v.x > 0.0 ? ak[i].z : ak[i].w), 0.0)))) - ar[i]; }
       float d = body(p, a[i], ar[i]); return ah[i] == 0.0 ? d : abs(d + ah[i] * 0.5) - ah[i] * 0.5; }
     float rimOf(int i) { return ak[i].x > 2.5 && ak[i].x < 3.5 ? 28.0 * a[i].w / 100.0 : ak[i].x > 1.5 ? min(46.0, a[i].z * 0.24) : ak[i].x > 0.5 ? ar[i] * 0.8 : ah[i] != 0.0 ? ah[i] * 0.42 : min(58.0, min(a[i].z, a[i].w) * 0.28); }
-    float melt(float x, float y, float k) { float h = max(k - abs(x - y), 0.0) / k; return min(x, y) - h * h * k * 0.25; }
     float letter(vec2 p) {
       vec2 v = textureLod(letters, clamp((p - SIGN.xy) / SIGN.zw + 0.5, 0.002, 0.998), 0.0).rg;
       float u = max(sign_.y - v.g * 0.075, 0.0);     // each letter swells from its own bones, with one small overshoot
@@ -511,7 +529,7 @@
     }
     vec2 open_;                              // how far the glass has bent this point: an opening and a liquid are not seen bent
     vec2 readAt;                             // the point of the words that was drawn last
-    float inside; vec3 faceNow;              // 1 while the inside of a thing is drawn: in a plain film the type on it has its own colour
+    float inside, paper; vec3 faceNow;              // 1 while the inside of a thing is drawn: in a plain film the type on it has its own colour
     vec2 slip;                               // glass bends the ground far more than the words: how far the words lie from the bent point
     float word(vec2 p) {
       vec2 uv = (p - box.xy) / box.zw + 0.5;
@@ -523,7 +541,9 @@
       readAt = p + slip; vec2 uv = (readAt - box.xy) / box.zw + 0.5;
       if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return c;
       vec3 v = textureLod(text, uv, ink.x + soft).rgb * ink.y * keep;
-      return mix(mix(c, tint, max(v.g - v.r, 0.0)), rest.w > 0.5 ? mix(mix(type, faceNow, inside), faceLit, clamp((v.r - v.b) / max(v.r, 0.01), 0.0, 1.0)) : type, v.r);
+      float both = min(v.g, v.b), most = max(v.g, v.b);   // blue ink: the second colour, cyan: the third
+      vec3 hue = v.b < 0.004 ? tint : (tint * (v.g - both) + tint2 * (v.b - both) + tint3 * both) / max(most, 0.001);
+      return mix(mix(c, hue, max(most - v.r, 0.0)), rest.w > 0.5 ? mix(mix(type, faceNow, inside), faceLit, clamp((v.r - v.b) / max(v.r, 0.01), 0.0, 1.0)) : mix(type, faceNow, inside * paper), v.r);
     }
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float rough(float x) { float i = floor(x), f = x - i; return mix(hash(vec2(i, 3.0)), hash(vec2(i + 1.0, 3.0)), f * f * (3.0 - 2.0 * f)) * 2.0 - 1.0; }
@@ -720,7 +740,7 @@
       if (top >= 0 && count > 1) n = normalize(vec2(part(p + e.xy, top) - part(p - e.xy, top), part(p + e.yx, top) - part(p - e.yx, top)) + 1e-5); else own_ = d;   // a body that lies under another keeps its own shape
       float mask = d; d = own_;
       if (rest.w > 0.5 && flood4.y > 0.5 && flood4.y < 2.5) lit = max(lit, 1.9 * smoothstep(-1.5, 1.5, p.y - flood4.x - swash(p.x)));   // in a plain film the liquid is the colour itself
-      vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g; inside = 1.0; faceNow = sign ? pal0[4] : mix(face, faceLit, smoothstep(0.35, 0.6, lit)); if (milk > 0.6) faceNow = rest.rgb;
+      vec2 pg = calm(p, mid, n, d, band, glass.z) + outer; vec3 g; inside = 1.0; faceNow = sign ? pal0[4] : mix(face, faceLit, smoothstep(0.35, 0.6, lit)); paper = step(0.6, milk) * step(0.4, dot(pal0[4], vec3(0.3, 0.6, 0.1))); if (milk > 0.6) faceNow = rest.w > 0.5 ? rest.rgb : vec3(0.08, 0.086, 0.12);   // pale type on white paper turns dark
       for (int i = 0; i < 3; i++) { vec2 b = bend(p, mid, n, d, band, glass.z, 0.93 + 0.07 * float(i)); slip = pg - b; open_ = out_ + p - b; g[i] = world(b, next)[i]; }
       slip = outer; open_ = out_; inside = 0.0; print = word(readAt);
       float high = clamp((p.y - mid.y) / tall, -1.0, 1.0);
@@ -880,7 +900,7 @@
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, words);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.uniform3fv(at('liquid'), FILM.liquid.flatMap(rgb));
-    set('time', t); set('weight', weight); set('unit', FW / W / K); set('stage', [...MID, W, H]); set('tint', rgb(PLAIN && s.tint === '#ffffff' ? s.accent : s.tint)); set('rest', PLAIN ? [...rgb(PLAIN.rest), 1] : [0, 0, 0, 0]); set('face', rgb(PLAIN ? PLAIN.face : '#ffffff')); set('faceLit', rgb(PLAIN ? PLAIN.lit[s.accent] ?? '#ffffff' : '#ffffff')); set('sign_', s.sign); set('own', FILM.own ? 1 : 0);
+    set('time', t); set('weight', weight); set('unit', FW / W / K); set('stage', [...MID, W, H]); set('tint', rgb(PLAIN && s.tint === '#ffffff' ? s.accent : s.tint)); set('tint2', rgb(s.more[0])); set('tint3', rgb(s.more[1])); set('rest', PLAIN ? [...rgb(PLAIN.rest), 1] : [0, 0, 0, 0]); set('face', rgb(PLAIN ? PLAIN.face : '#ffffff')); set('faceLit', rgb(PLAIN ? PLAIN.lit[s.accent] ?? '#ffffff' : '#ffffff')); set('sign_', s.sign); set('own', FILM.own ? 1 : 0);
     set('hole3', [...s.hole, 0]); set('flood4', [...s.flood, 0, 0].slice(0, 4));
     if (PLAIN && s.tint === '#ffffff') s.glass[3] = Math.min(1.9, s.glass[3] * 4.6);   // where a colourful film turns the lamp white, a plain one turns the colour on
     for (const name of ['card', 'split', 'lensLit', 'zoom0', 'zoom1', 'wave', 'box', 'ink', 'glass', 'lens', 'lensOpt', 'spin', 'blade', 'mute']) set(name, s[name]);

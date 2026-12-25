@@ -101,6 +101,18 @@ def light_for(world, wanted, others):
     return wanted or world['type']
 
 
+def natural(act, world):
+    """The own colour of a thing (coffee, a leaf, the sun), paler or deeper where it would drown in this world. None: it does not suit."""
+    own, bare = act.get('light'), act.get('bare')   # bare: no word stands on the lit part
+    if not own or media(world):
+        return None
+    tone = lambda to, k: '#' + ''.join(f'{round(int(own[i:i + 2], 16) * (1 - k) + to * k):02x}' for i in (1, 3, 5))
+    for c in [own, *([tone(255, 0.3), tone(255, 0.55), tone(0, 0.25), tone(0, 0.45)] if bare else [])]:
+        if min(apart(c, t) for t in world['tones']) >= (130 if bare else 160) and (bare or contrast(c, world['type']) >= 3):
+            return c
+    return None
+
+
 def media(world):
     return any(k in world for k in ('image', 'clip', 'engine'))
 
@@ -269,7 +281,12 @@ def load(path):
     colours = [c for c in ([raw['accent']] if raw.get('accent') else PLAIN) if not plain or contrast(c, plain) >= 1.8] or [worlds[boards[0]['world']]['type']]
     for i, b in enumerate(boards):
         own = ACTS[b['act']].get('light')   # the sun is warm and a plant is green, unless the film has its own accent
-        b['accent'] = (own if own and not raw.get('accent') and contrast(own, plain) >= 1.8 else colours[i % len(colours)]) if b['world'] == 'plain' else light_for(worlds[b['world']], wanted, others)
+        b['accent'] = (own if own and not raw.get('accent') and contrast(own, plain) >= 1.8 else colours[i % len(colours)]) if b['world'] == 'plain' else ((natural(ACTS[b['act']], worlds[b['world']]) if wanted and not raw.get('accent') else None) or light_for(worlds[b['world']], wanted, others))
+        ground = [plain] if b['world'] == 'plain' else worlds[b['world']].get('tones', [])   # two more colours that stand out here
+        more = sorted((c for c in dict.fromkeys([*PLAIN, *LIQUID] if not raw.get('look') and not raw.get('accent') else [*others, worlds[b['world']]['type']]) if c != b['accent'] and min((apart(c, t) for t in [*ground, b['accent']]), default=999) >= 130), key=lambda c: -min(apart(c, t) for t in [*ground, b['accent']]))
+        second = next(iter(more), b['accent'])   # and from each other
+        third = max(more, key=lambda c: min(apart(c, second), apart(c, b['accent'])), default=second)
+        b['more'] = [second, third]
     liquid = raw.get('liquid')
     if not liquid and plain:
         liquid = [*colours, '#1d2130'] if raw.get('accent') else colours

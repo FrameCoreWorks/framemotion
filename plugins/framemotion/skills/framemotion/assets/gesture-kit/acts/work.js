@@ -1,6 +1,6 @@
 // Acts with things that work and move: a scale, a rocket, a battery, gears. How an act is written: README.md, "A new act".
 (window.GESTURE_MORE ??= []).push(tools => {
-  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, ON, PLAIN, TIP, SOLID, cap, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
+  const { FILM, CY, MID, HALF, COVER, clamp, seg, mix, outCubic, inCubic, inOut, spring, ring, pen, set_, width, fit, type, rise, stroke, blank, leave, arrive, grown, stage, LIT, LIT2, LIT3, ON, PLAIN, TIP, SOLID, cap, jigsaw, wheel, box, disc, hollow, heart, bubble, line, tick, arc, letters, mono, noise, spelled } = tools;
   const shape = (x, y, z, r, lit = 0, turn = 0) => [x, y, z, z, r, 0, lit, 2, turn];                  // the outline in s.poly
   const at_ = (x, y, a, dx, dy) => [x + Math.cos(a) * dx - Math.sin(a) * dy, y + Math.sin(a) * dx + Math.cos(a) * dy];   // a point fixed to a thing that is turned
   const words = (c, t, y = 1195, px = 240, later = 0) => { rise(c.word, 540, y, fit(c.word, 860, px), t); if (c.sub) type(c.sub, 540, y + 125, fit(c.sub, 780, 62), 1, 1, seg(t - later, 0.15, 0.4)); };
@@ -12,6 +12,7 @@
       s.bodies = [box(540 + (W + 26) * k, Y, 26 * inn, 58 * inn, 16), box(540, Y, W * k, H * k, 52), ...hits.map((h, i) => { const u = clamp(spring(t - h + 0.04, 2.4, 0.5), 0, 1.3); return u > 0.02 ? box(540 + (i - 1.5) * 149 * inn, Y, cw * Math.min(u, 1.12), (H - 36) * Math.min(1, 0.5 + 0.5 * u), 22, 1.9) : null; }).filter(Boolean)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
       stage(s, () => {
         rise(c.word, 540, 590, fit(c.word, 860, 240), t); const a = seg(t, 0.15, 0.3); hits.forEach((h, i) => { if (t < h) { pen.save(); pen.globalAlpha = 0.16 * a; pen.beginPath(); pen.roundRect(540 + (i - 1.5) * 149 - 62, Y - 122, 124, 244, 22); pen.fill(); pen.restore(); } });
+        if (done > 0) { const b = spring(done, 2.2, 0.5); pen.save(); pen.translate(540, Y); pen.scale(b * 1.15, b * 1.15); pen.lineJoin = 'round'; pen.lineWidth = 34; pen.beginPath(); [[16, -92], [-52, 14], [-8, 14], [-18, 92], [52, -20], [8, -20]].forEach((p, i) => pen[i ? 'lineTo' : 'moveTo'](...p)); pen.closePath(); pen.strokeStyle = '#000'; pen.stroke(); pen.fillStyle = ON; pen.strokeStyle = ON; pen.lineWidth = 10; pen.stroke(); pen.fill(); pen.restore(); }
         if (c.sub) type(c.sub, 540, 1235, fit(c.sub, 780, 90), 1, 1, seg(done, 0.05, 0.25));
       });
       return s;
@@ -23,8 +24,9 @@
       s.bodies = [cap(540, Y + 40, R, R, 0, 0, 0, 40), disc(540, Y - 14, 52 * inn, 1.9 * on)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y - 60);
       stage(s, () => {
         words(c, t, 1180, 230); const show = seg(t, 0.12, 0.3), q = R / 380, P = (v, r) => [540 + Math.cos(way(v)) * r * q, Y - 14 + Math.sin(way(v)) * r * q];
-        for (let i = 0; i <= 10; i++) { const v = 0.05 + 0.09 * i; line([P(v, 296), P(v, i % 5 ? 268 : 246)], i % 5 ? 9 : 14, 1, u + 0.03 >= v - 0.01 && u > 0.08 ? LIT : '#fff', show * (i % 5 ? 0.8 : 1)); }
-        pen.save(); pen.globalAlpha = show; stroke([[540, Y - 14], [540 + Math.cos(a) * 218 * q, Y - 14 + Math.sin(a) * 218 * q]], 17); pen.restore();
+        const way_ = (v0, v1) => Array.from({ length: 40 }, (_, i) => P(mix(v0, v1, i / 39), 306)); line(way_(0.03, 0.97), 24, 1, '#fff', 0.16 * show); if (u > 0.01) line(way_(0.03, clamp(0.03 + u)), 24, 1, LIT, show);
+        for (let i = 0; i <= 10; i++) { const v = 0.05 + 0.09 * i; line([P(v, 270), P(v, i % 5 ? 248 : 232)], i % 5 ? 9 : 14, 1, u + 0.03 >= v - 0.01 && u > 0.08 ? LIT : '#fff', show * (i % 5 ? 0.8 : 1)); }
+        pen.save(); pen.globalAlpha = show; stroke([[540, Y - 14], [540 + Math.cos(a) * 206 * q, Y - 14 + Math.sin(a) * 206 * q]], 19); pen.restore();
       });
       return s;
     },
@@ -45,14 +47,14 @@
 
     // The rocket shakes, lifts off and leaves its smoke.
     rocket(c) {
-      const s = blank(c), t = c.t, at = c.hit.go, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), heat = seg(e, -0.5, 0), up = e > 0 ? 260 * e * e * 6 + 60 * e : 0, x = 540 + 7 * Math.sin(t * 71) * heat * (e > 0.5 ? 0 : 1), Y = 720 - up, z = 200 * inn, on = 1.8 * outCubic(seg(e, -0.1, 0.1));
+      const s = blank(c), t = c.t, at = c.hit.go, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), heat = seg(e, -0.5, 0), up = e > 0 ? 260 * e * e * 6 + 60 * e : 0, x = 540 + 7 * Math.sin(t * 71) * heat * (e > 0.5 ? 0 : 1), Y = 700 - up, z = 250 * inn, on = 1.8 * outCubic(seg(e, -0.1, 0.1));
       s.poly = [[0, -0.86], [0.09, -0.68], [0.165, -0.46], [0.205, -0.20], [0.205, 0.12], [0.13, 0.42], [-0.13, 0.42], [-0.205, 0.12], [-0.205, -0.20], [-0.165, -0.46], [-0.09, -0.68]];
-      const there = Y > -500; s.bodies = there ? [...[-1, 1].map(d => box(x + d * 92 * inn, Y + 96 * inn, 34 * inn, 74 * inn, 30 * inn, on, -d * 0.42)), box(x, Y + 140 * inn, 44 * inn, 26 * inn, 12, 0), shape(x, Y, z, 0.17 * z, 0), disc(x, Y - 46 * inn, 42 * inn, SOLID), disc(x, Y - 46 * inn, 27 * inn, 1.9)] : []; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, 720);
+      const there = Y > -500; s.bodies = there ? [...[-1, 1].map(d => box(x + d * 115 * inn, Y + 120 * inn, 40 * inn, 92 * inn, 36 * inn, on, -d * 0.42)), box(x, Y + 172 * inn, 54 * inn, 30 * inn, 14, 0), shape(x, Y, z, 0.17 * z, 0), disc(x, Y - 56 * inn, 52 * inn, SOLID), disc(x, Y - 56 * inn, 34 * inn, 1.9)] : []; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, 720);
       stage(s, () => {
-        words(c, t, 1215, 230); const base = 1010, f = heat * (0.82 + 0.18 * Math.sin(t * 60)); 
+        words(c, t, 1215, 230); const base = 1030, f = heat * (0.82 + 0.18 * Math.sin(t * 60)); 
         pen.beginPath(); if (e > -0.3) for (let i = 0; i < 30; i++) { const b = -0.3 + 0.035 * (i % 15), u = seg(e, b, b + 1.1); if (u <= 0 || u >= 1) continue; const d = i % 2 ? 1 : -1, r = (22 + 44 * noise(i, 3)) * outCubic(Math.min(1, u * 2.5)) * (1 - inCubic(u)), px_ = 540 + d * (20 + 400 * outCubic(u) * (0.4 + 0.6 * noise(i, 4))), py_ = base + 26 - 60 * noise(i, 5) * u - r * 0.4; pen.moveTo(px_ + r, py_); pen.arc(px_, py_, r, 0, 7); }
         pen.save(); pen.globalAlpha = 0.20 * (1 - seg(e, 0.9, 1.4)); pen.fillStyle = '#fff'; pen.fill(); pen.restore();
-        if (there && f > 0.02) for (const [w, l, ink] of [[46, 230, LIT], [20, 120, '#000']]) { const long = l * f * (e > 0 ? 1.35 : 0.8), y = Y + 166 * inn; pen.fillStyle = ink; pen.beginPath(); pen.moveTo(x - w, y); pen.quadraticCurveTo(x - w * 1.05, y + long * 0.45, x, y + long); pen.quadraticCurveTo(x + w * 1.05, y + long * 0.45, x + w, y); pen.closePath(); pen.fill(); }
+        if (there && f > 0.02) for (const [w, l, ink] of [[58, 270, 0.5], [34, 170, 1]]) { const long_ = l * f * (e > 0 ? 1.35 : 0.8), y = Y + 204 * inn, long = Math.min(long_, Math.max(40, (w > 40 ? 1096 : 1056) - y)); pen.save(); pen.globalAlpha = ink; pen.fillStyle = LIT; pen.beginPath(); pen.moveTo(x - w, y); pen.quadraticCurveTo(x - w * 1.05, y + long * 0.45, x, y + long); pen.quadraticCurveTo(x + w * 1.05, y + long * 0.45, x + w, y); pen.closePath(); pen.fill(); pen.restore(); }
         pen.fillStyle = '#fff';
       });
       return s;
@@ -71,15 +73,14 @@
       return s;
     },
 
-    // Two pieces of a puzzle with half the word on each go together.
+    // Three pieces of a jigsaw lie ready, the last one is turned the right way round and pressed into its place.
     puzzle(c) {
-      const s = blank(c), t = c.t, at = c.hit.fit, e = t - at, cut = c.half ?? Math.max(1, Math.round(c.word.length * 0.45)), A = c.word.slice(0, cut), B = c.word.slice(cut), inn = outCubic(seg(t, 0, 0.45)), push = inCubic(seg(e, -0.2, 0)), Y = 840, z = 195, k = 8 * ring(e, 3.4, 7), gap = mix(520, 62, inn) * (1 - push) + 16 * Math.sin(Math.PI * seg(e, -0.45, -0.18)) + Math.max(0, k), on = 1.85 * outCubic(seg(e, 0, 0.15)), dy = 34 * (1 - push), a = 0.09 * (1 - push);
-      const r = 16, q = 2 * r / z, o = 0.42, kw = 0.17, nw = 0.09, d = 0.24, m = 1; s.poly = [[-m, -m], [m, -m], [m, o - nw], [m + d, o - kw], [m + d, o + kw], [m, o + nw], [m, m], [-m, m], [-m, o + nw + q], [-m + d, o + kw + q], [-m + d, o - kw - q], [-m, o - nw - q]];   // the outline grows by r: the hole is drawn that much larger, so the knob fills it
-      const xl = 540 - z - r - gap, xr = 540 + z + r + gap; s.bodies = [shape(xr, Y + dy, z, r, on, a), shape(xl, Y - dy, z, r, on, -a)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
-      stage(s, () => {
-        const px = Math.min(fit(c.word, 700, 230), fit(A, 270, 230), fit(B, 330, 230)), wa = width(A, px), wb = width(B, px); for (const [w, x, y, turn, dx] of [[A, xl, Y - dy, -a, z + r - wa / 2 - 3], [B, xr, Y + dy, a, -z - r + wb / 2 + 3]]) { pen.save(); pen.translate(x, y); pen.rotate(turn); type(w, dx, -58, px); pen.restore(); }
-        if (c.sub) type(c.sub, 540, 1190, fit(c.sub, 780, 80), 1, 1, seg(e, 0.15, 0.4)); burst(540, Y, e, 300, 420, 14, 0.35, 13, w => Math.abs(Math.sin(w)) < 0.62);
-      });
+      const s = blank(c), t = c.t, at = c.hit.fit, e = t - at, Y = 700, z = 142, come = outCubic(seg(t, 0.08, 0.5)), aim = inOut(seg(e, -0.62, -0.2)), push = inCubic(seg(e, -0.2, 0)), k = ring(e, 3.4, 7), lift_ = mix(1.10, 1, push), a = mix(0.42, 0, aim) + 0.03 * Math.sin(t * 2.4) * (1 - aim), px = mix(mix(1010, 800, come), mix(540 + z + 74, 540 + z, push), aim), py = mix(mix(330, 380, come) + 8 * Math.sin(t * 3), mix(Y - z - 74, Y - z, push), aim);
+      const lit = i => 1.85 * outCubic(seg(e, 0.03 * i, 0.16 + 0.03 * i)), at4 = [[540 + z, Y - z], [540 + z, Y + z], [540 - z, Y + z], [540 - z, Y - z]], whole = 1 + 0.025 * k, on = ([x, y]) => [540 + (x - 540) * whole, Y + (y - Y) * whole];
+      // sides: right, below, left, above
+      const forms = [[1, 2, 0, 1], [1, 1, 2, 0], [0, 1, 1, 2], [2, 0, 1, 1]], inn = i => clamp(spring(t - 0.06 * i, 1.8, 0.62), 0.02, 2);
+      s.bodies = [...[1, 2, 3].map(i => jigsaw(...on(at4[i]), z * inn(i - 1) * whole, 40, forms[i], lit(i))), jigsaw(...(e > 0 ? on(at4[0]) : [px, py]), z * (e > 0 ? whole : lift_ * inn(0)), 40, forms[0], e > 0 ? 1.85 : 1.9, e > 0 ? 0 : a)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
+      stage(s, () => { words(c, t, 1195, 240); burst(540, Y, e, 400, 500, 20, 0.4, 15, a => Math.sin(a) > 0.55); });
       return s;
     },
 
@@ -88,17 +89,22 @@
       const s = blank(c), t = c.t, hits = [c.hit.one, c.hit.two, c.hit.three, c.hit.four], floor = 1330, X = i => 540 + (i - 1.5) * 206, H = i => (110 + 118 * i) * clamp(spring(t - 0.05 * i, 1.8, 0.62), 0.05, 2), r = 50, n = hits.filter(h => t >= h).length, last = hits[n - 1] ?? 0, next = hits[n], u = next === undefined ? 0 : seg(t, next - 0.36, next), y0 = n ? floor - H(n - 1) - r : floor - r, x0 = n ? X(n - 1) : X(0) - 206, y1 = n < 4 ? floor - H(n) - r : 0, land = n ? Math.exp(-14 * (t - last)) * (1 - u) : 0;
       const x = u > 0 ? mix(x0, X(n), u) : x0, y = u > 0 ? mix(y0, y1, u) - 92 * 4 * u * (1 - u) * 0.75 : y0 + 0, sq = 0.24 * land, bounce = n === 4 ? 34 * Math.abs(Math.sin((t - last) * 9)) * Math.exp(-4 * (t - last)) : 0;
       s.bodies = [...hits.map((h, i) => box(X(i), floor - H(i) / 2, 99, H(i) / 2, 22, i < n ? (i === 3 ? 1.9 : 1.9 * Math.exp(-2.2 * (t - h)) + 0.0) : 0)), box(x, y + r * sq - bounce, r * (1 + sq * 0.7), r * (1 - sq), r, 1.9)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, X(3), floor - H(3) - r);
-      stage(s, () => { const px = fit(c.word, 860, 210); rise(c.word, 540, 480, px, t); if (c.sub) type(c.sub, 110 + width(c.sub, fit(c.sub, 420, 62)) / 2, 640, fit(c.sub, 420, 62), 1, 1, seg(t, 0.2, 0.4)); });
+      stage(s, () => { const px = fit(c.word, 860, 210); rise(c.word, 540, 440, px, t); { const g = outCubic(seg(t, 0.35, 0.6)), won = n === 4 ? outCubic(seg(t - last, 0, 0.2)) : 0, fx = X(3) + 72, y0_ = floor - H(3), y1_ = y0_ - 190 * g, w = i => 7 * Math.sin(t * 7 - i * 1.4) * (0.4 + 0.6 * won); if (g > 0) { stroke([[fx, y0_], [fx, y1_]], 11); pen.save(); pen.globalAlpha = 0.35 + 0.65 * won; pen.fillStyle = won > 0.5 ? LIT : '#fff'; pen.beginPath(); pen.moveTo(fx - 3, y1_); pen.quadraticCurveTo(fx - 52, y1_ - 4 + w(1), fx - 112 * g, y1_ + 38 + w(2)); pen.quadraticCurveTo(fx - 52, y1_ + 58 + w(1), fx - 3, y1_ + 78); pen.closePath(); pen.fill(); pen.restore(); } } if (c.sub) type(c.sub, 110 + width(c.sub, fit(c.sub, 420, 62)) / 2, 640, fit(c.sub, 420, 62), 1, 1, seg(t, 0.2, 0.4)); });
       return s;
     },
 
-    // A coin drops into the slot.
+    // A coin turns in the air and drops into the money pig; the pig jumps for joy.
     coin(c) {
-      const s = blank(c), t = c.t, at = c.hit.drop, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), Y = 1030, W = 400 * inn, H = 176 * inn, top = Y - H, k = ring(e - 0.12, 3.2, 6), show = outCubic(seg(t, 0.12, 0.4)), cy = e < -0.3 ? mix(200, 560, show) : mix(560, top + 170, inCubic(seg(e, -0.3, 0.12))), spin = e < -0.3 ? Math.cos((t - 0.1) * 5) : mix(Math.cos((at - 0.4) * 5), 0.999, seg(e, -0.3, -0.1)), r = 118, cw = Math.max(16, r * Math.abs(spin)), on = 1.85 * outCubic(seg(e, 0.1, 0.25));
-      s.bodies = [box(540, top - 6 + 6 * k, 168 * inn, 26, 20, 0), ...(e < 0.12 ? [box(540, cy, cw, r, cw, 1.9)] : []), box(540, Y + 8 * k, W, H * (1 - 0.02 * k), 64, on)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
+      const s = blank(c), t = c.t, at = c.hit.drop, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), jump = Math.max(0, Math.sin(Math.PI * seg(e, 0.16, 0.52))) * 62, sq = 0.05 * ring(e - 0.12, 3, 6) * (e > 0.12 ? 1 : 0), X = 530, Y = 830 - jump, W = 262 * inn * (1 + sq), H = 196 * inn * (1 - sq), top = Y - H, show = outCubic(seg(t, 0.12, 0.4)), cy = e < -0.3 ? mix(260, 410, show) : mix(410, top + 160, inCubic(seg(e, -0.3, 0.12))), spin = e < -0.3 ? Math.cos((t - 0.1) * 5) : mix(Math.cos((at - 0.4) * 5), 0.999, seg(e, -0.3, -0.1)), r = 108, cw = Math.max(15, r * Math.abs(spin)), on = 1.85 * outCubic(seg(e, 0.1, 0.25)), leg = 74 * inn, q = inn;
+      s.poly = [[-0.62, 0.55], [0.10, -0.66], [0.62, 0.42]];
+      s.bodies = [...(e < 0.12 ? [box(X, cy, cw, r, cw, 1.9)] : []), ...[-1, 1].map(d => box(X + d * 128 * q, Y + H - 4 + 0.35 * jump, 44 * q, leg, 26 * q, on * 0.8)), shape(X + 118 * q, Y - H * 0.86, 78 * q, 30 * q, on * 0.8, 0.42), cap(X, Y, W, H, on, 0, 9e3, 0), shape(X + 44 * q, Y - H * 0.80, 80 * q, 30 * q, on, 0.10), box(X + W - 6 * q, Y + 14 * q, 46 * q, 62 * q, 34 * q, on)]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, X, Y);
       stage(s, () => {
-        type(c.word, 540, Y + 8 * k, fit(c.word, 660, 210), 1, 1, seg(t, 0.1, 0.3)); if (e < 0.12 && cy < top - 40) { pen.save(); pen.beginPath(); pen.rect(0, 0, 1080, top - 32); pen.clip(); pen.translate(540, cy); pen.scale(Math.max(0.02, Math.abs(spin)), 1); pen.strokeStyle = '#ff0'; pen.lineWidth = 9; pen.beginPath(); pen.arc(0, 0, r - 27, 0, 7); pen.stroke(); pen.fillStyle = '#ff0'; pen.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 24 : 54; pen[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } pen.closePath(); pen.fill(); pen.restore(); }
-        if (c.sub) rise(c.sub, 540, 1310, fit(c.sub, 780, 84), e - 0.2); burst(540, top - 40, e - 0.1, 120, 250, 14, 0.35, 13, a => Math.sin(a) > -0.15);
+        const face = seg(t, 0.12, 0.3), ink = on > 0.6 ? ON : '#fff', wink = e > 0.15 ? 1 : 0; pen.save(); pen.globalAlpha = face; pen.fillStyle = ink; const ex = X + 152 * q, ey = Y - 46 * q;
+        if (wink) line([[ex - 21, ey + 6], [ex - 10, ey - 7], [ex + 10, ey - 7], [ex + 21, ey + 6]], 11, 1, ink); else { pen.beginPath(); pen.arc(ex, ey, 18, 0, 7); pen.fill(); }
+        for (const d of [-1, 1]) { pen.beginPath(); pen.ellipse(X + W - 6 * q + d * 15, Y + 14 * q, 7.5, 13, 0, 0, 7); pen.fill(); } line([[X - 74 * q, top + 34], [X - 40 * q, top + 25], [X - 4 * q, top + 22]], 13, 1, ink); pen.restore();
+        const tail = Array.from({ length: 34 }, (_, i) => { const v = i / 33, w = v * 8.2; return [X - W + 8 - 84 * v - 24 * Math.sin(w), Y - 26 + 27 * (Math.cos(w) - 1) + 16 * v + 5 * Math.sin(t * 9) * v]; }); line(tail, 14, seg(t, 0.15, 0.4), on > 0.6 ? LIT : '#fff');
+        if (e < 0.12 && cy < top - 20) { pen.save(); pen.beginPath(); pen.rect(0, 0, 1080, top + 8); pen.clip(); pen.translate(X, cy); pen.scale(Math.max(0.02, Math.abs(spin)), 1); pen.strokeStyle = ON; pen.lineWidth = 9; pen.beginPath(); pen.arc(0, 0, r - 25, 0, 7); pen.stroke(); pen.fillStyle = ON; pen.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, w = i % 2 ? 22 : 50; pen[i ? 'lineTo' : 'moveTo'](Math.cos(a) * w, Math.sin(a) * w); } pen.closePath(); pen.fill(); pen.restore(); }
+        words(c, t, 1205, 230); burst(X, 700, e - 0.1, 90, 230, 16, 0.4, 14, a => Math.sin(a) > -0.2);
       });
       return s;
     },
@@ -109,7 +115,7 @@
       s.bodies = [box(540, Y, 470, 15, 15, 0, a), ...[[262, 150], [330, 116], [388, 76]].flatMap(([x, h]) => [-1, 1].map(d => box(...p(d * x), 29, h, 22, 1.9 * on * (x < 300 ? 1 : 0.999), a)))]; s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, Y);
       stage(s, () => {
         pen.save(); pen.translate(540, base); pen.scale(1 + 0.10 * (1 - sy), sy); type(c.word, 0, -px * 0.36, px, 1, 1, seg(t, 0, 0.2)); pen.restore();
-        const arm = seg(e, -0.1, 0.05); if (arm > 0) for (const d of [-1, 1]) line([[540 + d * 150, top + 16], [540 + d * 178, mix(top, Y, 0.45)], [540 + d * 128, Y + 22]], 20, arm); if (c.sub) type(c.sub, 540, 420, fit(c.sub, 780, 62), 1, 1, seg(e, 0.15, 0.4));
+        const arm = seg(e, -0.17, -0.03); if (arm > 0) for (const d of [-1, 1]) line([[540 + d * 128, Y + 24], [540 + d * 178, mix(top, Y, 0.45)], [540 + d * 150, top + 16]], 26, arm); if (c.sub) type(c.sub, 540, 420, fit(c.sub, 780, 62), 1, 1, seg(e, 0.15, 0.4));
       });
       return s;
     },
@@ -117,7 +123,7 @@
     // A seedling comes out of the ground and opens its leaves.
     sprout(c) {
       const s = blank(c), t = c.t, at = c.hit.grow, e = t - at, inn = clamp(spring(t, 1.8, 0.62), 0.02, 2), floor = 1010, u = inOut(seg(e, 0, 0.9)), top = floor - 20 - 420 * u, bend = v => 540 + 34 * Math.sin(v * 3.3) * v + 6 * Math.sin(t * 1.8) * v * u;
-      s.poly = [[0, 0], [0.22, -0.26], [0.55, -0.40], [0.95, -0.40], [1.35, -0.24], [1.72, 0], [1.35, 0.14], [0.95, 0.22], [0.55, 0.20], [0.22, 0.12]]; const leaf = (v, d, w, big) => { const q = spring(e - 0.9 * v - 0.02, 1.8, 0.52); if (q < 0.03 || u < v) return null; const y = floor - 20 - 420 * v; return shape(bend(v), y, big * Math.max(0.05, q), 8, 1.85, d > 0 ? w : Math.PI - w); };
+      s.poly = [[0, 0], [0.22, -0.26], [0.55, -0.40], [0.95, -0.40], [1.35, -0.24], [1.72, 0], [1.35, 0.14], [0.95, 0.22], [0.55, 0.20], [0.22, 0.12]]; const leaf = (v, d, w, big) => { const q = spring(e - 0.9 * v - 0.02, 1.8, 0.52); if (q < 0.03 || u < v) return null; const y = floor - 20 - 420 * v; return shape(bend(v), y, big * Math.max(0.05, q), 13, 1.85, d > 0 ? w : Math.PI - w); };
       s.bodies = [leaf(0.40, 1, -0.45, 86), leaf(0.52, -1, -0.50, 96), leaf(0.76, 1, -0.55, 82), leaf(0.985, -1, -0.95, 78), leaf(0.985, 1, -1.05, 84), cap(540, floor + 20, 210 * inn, 96 * inn, 0, 0, 0, 24)].filter(Boolean); s.glass = [1, seg(t, 0, 0.1), 1.0, 0]; leave(s, c, 540, 760);
       stage(s, () => { words(c, t, 1200, 230); if (u > 0) { pen.save(); pen.beginPath(); pen.rect(0, 0, 1080, floor - 70); pen.clip(); stroke(Array.from({ length: 20 }, (_, i) => { const v = (i / 19) * u; return [bend(v), floor - 20 - 420 * v]; }), 17, 1, LIT); pen.restore(); } });
       return s;
@@ -137,10 +143,10 @@
     // Two gears take hold of each other and run.
     gears(c) {
       const s = blank(c), t = c.t, at = c.hit.mesh, e = t - at, come = outCubic(seg(t, 0, 0.45)), push = inOut(seg(e, -0.2, 0)), Y = 830, z = 142, on = 1.85 * outCubic(seg(e, 0, 0.3)), D = 2 * z + 38, a = 0.10 + (e > 0 ? 2.4 * (e - 0.25 * (1 - Math.exp(-4 * e))) : 0), dx = D * 0.44, dy = D * 0.235, off = mix(560, 54, come) * (1 - push), one = [540 - dx - off * 0.88, Y + dy + off * 0.47 * 0], two = [540 + dx + off * 0.88, Y - dy], dir = Math.atan2(-2 * dy, 2 * dx), B = [];
-      const gear = ([x, y], w, lit) => { for (let i = 0; i < 4; i++) B.push(box(x, y, z + 38, 30, 9, lit, w + i * Math.PI / 4)); B.push(disc(x, y, z, lit)); };
-      gear(one, dir + a, on); gear(two, dir + Math.PI + Math.PI / 8 - a, on); s.bodies = B; s.glass = [9, seg(t, 0, 0.12), 1.0, 0]; leave(s, c, 540, Y);
+      const gear = ([x, y], w, lit) => B.push(wheel(x, y, z, 36, 50, 8, lit, w));
+      gear(one, dir + a, on); gear(two, dir + Math.PI + Math.PI / 8 - a, on); s.bodies = B; s.glass = [1, seg(t, 0, 0.12), 1.0, 0]; leave(s, c, 540, Y);
       stage(s, () => {
-        words(c, t, 1215, 230); for (const [[x, y], w] of [[one, dir + a], [two, dir + Math.PI + Math.PI / 8 - a]]) { pen.save(); pen.globalAlpha = come; pen.fillStyle = '#fff'; pen.beginPath(); pen.arc(x, y, 46, 0, 7); pen.fill(); pen.restore(); }
+        words(c, t, 1215, 230);
       });
       return s;
     },
