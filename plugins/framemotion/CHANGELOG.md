@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.56.0 (2026-12-26)
+
+Trigger: the owner sent an open Blender skill for review and chose to bring over the parts that are better than ours. Blender scenes had no physics that a single frame could ask for, few ready materials, no estimate before a render of an hour, and no check for one broken frame.
+
+- **[Blender scene tools](skills/framemotion/assets/blender-scene/README.md)**: falls with bounces, swings, rattles and ripples as functions of time; plaster, oak, cloth, brass and seven more materials with wear, nothing downloaded; `render_plan.py` measures three frames and gives the samples, minutes and disk space before the render.
+- **[`lone_frame.py`](skills/framemotion/assets/motion-quality/README.md#lone-frame-check)**: finds a frame unlike both of its neighbours in a film or a folder of frames.
+- **[Blender pictures that look photographed](skills/framemotion/references/workshop/blender-realism.md)**: what looks computed and how to fix it, hands that hold, robot joints, the quick engine, time.
+- From the Blender motion graphics skill by Seif Hashish (MIT, 59b40dd), credited in NOTICE and SOURCES. Found and fixed on the way: its long pendulums froze in the air after six seconds.
+- `NOT_RUN`: EEVEE, a graphics chip, a Mac, use in a finished film.
+
 ## 0.55.0 (2026-12-26)
 
 Trigger: ten films for ten brands, made in one batch. The owner: each has some idea, the execution is not perfect, four of six look like the same style. One brief had been used for all of them, and what the brand studies said about movement never reached the storyboards. The owner accepted three rules.

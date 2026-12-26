@@ -169,6 +169,8 @@ Report which steps were checked and how; anything not checked is `NOT_RUN`.
 
 Measured speed on a CPU without a GPU is in [3D and Blender](3d.md): render only control frames there; the full film runs on a machine with a GPU, through the render queue where the user has one.
 
+Before a long render measure the samples and the minutes with [`render_plan.py`](../../assets/blender-scene/README.md); ready surfaces for steps 3-5 and falls for step 2 are beside it.
+
 ## The template
 
 [`assets/blender-layers/layered_scene.py`](../../assets/blender-layers/README.md) builds a rainy alley with steps 1-10 as separate functions behind switches (`--upto N`, `--off 7,8`), entirely in code and seeded. Use it to show the method, as a starting point for a street or interior scene, or to make a per-layer sheet for the user. Replace its simple geometry with the brief's scene; keep the layer structure.

@@ -35,6 +35,7 @@ FrameMotion's [runtime setup](first-setup.md#runtimes) installs the starters and
 | Word and line timing of a supplied song, cuts on the beat | `lyric_timing` | no | yes | yes | Python, numpy, ffmpeg, a recogniser the user installs |
 | Still stretches in a rendered MP4 (PASS or REVISE) | `motion_activity` | no | yes | yes | Python, numpy, ffmpeg |
 | Photosensitivity screening of a rendered MP4: flashes per second (PASS or REVISE) | `flash_check` | no | yes | yes | Python, numpy, ffmpeg |
+| A single broken frame in a rendered MP4 or a folder of frames (PASS or REVISE) | `lone_frame` | no | yes | yes | Python, numpy, ffmpeg |
 | Technique lookup in the prompt library and technique atlas | `motion_prompt_library` | no | yes | yes | Python (Node for the library search) |
 | Hand-written HTML to MP4 without npm | `html_capture` | no | no | yes | Node, browser, ffmpeg |
 | Contract revision with a change list | `motion_revise` | no | no | yes | Node |
