@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.55.0 (2026-12-26)
+
+Trigger: ten films for ten brands, made in one batch. The owner: each has some idea, the execution is not perfect, four of six look like the same style. One brief had been used for all of them, and what the brand studies said about movement never reached the storyboards. The owner accepted three rules.
+
+- **[Not the same film again](skills/framemotion/references/not-the-same-film.md)**: `film_gate.py siblings` puts a new film, or its key frames before anything is animated, above the earlier ones in grey. The same hero, framing or build in two of three means another direction, unless a series was asked for.
+- **The brand in the movement**: for a named brand the study covers how its own films cut, move, set type, sound and end, goes into the passport and names one trait per shot.
+- **Quiet stretches**: `motion_activity.py` lists every stretch of 1.5 s and longer in which almost nothing changes, and each needs a reason. It is a note and never a failure: on 21 films a loved one was as quiet as the criticised ones.
+- Trial (a third reel for one client whose two earlier ones had drawn people; Claude Sonnet, Claude Code on Linux, two runs each): with these rules 2 of 2 put the board above the old films and left the drawn people out; before them 0 of 2 made that comparison, one left the people out by itself and one kept the illustrated character story.
+- `NOT_RUN`: a finished film made with these rules, a named brand's own films studied this way, a person's judgement of one.
+
 ## 0.54.0 (2026-12-25)
 
 Trigger: the owner sent two reels in which phone controls act out one word per scene, with "learn this", "improve it" and "make it a universal base for any reel", and then asked for more gestures, a finer look, a kit that FrameMotion chooses by itself and joins with other engines, and at last a very large base with every gesture finished, in 60 frames a second, a hundred of them, each making sense, and shown on plain white. FrameMotion had phones and single glass effects, but no method for a word performed by a control and no way to build such a film without writing it from scratch.

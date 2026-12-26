@@ -11,6 +11,10 @@ longest still stretch, outside the holds the plan declares (an end card, a delib
 Needs Python 3.8+, numpy and ffmpeg. It measures pixels, not meaning: a slow drift counts as
 motion, and a still that the idea needs is declared with --hold. Exit code 1 when a limit fails.
 
+It also lists the quiet stretches: 1.5 s or longer in which less than 3 % of the picture changes (one hand
+moves, the rest stands). That is a question, never a failure: films the owner liked and disliked have the same
+share of quiet time, so what counts is whether each stretch has a reason.
+
 Two more checks read every frame (at 96x54), after the measured gates of Tejashmakwana/motionmaxxing (G2, G3;
 Apache-2.0, credited in NOTICE; the numbers are theirs, this code is ours):
 - empty frames: a run of more than 3 frames that are one flat field (grey spread under 1.5 and range under 8)
@@ -31,6 +35,7 @@ SIZE = (64, 114)          # width, height of the grey thumbnail; enough to see a
 STILL_DIFF = 0.6          # mean absolute grey change per sample below which a sample counts as still
 MAX_STILL_SHARE = 0.40    # more than this share of undeclared still time fails
 MAX_STILL_SECONDS = 2.5   # an undeclared still longer than this fails
+QUIET_AREA, QUIET_DIFF, QUIET_SECONDS = 0.03, 12, 1.5   # share of pixels, grey change of a pixel, shortest stretch
 FULL_SIZE = (96, 54)      # every frame, for the empty-frame and end-hold checks
 FLAT_STD, FLAT_RANGE, MAX_FLAT_RUN = 1.5, 8, 3
 # End hold: FrameMotion's end card holds 1.5-2.5 s (critique.py, the title recipes), so only a longer undeclared
@@ -69,7 +74,18 @@ def measure(frames, fps=SAMPLE_FPS, holds=(), still_diff=STILL_DIFF):
         run = run + 1 if value else 0
         if run > longest:
             longest, longest_end = run, float(times[index])
+    quiet = ((np.abs(np.diff(frames, axis=0)) > QUIET_DIFF).mean(axis=(1, 2)) < QUIET_AREA) & ~held
+    stretches, first = [], None
+    for index, value in enumerate(list(quiet) + [False]):
+        if value and first is None:
+            first = index
+        elif not value and first is not None:
+            if (index - first) / fps >= QUIET_SECONDS:
+                stretches.append([round(first / fps, 2), round(index / fps, 2)])
+            first = None
     return {
+        'quiet_share': round(float(quiet.sum() / counted), 3) if counted else 0.0,
+        'quiet_stretches': stretches,
         'seconds': round(frames.shape[0] / fps, 2),
         'still_share': round(float(still.sum() / counted), 3) if counted else 0.0,
         'longest_still_seconds': round(longest / fps, 2),
@@ -153,6 +169,9 @@ def main(argv=None):
         return 2
     report['notes'] = ([f"the end holds only {report['end_hold_seconds']} s: the film ends mid-motion (fine when meant)"]
                        if report['end_hold_seconds'] < SHORT_END_HOLD else [])
+    if report['quiet_stretches']:
+        report['notes'].append('almost nothing moves at ' + ', '.join(f'{a:g}-{b:g} s' for a, b in report['quiet_stretches'])
+                               + ': name what the viewer reads, waits for or feels there, or shorten it')
     with open(args.video, 'rb') as handle:   # binds the result to this exact encoded file for acceptance
         report['video_sha256'] = hashlib.sha256(handle.read()).hexdigest()
     problems = verdict(report, args.max_share, args.max_still)

@@ -88,7 +88,7 @@ If something still fails after two rounds, show the stage and name the weak spot
 - Frame strips of every scene at 4 to 5 frames per second, in close-up: text whole and readable, nothing overlapping or passing through anything, hands, faces and poses logical. Run the automatic checks on every frame of the strip (`textcheck`, `motion-review`, `motion activity`); look at the strips as one grid per scene, and at full size only at text entrances and exits and at the cuts, so the loop stays affordable.
 - Visible motion in every shot.
 - Agreement with the key frame: light, texture, typography.
-- Whether it looks more expensive than the previous reel (the [reel log](#reel-log)).
+- Whether it looks more expensive than the previous reel (the [reel log](#reel-log)), and whether it is a different film: `film_gate.py siblings` on the key frames, before animating ([not the same film again](not-the-same-film.md)).
 
 **The film editor checks**
 
