@@ -1222,6 +1222,25 @@
         "upstream's install one-liner (curl | bash from main, latest release, no checksum) is not used; the program renders on the CPU (native backend) and sends nothing anywhere",
         "rust_motion.py, examples/guilloche.rhai and the README in assets/rust-motion are FrameCore Works' own"
       ]
+    },
+    {
+      "name": "blender-motion-graphics-skill",
+      "repo": "Hash-7777/Opus-5.6_blender_motion_graphics_skill",
+      "commit": "59b40dd2461ab8be1f604b3dc1d5b9af7e0ca843",
+      "bundled_commit": "59b40dd2461ab8be1f604b3dc1d5b9af7e0ca843",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2026 Seif Hashish",
+      "kind": "knowledge",
+      "pack": "P23",
+      "status": "adapted",
+      "references": [
+        "references/workshop/blender-realism.md"
+      ],
+      "conditions": [
+        "physics.py and surfaces.py are in assets/blender-scene with small marked changes (hashes in integrations/blender-motion-graphics-skill/source-manifest.json); render_plan.py and motion-quality/lone_frame.py are our own programs around its measuring rules; realism and trap notes are reworded in references/workshop/blender-realism.md",
+        "its voice cloning, music, idea method, film folder and showcase are not included",
+        "no network requests; Blender is not installed or bundled"
+      ]
     }
   ]
 }

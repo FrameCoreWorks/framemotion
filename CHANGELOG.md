@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-26
 
+- FrameMotion 0.56.0: Blender scenes get real falls and swings, eleven used-looking materials, a time estimate before a long render, and a check that finds a single broken frame. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 - FrameMotion 0.55.0: a new film is put beside the earlier ones before it is animated, a named brand is studied in its movement too, and every quiet stretch needs a reason. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 
 ## 2026-12-25

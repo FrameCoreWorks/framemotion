@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/Hash-7777/Opus-5.6_blender_motion_graphics_skill",
+  "source_commit": "59b40dd2461ab8be1f604b3dc1d5b9af7e0ca843",
+  "retrieved_on": "2026-12-26",
+  "license": "MIT",
+  "attribution": "Copyright (c) 2026 Seif Hashish",
+  "retained_files": [
+    {
+      "source_path": "LICENSE",
+      "destination_path": "../../skills/framemotion/assets/blender-scene/LICENSE",
+      "sha256": "e0c936c7f5fe9676413a7f2eb56b44c7127725e4273baeb5429cf4e258e241df",
+      "changed": false
+    },
+    {
+      "source_path": "blender/physics.py",
+      "destination_path": "../../skills/framemotion/assets/blender-scene/physics.py",
+      "sha256": "970d4611e61352b2fab7740b188bb6550dd0fbc99a5bff54c1eaf8833bf5eed9",
+      "changed": true,
+      "current_sha256": "807bf0c9e008415ccde8921b04107032520a897e14cbe6aff045152797d6adbf"
+    },
+    {
+      "source_path": "blender/surfaces.py",
+      "destination_path": "../../skills/framemotion/assets/blender-scene/surfaces.py",
+      "sha256": "b1dc1c449a4bc55511f8738d0c78cf2ebb75cf4d4ec273634ca3ba453be76aa8",
+      "changed": true,
+      "current_sha256": "a9a1593d9364592c7c5b81b41a2c16debab57563f9d07059e8510ce27e63acc9"
+    }
+  ]
+}

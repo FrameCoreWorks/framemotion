@@ -648,6 +648,30 @@
       "observed": "2026-10-22: synthetic flicker, fade, small-area and bright-only clips in a Linux container (tests/flash_check_test.py); not yet run on a client render"
     },
     {
+      "id": "lone_frame",
+      "executed_by": "studio",
+      "owner": "framemotion",
+      "does": "Finds a single broken frame in a rendered MP4 or a folder of rendered frames: a frame unlike both neighbours while those agree with each other; PASS or REVISE with the frame number and second",
+      "tools": [
+        "skills/framemotion/assets/motion-quality/lone_frame.py"
+      ],
+      "requires": [
+        "python",
+        "numpy",
+        "ffmpeg"
+      ],
+      "optional": [
+        "pillow"
+      ],
+      "hosts": [
+        "code_execution",
+        "shell"
+      ],
+      "delivers": "A PASS or REVISE verdict with every lone frame's number, second and file name",
+      "when_missing": "Step through the film frame by frame around every render restart and scene change",
+      "observed": "2026-12-26: synthetic films with movement, a cut and one bad frame, and a folder of frames, in a Linux container (tests/lone_frame_test.py)"
+    },
+    {
       "id": "html_capture",
       "executed_by": "studio",
       "owner": "framemotion",

@@ -52,6 +52,17 @@ On 2026-10-12 it returned REVISE for the 6-second film reviewed on 2026-10-11 (8
 python3 flash_check.py film.mp4 --json
 ```
 
+## Lone frame check
+
+[`lone_frame.py`](lone_frame.py) finds a single broken frame: one unlike both of its neighbours while those two agree with each other (a shadow missing for one frame, a half-written file, an object back at its start). It reads every frame at the film's own rate, or a folder of rendered frames, which is best checked before encoding. It exits 1 when it finds one; `--allow 3.2` names a planned one-frame flash. A fault in a small part of the picture can be missed, and so can two bad frames in a row.
+
+```sh
+python3 lone_frame.py film.mp4 --json
+python3 lone_frame.py frames/ --fps 24
+```
+
+The rule comes from the [Blender motion graphics skill](https://github.com/Hash-7777/Opus-5.6_blender_motion_graphics_skill) by Seif Hashish (MIT, commit `59b40dd2461ab8be1f604b3dc1d5b9af7e0ca843`); the program is ours.
+
 ## Optional libraries
 
 Paper Shaders 0.0.81: use the installed package's real ShaderMount setup and verified API. Versions from 0.0.77 use Apache-2.0; preserve LICENSE/NOTICE if shipping library code. The adapter vendors no library code. Set dimensions, seed and all uniforms explicitly. A feedback simulation may require fixed prerendering, not arbitrary seeking.
