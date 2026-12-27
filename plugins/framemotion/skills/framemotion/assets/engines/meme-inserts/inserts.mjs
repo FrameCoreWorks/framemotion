@@ -15,7 +15,7 @@ const inCubic = (k) => k ** 3;
 /** Fit text into a box: the largest size up to maxSize that fits maxLines lines of maxWidth. */
 export function fitText(ctx, text, family, maxWidth, maxSize, maxLines = 2) {
   const words = String(text).split(/\s+/).filter(Boolean);
-  for (let size = Math.round(maxSize); size >= 12; size -= Math.max(1, Math.round(size * 0.04))) {
+  for (let size = Math.max(12, Math.round(maxSize)); size >= 1; size -= Math.max(1, Math.round(size * 0.04))) {
     ctx.font = `${size}px ${family}`;
     const lines = [];
     let line = '';
@@ -23,15 +23,15 @@ export function fitText(ctx, text, family, maxWidth, maxSize, maxLines = 2) {
     for (const w of words) {
       const next = line ? `${line} ${w}` : w;
       if (ctx.measureText(next).width <= maxWidth) { line = next; continue; }
-      if (!line) { fits = false; break; }   // one word wider than the box: try a smaller size
+      // The first word on the new line may itself be wider than the box.
+      if (!line || lines.length + 1 >= maxLines || ctx.measureText(w).width > maxWidth) { fits = false; break; }
       lines.push(line);
       line = w;
     }
     if (line) lines.push(line);
     if (fits && lines.length <= maxLines) return {size, lines};
   }
-  ctx.font = `12px ${family}`;
-  return {size: 12, lines: [String(text)]};
+  throw new RangeError('meme-inserts: text does not fit even at 1px. Shorten it or increase the frame width.');
 }
 
 /** Words with a thick outline: the outline first, the fill on top (round joins, no spikes). */

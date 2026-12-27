@@ -36,6 +36,13 @@ test('text that is too wide shrinks until it fits its lines', () => {
   const fit = fitText(ctx, 'WAIT WHAT IS HAPPENING HERE', 'x', 400, 200, 2);
   assert.ok(fit.lines.length <= 2);
   assert.ok(fit.lines.every((l) => l.length * fit.size * 0.5 <= 400));
+  for (const [text, width, maxLines] of [['TO NIEPRAWDOPODOBNE!', 360, 2], ['A ŁÓDŹ', 180, 2], ['Źdźbło trawy wśród pól o świcie', 128, 1]]) {
+    const wrapped = fitText(ctx, text, 'x', width, 88, maxLines);
+    assert.equal(wrapped.lines.join(' '), text);
+    assert.ok(wrapped.lines.length <= maxLines);
+    assert.ok(wrapped.lines.every((line) => ctx.measureText(line).width <= width), text);
+  }
+  assert.throws(() => fitText(ctx, 'Ń'.repeat(80), 'x', 16, 5), /Shorten it/);
 });
 
 test('meme-inserts: each insert draws the same frame in any order, and its frames are not empty', {skip: browserSkip, timeout: 900000}, async () => {
