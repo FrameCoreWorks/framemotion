@@ -570,12 +570,18 @@ export const AVERAGE = `window.__fmAverage = (() => {
     return {push, finish};
   };
   // Canvas engines draw all moments without leaving the page.
-  return async (look, n) => {
+  return async (look, n, times) => {
     const shutter = window.__fmShutter(n);
+    let pixels;
     for (let i = 0; i < n; i++) {
-      const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
-      g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
-      shutter.push(g.getImageData(0, 0, pic.width, pic.height));
+      // At an end of the film the shutter can clamp several samples to
+      // the same time. Add their full weights but light and read them once.
+      if (!i || !times || times[i] !== times[i - 1]) {
+        const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+        g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
+        pixels = g.getImageData(0, 0, pic.width, pic.height);
+      }
+      shutter.push(pixels);
     }
     return shutter.finish();
   };
@@ -594,10 +600,9 @@ async function capture(page, frame, {png = false, times = null, sample} = {}) {
     window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
       const average = await window.__fmAverage(async (i) => {
-        // At a clamped edge the same instant still has its full weight.
-        if (!i || times[i] !== times[i - 1]) await fm.engine.seek(times[i]);
+        await fm.engine.seek(times[i]);
         return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
-      }, times.length);
+      }, times.length, times);
       c = average.picture; used = average.used;
     } else {
       if (time !== undefined) await fm.engine.seek(time);
