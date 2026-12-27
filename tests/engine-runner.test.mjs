@@ -426,6 +426,16 @@ test('faces without Polish letters give way to one that has them, never to a ser
   assert.doesNotMatch(polish, /fredoka|lilita/);
 });
 
+test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const film = path.join(dir, 'film.json');
+  fs.writeFileSync(film, JSON.stringify({fps: 25, blur: 1, boards: [{act: 'press', word: 'Łódź'}]}));
+  const report = await kit.renderFrames('word-gestures', {params: {film, width: 180, height: 320}, frames: ({totalFrames}) => [0, totalFrames - 1]});
+  assert.equal(report.engine.fps, 25);
+  assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[0, true], [62, true]]);
+});
+
 test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
   const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.clearRect(0, 0, 64, 64); g.fillRect(0, 0, t * 10, 1);`});
   let calls = 0;

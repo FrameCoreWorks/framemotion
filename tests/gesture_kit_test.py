@@ -109,6 +109,15 @@ class GestureKit(unittest.TestCase):
         with self.assertRaisesRegex(gestures.FilmError, 'fps'):
             self.load(fps=12)
 
+    def test_render_parts_cover_the_same_half_frame_tail_as_the_page(self):
+        film = self.load(fps=25, boards=[{'act': 'press', 'word': 'Łódź'}])
+        for jobs in (3, 64):
+            with mock.patch.object(gestures, 'capture') as capture, mock.patch.object(gestures, 'run'), mock.patch.object(gestures.shutil, 'copyfile'):
+                gestures.render(film, self.folder / 'test.mp4', 180, jobs, 1, True)
+            parts = sorted((c.args[4], c.args[5]) for c in capture.call_args_list)
+            step = 21 if jobs == 3 else 1
+            self.assertEqual(parts, [(i / 25, step / 25) for i in range(0, 63, step)])
+
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
         self.assertNotIn('</script><b>', gestures.build(film, self.folder / 'page').read_text())

@@ -413,7 +413,9 @@ def render(film, out, width, jobs, blur, silent):
     if out.exists():
         raise SystemExit(f'{out} exists; choose a new name')
     fps = film['fps']
-    frames = round(times(film)[-1]['end'] * fps)
+    # Match Math.round in the page and capture-html even at exactly half a frame.
+    frames = math.floor(times(film)[-1]['end'] * fps + 0.5)
+    jobs = min(jobs, frames)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         page = build(film, tmp / 'page', width)

@@ -7928,6 +7928,7 @@
         "film": {
           "type": "string",
           "default": "",
+          "timing": true,
           "about": "a film file of the kit (gesture-kit/README.md); empty and no boards plays the bundled example"
         },
         "boards": {
