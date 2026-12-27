@@ -14,7 +14,8 @@ const inCubic = (k) => k ** 3;
 
 /** Fit text into a box: the largest size up to maxSize that fits maxLines lines of maxWidth. */
 export function fitText(ctx, text, family, maxWidth, maxSize, maxLines = 2) {
-  const words = String(text).split(/\s+/).filter(Boolean);
+  // The typewriter paints its single line verbatim, including spaces.
+  const words = maxLines === 1 ? [String(text)] : String(text).split(/\s+/).filter(Boolean);
   for (let size = Math.max(12, Math.round(maxSize)); size >= 1; size -= Math.max(1, Math.round(size * 0.04))) {
     ctx.font = `${size}px ${family}`;
     const lines = [];
@@ -124,6 +125,7 @@ const stepRng = (s, t, perSecond) => createRng(((s.seed >>> 0) + Math.floor(t * 
 
 /** The exit every insert shares: a quick shrink and fade over its last `out` seconds. */
 const exitK = (t, s, out = 0.18) => 1 - inCubic(seg(t, s.duration - out, s.duration));
+const letters = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
 
 // Each insert: default length (seconds), whether it covers the whole frame, the sound cues it
 // expects (seconds from its start, a kind the sound tools know) and its drawing.
@@ -525,7 +527,15 @@ export const INSERTS = {
       ctx.fillStyle = '#0d0d10';
       ctx.beginPath(); ctx.arc(0, 0, R * 0.035, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      const type = (text, at, perChar) => text.slice(0, Math.floor(clamp((t - at) / perChar, 0, text.length)));
+      // Keep the cue, then leave one second to read the whole line before the fade.
+      const type = (text, at, perChar) => {
+        if (!text || t < at) return '';
+        const end = s.duration - 0.25 - 1;
+        if (t >= end) return text;
+        const chars = [...letters.segment(text)];
+        const step = Math.min(perChar, (end - at) / chars.length);
+        return text.slice(0, chars[Math.floor((t - at) / step)]?.index);
+      };
       const box = (text, y, size, font, always, paper, ink, tilt) => {
         if (!text && !always) return;   // the first box shows its cursor block from frame 0
         ctx.font = `${size}px ${font}`;

@@ -62,6 +62,22 @@ test('meme-inserts: each insert draws the same frame in any order, and its frame
   }
 });
 
+test('the record types whole letters and holds both long lines before fading', {skip: browserSkip}, async () => {
+  const text = 'Z\u0307' + 'ł'.repeat(74) + 'STOP', text2 = 'ń'.repeat(76) + 'STOP';
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {...small, insert: 'record-scratch', text, text2}});
+  try {
+    const lines = await page.evaluate(() => {
+      const {engine, canvas} = window.__framemotion, ctx = canvas.getContext('2d'), drawn = [];
+      ctx.fillText = (s) => drawn.push(s);
+      return [70, 5, 41, 26].map((frame) => { engine.seekFrame(frame); return drawn.splice(0); });
+    });
+    assert.deepEqual(lines[0], [text, text2]);
+    assert.ok(lines[1][0].startsWith('Z\u0307'));
+    assert.deepEqual(lines[2], [text, text2]);
+    assert.equal(lines[3].length, 1, 'second line waits for the click');
+  } finally { await close(); }
+});
+
 test('meme-inserts: Polish words are drawn, and length sets the insert', {skip: browserSkip, timeout: 600000}, async () => {
   const render = (text) => kit.renderFrames('meme-inserts', {frames: [30], params: {...small, insert: 'slam-text', text, background: '#336699'}, once: true});
   const [pl, ascii] = [await render('Zażółć gęślą'), await render('Zazolc gesla')];
