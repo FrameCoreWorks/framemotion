@@ -73,16 +73,57 @@ A film is rendered in pieces, out of order, on several machines, and corrected l
 - `seek` sets everything it uses: a canvas state it changed is restored, a uniform is set each time, visibility is written both ways (`mesh.visible = t > start`, not only `= true`).
 - A frame shows `t = frame / fps`. The end of the film, `t = duration`, is never drawn; the last frame is one step earlier. For a loop, make frame `totalFrames` equal frame 0 by building on whole turns: `sin(2πt / duration · n)`; for noise, walk a circle: `n2(r·cos a, r·sin a)` with `a = 2πt / duration`.
 
+### From touch to result
+
+If one flick commits the change, carry the edge through release. A pause over an exposed button can imply a second input. Show the instruction first. Try one sweep of sound for the drag and give the result time to read. If the user really must choose, hold there and show the next touch. See [Apple on continuing a gesture](https://developer.apple.com/videos/play/wwdc2018/803/).
+
+```js
+import {flow} from '../kit/craft.mjs';
+
+export function handoff(start, up, finish, dragged, width) {
+  const edge = flow([[start, 0], [up, dragged], [finish, width]]);
+  return frame => ({
+    finger: edge(Math.min(frame, up)),
+    edge: edge(frame)
+  });
+}
+```
+
+In a starter scene, set `const swipe = handoff(0, 18, 30, 90, 240)` once. For a left swipe subtract `swipe(frame).finger` and `swipe(frame).edge` from the respective starting x positions in pixels. Fade the touch at frame 18. Step through 17–19 and check that the row keeps going.
+
 ## Motion
 
-- **Stage it in beats:** what the viewer looks at first, second, third, with a hold of 1 to 1.5 s after each arrival. One thing moves at a time; the rest may only breathe.
-- **Arrive on the moment.** An object that lands at 1.20 s leaves before it. Work out the start from the arrival, as the starters do.
-- `spring(t, {hz, damping})` for things with weight: 1.5 to 2 Hz is heavy, 3 to 5 Hz is light; damping 0.5 passes the target visibly, 0.7 a little, 1 not at all. Metal and stone: high damping. `ease.outCubic` or `outExpo` for type, `inOutSine` for a camera, `inCubic` for a fall (gravity speeds things up; an ease-out fall looks like a balloon).
-- **A body passes through its poses.** `track` eases into every key, so a figure animated with it stops at each pose like a robot. `flow([[0, 0], [0.4, 60], [0.9, 80], [1.4, 0]])` carries the speed through and never passes a key's value; two equal keys are a hold. Hips lead: give chest, head and hand the same keys 0.05 to 0.1 s later each.
-- **Nothing alive stands still.** In a hold add `alive(t, {seed, link})` in small doses: 1 to 2 % of the height on the chest, 1 to 2 degrees on the head (`link` 2 follows the hip), a blink of 3 frames every 2 to 5 s from the seed. Two figures get two seeds.
-- Contact needs an answer: a small squash or settle, a shadow that tightens, a knock of the camera (`pulse` times `createShake`), dust.
+- **Place the decisive frame first.** Work back to the preparation and forward to what gives way. Inspect the last two gaps before contact. A careful placement closes those gaps. A falling object widens them until the support takes its weight. Small throw, long recovery and little rebound can suggest a heavy load. See [Lasseter on timing, anticipation and overlapping action](https://users.cs.northwestern.edu/~animation/Lasseter_1987.pdf).
+- **One focus can contain several motions.** Let a hand lead a sleeve, then stop the hand while the cloth passes it. Try `flow([[0, 0], [0.4, 60], [0.9, 80], [1.4, 0]])` to pass through poses. Two equal keys hold. The default `track` brakes at each key. Give a key its own incoming curve when speed must carry through.
+- For a flexible settle try `spring(t, {hz, damping})`. Start near 2 Hz for slow, 4 Hz for quick. Damping 0.5 overshoots from rest, 1 settles directly. Use `alive(t, {seed, link})` for linked breathing, or hold still for a decision.
 - **Motion blur** is an average of moments inside the open shutter: 8 samples for flat work, 16 to 32 in 3D, half a frame long (`shutter: 0.5`). Fast things without it stutter at 30 fps. The exception is what is small **and** fast (drops of a burst, sparks, the edge of a tear): half a frame turns drops into pills and an edge into grain. Give those a shutter of 0.05 to 0.15, or draw them as streaks on purpose. If the copies are visible as separate ghosts, raise the samples; do not lengthen the shutter.
 - Repeated things (leaves, lamps, letters) get different phases and slightly different speeds from the seed. The same movement twice in one picture reads as a machine.
+
+### A struck bar
+
+Use the [bar score](own-sound.md#a-bar-the-picture-can-play) for this exercise. Save as `stroke.mjs` beside your engine's `scene.mjs`. The striker starts at 0 and touches the bar at 1. The note sets the lift and the instant of contact. The slope of the quadratic fall gives the speed in units of the rest-to-bar distance per second. Send a fraction into the bar as the tip lifts away.
+
+```js
+import {track, spring, ease} from '../kit/craft.mjs';
+
+export function stroke({t: hit, velocity}) {
+  const lift = 0.32 * velocity, drop = 0.18;
+  const tip = track([[hit - 0.38, 0], [hit - drop, -lift],
+    [hit, 1, k => k * k], [hit + 0.23, 0, ease.outCubic]]);
+  const speed = 2 * (1 + lift) / drop;
+  return t => ({
+    tip: tip(t),
+    bend: spring(t - hit, {from: 0, to: 0, velocity: 0.21 * speed, hz: 4, damping: 0.23}),
+  });
+}
+
+export function strikes({events, fps}, note) {
+  return events.filter(e => e.part === 'Bars' && e.note === note)
+    .map(e => stroke({...e, t: Math.round(e.t * fps) / fps}));
+}
+```
+
+Call `const taps = strikes(song, 62)` once with the exported JSON and film rate. Sample `taps[0](frame / song.fps)` for the first D4. Multiply both offsets by the rest-to-bar distance. At 30 fps the tip reaches the bar on frame 18. On 19 the tip retreats and the bar bends. For repeated notes sum the bends, and give the same tip 0.61 s between hits or alternate hands. For a soft placement try easing to rest with no bend and listen again.
 
 ## Things that must be simulated
 
@@ -93,19 +134,54 @@ Order of choice:
 3. **`createStepper`** for what has no formula: cloth, flocks, stacking, reaction-diffusion on a small grid. It replays fixed steps from a stored checkpoint, so any frame can be asked for. `init()` returns plain data, `step(state, t, dt)` changes it. Use a fixed step (120 Hz), a fixed order of objects, and no clock. Frame 900 the first time costs all steps before it.
 4. **Baked**: rigid bodies or fluid run once with a tested solver (Rapier, Blender), saved per frame as numbers, then only played back. The Remotion physics starter in this skill works this way.
 
+## Cut on an edge
+
+Does the first view show what matters? A close-up can show a mechanism and hide its size. Try a familiar object beside it in the same plane. Cut closer on the click that puts it to work. Keep the eye on an edge of the object through the change of view. [Walter Murch on changes of scale and sound](https://www.filmsound.org/murch/interview-with-walter-murch.htm).
+
+The [composer's match](mixing-engines.md#the-plan) takes centres and sizes. For a straight cut between drawings in your own engine, match the **direction** too. Take the same two points in the same order. The first pair is local to the drawing, the second is where those points land in the shot across the cut, in canvas units.
+
+```js
+export function matchLine([x,y], [u,v], [X,Y], [U,V]) {
+  const dx=u-x, dy=v-y, ex=U-X, ey=V-Y, d=dx*dx+dy*dy;
+  if (!d || (!ex && !ey)) throw new Error('Choose two distinct points in each picture');
+  const a=(ex*dx+ey*dy)/d, b=(ey*dx-ex*dy)/d;
+  return [a,b,-b,a, X-a*x+b*y, Y-b*x-a*y];
+}
+```
+
+For example, `g.save(); g.transform(...matchLine([0,0], [100,0], [20,40], [80,60])); draw(g); g.restore();` places the drawing's first 100 horizontal units along the sloping edge. For a moving mark, project it **one frame back** for the outgoing drawing. Freezing both sides at the same coordinates costs a step. Inspect the last two positions and the next two. Only the chosen line matches. Let the rest of the view change.
+
 ## Text
 
 - Load the font before measuring: `await document.fonts.load(FONT(100), title)`. The starter page brings Inter Variable, which has Polish letters. For another face change two places: the stylesheet link in the engine's `index.html` (`../node_modules/@fontsource/lora/600.css`, one file per weight, Polish letters included; or an `@font-face` with a local OFL file) and `FONT` in `scene.mjs`, with the same family and weight. Check a frame with "ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ": a fallback face shows as letters of another weight.
 - `fitText` picks the largest size that fits, balances the lines and keeps one-letter Polish words with the next word. Fit once in setup. Text that is fitted per frame jitters.
 - `safeBox(width, height)` gives the default area for text: in 9:16, 14 % free at the top, 35 % at the bottom, 90 of 1080 px at the sides. It is a default to adapt, not a law.
-- Minimum sizes for a phone: a headline about 90 px of 1080, supporting text 44 px. A viewer needs about 0.3 s per word plus half a second.
+- Minimum sizes for a phone: a headline about 90 px of 1080, supporting text 44 px. Give the full line [one continuous read](motion-craft.md#readable-holds).
 - Text sits on the final 2D canvas, above the grade. Text inside the 3D world (on a wall, a product) is a texture: draw it on a canvas at twice the size it appears, set `colorSpace = SRGBColorSpace` and `anisotropy` to the maximum.
 - **Words that are mirrored in the scene** (in water, in glass) are two layers: the sharp ones on the 2D canvas and a copy only the reflected ray may see. If the camera ray sees that copy too, the letters get a false glow.
 - Contrast first: over a busy picture, darken or calm the picture behind the words instead of adding an outline.
 
+### Where does the change belong?
+
+Try covering the second value. Does the change now look like a fact about the first? Keep the marks to scale, bring the two counts to a common reading line with guides back to the marks, then draw from old to new. Place the change over the connection. See [ONS on placing annotations](https://service-manual.ons.gov.uk/data-visualisation/guidance/annotations).
+
+Measure each settled count as `[centreX, width]`. Reserve the widest point of the moving label, border and overshoot included. Find its x once so the text stays put.
+
+```js
+export function changeX(a, b, widest, gap) {
+  const [left, right] = a[0] <= b[0] ? [a, b] : [b, a];
+  const min = left[0] + left[1] / 2 + gap + widest / 2;
+  const max = right[0] - right[1] / 2 - gap - widest / 2;
+  const middle = (left[0] + right[0]) / 2;
+  return min > max ? null : Math.max(min, Math.min(max, middle));
+}
+```
+
+For `40 h → 32 h`, try `changeX([140, 120], [380, 100], 96, 8)` for the `−20%` label. If the answer is `null`, give the comparison its own line at a readable size. Check the first visible frame and the hold at phone size.
+
 ## Music and sound
 
-- Beats come in as `hits` in seconds. `python3 <skill>/assets/motion-sync/music_map.py` measures them in a song, or the user gives a list; put the biggest visual on the biggest beat and leave others empty.
+- Beats come in as `hits` in seconds. `python3 <skill>/assets/motion-sync/music_map.py` measures them in a song, or the user gives a list. Choose the sound the eye follows. A bass pulse can continue under a held pose until a single high note releases it.
 - The engine answers with `events: [{t, sound, label}]`, the moments that need a sound, taken from the same variables as the picture. The renderer's report repeats them as `sound.hits`, ready to paste:
 
 ```bash
@@ -115,6 +191,27 @@ python3 <skill>/assets/motion-sound/footage.py contract film.mp4 --out sound.jso
 
   For a film carried by its sound, write the sound too: [your own sound](own-sound.md) takes the same contacts and speeds the picture uses, or lets the picture read the notes. Otherwise plan and mix as in [motion sound design](motion-sound-design.md). Sounds: whoosh, landing, click, release, tick, impact, boom, riser, shimmer. When the timing changes, the events change with it.
 - Picture that follows loudness (a pulsing light) reads numbers analysed beforehand, one per frame, passed as a setting. An engine never listens to live audio.
+
+### Play the rhythm in the lead
+
+If the main shape drifts evenly while tiny details keep the beat, try changing just its travel. Take a few accents from one audible part. Keep the same poses on those notes and borrow time from either side for a burst of speed. See [Su on speed and perceived timing](https://pubmed.ncbi.nlm.nih.gov/24632323/) and [Davis and Agrawala on visual rhythm](https://www.abedavis.com/files/papers/VisualRhythm_Davis18.pdf).
+
+```js
+import {flow} from '../kit/craft.mjs';
+
+export function phrase(end, accents, radius) {
+  const keys = [[-1, -1], [0, 0], [1, 1]];
+  for (const f of accents) {
+    const span = 2 * radius;
+    if (!(radius > 0 && f - span > keys.at(-1)[1] && f + span < end - 1))
+      throw new RangeError('Space accents farther apart or reduce the radius');
+    keys.push([f - radius, f - span], [f, f], [f + radius, f + span]);
+  }
+  return flow([...keys, [end - 1, end - 1], [end, end], [end + 1, end + 1]]);
+}
+```
+
+For five seconds at 60 fps set `const lead = phrase(300, [43, 109, 184], 5)`. Use `lead(frame) / 60` in the path and its shadow. Keep the song and background on real time. In the ten frames around each accent the path now covers twenty frames of its own time. Check the largest step at playback size. If it jerks, compare with the unaltered glide.
 
 ## Speed
 

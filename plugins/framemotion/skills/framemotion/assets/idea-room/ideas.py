@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The idea room: combinations to react to, and a blind test for ideas.
 
-  ideas.py deal --part "..." --part "..." [--cards 10] [--seed N] [--out cards.md]
+  ideas.py deal --part "..." --part "..." --part "..." [--spread] [--cards 10] [--seed N] [--out cards.md]
   ideas.py blind ideas.json --out DIR [--seed N]
   ideas.py tally DIR answers.json [answers.json ...]
 
@@ -55,7 +55,7 @@ QUESTIONS = (
 )
 
 
-def deal(parts, cards, seed, engines):
+def deal(parts, cards, seed, engines, *, spread=False):
     """Every pair once before any repeats, no operation, engine group or rule twice in a row of its kind while others are left."""
     chance = random.Random(seed)
     pairs = list(itertools.permutations(parts, 2))
@@ -65,6 +65,15 @@ def deal(parts, cards, seed, engines):
         if frozenset(p) not in seen:
             fresh.append(p)
         seen.add(frozenset(p))
+    if spread:
+        # Swap in disjoint pairs, then the odd part with a partner. No extra random draws:
+        # the engine, operation and rule at each position stay the same.
+        unused = set(parts)
+        for i in range((len(unused) + 1) // 2):
+            needed = min(2, len(unused))
+            j = next(k for k in range(i, len(fresh)) if len(unused.intersection(fresh[k])) == needed)
+            fresh[i], fresh[j] = fresh[j], fresh[i]
+            unused.difference_update(fresh[i])
     pairs = fresh + [p for p in pairs if p not in fresh]
 
     def endless(items):
@@ -84,8 +93,9 @@ def deal(parts, cards, seed, engines):
     return out
 
 
-def show(cards, seed):
-    lines = [f'# {len(cards)} cards (seed {seed})', '', 'Finish or bin. Keep the three that made you see a picture; the hand and the rule may be swapped.', '']
+def show(cards, seed, *, spread=False):
+    replay = f'replay with --seed {seed} --spread' if spread else f'seed {seed}'
+    lines = [f'# {len(cards)} cards ({replay})', '', 'Finish or bin. Keep the three that made you see a picture; the hand and the rule may be swapped.', '']
     for i, c in enumerate(cards, 1):
         happens = c['happens'][0].upper() + c['happens'][1:]
         lines += [f'{i}. **{happens}.** ({c["operation"]})', f'   Drawn by `{c["engine"]}`: {c["drawn"]} Rule: {c["rule"]}.', '']
@@ -190,6 +200,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest='do', required=True)
     d = sub.add_parser('deal')
     d.add_argument('--part', action='append', required=True, help='a real thing from the brief: an object, a gesture, a place, a sound, a fact')
+    d.add_argument('--spread', action='store_true', help='bring in each part before repeating one, as far as the card count allows')
     d.add_argument('--cards', type=int, default=10)
     d.add_argument('--seed', type=int, help='replay a printed seed')
     d.add_argument('--out')
@@ -208,7 +219,7 @@ def main(argv=None):
                 raise ValueError('Give at least three different parts (six to ten are better) and 1 to 40 cards')
             engines = [e for e in json.loads(ENGINES.read_text(encoding='utf-8'))['engines'] if e['status'] == 'ready']
             seed = random.SystemRandom().randrange(2**32) if a.seed is None else a.seed
-            text = show(deal(parts, a.cards, seed, engines), seed)
+            text = show(deal(parts, a.cards, seed, engines, spread=a.spread), seed, spread=a.spread)
             if a.out:
                 Path(a.out).write_text(text, encoding='utf-8')
             print(text)

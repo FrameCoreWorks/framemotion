@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shlex
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -30,6 +31,38 @@ class IdeaRoomTest(unittest.TestCase):
         self.assertEqual(len({c['operation'] for c in a}), 12)
         self.assertEqual(len({c['rule'] for c in a}), 12)
         self.assertTrue({c['engine'] for c in a} <= {e['id'] for e in ENGINES})
+
+    def test_spread_uses_all_parts_before_reusing_one_and_keeps_the_hands(self):
+        for n in range(3, 11):
+            parts = [f'<{i}>' for i in range(n)]
+            for seed in (5, 87, 259, 435):
+                cards = ideas.deal(parts, n * (n - 1), seed, ENGINES, spread=True)
+                pairs = [frozenset(p for p in parts if p in c['happens']) for c in cards]
+                self.assertTrue(all(len(p) == 2 for p in pairs))
+                for pos in range(1, (n + 1) // 2 + 1):
+                    self.assertEqual(len(set().union(*pairs[:pos])), min(n, 2 * pos))
+                self.assertEqual(len(set(pairs[:len(pairs) // 2])), len(pairs) // 2)
+                self.assertEqual(set(pairs[:len(pairs) // 2]), set(pairs[len(pairs) // 2:]))
+                self.assertEqual(ideas.deal(parts, 2, seed, ENGINES, spread=True), cards[:2])
+                plain = ideas.deal(parts, 2, seed, ENGINES)
+                for a, b in zip(plain, cards):
+                    for field in ('operation', 'engine', 'rule'):
+                        self.assertEqual(a[field], b[field])
+
+    def test_a_short_deal_can_include_the_change_and_replay_either_order(self):
+        args = ['deal', '--part', 'spines', '--part', 'shelf', '--part', 'june added sixty', '--part', 'returns',
+                '--cards', '3', '--seed', '87']
+        def deal(*options):
+            with contextlib.redirect_stdout(io.StringIO()) as text:
+                self.assertEqual(ideas.main([*args, *options]), 0)
+            return text.getvalue()
+        original = deal()
+        spread = deal('--spread')
+        self.assertNotIn('june added sixty', original.lower())
+        self.assertIn('june added sixty', spread.lower())
+        self.assertIn('--seed 87 --spread', spread)
+        self.assertEqual(deal(), original)
+        self.assertEqual(deal('--spread'), spread)
 
     def test_packets_hide_names_reasons_and_the_obvious_and_turn_the_order(self):
         with tempfile.TemporaryDirectory() as d:
@@ -100,6 +133,21 @@ class IdeaRoomTest(unittest.TestCase):
                 for bad in ({'seen': [None]}, {'retell': None}, {'retell': dict.fromkeys(a, '...')}):
                     with self.assertRaises(ValueError):
                         ideas.tally(key, [{**answers[0], **bad}])
+
+    def test_the_first_deal_in_the_skill_uses_all_six_details_in_three_cards(self):
+        command = next(c for c in (SKILL / 'SKILL.md').read_text().split('`')
+                       if c.startswith('python3 assets/idea-room/ideas.py deal '))
+        args = shlex.split(command)[2:]
+        details = ['two bells', 'one shadow', 'an empty seat', 'the ticket', 'ice', 'time']
+        slots = [i + 1 for i, flag in enumerate(args) if flag == '--part']
+        self.assertEqual(len(slots), len(details))
+        for i, detail in zip(slots, details):
+            args[i] = '<' + detail + '>'
+        with contextlib.redirect_stdout(io.StringIO()) as text:
+            self.assertEqual(ideas.main([*args, '--seed', '87']), 0)
+        first = [s for s in text.getvalue().splitlines() if '. **' in s][:3]
+        for part in details:
+            self.assertIn('<' + part + '>', ' '.join(first).lower())
 
     def test_the_skill_leads_to_it(self):
         for file in ('SKILL.md', 'references/discovery.md', 'references/reel-workflow.md', 'references/song-and-artist.md'):

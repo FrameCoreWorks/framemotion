@@ -11,6 +11,7 @@ no browser, no network.
   python critique.py video.motion.json --out critique            # report, findings and contact sheet
   python critique.py video.motion.json --out critique --no-frames  # timing and text rules only
   python critique.py video.motion.json --video video.mp4 --out critique  # judge the delivered video's own frames
+  python critique.py video.motion.json --video video.mp4 --action 72 --out critique  # inspect the gesture around f72
 
 Exit code: 0 no errors, 1 errors found, 2 setup problem. Errors must be fixed before delivery; warnings are fixed
 unless the brief asks for the effect on purpose (say which and why).
@@ -99,6 +100,12 @@ def scene_copy(scene, score):
     return [copy[i] for i in ids if isinstance(copy.get(i), str)]
 
 
+def has_several_lines(scene, score):
+    # params.lines can repeat one ID, which scene_copy counts only once.
+    lines = (scene.get('params') or {}).get('lines')
+    return (isinstance(lines, list) and len(lines) > 1) or len(scene_copy(scene, score)) > 1
+
+
 def scene_assets(scene, score):
     """Assets the scene shows: its `assets` list and any params value naming an asset ID."""
     known = {a.get('id'): a for a in score.get('assets') or [] if isinstance(a, dict)}
@@ -128,6 +135,11 @@ def reading_seconds(texts):
     return max(MIN_READ_SECONDS, len(shown) / CHARACTERS_PER_SECOND + SETTLE_SECONDS, SETTLE_SECONDS + words(texts) / WORDS_PER_SECOND)
 
 
+def feed_or_ad(score):
+    return (score['height'] > score['width'] or bool(score.get('strategy')) or
+            bool(re.search(r'\b(?:feed|reels?|tiktok|shorts|stories)\b', str(score.get('viewing') or ''), re.I)))
+
+
 def content_balance(mask, width, height, side=0.25, edge=0.05):
     """Where the content sits vertically, ignoring corner and edge decorations: (centre, extent) as shares of the
     height, from the rows of the frame's central column (the middle half of the width, where copy and the main visual
@@ -143,6 +155,33 @@ def content_balance(mask, width, height, side=0.25, edge=0.05):
     filled = [i for i, v in enumerate(rows) if v > 255 * 0.01]
     extent = (filled[-1] - filled[0]) / height if filled else 0
     return (y0 + centre) / height, extent
+
+
+def video_mask(delta, threshold=28):
+    """Keep the original outline of thin strokes but ignore isolated, faint grain in a video."""
+    from PIL import ImageChops, ImageFilter, ImageOps
+    mask = delta.point(lambda v: 255 if v > threshold else 0)
+    # Three changed pixels in a 3x3 window give a mean of 85. Pad so a lone corner
+    # pixel cannot count as its own neighbour. Keep the whole stroke, including tips.
+    count = ImageOps.expand(mask, 1).filter(ImageFilter.BoxBlur(1))
+    clusters = count.point(lambda v: 255 if v >= 85 else 0).filter(ImageFilter.MaxFilter(3))
+    near = clusters.crop((1, 1, mask.width + 1, mask.height + 1))
+    strong = delta.point(lambda v: 255 if v > 2 * threshold else 0)
+    return ImageChops.lighter(strong, ImageChops.darker(mask, near))
+
+
+def edge_band(mask, box):
+    """A continuous field across a whole edge can be part of the ground, like a shelf below a chart.
+    Require a solid tenth of the picture. A few contacts or a hairline are not enough."""
+    w, h = mask.size
+    dx, dy = math.ceil(w / 10), math.ceil(h / 10)
+    x0, y0, x1, y1 = box
+    bands = []
+    if x0 == 0 and x1 == w:
+        bands.extend([(0, 0, w, dy), (0, h - dy, w, h)])
+    if y0 == 0 and y1 == h:
+        bands.extend([(0, 0, dx, h), (w - dx, 0, w, h)])
+    return any(mask.crop(band).getextrema()[0] == 255 for band in bands)
 
 
 class VideoFrames:
@@ -198,6 +237,7 @@ class Critique:
         self.overflow = False
         self.pacing_report = []
         self.keyframes = []
+        self.actions = []
 
     def add(self, severity, area, where, message, fix):
         self.findings.append({'severity': severity, 'area': area, 'where': where, 'message': message, 'fix': fix})
@@ -208,23 +248,39 @@ class Critique:
     def frames(self, seconds):
         return int(math.ceil(seconds * self.fps))
 
+    def hold_fix(self, scene, hold, seconds):
+        needed = self.frames(seconds)
+        if hold and hold[1] == scene['end']:
+            extra = needed - (hold[1] - hold[0])
+            return f'node revise.mjs extend <contract> --scene {scene["id"]} --frames {extra} --out <next revision>'
+        return (f'retime the reveal and exit to give the full line one hold of {needed} frames. '
+                'The revise.mjs extend command only grows a hold that ends with the scene')
+
     def timing(self):
         score, scenes = self.score, self.score['scenes']
         vertical = score['width'] < score['height']
         limit = MAX_WORDS['vertical' if vertical else 'other']
+        scheduled = set()
         for scene in scenes:
             sid, length = scene['id'], scene['end'] - scene['start']
             texts = scene_copy(scene, score)
+            scheduled.update(texts)
             count = words(texts)
-            held = sum(b - a for a, b in scene.get('holds') or [])
             if count:
+                if scene is scenes[0] and feed_or_ad(score):
+                    first = min((a for a, _ in scene.get('holds') or []), default=None)
+                    if first is not None and self.s(first) > HOOK_SECONDS:
+                        self.add('warning', 'hook', sid, f'the first declared text hold starts at {self.s(first):.1f} s',
+                                 'check whether the opening action makes sense on its own at feed size. If it needs the line, let it read sooner')
                 need = reading_seconds(texts)
-                have = self.s(held) if held else self.s(length) * 0.6
+                # As in check-score.mjs, one hold must carry the read. Prefer a later one on a tie.
+                hold = max(scene.get('holds') or [], key=lambda h: (h[1] - h[0], h[1]), default=None)
+                have = self.s(hold[1] - hold[0]) if hold else self.s(length) * 0.6
                 if have + 1e-6 < need:
-                    short = self.frames(need - have)
-                    self.add('error' if have < 0.85 * need else 'warning', 'readability', sid, f'{count} words held {have:.2f} s; reading needs about {need:.1f} s',
-                             f'lengthen the scene by {short} frames: node revise.mjs extend <contract> --scene {sid} --frames {short} --out <next revision>, '
-                             f'or cut the copy to {max(1, int((have - SETTLE_SECONDS) * WORDS_PER_SECOND))} words')
+                    basis = 'longest hold' if hold else 'estimated hold'
+                    self.add('error' if have < 0.85 * need else 'warning', 'readability', sid,
+                             f'{count} words, {basis} {have:.2f} s, reading needs about {need:.1f} s',
+                             self.hold_fix(scene, hold, need) + '. Or shorten the copy')
                 if count > limit:
                     self.add('warning', 'text amount', sid, f'{count} words in one scene; a {"vertical" if vertical else "wide"} video reads best with at most {limit}',
                              'split the line across two scenes or cut it; one idea per scene')
@@ -233,29 +289,35 @@ class Critique:
                          f'lengthen it to at least {MIN_SCENE_SECONDS} s or merge it with a neighbour')
             reading = reading_seconds(texts) if count else 0
             if self.s(length) > max(MAX_STILL_SCENE_SECONDS, 1.8 * reading) and scene.get('kind') not in ('device',):
-                self.add('warning', 'pace', sid, f'scene lasts {self.s(length):.1f} s with one idea; attention drops',
-                         'shorten it, or add a second beat (a stagger, a camera move, a counter) inside it')
-        first_hold = min((a for scene in scenes for a, _ in scene.get('holds') or []), default=None)
-        if first_hold is not None and self.s(first_hold) > HOOK_SECONDS:
-            self.add('warning', 'hook', scenes[0]['id'], f'the first readable moment comes at {self.s(first_hold):.1f} s; a feed decides in the first second',
-                     'bring the first line in sooner (shorter first entry or an earlier first scene), or open on a moving mark')
+                # One continuous shot can contain several changes. Only pacing() has seen the frames.
+                self.add('note', 'pace', sid, f'one scene lasts {self.s(length):.1f} s',
+                         'watch it at speed. What changes within the shot, and where does the viewer need time to look or listen?')
         last = scenes[-1] if scenes else None
         if last:
-            holds = last.get('holds') or []
-            end_hold = self.s(holds[-1][1] - holds[-1][0]) if holds else self.s(last['end'] - last['start']) * 0.6
+            final = max(last.get('holds') or [], key=lambda h: h[1], default=None)
+            end_hold = self.s(final[1] - final[0]) if final else self.s(last['end'] - last['start']) * 0.6
             if last.get('kind') in ('end-card', 'logo-reveal') and end_hold < END_HOLD_SECONDS:
-                extra = self.frames(END_HOLD_SECONDS - end_hold)
-                self.add('warning', 'ending', last['id'], f'the end card holds {end_hold:.2f} s; viewers need about {END_HOLD_SECONDS} s to read and remember it',
-                         f'node revise.mjs extend <contract> --scene {last["id"]} --frames {extra} --out <next revision>')
-            if last.get('kind') not in ('end-card', 'logo-reveal'):
-                self.add('note', 'ending', last['id'], 'the video ends without an end card or logo; fine for a loop, weaker for a call to action',
-                         'add an end-card scene with the name or the action, if the brief has one')
+                target = max(END_HOLD_SECONDS, reading_seconds(scene_copy(last, score)))
+                self.add('warning', 'ending', last['id'], f'the end card holds {end_hold:.2f} s, allow about {target:.1f} s to read and remember it',
+                         self.hold_fix(last, final, target))
+            strategy = score.get('strategy')
+            cta = strategy.get('cta') if isinstance(strategy, dict) else None
+            key = cta.get('copy') if isinstance(cta, dict) else None
+            if isinstance(key, str):
+                copy = score.get('copy') or {}
+                for layer in ('persistent', 'captions'):
+                    scheduled.update(copy[item['copy']] for item in score.get(layer) or [] if item.get('copy') in copy)
+                if copy.get(key) not in scheduled:
+                    self.add('warning', 'ending', last['id'], f'call to action "{key}" has no place in the timeline',
+                             'let the action read on the demonstrated result or point strategy.cta.copy to the line already shown')
         m = score.get('motion') or {}
         stagger = m.get('lineStaggerFrames')
-        if stagger is not None and stagger < 3:
-            self.add('warning', 'motion', 'motion', f'lines arrive {stagger} frames apart; they read as one block', 'set lineStaggerFrames to 4 to 8')
-        if stagger is not None and self.s(stagger) > 0.5:
-            self.add('warning', 'motion', 'motion', f'lines arrive {self.s(stagger):.2f} s apart; the scene feels slow', 'set lineStaggerFrames so lines arrive 0.1 to 0.3 s apart')
+        if stagger is not None and any(has_several_lines(scene, score) for scene in scenes):
+            if stagger < 3:
+                self.add('warning', 'motion', 'motion', f'lines arrive {stagger} frames apart and may read as one block',
+                         'for distinct beats try 0.1 to 0.3 s between lines. Keep a single phrase together')
+            if self.s(stagger) > 0.5:
+                self.add('warning', 'motion', 'motion', f'lines arrive {self.s(stagger):.2f} s apart; the scene feels slow', 'set lineStaggerFrames so lines arrive 0.1 to 0.3 s apart')
         tokens = score.get('tokens') or {}
         if tokens.get('foreground') and tokens.get('background'):
             ratio = contrast(tokens['foreground'], tokens['background'])
@@ -308,13 +370,14 @@ class Critique:
                 self.add('error', 'layout', format_id, f'"{item["text"]}" is {item["width"]} px wide in a {item["max_width"]} px column; the renderer would stop rather than crop it',
                          'reduce the size for this format, shorten the copy or split the line in the contract')
 
-    def pictures(self, out, formats, video=None):
+    def pictures(self, out, formats, video=None, action=None):
         """Render the review frames (or read them from the delivered video), check content against edges, interface
         zones and balance, write a contact sheet."""
         from PIL import Image, ImageChops, ImageDraw
         r = load_renderer()
         sections = []
         for format_id in formats:
+            bleed_reported = False
             sheet_tiles = []
             sections.append(sheet_tiles)
             score = r.resolve_format(self.score, format_id) if format_id != 'base' else self.score
@@ -328,7 +391,18 @@ class Critique:
             # Sample pacing for the first selected format (base in an aggregate preview), including a selected encoded variant.
             step = max(1, round(self.fps / PACE_SAMPLES_PER_SECOND))
             pace_frames = {n for scene in score['scenes'] for n in range(scene['start'], scene['end'], step)} if format_id == formats[0] else set()
-            renderer = VideoFrames(video, score, frames | pace_frames) if video else r.Renderer(score)
+            # Use the same decode, but keep this choice out of the layout and pacing samples.
+            detail = set()
+            if action is not None:
+                span = max(1, round(self.fps / 6))
+                detail = {max(0, min(score['totalFrames'] - 1, action + d)) for d in (-span, -1, 0, 1, span)}
+            renderer = VideoFrames(video, score, frames | pace_frames | detail) if video else r.Renderer(score)
+            if detail:
+                if video:
+                    if action > renderer.last:
+                        raise RuntimeError(f'--action {action} is missing from the video (last frame {renderer.last})')
+                    detail = {min(n, renderer.last) for n in detail}
+                self.save_action(out, format_id, action, sorted(detail), renderer)
             # Persistent elements (a corner mark, a tag) sit at the margins by design: layout and composition judge the scene alone.
             scenes_only = r.Renderer({**score, 'persistent': []}) if score.get('persistent') and not video else None
             pace_images = {}
@@ -341,8 +415,7 @@ class Critique:
                         self.save_keyframe(out, format_id, label, n, image)
                 if n not in frames:
                     continue
-                feed = score['height'] > score['width'] or bool(score.get('strategy')) or re.search(r'feed|reel|tiktok|shorts|stories', str(score.get('viewing') or ''), re.I)
-                if n == 0 and feed:
+                if n == 0 and feed_or_ad(score):
                     first_bg = (score['scenes'][0].get('params') or {}).get('background') or (score.get('tokens') or {}).get('background') or '#000000'
                     blank = ImageChops.difference(image, Image.new('RGB', image.size, r.color(first_bg)[:3])).convert('L').point(lambda v: 255 if v > 28 else 0).getbbox()
                     if blank is None:
@@ -354,7 +427,8 @@ class Critique:
                     background = (scene.get('params') or {}).get('background') or (score.get('tokens') or {}).get('background') or '#000000'
                     bg = Image.new('RGB', image.size, r.color(background)[:3])
                     judged = scenes_only.frame(n) if scenes_only else image
-                    diff = ImageChops.difference(judged, bg).convert('L').point(lambda v: 255 if v > 28 else 0)
+                    delta = ImageChops.difference(judged, bg).convert('L')
+                    diff = video_mask(delta) if video else delta.point(lambda v: 255 if v > 28 else 0)
                     box = diff.getbbox()
                     where = f'{scene["id"]} frame {n}' + (f' ({format_id})' if format_id != 'base' else '')
                     if box is None:
@@ -362,14 +436,25 @@ class Critique:
                     else:
                         x0, y0, x1, y1 = box
                         edge = 0.02
+                        full_bleed = x0 <= 1 and y0 <= 1 and x1 >= width - 1 and y1 >= height - 1
+                        if video:
+                            # A full background cannot be separated from the subject by one colour.
+                            # Use the same edge margin on all four sides, even when grain falls away.
+                            all_edges = (x0 < width * edge and y0 < height * edge and
+                                         x1 > width * (1 - edge) and y1 > height * (1 - edge))
+                            full_bleed = full_bleed or all_edges or edge_band(diff, box)
+                            if full_bleed and not bleed_reported:
+                                self.add('warning', 'layout', where, 'the edge check cannot separate the subject from the background in this video',
+                                         'keep intentional backgrounds. Inspect all holds at full and phone size for cropping and interface clearance')
+                                bleed_reported = True
                         # A photo hero fills the frame by design, even where the photo is as light as the canvas.
-                        full_bleed = (x0 <= 1 and y0 <= 1 and x1 >= width - 1 and y1 >= height - 1) or scene.get('kind') == 'photo-hero'
+                        full_bleed = full_bleed or scene.get('kind') == 'photo-hero'
                         p = scene.get('params') or {}
                         camera = scene.get('kind') == 'device' and any(
                             scene['start'] + k.get('at', 0) <= n for k in r.as_list(p.get('focus')))
                         if not full_bleed and not camera and (x0 < width * edge or y0 < height * edge or x1 > width * (1 - edge) or y1 > height * (1 - edge)):
                             self.add('error', 'layout', where, f'content reaches the frame edge (box {x0},{y0} to {x1},{y1})',
-                                     'reduce the text size or the line length, or raise tokens.marginRatio')
+                                     'inspect this edge for cropped words or a cut subject. Check lighting and the declared background before changing type or margins')
                         if height > width * 1.5 and not full_bleed and not camera:
                             # An empty vertical frame reads as unfinished on a phone, however well the block is centred.
                             fill = (x1 - x0) * (y1 - y0) / (width * height)
@@ -421,6 +506,28 @@ class Critique:
             sheet.save(path)
             return path
         return None
+
+    def save_action(self, out, format_id, target, frames, renderer):
+        """One strip per format, with labels outside the picture so edge detail stays visible."""
+        from PIL import Image, ImageDraw
+        tiles = []
+        for n in frames:
+            tile = renderer.frame(n)
+            tile.thumbnail((420, 420))
+            tiles.append(tile)
+        width, height = max(120, tiles[0].width), tiles[0].height
+        strip = Image.new('RGB', ((width + 8) * len(tiles), height + 30), '#181818')
+        draw = ImageDraw.Draw(strip)
+        for i, (n, tile) in enumerate(zip(frames, tiles)):
+            x = (width + 8) * i + 4
+            ink = '#ffb955' if n == target else '#eeeeee'
+            if n == target:
+                draw.rectangle((x - 2, 2, x + width + 1, height + 5), outline=ink, width=2)
+            strip.paste(tile, (x + (width - tile.width) // 2, 4))
+            draw.text((x, height + 10), f'f{n}  {self.s(n):.3f}s', fill=ink)
+        name = f'action-{len(self.actions) + 1}.png'
+        strip.save(os.path.join(out, name))
+        self.actions.append({'format': format_id, 'target': target, 'frames': frames, 'file': name})
 
     def key_frames(self, score):
         """The frames to judge at full size and phone scale before a film is expanded: the opening, the densest
@@ -489,8 +596,8 @@ class Critique:
                 self.add('warning', 'pace', scene['id'],
                          f'{longest:.1f} s ({self.s(best[0]):.1f}-{self.s(best[1]):.1f} s) where ' +
                          (f'only a small drift changes (at most {best[2]:.1%} of the frame between samples); drift is not a new beat'
-                          if moving else 'the picture does not change') + f'; the copy needs about {allowed:.1f} s',
-                         'shorten the stretch, or let it reveal something new (the next product, the search result, the price, the action)')
+                          if moving else 'the picture does not change') + f'. Stillness allowance {allowed:.1f} s',
+                         'check the subject and sound here. If the pause serves no purpose, shorten it or show the next consequence')
 
     def report(self):
         points = max(0, 100 - sum(PENALTY[f['severity']] for f in self.findings))
@@ -508,6 +615,7 @@ def main(argv=None):
     parser.add_argument('--no-frames', action='store_true', help='timing and text rules only; no rendering')
     parser.add_argument('--video', help='judge the frames of this delivered video instead of rendering them (for a custom renderer)')
     parser.add_argument('--format', help='base or a declared format ID; defaults to all previews or base for a video')
+    parser.add_argument('--action', type=int, metavar='FRAME', help='also save a strip around this zero-based frame, for visual review')
     args = parser.parse_args(argv)
     try:
         with open(args.contract, 'rb') as handle:
@@ -517,6 +625,11 @@ def main(argv=None):
         if args.format is not None and args.format not in available:
             raise ValueError(f'Unknown format: {args.format}')
         formats = [args.format] if args.format else ['base'] if args.video else available
+        if args.action is not None:
+            if not args.out or args.no_frames:
+                raise ValueError('--action needs --out and a picture review (remove --no-frames)')
+            if not 0 <= args.action < score['totalFrames']:
+                raise ValueError(f'--action must be a frame from 0 to {score["totalFrames"] - 1}')
         if args.out:
             if os.path.exists(args.out):
                 raise ValueError(f'Output folder already exists: {args.out}')
@@ -532,7 +645,7 @@ def main(argv=None):
                 pass
         if not args.no_frames:
             try:
-                sheet = critique.pictures(args.out, formats, args.video)
+                sheet = critique.pictures(args.out, formats, args.video, args.action)
                 frames_status = 'checked in the delivered video' if args.video else 'checked'
             except Exception as error:  # the timing rules still stand, but the picture was not inspected
                 frames_status = f'not_run: {error}'
@@ -575,6 +688,8 @@ def main(argv=None):
         }
         result['pacing'] = critique.pacing_report
         result['keyframes'] = critique.keyframes
+        if pictured and critique.actions:
+            result['actions'] = critique.actions
         if args.out:
             with open(os.path.join(args.out, 'critique.json'), 'w', encoding='utf-8') as handle:
                 handle.write(json.dumps(result, indent=2, ensure_ascii=False) + '\n')

@@ -18,7 +18,7 @@ For a showpiece, when two ideas are still close after the [blind test](idea-room
 
 ## The loop
 
-1. Render the frames of the level small, on one sheet, and open it.
+1. Pick the frame that proves the idea while planning the move. Render the level's sheet and open it. On the MP4 use that frame for `--action` in the [craft critique](../assets/motion-review/README.md#craft-critique-and-the-improvement-round). Look at what sets the action up and what responds. A clean sheet can skip the instant a latch catches or a label changes hands.
 2. Answer in one line each: What does a stranger think this is? Which frame is the weakest? What on it looks like a default?
 3. Find the layer the fault belongs to in the table, repair it there, and render the same frames again.
 4. Put the old and the new sheet next to each other. Keep the new one only when it is better; more is not better.
@@ -32,8 +32,8 @@ For a showpiece, when two ideas are still close after the [blind test](idea-room
 | Dark frame in which the subject drowns | Light | A light behind it or a rim; the subject's brightest part at least at 70% white |
 | Neon or glow everywhere | Colour | One glowing thing; the rest lit by it |
 | Four or more colours of equal weight | Colour | One ground, one ink, one accent |
-| Everything arrives, then stands still | Motion | Something small keeps living in the hold: light, water, breath, a slow push-in |
+| A pause feels empty | Motion | Play it shorter. Keep the time a look, a sound or a comparison needs. If nothing is lost, trim it or reveal the consequence sooner |
 | Parts fly in from random sides | Motion | Each comes from where it belongs, in the order the story needs |
-| The last frame is weaker than the middle | Ending | End on the subject and the words together, held 1 to 1.5 s |
+| The last frame is weaker than the middle | Ending | Stop where the consequence is visible. Leave a comparison side by side, let the last note finish a gesture or match the restart of a loop. Hold required words where the viewer can act on them |
 
 For a film with several stages the [reel workflow's quality loop](reel-workflow.md#quality-loop) runs at each stage; this page sets how much of it a small piece needs.
