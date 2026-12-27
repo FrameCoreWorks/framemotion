@@ -202,6 +202,14 @@ async function stack(layers, from, next) {
 }
 
 async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, carriers = [], stats = true}) {
+  // Draws run in timeline order. Keep holds and stills, release moving
+  // pictures as soon as they leave the stack instead of storing a film strip.
+  const active = new Set([...a, ...(b ?? [])].map((l) => l.file));
+  for (const c of carriers) if (c.file && time >= c.keys[0][0] && time <= c.keys.at(-1)[0]) active.add(c.file);
+  for (const [src, pic] of pictures) if (!active.has(src)) {
+    gl.deleteTexture(pic.texture);
+    pictures.delete(src);
+  }
   // Keep the first picture intact while the second uses the other two targets.
   let [pic, spare] = await stack(a, T.s, T.a);
   if (b) {

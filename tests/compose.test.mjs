@@ -133,6 +133,37 @@ test('the cohesion report names a flash on a bare cut, a medium that changes wit
   assert.match(cohesion([], [{ground: '#2ec4b6', share: 0.6}], LOOK)[0], /none of the film's own colours/);
 });
 
+test('the finisher keeps a still through a moving shot and releases the frames that have passed', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const counts = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 160, height: 90, fps: 24, background: '#000000'});
+      const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+      canvas.width = canvas.height = 32;
+      const still = canvas.toDataURL();
+      const gl = WebGL2RenderingContext.prototype;
+      const live = new Set(), upload = gl.texImage2D, remove = gl.deleteTexture;
+      let stillReads = 0;
+      gl.texImage2D = function (...args) {
+        if (args.at(-1).src === still) stillReads++;
+        live.add(this.getParameter(this.TEXTURE_BINDING_2D));
+        return upload.apply(this, args);
+      };
+      gl.deleteTexture = function (texture) {
+        live.delete(texture);
+        return remove.call(this, texture);
+      };
+      for (let frame = 0; frame < 16; frame++) {
+        g.fillStyle = 'rgb(' + frame * 10 + ',0,0)'; g.fillRect(0, 0, 32, 32);
+        await finish.draw({a: [{file: still}, {file: canvas.toDataURL(), opacity: 0.5}], frame, time: frame / 24});
+      }
+      return {stillReads, kept: live.size};
+    });
+    assert.deepEqual(counts, {stillReads: 1, kept: 2});
+  } finally { await close(); }
+});
+
 test('even and odd layer counts keep both sides of a seam intact through the carriers', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-layers-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));
