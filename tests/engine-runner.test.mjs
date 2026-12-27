@@ -382,6 +382,18 @@ test('short launch edits leave room for accents, the next line and the credit', 
   }
 });
 
+test('a launch card can omit the URL while the wipe still needs a word', {skip: browserSkip, timeout: 120000}, async () => {
+  const render = replace => kit.renderFrames('launch-type', {
+    frames: [0, 479], params: {width: 320, height: 180, light: 0, replace}, once: true,
+  });
+  const r = await render({'EXAMPLE.COM': ''});
+  assert.deepEqual(r.critique.filter(c => c.status === 'FAIL'), []);
+  assert.ok(!r.frames[0].flat);
+  assert.equal(r.frames[0].hash, r.frames[1].hash);
+  await assert.rejects(render({'MORNING.': ''}), /word for the wipe/);
+  await assert.rejects(render({'READY': '', 'TODAY.': ''}), /Keep a line of text/);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.

@@ -526,7 +526,14 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         }`);
         const line = 'const Ln = layoutLine(ls);';
         if (html.split(line).length !== 2) throw new Error(`${entry.id}: cannot locate the type layout`);
-        html = html.replace(line, () => `let Ln = layoutLine(ls);
+        html = html.replace(line, () => `if (!ls.text.trim()) {
+        // An editor can omit the URL or another spare line. The mask
+        // transition still needs the letterforms it opens through.
+        if (FILM.scenes.some(s => s.mask?.line === ls.id)) throw new Error(ls.id + ' needs a word for the wipe into the next scene.');
+        if (!spec.lines.some(l => l.text.trim())) throw new Error('Keep a line of text in ' + spec.id + '.');
+        return;
+      }
+      let Ln = layoutLine(ls);
       const edited = ${JSON.stringify(changed).replace(/</g, '\\u003c')};
       if (ls.fit && edited.includes(ls.text)) {
         // These cards read from top to bottom. Leave the previous line
