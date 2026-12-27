@@ -229,5 +229,6 @@ test('torph-text takes a font file of the user\'s, served by its own address, an
   assert.deepEqual(own.errors ?? [], []);
   assert.deepEqual(own.blocked, []);
   assert.notEqual(own.frames[0].hash, packaged.frames[0].hash);
+  await assert.rejects(draw({font_file: fileURLToPath(new URL('engines.json', ENGINES))}), /load font_file/);
   await assert.rejects(draw({font_file: 'no-such-font.ttf'}), /torph-text\.font_file: no such file/);
 });

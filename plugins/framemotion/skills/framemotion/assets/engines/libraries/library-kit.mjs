@@ -29,7 +29,11 @@ export const FONTS = {Inter: ['inter', 800], Sora: ['sora', 700], Unbounded: ['u
 /** Load one of FONTS (or `file`, a font of the user's) before the first draw, so a frame never shows the system's fallback; returns its weight. */
 export async function loadFont(name, file = '') {
   if (file) {   // a variable font is drawn at 800 where its own range allows it, a single face as it is
-    document.fonts.add(await new FontFace(name, `url(${JSON.stringify(new URL(file, location.href).href)})`, {weight: '100 900'}).load());
+    try {
+      document.fonts.add(await new FontFace(name, `url(${JSON.stringify(new URL(file, location.href).href)})`, {weight: '100 900'}).load());
+    } catch {
+      throw new Error('Cannot load font_file. Choose a readable TTF, OTF, WOFF or WOFF2 font.');
+    }
     return 800;
   }
   if (!FONTS[name]) throw new Error(`unknown font "${name}" (known: ${Object.keys(FONTS).join(', ')})`);
