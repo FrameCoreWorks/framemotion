@@ -100,6 +100,12 @@ def scene_copy(scene, score):
     return [copy[i] for i in ids if isinstance(copy.get(i), str)]
 
 
+def has_several_lines(scene, score):
+    # params.lines can repeat one ID, which scene_copy counts only once.
+    lines = (scene.get('params') or {}).get('lines')
+    return (isinstance(lines, list) and len(lines) > 1) or len(scene_copy(scene, score)) > 1
+
+
 def scene_assets(scene, score):
     """Assets the scene shows: its `assets` list and any params value naming an asset ID."""
     known = {a.get('id'): a for a in score.get('assets') or [] if isinstance(a, dict)}
@@ -279,10 +285,12 @@ class Critique:
                              'let the action read on the demonstrated result or point strategy.cta.copy to the line already shown')
         m = score.get('motion') or {}
         stagger = m.get('lineStaggerFrames')
-        if stagger is not None and stagger < 3:
-            self.add('warning', 'motion', 'motion', f'lines arrive {stagger} frames apart; they read as one block', 'set lineStaggerFrames to 4 to 8')
-        if stagger is not None and self.s(stagger) > 0.5:
-            self.add('warning', 'motion', 'motion', f'lines arrive {self.s(stagger):.2f} s apart; the scene feels slow', 'set lineStaggerFrames so lines arrive 0.1 to 0.3 s apart')
+        if stagger is not None and any(has_several_lines(scene, score) for scene in scenes):
+            if stagger < 3:
+                self.add('warning', 'motion', 'motion', f'lines arrive {stagger} frames apart and may read as one block',
+                         'for distinct beats try 0.1 to 0.3 s between lines. Keep a single phrase together')
+            if self.s(stagger) > 0.5:
+                self.add('warning', 'motion', 'motion', f'lines arrive {self.s(stagger):.2f} s apart; the scene feels slow', 'set lineStaggerFrames so lines arrive 0.1 to 0.3 s apart')
         tokens = score.get('tokens') or {}
         if tokens.get('foreground') and tokens.get('background'):
             ratio = contrast(tokens['foreground'], tokens['background'])

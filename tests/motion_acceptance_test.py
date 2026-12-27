@@ -235,6 +235,21 @@ class SoundListening(unittest.TestCase):
 class QualityGates(unittest.TestCase):
     """Phase 0 of the 2026-10 plan: the gates see cut words, empty vertical frames and every picture error."""
 
+    def test_a_line_delay_needs_two_lines_in_the_same_scene(self):
+        scene = {'id': 'one', 'start': 0, 'end': 90, 'copy': ['name']}
+        score = small_contract([scene, dict(scene, id='two', start=90, end=180, copy=['date'])],
+                               180, {'name': 'A day in print', 'date': 'Tuesday'})
+        for gap in (0, 6, 24):
+            score['motion'] = {'lineStaggerFrames': gap}
+            for lines in ([], ['name'], ['name', 'date'], ['name', 'name']):
+                for in_params in (False, True):
+                    scene['params'] = {'lines': lines} if in_params else {}
+                    scene['copy'] = [] if in_params else lines
+                    c = critique.Critique(score)
+                    c.timing()
+                    notes = [f for f in c.findings if f['area'] == 'motion']
+                    self.assertEqual(len(notes), int(len(lines) > 1 and gap != 6), (gap, lines, notes))
+
     def test_any_critique_picture_error_blocks_composition(self):
         found = {'status': 'issues', 'score': 85, 'frames': 'checked', 'findings': [
             {'severity': 'error', 'area': 'readability', 'where': 'desktop', 'message': '5 words held 2.00 s', 'fix': 'hold longer'}]}
