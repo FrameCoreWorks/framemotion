@@ -139,15 +139,17 @@ uniform sampler2D pic, glow; uniform float grain, vignette, halation, paper, dar
 void main() {
   vec2 u = (gl_FragCoord.xy + weave) / size; vec3 c = toLin(texture(pic, clamp(u, 0.0, 1.0)).rgb);
   // Film glows warm around lights on a dark picture; on a light picture the same glow would only wash it out.
-  c += texture(glow, u).rgb * vec3(1.0, 0.42, 0.24) * halation * 0.55 * dark;
+  if (halation > 0.0) c += texture(glow, u).rgb * vec3(1.0, 0.42, 0.24) * halation * 0.55 * dark;
   vec2 v = (u - 0.5) * vec2(size.x / size.y, 1.0) / length(vec2(size.x / size.y, 1.0) * 0.5);
   c *= 1.0 - vignette * 0.75 * smoothstep(0.35, 1.05, length(v));
   vec3 s = toSrgb(c); float l = dot(s, vec3(0.299, 0.587, 0.114)), unit = max(1.0, size.y / 1080.0 * (size.y > size.x ? 0.5625 : 1.0));
   if (paper > 0.0) { float f = fbm(gl_FragCoord.xy / unit * vec2(0.09, 0.11)) * 0.6 + fbm(gl_FragCoord.xy / unit * vec2(0.55, 0.04) + 40.0) * 0.4; s *= 1.0 + (f - 0.5) * 0.30 * paper; }
   // Fresh grain in every frame, strongest in the middle tones, soft at the pixel edge so that it survives H.264.
-  vec2 g = gl_FragCoord.xy / (1.25 * unit);
-  float n = noise(g + seed * 91.7) + noise(g * 1.9 + seed * 53.1 + 7.0) - 1.0;
-  s += n * grain * 0.13 * (0.35 + 0.65 * (1.0 - pow(abs(2.0 * l - 1.0), 2.0)));
+  if (grain > 0.0) {
+    vec2 g = gl_FragCoord.xy / (1.25 * unit);
+    float n = noise(g + seed * 91.7) + noise(g * 1.9 + seed * 53.1 + 7.0) - 1.0;
+    s += n * grain * 0.13 * (0.35 + 0.65 * (1.0 - pow(abs(2.0 * l - 1.0), 2.0)));
+  }
   o = vec4(clamp(s + (hash(gl_FragCoord.xy + seed * 17.0) - 0.5) / 255.0, 0.0, 1.0), 1.0);
 }`;
 

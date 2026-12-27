@@ -404,6 +404,27 @@ test('a review sheet grades and keys the same colours as the finished film', {sk
   }
 });
 
+test('without a look the lens still dithers half tones at the requested frame', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const result = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 160, height: 90, fps: 24, background: '#000000'});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 160; c.height = 90;
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 160, 90);
+      const a = [{file: c.toDataURL(), opacity: 0.5}];
+      const draw = async (frame) => (await finish.draw({a, frame, time: frame / 24})).png;
+      const start = await draw(0), next = await draw(1), back = await draw(0);
+      const image = new Image(); image.src = start; await image.decode();
+      g.drawImage(image, 0, 0);
+      const red = g.getImageData(0, 0, 160, 90).data.filter((_, i) => i % 4 === 0);
+      return [start === back, start !== next, Math.max(...red) - Math.min(...red)];
+    });
+    assert.deepEqual(result, [true, true, 1]);
+  } finally { await close(); }
+});
+
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));
