@@ -25,6 +25,26 @@ test('a track holds outside its keys, hits every key and takes arrays', () => {
   assert.throws(() => craft.track([[1, 0], [1, 2]]), RangeError);
 });
 
+test('the swipe example carries a single gesture through release', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function handoff('));
+  assert.ok(code);
+  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const {handoff} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
+  const swipe = handoff(0, 18, 30, 90, 240);
+  assert.deepEqual(swipe(35), {finger: 90, edge: 240});
+  assert.deepEqual(swipe(18), {finger: 90, edge: 90});
+  assert.deepEqual(swipe(-1), {finger: 0, edge: 0});
+  for (let f = 1; f <= 30; f++) {
+    const {finger, edge} = swipe(f);
+    near(finger, f <= 18 ? edge : 90);
+    assert.ok(edge > swipe(f - 1).edge);
+  }
+  const h = 1e-4, speed = (90 - swipe(18 - h).edge) / h;
+  assert.ok(speed > 0);
+  near(speed, (swipe(18 + h).edge - 90) / h, 0.001);
+});
+
 test('a spring starts at from, ends at to, and is smooth across critical damping', () => {
   for (const damping of [0.4, 1, 1.6]) {
     assert.equal(craft.spring(0, {from: 3, to: 5, damping}), 3);

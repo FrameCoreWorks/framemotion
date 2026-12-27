@@ -73,6 +73,24 @@ A film is rendered in pieces, out of order, on several machines, and corrected l
 - `seek` sets everything it uses: a canvas state it changed is restored, a uniform is set each time, visibility is written both ways (`mesh.visible = t > start`, not only `= true`).
 - A frame shows `t = frame / fps`. The end of the film, `t = duration`, is never drawn; the last frame is one step earlier. For a loop, make frame `totalFrames` equal frame 0 by building on whole turns: `sin(2πt / duration · n)`; for noise, walk a circle: `n2(r·cos a, r·sin a)` with `a = 2πt / duration`.
 
+### From touch to result
+
+If one flick commits the change, carry the edge through release. A pause over an exposed button can imply a second input. Show the instruction first. Try one sweep of sound for the drag and give the result time to read. If the user really must choose, hold there and show the next touch. See [Apple on continuing a gesture](https://developer.apple.com/videos/play/wwdc2018/803/).
+
+```js
+import {flow} from '../kit/craft.mjs';
+
+export function handoff(start, up, finish, dragged, width) {
+  const edge = flow([[start, 0], [up, dragged], [finish, width]]);
+  return frame => ({
+    finger: edge(Math.min(frame, up)),
+    edge: edge(frame)
+  });
+}
+```
+
+In a starter scene, set `const swipe = handoff(0, 18, 30, 90, 240)` once. For a left swipe subtract `swipe(frame).finger` and `swipe(frame).edge` from the respective starting x positions in pixels. Fade the touch at frame 18. Step through 17–19 and check that the row keeps going.
+
 ## Motion
 
 - **Place the decisive frame first.** Work back to the preparation and forward to what gives way. Inspect the last two gaps before contact. A careful placement closes those gaps. A falling object widens them until the support takes its weight. Small throw, long recovery and little rebound can suggest a heavy load. See [Lasseter on timing, anticipation and overlapping action](https://users.cs.northwestern.edu/~animation/Lasseter_1987.pdf).

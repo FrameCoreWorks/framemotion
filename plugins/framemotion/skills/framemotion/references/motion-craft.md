@@ -187,7 +187,7 @@ From bang-motion's concept menu (MIT). Write three candidates, choose one from w
 | 6 | Product macro | 4–6 extreme close details, the whole product only at the end | rack focus, slow turn, light over surfaces | hardware, packaging, food, fashion |
 | 7 | Object metaphor | one real object (key, seed, bridge) transforms through the film into the logo | the morph is the transition | security, cloud, finance |
 | 8 | Living number | one big number changes; each change reveals context | the number stays, the world behind changes | milestones, performance |
-| 9 | One feature, fully shown | input, process, satisfying result; other features only as flashes | follows the hand or cursor, cut-ins to detail | apps with one clear strength |
+| 9 | One feature, fully shown | count the inputs the picture suggests, including stops that look like choices | [follow one swipe through release](engine-building.md#from-touch-to-result), hold the result | app demos |
 | 10 | Question answered in the world | a question written in the world, answered by a product action | the camera moves from question to answer | AI, search, support |
 | 11 | Rhythmic collage | 12–20 fragments of 0.3–0.8 s, a motif returning every four beats | cut on the beat, shape match cuts | music, lifestyle, events |
 | 12 | Logo as the stage | every scene happens inside the logo's geometry; at the end the camera pulls out | the camera enters the logo's openings | brands with a strong logo shape |
