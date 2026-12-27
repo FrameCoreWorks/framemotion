@@ -134,6 +134,17 @@ for (const [id, frames] of [['lemo-art-deco', [30, 525, 1200]], ['lemo-one-line'
   });
 }
 
+test('the stained-glass demo fades from and to black without hiding a missing shot', {skip: browserSkip, timeout: 300000}, async () => {
+  const report = await kit.renderFrames('lemo-stained-glass', {
+    params: {width: 320, height: 180}, frames: [2, 12, 13, 1693, 1694], once: true,
+  });
+  assert.deepEqual(report.frames.filter((f) => f.flatExpected).map((f) => f.frame), [2, 12, 1694]);
+  assert.ok(report.frames[0].flat, 'starts on black');
+  assert.ok(!report.frames[2].flat && !report.frames[3].flat, 'the glass appears on both sides of the story');
+  assert.ok(!kit.renderFailure(report));
+});
+
+
 test('the paper-cut bridge starts even its first requested frame on an empty canvas', async () => {
   const {runInNewContext} = await import('node:vm');
   const entry = entries.find((e) => e.id === 'lemo-papercut-red');
