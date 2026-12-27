@@ -121,7 +121,7 @@ Order of choice:
 - Load the font before measuring: `await document.fonts.load(FONT(100), title)`. The starter page brings Inter Variable, which has Polish letters. For another face change two places: the stylesheet link in the engine's `index.html` (`../node_modules/@fontsource/lora/600.css`, one file per weight, Polish letters included; or an `@font-face` with a local OFL file) and `FONT` in `scene.mjs`, with the same family and weight. Check a frame with "ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ": a fallback face shows as letters of another weight.
 - `fitText` picks the largest size that fits, balances the lines and keeps one-letter Polish words with the next word. Fit once in setup. Text that is fitted per frame jitters.
 - `safeBox(width, height)` gives the default area for text: in 9:16, 14 % free at the top, 35 % at the bottom, 90 of 1080 px at the sides. It is a default to adapt, not a law.
-- Minimum sizes for a phone: a headline about 90 px of 1080, supporting text 44 px. A viewer needs about 0.3 s per word plus half a second.
+- Minimum sizes for a phone: a headline about 90 px of 1080, supporting text 44 px. Give the full line [one continuous read](motion-craft.md#readable-holds).
 - Text sits on the final 2D canvas, above the grade. Text inside the 3D world (on a wall, a product) is a texture: draw it on a canvas at twice the size it appears, set `colorSpace = SRGBColorSpace` and `anisotropy` to the maximum.
 - **Words that are mirrored in the scene** (in water, in glass) are two layers: the sharp ones on the 2D canvas and a copy only the reflected ray may see. If the camera ray sees that copy too, the letters get a false glow.
 - Contrast first: over a busy picture, darken or calm the picture behind the words instead of adding an outline.

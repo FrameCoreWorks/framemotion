@@ -4,7 +4,7 @@ Bang Tutorial's browser motion graphics skill, bundled in [`upstream/`](upstream
 
 ## Merged into FrameMotion
 
-Its laws are part of FrameMotion's [motion craft](../../../references/motion-craft.md) in English, joined with FrameMotion's own values: [a video, not a slide deck](../../../references/motion-craft.md#a-video-not-a-slide-deck), [style brief before code](../../../references/motion-craft.md#style-brief-before-code), [opener and promo concepts](../../../references/motion-craft.md#opener-and-promo-concepts), [transitions with depth](../../../references/motion-craft.md#transitions-with-depth), [background](../../../references/motion-craft.md#background-always-moving-never-louder-than-the-subject), living text and [traps](../../../references/motion-craft.md#traps-in-browser-builds). Read motion craft first; open the upstream files only for code.
+Its laws are part of FrameMotion's [motion craft](../../../references/motion-craft.md) in English, joined with FrameMotion's own values: [a video, not a slide deck](../../../references/motion-craft.md#a-video-not-a-slide-deck), [style brief before code](../../../references/motion-craft.md#style-brief-before-code), [opener and promo concepts](../../../references/motion-craft.md#opener-and-promo-concepts), [transitions with depth](../../../references/motion-craft.md#transitions-with-depth), [background](../../../references/motion-craft.md#background-and-colour-over-time), living text and [traps](../../../references/motion-craft.md#traps-in-browser-builds). Read motion craft first; open the upstream files only for code.
 
 | Upstream file | Use it for |
 | --- | --- |

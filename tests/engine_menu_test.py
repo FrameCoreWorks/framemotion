@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -146,6 +147,19 @@ class EngineMenuTest(unittest.TestCase):
         self.assertIn('references/own-engine.md', skill)
         self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
         self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
+
+    def test_first_pick_command_works_without_a_format_or_assets(self):
+        for guide in ('SKILL.md', 'references/engine-routing.md'):
+            with self.subTest(guide=guide):
+                skill = (ROOT / 'skills/framemotion' / guide).read_text()
+                example = re.search(r'`python3 assets/engines/menu.py (pick [^`]+)`', skill)
+                self.assertIsNotNone(example)
+                args = shlex.split(example[1])
+                args[1] = 'explain compound interest with a whiteboard drawing'
+                picked = menu(*args)
+                self.assertTrue(picked['engines'])
+                self.assertEqual(picked, menu('pick', args[1]))
+                self.assertTrue(all(e['layout'] == 'own' for e in picked['engines']))
 
     def test_cast_preserves_an_exact_film_rate(self):
         for value, wanted in (('30', 30), ('60/2', 30), ('60000/2002', '30000/1001')):
