@@ -31,6 +31,18 @@ test('the example plan is valid and a broken plan says what is wrong in plain se
   assert.ok(validatePlan(plan([{engine: 'photoreal-demo', start: 5, duration: 1}])).some((e) => e.includes('past the end')));
 });
 
+test('a plan lists usable sources and a named transition before starting a render', () => {
+  const scene = {engine: 'torph-text', duration: 1};
+  assert.match(validatePlan(plan({})).join(), /scenes must list/);
+  for (const [key, file] of [['image', '  '], ['clip', '']]) {
+    assert.match(validatePlan(plan([{[key]: file, duration: 1}])).join(), /must name a file/);
+  }
+  assert.match(validatePlan(plan([scene], {audio: {file: ''}})).join(), /audio.file/);
+  const cut = {...scene, transition_in: {type: 'constructor', duration: 0.3}};
+  assert.match(validatePlan(plan([scene, cut])).join(), /transition_in.type/);
+  assert.equal(isMixed(plan([scene, cut])), false);
+});
+
 test('retiming takes the nearest engine frame and holds the last one', () => {
   assert.deepEqual(frameMap({duration: 0.1}, 30, 60, 100), [0, 2, 4]);
   assert.deepEqual(frameMap({duration: 0.2}, 30, 24, 100), [0, 1, 2, 2, 3, 4]);

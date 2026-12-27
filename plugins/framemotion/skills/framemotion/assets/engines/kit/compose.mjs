@@ -25,11 +25,12 @@ export const SCHEMA = 'film-plan/1';
 // ffmpeg xfade names allowed for transition_in (a straight cut needs no entry).
 export const TRANSITIONS = ['fade', 'fadeblack', 'fadewhite', 'dissolve', 'wipeleft', 'wiperight', 'wipeup', 'wipedown',
   'slideleft', 'slideright', 'slideup', 'slidedown', 'circleopen', 'circleclose', 'smoothleft', 'smoothright'];
+const isSeam = (type) => typeof type === 'string' && Object.hasOwn(SEAMS, type);
 
 /** True for a plan that needs the finishing pass; any other plan is joined by ffmpeg alone, as before. */
 export function isMixed(plan) {
   return Boolean(plan?.look || plan?.carriers?.length || plan?.blur || (Array.isArray(plan?.scenes) && plan.scenes.some((s) =>
-    s?.layers?.length || s?.blur || s?.clip !== undefined || s?.image !== undefined || s?.transition_in?.type in SEAMS)));
+    s?.layers?.length || s?.blur || s?.clip !== undefined || s?.image !== undefined || isSeam(s?.transition_in?.type))));
 }
 
 // Keep the rational spelling for FFmpeg and reports. Only seconds arithmetic uses a Number.
@@ -60,7 +61,8 @@ export function validatePlan(plan, reg = registry()) {
     if (!Number.isInteger(v) || v < 16 || v > 7680 || v % 2) errors.push(`size.${k} must be an even whole number from 16 to 7680`);
   }
   if (plan?.background !== undefined && !/^#[0-9a-fA-F]{6}$/.test(plan.background)) errors.push('background must be #rrggbb');
-  if (!Array.isArray(plan?.scenes) || !plan.scenes.length) errors.push('scenes must list at least one scene');
+  const inputs = Array.isArray(plan?.scenes) ? plan.scenes : [];
+  if (!inputs.length) errors.push('scenes must list at least one scene');
   errors.push(...lookProblems(plan?.look), ...carrierProblems(plan?.carriers));
   if (plan?.blur !== undefined && !(Number.isInteger(plan.blur) && plan.blur >= 0 && plan.blur <= 64)) errors.push('blur must be a whole number of samples from 0 to 64 (8 is usual)');
   // A scene or a layer draws one thing: an engine, a finished clip or a picture.
@@ -68,7 +70,8 @@ export function validatePlan(plan, reg = registry()) {
     const kinds = ['engine', 'clip', 'image'].filter((k) => s?.[k] !== undefined);
     if (kinds.length > 1) { errors.push(`${where}: give one of engine, clip or image, not ${kinds.join(' and ')}`); return false; }
     if (s?.clip !== undefined || s?.image !== undefined) {
-      if (typeof s[kinds[0]] !== 'string') errors.push(`${where}: ${kinds[0]} must name a file`);
+      const file = s[kinds[0]];
+      if (typeof file !== 'string' || !file.trim()) errors.push(`${where}: ${kinds[0]} must name a file`);
       if (s.params !== undefined) errors.push(`${where}: params belong to an engine`);
     } else {
       const entry = ids.get(s?.engine);
@@ -86,7 +89,7 @@ export function validatePlan(plan, reg = registry()) {
     if (s.match !== undefined && !(s.match >= 0 && s.match <= 1)) errors.push(`${where}: match must be from 0 to 1`);
     return true;
   };
-  (plan?.scenes ?? []).forEach((s, i) => {
+  inputs.forEach((s, i) => {
     const where = `scene ${i + 1}`;
     if (!source(s, where)) return;
     if (!(Number.isFinite(s.duration) && s.duration > 0)) errors.push(`${where}: duration must be more than 0 seconds`);
@@ -97,18 +100,17 @@ export function validatePlan(plan, reg = registry()) {
     const t = s.transition_in;
     if (t !== undefined) {
       if (i === 0) errors.push(`${where}: the first scene has no transition in`);
-      if (!TRANSITIONS.includes(t?.type) && !(t?.type in SEAMS)) errors.push(`${where}: transition_in.type must be one of ${[...Object.keys(SEAMS), ...TRANSITIONS].join(', ')}`);
-      if (t?.type in SEAMS) errors.push(...seamProblems(t).map((e) => `${where}: ${e}`));
-      const prev = plan.scenes[i - 1];
+      if (!TRANSITIONS.includes(t?.type) && !isSeam(t?.type)) errors.push(`${where}: transition_in.type must be one of ${[...Object.keys(SEAMS), ...TRANSITIONS].join(', ')}`);
+      if (isSeam(t?.type)) errors.push(...seamProblems(t).map((e) => `${where}: ${e}`));
+      const prev = inputs[i - 1];
       if (!(Number.isFinite(t?.duration) && t.duration > 0) || t.duration >= Math.min(s.duration ?? 0, prev?.duration ?? 0)) {
         errors.push(`${where}: transition_in.duration must be more than 0 and shorter than both scenes`);
       }
     }
   });
   // The seams of the finishing pass and ffmpeg's crossfades are joined by different code: one film uses one kind.
-  const kinds = new Set((plan?.scenes ?? []).map((s) => s?.transition_in?.type).filter(Boolean).map((t) => t in SEAMS));
-  if (isMixed(plan) && kinds.has(false)) errors.push(`a film with a look, layers, carriers, blur or a seam uses the seams ${Object.keys(SEAMS).join(', ')} or straight cuts`);
-  if (plan?.audio !== undefined && typeof plan.audio?.file !== 'string') errors.push('audio.file must name a sound file');
+  if (isMixed(plan) && inputs.some((s) => TRANSITIONS.includes(s?.transition_in?.type))) errors.push(`a film with a look, layers, carriers, blur or a seam uses the seams ${Object.keys(SEAMS).join(', ')} or straight cuts`);
+  if (plan?.audio !== undefined && (typeof plan.audio?.file !== 'string' || !plan.audio.file.trim())) errors.push('audio.file must name a sound file');
   if (!errors.length) {
     const {scenes} = timeline(plan);
     scenes.forEach(({frames, seam}, i) => {
