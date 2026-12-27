@@ -87,6 +87,18 @@ test('safe box, camera distance and colour mixing', () => {
   assert.notEqual(craft.mixColor('#ff0000', '#0000ff', 0.5), '#800080', 'mixed by eye (OKLab), not by numbers');
 });
 
+test('a slow tail holds the actual last picture when the source ends between frames', () => {
+  for (const [fps, duration] of [[30, 1.02], [30, 1.049], [25, 1.06], [24, 0.05]]) {
+    const film = defineEngine({id: 'x', width: 16, height: 16, fps, duration, seek: (t) => t});
+    const last = film.totalFrames - 1;
+    for (const slow of [retime(film, {speed: 0.25}), retime(film, {length: 5})]) {
+      assert.equal(slow.seekFrame(slow.totalFrames - 1), film.seekFrame(last));
+      assert.equal(slow.sourceFrame(slow.totalFrames - 1), last);
+      if (last) assert.ok(slow.seekFrame(1) > 0 && slow.seekFrame(1) < 1 / fps);
+    }
+  }
+});
+
 test('events keep their place in the picture when the film is retimed', () => {
   const film = defineEngine({id: 'x', width: 16, height: 16, fps: 10, duration: 4, events: [{t: 2, sound: 'tick'}], seek() {}});
   assert.deepEqual(retime(film, {speed: 2}).events, [{t: 1, sound: 'tick'}]);

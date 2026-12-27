@@ -19,7 +19,10 @@ export function fromRenderFrame({id, renderFrame, width, height, fps, duration})
  */
 export function retime(engine, {speed = 1, length = 0} = {}) {
   const duration = Math.max(1, Math.round((length > 0 ? length : engine.duration / speed) * engine.fps)) / engine.fps;
-  const rate = engine.duration / duration, end = Math.max(0, engine.duration - 1 / engine.fps);
+  // Use the source's whole frame count even for a bare definition.
+  // Subtracting one frame from a fractional duration can miss the last tick.
+  const frames = engine.totalFrames ?? Math.round(engine.duration * engine.fps);
+  const rate = engine.duration / duration, end = Math.max(0, frames - 1) / engine.fps;
   const events = engine.events?.map((e) => ({...e, t: e.t / rate}));   // the sounds move with the picture
   const sourceTime = (t) => Math.min(end, t * rate);
   return defineEngine({...engine, duration, ...(events ? {events} : {}), seek: (t) => engine.seek(sourceTime(t)),
