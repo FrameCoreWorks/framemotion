@@ -16,9 +16,9 @@ Say once, in the user's words, which way you take and what you cannot do: you do
 
 ## Before the first note
 
-1. **One sentence of intent:** what should be felt at the start, in the middle, at the end. Name three real instruments or materials that belong to this picture. "Modern and dynamic" is not an intent.
-2. **A map in bars.** Pick the tempo so the film's main moments fall on bar lines: a bar lasts `240 / bpm` seconds in 4/4 (120 bpm: 2 s; 96: 2.5 s; 90: 2.67 s). `Score(offset=...)` moves bar 1. Do not guess: `python3 assets/motion-sound/score.py fit 2.4 5.2:logo 8 11.5:end` lists the tempos and offsets whose bars fall on these moments and how far each one is off (under 40 ms reads as together). If a cut cannot move and no tempo fits, move the music's accent, not the cut.
-3. **An energy curve**, one number from 0 to 10 for each bar. Two bars with the same number need a reason. Leave a place with almost nothing before the biggest moment.
+1. **Find the lead sound in the subject.** Try a proof with that part alone. A motor's pitch can carry acceleration, a breath can set the length of a line and a latch can finish the phrase. Bring in a bed only for what the lead cannot say.
+2. **Choose who keeps time.** If bar lines should meet fixed cuts, run `python3 assets/motion-sound/score.py fit 2.4 5.2:logo 8 11.5:end` and check the offsets. A 4/4 bar lasts `240 / bpm` seconds. `Score(offset=...)` moves bar 1. For syncopation, let the accent pull against a steady pulse. For a physical action, use its actual contact times.
+3. **Leave something unanswered.** Try the same phrase twice, dropping one attack the second time. Does the eye complete it? Restore it if the picture loses its cause.
 
 ```python
 import sys; sys.path.insert(0, '<skill>/assets/motion-sound')
@@ -45,7 +45,7 @@ film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 - **The bass is a second melody:** root on the strong beat, then a step or a fifth that leads to the next chord.
 - **Parts answer each other.** When the melody holds a note, another part moves; when it moves, they wait. At most three things ask for attention at once.
 - **Arrange by adding and taking away** every two to four bars. A new section needs a joint: a swell placed by its peak (`hit('7', align='peak')`), a two-beat fill, or a gap.
-- **End it.** Last bar on the tonic, low note underneath, everything rings out; use `tail`. A loop that fades sounds unfinished.
+- **End it.** Try a final chord for resolution, a dry stop on a decision or a sound still decaying after the picture rests. Use `tail` for a fade. Play a loop twice across its join and listen for a doubled attack or gap.
 - **Under a voice or text to read:** no melody in the words' time, fewer middle notes, the lead comes back in the pauses. `film.words([(1.2, 3.8), (5, 7.4)])` lowers all instruments there by 5 dB (effects stay) and the report names the lead notes that still talk over the words: move those.
 - **For an edit in FrameCut:** its `sound-cues` command gives the cuts, titles, words and gaps in seconds; `render(..., split=True)` writes music and effects as two files for its two buses.
 
@@ -70,8 +70,25 @@ Bowed and blown notes are started early by themselves, so they are heard on the 
 
 Compute the motion once and give the same numbers to the picture and the sound. Then nothing has to be matched by hand, and a change of timing changes both.
 
-- **The picture can play the music:** `save_events()` writes every note with its time, pitch and strength. A dot that jumps on the melody, letters that arrive with the chords, light that follows the bass read that file.
-- **The music can follow the picture:** take contacts, cuts and speeds from the engine's `events` or its simulation.
+### A bar the picture can play
+
+Run this short offline example in the project with `assets/motion-sound` on `PYTHONPATH`. One score supplies both the sound and [the striker's motion](engine-building.md#a-struck-bar). The principle of using one source for both comes from the National Film Board's account of [Norman McLaren's Synchromy](https://www.nfb.ca/film/synchromy/).
+
+```python
+from score import Score, strike
+
+film = Score(seconds=3, fps=30, bpm=100, key='D major', space='room')
+def bar(hz, length, velocity, seed):
+    return strike('steel', force=velocity, hz=hz, on='wood', seed=201, hit=seed % 31, seconds=length)
+
+bars = film.part('Bars', bar, human=0)
+for frame, strength in [(18, .94), (40, .48), (66, .82)]:
+    bars.hit(frame / film.fps, note='D4', velocity=strength, length=.7)
+film.save_events('sound.json')
+film.render('bars.wav', tail=.2)
+```
+
+Move the middle note four frames later or play it harder. Export again. Its approach and reply should change together. Other parts can stay entirely off screen. When the picture leads instead, take contact times and speeds from its `events` or simulation.
 
 | In the picture | Sound |
 | --- | --- |

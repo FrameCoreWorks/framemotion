@@ -75,14 +75,37 @@ A film is rendered in pieces, out of order, on several machines, and corrected l
 
 ## Motion
 
-- **Stage it in beats:** what the viewer looks at first, second, third, with a hold of 1 to 1.5 s after each arrival. One thing moves at a time; the rest may only breathe.
-- **Arrive on the moment.** An object that lands at 1.20 s leaves before it. Work out the start from the arrival, as the starters do.
-- `spring(t, {hz, damping})` for things with weight: 1.5 to 2 Hz is heavy, 3 to 5 Hz is light; damping 0.5 passes the target visibly, 0.7 a little, 1 not at all. Metal and stone: high damping. `ease.outCubic` or `outExpo` for type, `inOutSine` for a camera, `inCubic` for a fall (gravity speeds things up; an ease-out fall looks like a balloon).
-- **A body passes through its poses.** `track` eases into every key, so a figure animated with it stops at each pose like a robot. `flow([[0, 0], [0.4, 60], [0.9, 80], [1.4, 0]])` carries the speed through and never passes a key's value; two equal keys are a hold. Hips lead: give chest, head and hand the same keys 0.05 to 0.1 s later each.
-- **Nothing alive stands still.** In a hold add `alive(t, {seed, link})` in small doses: 1 to 2 % of the height on the chest, 1 to 2 degrees on the head (`link` 2 follows the hip), a blink of 3 frames every 2 to 5 s from the seed. Two figures get two seeds.
-- Contact needs an answer: a small squash or settle, a shadow that tightens, a knock of the camera (`pulse` times `createShake`), dust.
+- **Place the decisive frame first.** Work back to the preparation and forward to what gives way. Inspect the last two gaps before contact. A careful placement closes those gaps. A falling object widens them until the support takes its weight. Small throw, long recovery and little rebound can suggest a heavy load. See [Lasseter on timing, anticipation and overlapping action](https://users.cs.northwestern.edu/~animation/Lasseter_1987.pdf).
+- **One focus can contain several motions.** Let a hand lead a sleeve, then stop the hand while the cloth passes it. Try `flow([[0, 0], [0.4, 60], [0.9, 80], [1.4, 0]])` to pass through poses. Two equal keys hold. The default `track` brakes at each key. Give a key its own incoming curve when speed must carry through.
+- For a flexible settle try `spring(t, {hz, damping})`. Start near 2 Hz for slow, 4 Hz for quick. Damping 0.5 overshoots from rest, 1 settles directly. Use `alive(t, {seed, link})` for linked breathing, or hold still for a decision.
 - **Motion blur** is an average of moments inside the open shutter: 8 samples for flat work, 16 to 32 in 3D, half a frame long (`shutter: 0.5`). Fast things without it stutter at 30 fps. The exception is what is small **and** fast (drops of a burst, sparks, the edge of a tear): half a frame turns drops into pills and an edge into grain. Give those a shutter of 0.05 to 0.15, or draw them as streaks on purpose. If the copies are visible as separate ghosts, raise the samples; do not lengthen the shutter.
 - Repeated things (leaves, lamps, letters) get different phases and slightly different speeds from the seed. The same movement twice in one picture reads as a machine.
+
+### A struck bar
+
+Use the [bar score](own-sound.md#a-bar-the-picture-can-play) for this exercise. Save as `stroke.mjs` beside your engine's `scene.mjs`. The striker starts at 0 and touches the bar at 1. The note sets the lift and the instant of contact. The slope of the quadratic fall gives the speed in units of the rest-to-bar distance per second. Send a fraction into the bar as the tip lifts away.
+
+```js
+import {track, spring, ease} from '../kit/craft.mjs';
+
+export function stroke({t: hit, velocity}) {
+  const lift = 0.32 * velocity, drop = 0.18;
+  const tip = track([[hit - 0.38, 0], [hit - drop, -lift],
+    [hit, 1, k => k * k], [hit + 0.23, 0, ease.outCubic]]);
+  const speed = 2 * (1 + lift) / drop;
+  return t => ({
+    tip: tip(t),
+    bend: spring(t - hit, {from: 0, to: 0, velocity: 0.21 * speed, hz: 4, damping: 0.23}),
+  });
+}
+
+export function strikes({events, fps}, note) {
+  return events.filter(e => e.part === 'Bars' && e.note === note)
+    .map(e => stroke({...e, t: Math.round(e.t * fps) / fps}));
+}
+```
+
+Call `const taps = strikes(song, 62)` once with the exported JSON and film rate. Sample `taps[0](frame / song.fps)` for the first D4. Multiply both offsets by the rest-to-bar distance. At 30 fps the tip reaches the bar on frame 18. On 19 the tip retreats and the bar bends. For repeated notes sum the bends, and give the same tip 0.61 s between hits or alternate hands. For a soft placement try easing to rest with no bend and listen again.
 
 ## Things that must be simulated
 
@@ -105,7 +128,7 @@ Order of choice:
 
 ## Music and sound
 
-- Beats come in as `hits` in seconds. `python3 <skill>/assets/motion-sync/music_map.py` measures them in a song, or the user gives a list; put the biggest visual on the biggest beat and leave others empty.
+- Beats come in as `hits` in seconds. `python3 <skill>/assets/motion-sync/music_map.py` measures them in a song, or the user gives a list. Choose the sound the eye follows. A bass pulse can continue under a held pose until a single high note releases it.
 - The engine answers with `events: [{t, sound, label}]`, the moments that need a sound, taken from the same variables as the picture. The renderer's report repeats them as `sound.hits`, ready to paste:
 
 ```bash

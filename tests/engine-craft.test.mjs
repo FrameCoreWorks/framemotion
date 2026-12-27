@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import * as craft from '../plugins/framemotion/skills/framemotion/assets/engines/kit/craft.mjs';
 import {retime} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/adapters.mjs';
 import {defineEngine} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/engine-kit.mjs';
@@ -105,6 +106,37 @@ function workspace(t) {
   fs.writeFileSync(path.join(root, 'engines.json'), JSON.stringify({schema: 'framemotion-engines/1', settings: {all: {}}, engines: []}));
   return root;
 }
+
+test('the worked bar score drives contact, weight and rebound on a seekable clock', async (t) => {
+  const root = workspace(t);
+  const example = (file, language, marker) => fs.readFileSync(path.join(ENGINES_ROOT, '../../references', file), 'utf8')
+    .split('```' + language + '\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes(marker));
+  const score = example('own-sound.md', 'python', 'bars.hit(');
+  const run = spawnSync('python3', ['-B', '-c', score], {cwd: root, encoding: 'utf8',
+    env: {...process.env, PYTHONPATH: path.resolve(ENGINES_ROOT, '../motion-sound')}});
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(fs.statSync(path.join(root, 'bars.wav')).size > 44);
+  const song = JSON.parse(fs.readFileSync(path.join(root, 'sound.json'), 'utf8'));
+  const file = path.join(root, 'starter/stroke.mjs');
+  fs.writeFileSync(file, example('engine-building.md', 'js', 'function stroke('));
+  const {strikes} = await import(pathToFileURL(file).href);
+  const taps = strikes(song, 62);
+  assert.equal(taps.length, 3);
+  assert.deepEqual(strikes(song, 63), []);
+  const at = f => taps[0](f / song.fps);
+  const frames = [0, 12, 16, 17, 18, 19, 50];
+  const poses = frames.map(at);
+  assert.deepEqual(frames.reverse().map(at).reverse(), poses);
+  assert.ok(at(12).tip < 0);
+  assert.ok(at(18).tip - at(17).tip > at(17).tip - at(16).tip);
+  assert.deepEqual(at(18), {tip: 1, bend: 0});
+  assert.ok(at(19).tip < 1 && at(19).bend > 0 && at(19).bend > taps[1](41 / song.fps).bend);
+  assert.equal(taps[1](40 / song.fps).tip, 1);  // 1.3333 s in the export
+  song.events[1].t += 4 / song.fps;
+  const later = strikes(song, 62)[1];
+  assert.ok(later(40 / song.fps).tip < 1);
+  assert.equal(later(44 / song.fps).tip, 1);
+});
 
 test('new-engine refuses bad names, taken names and the installed plugin', (t) => {
   const root = workspace(t);
