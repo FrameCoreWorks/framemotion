@@ -12,8 +12,9 @@ function labels(entry, params) {
       throw new RangeError(`${entry.id}: use one literal line for replace[${JSON.stringify(key)}] or provide a custom film.`);
     }
   }
-  const replace = Object.fromEntries(pairs.map(([key, text]) => [key,
-    entry.id === 'mg-aurora-glass' && key === 'Aurora' ? text.normalize('NFC') : text]));
+  // Films that place one glyph or particle group per letter need the
+  // same spelling for pasted combining accents and precomposed type.
+  const replace = Object.fromEntries(pairs.map(([key, text]) => [key, text.normalize('NFC')]));
   return {...params, replace};
 }
 

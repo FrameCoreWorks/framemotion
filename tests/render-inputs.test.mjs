@@ -40,6 +40,16 @@ test('a second label cannot change the width or line breaks of a particle title'
   await assert.rejects(film({ACME: 'GO', GO: 'ok'}), (err) => err.message.includes('"GO"') && !err.message.includes('__fm_'));
 });
 
+test('pasted accents stay on their letters when sizing type and drawing sparks', async () => {
+  const particles = await page('launch-particles', {replace: {ACME: 'ÓŚ'.normalize('NFD')}});
+  assert.ok(particles.includes("text: 'ÓŚ', font: 'display', cap: 184, fit: 400"));
+  const sparks = await buildForRender(engine('mg-cel-boil'), root, {replace: {SPARK: 'GAŁĄŹ'.normalize('NFD')}});
+  try {
+    assert.ok(fs.readdirSync(sparks.dir, {recursive: true}).some((p) =>
+      p.endsWith('.js') && fs.readFileSync(path.join(sparks.dir, p), 'utf8').includes('GAŁĄŹ')));
+  } finally { fs.rmSync(sparks.dir, {recursive: true, force: true}); }
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
