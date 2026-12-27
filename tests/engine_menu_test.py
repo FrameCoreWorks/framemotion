@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1] / 'plugins/framemotion'
@@ -152,6 +153,19 @@ class EngineMenuTest(unittest.TestCase):
         for bad in ('30/0', '0', '1/2', '121', '29.97', 'nan'):
             result = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'song lyrics', '--fps', bad], capture_output=True)
             self.assertEqual(result.returncode, 2, bad)
+
+    def test_cast_only_recolours_on_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'draft.json'
+            args = ('cast', 'donut chart', 'large kinetic text', '--looks', '2', '--out', str(path))
+            plan = menu(*args)['plan']
+            self.assertEqual(plan, json.loads(path.read_text()))
+            self.assertNotIn('look', plan)
+            self.assertEqual(plan['blur'], 8)
+            shared = menu(*args, '--look', '#000000,#eeeeee,#ff0011,#2277bb')['plan']
+            self.assertEqual(shared, json.loads(path.read_text()))
+            self.assertEqual(shared.pop('look'), {'ground': '#000000', 'ink': '#eeeeee', 'accent': '#ff0011', 'second': '#2277bb'})
+            self.assertEqual(plan, shared)
 
     def test_cast_chooses_the_frame_rate_and_says_why(self):
         for beats, wanted in ((('ink spreads in water',), 30), (('a finger swipes the card',), 60), (('a hand-drawn map',), 30),

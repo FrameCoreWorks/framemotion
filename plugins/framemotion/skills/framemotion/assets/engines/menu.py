@@ -13,7 +13,7 @@ One task in, three engines out, each with its settings and a command that render
 One reel, several engines: a task for every beat in, a cast and a draft film plan out (references/mixing-engines.md):
 
   python3 menu.py cast "ink spreads in water" "bar chart of cups per day" "logo on the last beat" --format 9:16
-                       [--seconds 2.5,3,2] [--fps 60] [--motion fast] [--footage take.mp4] [--place instagram] [--looks 3] [--look "#f4efe6,#1b1a22,#e4482b"] [--have data] [--out plan.json]
+                       [--seconds 2.5,3,2] [--fps 60] [--motion fast] [--footage take.mp4] [--place instagram] [--looks 3] [--look "GROUND,INK,ACCENT"] [--have data] [--out plan.json]
 
 cast chooses the film's frame rate and says why: tell the user that sentence and the other option. --fps sets it instead.
 
@@ -293,7 +293,7 @@ def cmd_cast(argv):
     p.add_argument('--format', choices=sorted(FORMATS), default='9:16')
     p.add_argument('--seconds', default='2.5')
     p.add_argument('--looks', type=int, default=3)
-    p.add_argument('--look', default='')
+    p.add_argument('--look', default='', help='shared #rrggbb colours (ground,ink,accent[,second]). Omit to keep each scene’s colours')
     p.add_argument('--have', default='')
     sys.path.insert(0, str(HERE.parent / 'motion-sync'))
     sys.dont_write_bytecode = True
@@ -332,7 +332,9 @@ def cmd_cast(argv):
         scenes.append({'beat': beat, 'engine': e and e['id'], 'duration': length, 'params': {}})
         before = family(e) if e else before
     plan = {'schema': 'film-plan/1', 'fps': fps, 'fps_why': rate['why'], 'size': {'width': width, 'height': height},
-            'look': dict(zip(('ground', 'ink', 'accent', 'second'), colours or ('#f4efe6', '#1b1a22', '#e4482b'))), 'blur': 8, 'scenes': scenes}
+            'blur': 8, 'scenes': scenes}
+    if colours:
+        plan['look'] = dict(zip(('ground', 'ink', 'accent', 'second'), colours))
     if a.out:
         a.out.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if a.json:
@@ -353,6 +355,8 @@ def cmd_cast(argv):
         print(f'   note: {warning}')
     if 'clip' in a.have and not a.footage:
         print('   note: name the recording (--footage FILE), so that its own rate decides.')
+    if not colours:
+        print('Scenes keep their own colours. Check the cut sheet for continuity or give --look the film’s ground, ink and accent.')
     if a.out:
         print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node kit/compose.mjs {a.out} --sheet seams.png')
     print('The ranking reads words, not pictures: look at every scene on the sheet and swap what does not belong.')

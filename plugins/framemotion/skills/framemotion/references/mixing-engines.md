@@ -9,7 +9,7 @@ Ask it for every reel, before the storyboard is fixed: *would one beat be strong
 1. **A change of medium says something.** Quiet to loud, memory to today, inside to outside, idea to proof. Write the reason in a few words per change. No reason, no change.
 2. **One lead, one or two guests.** One engine or family owns most of the film; a guest comes for the beat only it can do, and may return. Three media in 15 s is a lot.
 3. **Something crosses every change.** The same dot, line, word, colour field or direction of travel is on both sides of the cut. The eye follows it and forgives the rest.
-4. **One look over everything.** One ground, one ink, one accent (a second accent at most), one grain, one light direction, one kind of edge. Grain and glow lie over the finished frame, never inside each scene.
+4. **Decide what colour carries.** Shrink the opening, turn and ending side by side as a [colour script](https://www.productiondesignerscollective.org/how-do-you-define-production-design-for-animation/). A cold room can warm up when a lamp opens. The power light, legend or brand mark should keep its meaning across the cut. Shared edges, light or grain can hold two palettes together.
 5. **Test the seams first.** Look at both sides of every cut before any scene is polished. A weak seam changes the choice of engines, and that is cheap only at the start.
 
 ## The route
@@ -19,11 +19,11 @@ Ask it for every reel, before the storyboard is fixed: *would one beat be strong
 
    ```bash
    python3 menu.py cast "a drop of ink falls into water" "listeners grow, one line graph" "a route on a city map" "the name, big letters" \
-     --format 9:16 --seconds 3,4,4,2.5 --look "#f4efe4,#1b1a22,#d7262b" --out plan.json
+     --format 9:16 --seconds 3,4,4,2.5 --out plan.json
    ```
 
    It gives an engine per beat with at most three media (`--looks`), prefers engines that take the film's colours and frame, marks where the medium changes, chooses the frame rate and says why (tell the user, [frame rate](frame-rate.md)) and writes a draft plan. It ranks words, not pictures: swap freely, and build a beat yourself when none fits ([own engine](own-engine.md)); a finished MP4 or picture of any origin (HyperFrames, Remotion, Blender) is a scene too: `"clip": "beat.mp4"` or `"image": "still.png"`.
-3. **Fill in** each scene's `params` (`menu.py show <id>`: words, values), its `start` inside the engine's own film, and the seams.
+3. **Fill in** each scene's `params` (words, values, colours from `menu.py show <id>`), its `start` and the seams. The draft preserves scene colours. For a shared grade add `--look "GROUND,INK,ACCENT"` to the cast command with the film's actual hex values. This also enables grain, vignette and halation. Without a look, set carrier colours in hex or they default to white. Check chart keys after any recolouring.
 4. **Sheet.** `node kit/compose.mjs plan.json --sheet seams.png` draws three moments of every scene and five of every cut, and prints a `Cohesion:` line for what still falls apart. Look at it, fix, repeat. This takes a minute or two; the film takes much longer.
 5. **Film.** `node kit/compose.mjs plan.json --out film.mp4`, then the usual frame review.
 
