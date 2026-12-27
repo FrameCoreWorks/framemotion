@@ -181,6 +181,11 @@ test('a request outside the engines folder fails the render unless the entry all
   assert.deepEqual(report.blocked, ['https://cdn.example.com/lib.js']);
 });
 
+test('a missing local picture requested on the last draw fails even in a single pass', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {'missing-last': `${drawRamp} if (t > 0.8) new Image().src = '/last-picture.png';`});
+  await assert.rejects(kit.renderFrames('missing-last', {root, frames: [0, 9], once: true}), /404 .*last-picture\.png/);
+});
+
 /** The first pixel of a PNG and its colour type (6 = RGBA), read without an image library. */
 function firstPixel(file) {
   const png = fs.readFileSync(file);

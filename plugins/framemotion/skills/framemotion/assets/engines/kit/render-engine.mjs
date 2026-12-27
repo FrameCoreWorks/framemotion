@@ -765,6 +765,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     // The browser reports requests in turn and a little later than the page makes them: one more request, for the
     // page itself, comes back only after those before it, so the last of them is not missed on a busy machine.
     await page.evaluate(() => fetch(location.href, {cache: 'no-store'}).then(() => {}, () => {}));
+    fail('after the last frame');
     report.blocked = [...blocked];
     const allowed = new Set(entry.allowed_blocked ?? []);
     const unexpected = report.blocked.filter((url) => !allowed.has(url));
