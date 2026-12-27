@@ -539,45 +539,55 @@ export const AVERAGE = `window.__fmAverage = (() => {
   const linear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const srgb = new Uint8ClampedArray(4096).map((_, i) => { const v = i / 4095; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
   const same = (a, b) => { const p = new Uint32Array(a.data.buffer), q = new Uint32Array(b.data.buffer); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false; return true; };
-  // look(i) resolves to a canvas or image showing moment i of n
-  return async (look, n) => {
-    const read = async (i) => {
-      const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
-      g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
-      return g.getImageData(0, 0, pic.width, pic.height);
-    };
-    const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
-    // Read in time order. Equal endpoints can hide a flash. Delay the accumulator until
-    // the first change so a whole hold costs only comparisons.
-    const first = await read(0);
-    let prev = first, jumps = 0, mid, sum;
+  const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
+  // Consume each picture as it arrives. Equal endpoints can hide a flash.
+  // Delay the accumulator until the first change so holds cost only comparisons.
+  window.__fmShutter = (n) => {
+    let i = 0, first, prev, mid, sum, jumps = 0;
     const add = (d) => { const px = d.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; sum[i] += linear[px[i]] * a; sum[i + 1] += linear[px[i + 1]] * a; sum[i + 2] += linear[px[i + 2]] * a; sum[i + 3] += a; } };
-    for (let i = 1; i < n; i++) {
-      const d = await read(i);
+    const push = (d) => {
+      if (!i) first = d;
       if (i === (n >> 1)) mid = d;
-      if (jumps < 2 && !same(prev, d)) jumps++;
+      if (i && jumps < 2 && prev !== d && !same(prev, d)) jumps++;
       if (jumps && !sum) {
         sum = new Float32Array(first.data.length);
         for (let j = 0; j < i; j++) add(first);
       }
       if (sum) add(d);
       prev = d;
+      i++;
+    };
+    const finish = () => {
+      if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
+      const done = new ImageData(first.width, first.height), px = done.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const a = sum[i + 3]; if (!a) continue;
+        for (let c = 0; c < 3; c++) px[i + c] = srgb[Math.round(Math.min(1, sum[i + c] / a) * 4095)];
+        px[i + 3] = Math.round((a / n) * 255);
+      }
+      return {picture: out(done), used: n};
+    };
+    return {push, finish};
+  };
+  // Canvas engines draw all moments without leaving the page.
+  return async (look, n) => {
+    const shutter = window.__fmShutter(n);
+    for (let i = 0; i < n; i++) {
+      const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+      g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
+      shutter.push(g.getImageData(0, 0, pic.width, pic.height));
     }
-    if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
-    const done = new ImageData(first.width, first.height), px = done.data;
-    for (let i = 0; i < px.length; i += 4) {
-      const a = sum[i + 3]; if (!a) continue;
-      for (let c = 0; c < 3; c++) px[i + c] = srgb[Math.round(Math.min(1, sum[i + c] / a) * 4095)];
-      px[i + 3] = Math.round((a / n) * 255);
-    }
-    return {picture: out(done), used: n};
+    return shutter.finish();
   };
 })();`;
 
-async function capture(page, frame, {png = false, times = null} = {}) {
-  const result = await page.evaluate(async ({f, png, times}) => {
+async function capture(page, frame, {png = false, times = null, sample} = {}) {
+  const result = await page.evaluate(async ({f, png, times, time}) => {
     const fm = window.__framemotion;
-    if (!fm.canvas && times) return null;
+    if (!fm.canvas && times) {
+      window.__fmExposure = window.__fmShutter(times.length);
+      return null;
+    }
     let used = 1, c;
     const e = fm.engine;
     window.__fmDrawn = false;
@@ -590,7 +600,8 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       }, times.length);
       c = average.picture; used = average.used;
     } else {
-      await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
+      if (time !== undefined) await fm.engine.seek(time);
+      else await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
       if (!fm.canvas) return null;
       c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
     }
@@ -605,7 +616,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, wipeCovered: window.__fmWipeCovered, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
-  }, {f: frame, png, times});
+  }, {f: frame, png, times, time: sample?.time});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
   const selector = await page.evaluate(() => window.__framemotion.element || 'body');
@@ -613,16 +624,21 @@ async function capture(page, frame, {png = false, times = null} = {}) {
   // The first screenshot and the first canvas the page makes for measuring change how Chromium
   // rasterises the page afterwards (anti-aliasing of SVG strokes, seen on the Hairline example),
   // so one throwaway screenshot and measurement come first and frame 0 repeats like every other.
-  const measure = (buffer) => page.evaluate(async (url) => {
+  const measure = (buffer, copies = 0) => page.evaluate(async ({url, copies}) => {
     const img = new Image(); img.src = url; await img.decode();
     const ctx = document.createElement('canvas').getContext('2d');
     const pic = window.__fmCompose(img, img.width, img.height);
     ctx.canvas.width = pic.width; ctx.canvas.height = pic.height; ctx.drawImage(pic, 0, 0);
-    const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
+    const data = ctx.getImageData(0, 0, pic.width, pic.height), px = data.data;
+    const drawn = (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px);
+    if (copies) {
+      for (let i = 0; i < copies; i++) window.__fmExposure.push(data);
+      return {drawn};
+    }
     let sum = 0, min = 255, max = 0, white = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), fitted: pic === img ? null : pic.toDataURL('image/png')};
-  }, `data:image/png;base64,${buffer.toString('base64')}`);
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn, fitted: pic === img ? null : pic.toDataURL('image/png')};
+  }, {url: `data:image/png;base64,${buffer.toString('base64')}`, copies});
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
   // A large element page (a 1080x1920 Stickman reel) can take longer than Playwright's default 30 s to settle on a
@@ -631,7 +647,10 @@ async function capture(page, frame, {png = false, times = null} = {}) {
   if (!warmed.has(page)) {
     warmed.add(page);
     await measure(await target.screenshot(shotOptions));
-    await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), frame);
+    await page.evaluate(({f, time}) => {
+      const {engine} = window.__framemotion;
+      return time === undefined ? engine.seekFrame(f) : engine.seek(time);
+    }, {f: frame, time: sample?.time});
   }
   // Chromium re-rasterises only the region that changed since the last paint, and the anti-aliasing of an SVG
   // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
@@ -656,6 +675,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     }));
   }), selector);
   const shot = await target.screenshot(shotOptions);
+  if (sample) return measure(shot, sample.copies);
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
   const {fitted, ...stats} = await measure(shot);
   return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
@@ -663,25 +683,20 @@ async function capture(page, frame, {png = false, times = null} = {}) {
 
 /** A blurred frame of a page without a canvas: a screenshot per moment, averaged in the page. */
 async function captureBlurredElement(page, frame, times, png) {
-  const shots = [];
-  // seekFrame takes a whole frame, so the page's clock is handed the exact moment for the length of one capture.
-  const at = async (t) => {
-    await page.evaluate((time) => { const fm = window.__framemotion; fm.whole ??= fm.engine; fm.engine = {...fm.whole, seekFrame: () => fm.whole.seek(time)}; }, t);
-    const shot = await capture(page, frame, {png: true});
-    await page.evaluate(() => { const fm = window.__framemotion; fm.engine = fm.whole; });
-    return shot;
-  };
-  const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
-  let drawn;
-  for (const [i, t] of times.entries()) {
-    if (i && t === times[i - 1]) { shots.push(shots.at(-1)); continue; }
-    const shot = await at(t);
-    shots.push(shot.png);
-    if (shot.drawn !== undefined) drawn = drawn || shot.drawn;
+  // The screenshot has already been decoded for fitting. Accumulate those
+  // pixels in the page instead of sending a batch of PNGs back for a second decode.
+  let drawn = false;
+  for (let i = 0; i < times.length;) {
+    const time = times[i];
+    let end = i + 1;
+    while (times[end] === time) end++;
+    const shot = await capture(page, frame, {sample: {time, copies: end - i}});
+    drawn ||= shot.drawn;
+    i = end;
   }
-  const averaged = await page.evaluate(async ({shots, load, png}) => {
-    const open = (0, eval)(load);
-    const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
+  const averaged = await page.evaluate((png) => {
+    const {picture, used} = window.__fmExposure.finish();
+    delete window.__fmExposure;
     const px = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height).data;
     const words = new Uint32Array(px.buffer);
     let h = 0x811c9dc5, sum = 0, min = 255, max = 0, white = 0;
@@ -691,7 +706,7 @@ async function captureBlurredElement(page, frame, times, png) {
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: window.__fmHasDetail(px), samples: used, png: png ? picture.toDataURL('image/png') : null};
-  }, {shots, load, png});
+  }, png);
   return {...averaged, drawn: averaged.drawn && drawn !== false};
 }
 

@@ -537,6 +537,29 @@ test('a very long source can be sampled even when all its frames cannot fit in o
   assert.deepEqual(sample.frames.map((f) => f.frame), [0, 4999999999]);
 });
 
+test('element blur decodes each picture once and keeps the weight of clamped moments', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const stripes = "g.fillStyle = '#234'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 4 + Math.round(t * 60), 64);";
+  const root = fixtureRoot(t, {direct: stripes, screen: 'window.seeks++; ' + stripes});
+  const file = path.join(root, 'screen', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('engine, canvas, ready', "engine, element: '#c', ready").replace('</script>', `
+    document.body.style.margin = 0;
+    window.seeks = 0;
+    let images = 0;
+    window.Image = class extends Image {
+      constructor() {
+        super();
+        if (++images > window.seeks) throw new Error('the shutter decoded a screenshot twice');
+      }
+    };
+  </script>`));
+  const render = async (id) => {
+    const report = await kit.renderFrames(id, {root, frames: [0, 4, 9], blur: 8, shutter: 1});
+    assert.ok(report.frames.every((f) => f.deterministic));
+    return report.frames.map(({hash, samples}) => [hash, samples]);
+  };
+  assert.deepEqual(await render('screen'), await render('direct'));
+});
+
 test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
   const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.clearRect(0, 0, 64, 64); g.fillRect(0, 0, t * 10, 1);`});
   let calls = 0;
