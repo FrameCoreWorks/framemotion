@@ -281,16 +281,26 @@ async function measure(list) {
 
 /** One picture of rows of frames with a line of text above each: what to look at before the whole film is drawn. */
 async function sheet(rows) {
-  const tall = O.height > O.width, H = tall ? 420 : 236, W = Math.round(H * O.width / O.height), pad = 10, line = 30;
+  // Chromium returns an empty data URL beyond 65535 px. A portrait
+  // sheet reaches that limit at 72 scenes, counting the rows of cuts.
+  const max = 65535, pad = 10, line = 30, columns = Math.max(...rows.map(r => r.files.length));
+  const across = Math.floor((max - pad) / columns) - pad;
+  const down = Math.floor((max - pad) / rows.length) - line - pad;
+  const H = Math.min(O.height > O.width ? 420 : 236, down, Math.floor(across * O.height / O.width));
+  const W = Math.max(1, Math.round(H * O.width / O.height));
+  const tooBig = 'The review sheet is too large. Review fewer scenes at a time.';
+  if (H < 1) throw new Error(tooBig);
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = pad + Math.max(...rows.map((r) => r.files.length)) * (W + pad); c.height = rows.length * (H + line + pad) + pad;
+  c.width = pad + columns * (W + pad); c.height = rows.length * (H + line + pad) + pad;
   g.fillStyle = '#202226'; g.fillRect(0, 0, c.width, c.height); g.font = '16px sans-serif'; g.fillStyle = '#e8e8ea'; g.imageSmoothingQuality = 'high';
   for (const [y, r] of rows.entries()) {
     const top = pad + y * (H + line + pad);
     g.fillText(r.label, pad, top + 19, c.width - 2 * pad);
     for (const [x, f] of r.files.entries()) g.drawImage(await open(f), pad + x * (W + pad), top + line, W, H);
   }
-  return c.toDataURL('image/png');
+  const png = c.toDataURL('image/png');
+  if (png === 'data:,') throw new Error(tooBig);
+  return png;
 }
 
 export const finish = {setup, draw, measure, sheet};

@@ -425,6 +425,34 @@ test('without a look the lens still dithers half tones at the requested frame', 
   } finally { await close(); }
 });
 
+test('a long portrait review keeps its last row and a short sheet keeps its size', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const sizes = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 16, height: 320, fps: 24, background: '#000000'});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 16; c.height = 320;
+      const row = color => {
+        g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+        return {label: 'test', files: [c.toDataURL()]};
+      };
+      const blue = row('blue'), red = row('red');
+      const check = async (count) => {
+        const img = new Image();
+        img.src = await finish.sheet([...Array(count - 1).fill(blue), red]);
+        await img.decode();
+        g.drawImage(img, 14, img.height - 22, 1, 1, 0, 0, 1, 1);
+        return [img.height, g.getImageData(0, 0, 1, 1).data[0]];
+      };
+      return [await check(3), await check(143)];
+    });
+    assert.deepEqual(sizes[0], [1390, 255]);
+    assert.ok(sizes[1][0] > 64000 && sizes[1][0] <= 65535);
+    assert.equal(sizes[1][1], 255);
+  } finally { await close(); }
+});
+
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));
