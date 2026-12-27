@@ -92,6 +92,31 @@ class EngineMenuTest(unittest.TestCase):
                 self.assertIn('"length": 6', e['command'])
                 self.assertEqual('"width": 1080, "height": 1920' in e['command'], by_id[e['id']]['size'] != {'width': 1080, 'height': 1920})
 
+    def test_pick_ranks_the_subject_without_the_delivery_details(self):
+        for plain, brief in (
+                ('app demo', 'It’s an 8-second app demo 9:16 at 60 fps 1080×1920'),
+                ('speaker name', "speaker's name 8.5 seconds 16:9"),
+                ('data chart of returns', 'Data chart of 100 returns, 5 s'),
+                ('company logo', 'Animate the company logo')):
+            with self.subTest(brief):
+                picked = menu('pick', brief)
+                self.assertEqual(picked['task'], brief)
+                self.assertTrue(picked['engines'])
+                self.assertEqual(picked['engines'], menu('pick', plain)['engines'])
+        beat = '8.5 seconds at 60 fps, 9:16'
+        self.assertEqual(menu('pick', beat)['engines'], [])
+        scene = menu('cast', beat)['plan']['scenes'][0]
+        self.assertEqual(scene['beat'], beat)
+        self.assertIsNone(scene['engine'])
+        # Even when none of the subject words match, the verb alone should not pick the Animate starter.
+        self.assertEqual(menu('pick', 'Animate the company emblem')['engines'], menu('pick', 'company emblem')['engines'])
+
+    def test_pick_keeps_style_terms_and_engine_names(self):
+        for label, hit in (('1960s spy titles', '1960'), ('2.5D city', '5d'), ('8-bit', '8'),
+                           ('128 BPM', '128'), ('PS1', 'ps1'), ('Animate starter', 'animate')):
+            with self.subTest(label):
+                self.assertIn(hit, menu('pick', label)['engines'][0]['why'])
+
     def test_resolved_menu_matches_the_runner(self):
         import runpy
         settings = runpy.run_path(str(ENGINES / 'menu.py'))['settings']

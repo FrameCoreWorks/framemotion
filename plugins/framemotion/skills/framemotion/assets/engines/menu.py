@@ -106,6 +106,15 @@ def look(e):
     return (b['tool'], b.get('style') or b.get('kind') or b.get('fx') or b.get('film') or '') if b else (e['id'],)
 
 
+def subject(task):
+    """Keep sample sizes, durations and counts out of the word match. Preserve years and terms like 8-bit and 2.5D."""
+    task = re.sub(r"(?<=\w)['’]s\b", '', task, flags=re.I)
+    task = re.sub(r'\b\d+(?:[.,]\d+)?(?:\s*[:x×]\s*\d+|[\s-]*(?:fps|ms|seconds?|secs?)|[\s-]+s)\b', ' ', task, flags=re.I)
+    task = re.sub(r'\b\d{1,3}\b(?![ -]?(?:bit|bpm)\b|\.\d+d\b)', ' ', task, flags=re.I)
+    # "Animate a logo" is a request. "Animate starter" names a particular engine.
+    return re.sub(r'\banimate\s+(?=(?:a|an|the|my|our|this|these)\b)', ' ', task, flags=re.I)
+
+
 def choose(task, fmt=None, have=(), n=3):
     """The engines that fit a task best: the style finder's word ranking, then what the user has and the format."""
     finder = HERE.parent / 'style-finder'
@@ -116,8 +125,11 @@ def choose(task, fmt=None, have=(), n=3):
     from style_finder import rank, tokens
     if not tokens(task):
         sys.exit('menu: describe the task in a few English words')
+    query = subject(task)
+    if not tokens(query):
+        return []
     out = []
-    for d in rank(task, 'fm'):
+    for d in rank(query, 'fm'):
         e, score, notes = d['item'], d['score'], []
         needs = [i for i in e['inputs'] if i in SUPPLIED]
         if have and set(have) & set(e['inputs']):
