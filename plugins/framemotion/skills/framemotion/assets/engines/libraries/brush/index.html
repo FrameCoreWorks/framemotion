@@ -8,8 +8,8 @@
 </head>
 <body>
 <script type="module">
-// p5.brush (MIT, Alejandro Campos Uribe), standalone build: no p5.js needed. Used unchanged from
-// node_modules; this page is ours. A drawing builds itself: strokes are revealed by a clip region
+// p5.brush (MIT, Alejandro Campos Uribe), standalone build: no p5.js needed. The page and
+// the dot shader correction below are ours. The drawing builds itself: strokes are revealed by a clip region
 // that grows along each stroke, then fills and hatching fade in. Every seek clears the paper and
 // draws the whole picture again from the same seed, so a stroke's grain never changes as it grows.
 // Settings (JSON in ?params): drawing, seed.
@@ -23,6 +23,15 @@ const {width = 540, height = 960, drawing = 'still-life', seed = 5} = params;
 const make = DRAWINGS[drawing];
 if (!make) throw new Error(`unknown drawing "${drawing}" (known: ${Object.keys(DRAWINGS).join(', ')})`);
 const canvas = brush.createCanvas(width, height, {pixelDensity: 1});
+// p5.brush 3.0.0 compiles dots.frag on the first stroke. At the moving
+// clip edge, discarding neighbours before fwidth leaves the derivative
+// undefined. Move the clip test after it, only on this canvas.
+const gl = canvas.getContext('webgl2'), source = gl.shaderSource.bind(gl);
+gl.shaderSource = (shader, text) => {
+  const fixed = text.replace(/(if\(u_clipEnabled\)\{[^{}]*discard;\})([^{}]*?fwidth\(f\);)/, '$2$1');
+  if (fixed !== text) delete gl.shaderSource;
+  source(shader, fixed);
+};
 brush.scaleBrushes(2.5 * Math.min(width, height) / 540);   // built-in brushes are sized for small sketches
 const duration = params.duration ?? 4;
 const plan = make({width, height});

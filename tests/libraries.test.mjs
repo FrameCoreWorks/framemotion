@@ -84,6 +84,7 @@ const CASES = [
   ['tsparticles', {preset: 'links'}, [30, 90, 30]],
   ['tsparticles', {preset: 'drift', options: {particles: {number: {value: 40}}}}, [30, 90, 30]],
   ['p5-brush', {}, [50, 119, 50]],
+  ['p5-brush', {width: 180, height: 320}, [1, 6, 1]],   // clip edge through a pencil dot
   ['p5-brush', {drawing: 'landscape'}, [60, 119, 60]],
   ['pixi-filter', {effect: 'godrays', picture: 'reanimate/data/earth-ne2-1280.jpg', title: 'Łódź'}, [10, 60, 10]],
   ['torph-text', {words: ['Źdźbło', 'Żółć'], font: 'Playfair Display', color: '#222222', background: '#ffffff'}, [20, 34, 20]],
@@ -94,7 +95,7 @@ const CASES = [
   ['quarks-3d-effects', {preset: 'fire', scale: 0.6, at: [0.2, -0.25], move: 'still', stage: false, background: 'transparent'}, [10, 60, 10]],
 ];
 for (const [id, params, frames] of CASES) {
-  test(`${id} ${JSON.stringify(params)} draws repeatable frames in any order`, {skip: skip || (id === 'p5-brush' && process.env.CI ? 'KNOWN-CI-ONLY (owner-approved 2026-11-18): differs on the GitHub runner, passes locally; fix tracked in its own PR. Runs everywhere else.' : false), timeout: 300000}, async () => {
+  test(`${id} ${JSON.stringify(params)} draws repeatable frames in any order`, {skip, timeout: 300000}, async () => {
     const report = await kit.renderFrames(id, {params, frames});
     assert.ok(report.frames.every((f) => f.deterministic), 'every frame repeats exactly');
     assert.ok(report.frames.every((f) => !f.flat), 'no frame is blank');
