@@ -189,7 +189,7 @@ From bang-motion's concept menu (MIT). Write three candidates, choose one from w
 | 8 | Living number | one big number changes; each change reveals context | the number stays, the world behind changes | milestones, performance |
 | 9 | One feature, fully shown | count the inputs the picture suggests, including stops that look like choices | [follow one swipe through release](engine-building.md#from-touch-to-result), hold the result | app demos |
 | 10 | Question answered in the world | a question written in the world, answered by a product action | the camera moves from question to answer | AI, search, support |
-| 11 | Rhythmic collage | 12–20 fragments of 0.3–0.8 s, a motif returning every four beats | cut on the beat, shape match cuts | music, lifestyle, events |
+| 11 | Rhythmic collage | let one motif follow the timing of a played part across fragments | cut on the beat or [carry the accents in the movement](engine-building.md#play-the-rhythm-in-the-lead) | music, lifestyle, events |
 | 12 | Logo as the stage | every scene happens inside the logo's geometry; at the end the camera pulls out | the camera enters the logo's openings | brands with a strong logo shape |
 | 13 | Object relay | one object travels through the service's stages to the receiver, 4–6 stages, no text but the brand on the object | each transition is carried by the object | e-commerce, delivery, marketplaces |
 | 14 | Brand system parade | logo, symbol, mascot, stickers, type and palette introduced as one family, 8–12 short beats, loops back to the logo | each beat born from the previous one; two full colour fields as chapter marks | launches, rebrands, agencies |

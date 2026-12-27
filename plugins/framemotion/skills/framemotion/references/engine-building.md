@@ -192,6 +192,27 @@ python3 <skill>/assets/motion-sound/footage.py contract film.mp4 --out sound.jso
   For a film carried by its sound, write the sound too: [your own sound](own-sound.md) takes the same contacts and speeds the picture uses, or lets the picture read the notes. Otherwise plan and mix as in [motion sound design](motion-sound-design.md). Sounds: whoosh, landing, click, release, tick, impact, boom, riser, shimmer. When the timing changes, the events change with it.
 - Picture that follows loudness (a pulsing light) reads numbers analysed beforehand, one per frame, passed as a setting. An engine never listens to live audio.
 
+### Play the rhythm in the lead
+
+If the main shape drifts evenly while tiny details keep the beat, try changing just its travel. Take a few accents from one audible part. Keep the same poses on those notes and borrow time from either side for a burst of speed. See [Su on speed and perceived timing](https://pubmed.ncbi.nlm.nih.gov/24632323/) and [Davis and Agrawala on visual rhythm](https://www.abedavis.com/files/papers/VisualRhythm_Davis18.pdf).
+
+```js
+import {flow} from '../kit/craft.mjs';
+
+export function phrase(end, accents, radius) {
+  const keys = [[-1, -1], [0, 0], [1, 1]];
+  for (const f of accents) {
+    const span = 2 * radius;
+    if (!(radius > 0 && f - span > keys.at(-1)[1] && f + span < end - 1))
+      throw new RangeError('Space accents farther apart or reduce the radius');
+    keys.push([f - radius, f - span], [f, f], [f + radius, f + span]);
+  }
+  return flow([...keys, [end - 1, end - 1], [end, end], [end + 1, end + 1]]);
+}
+```
+
+For five seconds at 60 fps set `const lead = phrase(300, [43, 109, 184], 5)`. Use `lead(frame) / 60` in the path and its shadow. Keep the song and background on real time. In the ten frames around each accent the path now covers twenty frames of its own time. Check the largest step at playback size. If it jerks, compare with the unaltered glide.
+
 ## Speed
 
 Measure cold setup, an early and a difficult late sequence, repeat checks, saving and final encoding on the delivery machine. Time the same frames with one worker and two workers, three times in alternating order. Compare pixels, memory and median elapsed time including setup. Keep one worker unless splitting wins within the memory budget. A six-second film at 30 fps costs 15 minutes of drawing at a steady five seconds per frame, before setup and encoding. Simulations may cost more at the end. For a working input test and fallback, see the [project proof](own-engine.md#worked-project-proof).

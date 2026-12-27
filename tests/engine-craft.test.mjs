@@ -269,6 +269,21 @@ test('flow carries the speed through a pose, keeps every key and never leaves th
   assert.equal(craft.flow([[1, 7]])(3), 7);
 });
 
+test('the phrase example retimes the travel while preserving the accents and the loop join', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function phrase('));
+  assert.ok(code);
+  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const {phrase} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
+  const hits = [43, 109, 184], lead = phrase(300, hits, 5);
+  for (const f of [0, 1, ...hits, 299, 300]) near(lead(f), f);
+  for (const f of hits) near(lead(f + 5) - lead(f - 5), 20);
+  for (let f = 300; f > 0; f -= 0.25) assert.ok(lead(f) > lead(f - 0.25));
+  for (const frames of [[8], [285, 292], [100, 90], [24, 44]]) {
+    assert.throws(() => phrase(300, frames, 5), RangeError);
+  }
+});
+
 test('alive stays small, depends on the time only and reaches the next link later', () => {
   for (let t = 0; t < 20; t += 0.05) assert.ok(Math.abs(craft.alive(t, {seed: 3})) <= 1);
   assert.equal(craft.alive(4.2, {seed: 3}), craft.alive(4.2, {seed: 3}));
