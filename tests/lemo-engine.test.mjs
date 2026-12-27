@@ -14,6 +14,18 @@ try { await kit.loadPlaywright(); } catch { playwright = false; }
 const browserSkip = playwright ? false : 'engines: Playwright is not installed';
 const base = entries.find((e) => e.id === 'lemo-art-deco');
 
+test('only Lemo styles that actually read scene offer it as a setting', () => {
+  const styles = kit.registry().engines.filter((e) => e.build?.tool === 'lemo');
+  const accepts = (id, scene) => kit.validateParams(styles.find((e) => e.id === id), {scene});
+  assert.deepEqual(styles.filter((e) => e.params.scene).map((e) => e.id).sort(),
+    ['lemo-art-deco', 'lemo-hologram-hud', 'lemo-whiteboard']);
+  accepts('lemo-art-deco', 'frames.frameLobby');
+  accepts('lemo-hologram-hud', 'star');
+  accepts('lemo-whiteboard', 'test');
+  assert.throws(() => accepts('lemo-whiteboard', 'frames.frameLobby'), /test/);
+  assert.throws(() => accepts('lemo-swiss-motion', 'frames.frameLobby'), /no setting "scene"/);
+});
+
 test('an unknown or malformed style stops the build', async () => {
   for (const style of ['no-such-style', '../art-deco', 'Art-Deco', '']) {
     await assert.rejects(BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES), /unknown Lemo style/);

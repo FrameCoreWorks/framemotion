@@ -359,11 +359,6 @@
         "path": true,
         "about": "your own film.js for this style"
       },
-      "scene": {
-        "type": "string",
-        "default": "",
-        "about": "one scene of the style's demo, file.fn"
-      },
       "replace": {
         "type": "object",
         "default": {},
@@ -3988,6 +3983,11 @@
         "#5a4420"
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "about": "a scene function in the demo, for example frames.frameLobby"
+        },
         "signature": {
           "type": "string",
           "default": "",
@@ -4425,6 +4425,12 @@
         "Seventeen point four kilos. Ready when you are."
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "enum": ["", "star"],
+          "about": "the star demonstration"
+        },
         "signature": {
           "type": "string",
           "default": "",
@@ -5449,6 +5455,12 @@
         "#2e3239"
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "enum": ["", "test"],
+          "about": "the pen and eraser test"
+        },
         "signature": {
           "type": "string",
           "default": "",
