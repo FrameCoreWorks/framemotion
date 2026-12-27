@@ -514,6 +514,16 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     if (!params.film && style === 'motion-launch-videos') {
       const changed = Object.entries(swaps.replace).filter(([key, value]) => key !== value).map(([, value]) => value);
       if (changed.length) {
+        // Keep the beat, but use a shorter subdivision if the last
+        // letter of the closing card would still be moving at the cut.
+        const beat = "const st = noteSec(e.stagger != null ? e.stagger : 16), spr = e.spring || 'LAND';";
+        if (html.split(beat).length !== 2) throw new Error(`${entry.id}: cannot locate the letter timing`);
+        html = html.replace(beat, () => `let st = noteSec(e.stagger != null ? e.stagger : 16), spr = e.spring || 'LAND';
+        if (Sc.wrap && Ln.slots > 1) {
+          const fall = Math.max(settle(SP[spr]), settle(SP.FADE), settle(SP.FOCUS));
+          const room = DUR - 2 / FPS - e.at - fall;
+          while (room > 0 && st * (Ln.slots - 1) > room) st *= 0.5;
+        }`);
         const line = 'const Ln = layoutLine(ls);';
         if (html.split(line).length !== 2) throw new Error(`${entry.id}: cannot locate the type layout`);
         html = html.replace(line, () => `let Ln = layoutLine(ls);

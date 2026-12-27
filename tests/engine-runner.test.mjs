@@ -354,6 +354,13 @@ test('the launch card fits pasted names using the actual gaps between letters', 
   }
 });
 
+test('a longer launch name settles before the last frame of the loop', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 320, height: 180, light: 0, replace: {ACME: 'THE MORNING AFTER'}};
+  const r = await kit.renderFrames('launch-type', {frames: [0, 479], params, once: true});
+  assert.deepEqual(r.critique.filter(c => c.status === 'FAIL'), []);
+  assert.equal(r.frames[0].hash, r.frames[1].hash);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
