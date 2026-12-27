@@ -50,6 +50,42 @@ test('skipping zero-weight light terms matches evaluating all of them on the sam
   assert.deepEqual(matches, [true, true, true]);
 });
 
+test('cover lights the visible window and keeps the full-frame filtering at its edges', {skip}, async (t) => {
+  const {chromium} = await kit.loadPlaywright();
+  const browser = await chromium.launch({args: kit.BROWSER_ARGS});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.evaluate(kit.COMPOSE + LIGHT);
+  const results = await page.evaluate(() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const boxes = [], proto = WebGL2RenderingContext.prototype, draw = proto.drawArrays;
+    proto.drawArrays = function (...args) {
+      if (this.isEnabled(this.SCISSOR_TEST)) boxes.push([...this.getParameter(this.SCISSOR_BOX)]);
+      return draw.apply(this, args);
+    };
+    const matches = [];
+    for (const [w, h, width, height, x, y] of [[241, 95, 39, 85, 1, 0], [85, 243, 103, 34, 0, 0.23]]) {
+      c.width = w; c.height = h;
+      g.fillStyle = '#281433'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff4c0';
+      for (let i = 0; i < w + h; i += 9) { g.fillRect(i, 0, 3, h); g.fillRect(0, i, w, 4); }
+      const fit = {width, height, fit: 'cover', x, y};
+      window.__fmLightAmount = 1;
+      window.__fmFit = fit;
+      const crop = window.__fmCompose(c, w, h).toDataURL();
+      window.__fmFit = null;
+      const whole = window.__fmCompose(c, w, h);
+      window.__fmFit = fit;
+      window.__fmLightAmount = 0;
+      matches.push(crop === window.__fmCompose(whole, w, h).toDataURL());
+    }
+    return {boxes, matches};
+  });
+  assert.deepEqual(results.matches, [true, true]);
+  assert.equal(results.boxes.length, 2);
+  assert.ok(results.boxes[0][2] < 120 && results.boxes[1][3] < 120);
+});
+
 test('a lit frame repeats, whatever was drawn before it, and 0 turns the light off', {skip, timeout: 600000}, async () => {
   const seen = new Map();
   for (const frames of [[300, 60], [60, 300]]) {

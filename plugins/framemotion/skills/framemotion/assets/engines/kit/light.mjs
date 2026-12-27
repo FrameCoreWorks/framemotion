@@ -97,7 +97,20 @@ export const LIGHT = `window.__fmLight = (() => {
     gl.generateMipmap(gl.TEXTURE_2D);
     const m = window.__fmMoment ?? {phase: 0, frame: 0};
     gl.uniform2f(at.size, w, h); gl.uniform1f(at.phase, m.phase); gl.uniform1f(at.amount, window.__fmLightAmount); gl.uniform1f(at.seed, m.frame % 977 + 1);
+    // Cover clips the finished light to a window. Keep the complete input
+    // and mip chain for all the soft taps, but shade only what will be seen.
+    const f = window.__fmFit;
+    if (f?.fit === 'cover') {
+      const scale = Math.max(f.width / w, f.height / h);
+      const fw = f.width / scale, fh = f.height / scale;
+      // Keep a border for drawImage's high quality reconstruction filter.
+      const pad = Math.ceil(8 / Math.min(1, scale));
+      const left = (w - fw) * f.x, bottom = (h - fh) * (1 - f.y);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(left) - pad, Math.floor(bottom) - pad, Math.ceil(fw) + 2 * pad + 1, Math.ceil(fh) + 2 * pad + 1);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (f?.fit === 'cover') gl.disable(gl.SCISSOR_TEST);
     return canvas;
   };
 })();`;
