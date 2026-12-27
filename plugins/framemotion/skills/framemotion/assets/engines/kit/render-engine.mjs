@@ -587,7 +587,7 @@ export const AVERAGE = `window.__fmAverage = (() => {
   };
 })();`;
 
-async function capture(page, frame, {png = false, times = null, sample} = {}) {
+async function capture(page, frame, {png = false, times = null, sample, repeat = false} = {}) {
   const result = await page.evaluate(async ({f, png, times, time}) => {
     const fm = window.__framemotion;
     if (!fm.canvas && times) {
@@ -607,7 +607,7 @@ async function capture(page, frame, {png = false, times = null, sample} = {}) {
     } else {
       if (time !== undefined) await fm.engine.seek(time);
       else await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
-      if (!fm.canvas) return null;
+      if (!fm.canvas) return {selector: fm.element || 'body', raw: !window.__fmFit && !window.__fmLightAmount};
       c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
     }
     const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
@@ -622,9 +622,9 @@ async function capture(page, frame, {png = false, times = null, sample} = {}) {
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, wipeCovered: window.__fmWipeCovered, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
   }, {f: frame, png, times, time: sample?.time});
-  if (result) return result;
+  if (result?.hash) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
-  const selector = await page.evaluate(() => window.__framemotion.element || 'body');
+  const {selector, raw} = result;
   const target = page.locator(selector).first();
   // The first screenshot and the first canvas the page makes for measuring change how Chromium
   // rasterises the page afterwards (anti-aliasing of SVG strokes, seen on the Hairline example),
@@ -681,6 +681,9 @@ async function capture(page, frame, {png = false, times = null, sample} = {}) {
   }), selector);
   const shot = await target.screenshot(shotOptions);
   if (sample) return measure(shot, sample.copies);
+  // The repeat checks the same PNG hash. Only fitted or lit screenshots
+  // have more drawing to do. A native one needs no second trip to the page.
+  if (repeat && raw) return {hash: shot.toString('base64')};
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
   const {fitted, ...stats} = await measure(shot);
   return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
@@ -832,7 +835,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
       for (const {at, via} of repeatPlan(list, info.totalFrames)) {
         const {frame} = report.frames[at];
         if (via !== undefined) await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), via);
-        const again = await capture(page, frame, {times: moments(frame)});
+        const again = await capture(page, frame, {times: moments(frame), repeat: true});
         fail(`at frame ${frame} (repeat)`);
         if (again.broken) report.frames[at].broken = Math.max(report.frames[at].broken ?? 0, again.broken);
         report.frames[at].deterministic = hashOf(again.hash) === report.frames[at].hash;

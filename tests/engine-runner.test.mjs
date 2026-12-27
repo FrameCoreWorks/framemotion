@@ -657,6 +657,25 @@ test('a very long source can be sampled even when all its frames cannot fit in o
   assert.deepEqual(sample.frames.map((f) => f.frame), [0, 4999999999]);
 });
 
+test('the native screenshot repeat catches drift without decoding the same PNG back into the page', {skip: browserSkip}, async (t) => {
+  const root = fixtureRoot(t, {poster: drawRamp + "if (++window.count > 4) { g.fillStyle = '#f00'; g.fillRect(0, 0, 8, 8); }"});
+  const file = path.join(root, 'poster', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('engine, canvas, ready', "engine, element: '#c', ready").replace('</script>', `
+    document.body.style.margin = 0;
+    window.count = 0;
+    let images = 0;
+    window.Image = class extends Image {
+      constructor() {
+        super();
+        if (++images > 4) throw new Error('more than the warmup and three measurements');
+      }
+    };
+  </script>`));
+  const r = await kit.renderFrames('poster', {root, frames: [0, 3, 9]});
+  assert.deepEqual(r.frames.map(f => f.deterministic), [false, false, false]);
+  assert.ok(r.frames.every(f => !f.flat));
+});
+
 test('element blur decodes each picture once and keeps the weight of clamped moments', {skip: browserSkip, timeout: 120000}, async (t) => {
   const stripes = "g.fillStyle = '#234'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 4 + Math.round(t * 60), 64);";
   const root = fixtureRoot(t, {direct: stripes, screen: 'window.seeks++; ' + stripes});
