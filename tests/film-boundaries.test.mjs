@@ -39,6 +39,16 @@ test('a scene or transition that vanishes on the frame grid fails before drawing
   }
 });
 
+test('catch a duration too long for a full sequence while allowing sparse sheets and real long films', () => {
+  const long = plan(30, [shot(5e8)]);
+  assert.match(validatePlan(long).join(), /scene 1.*15000000000 frames/);
+  assert.deepEqual(validatePlan(long, undefined, {sheet: true}), []);
+  assert.throws(() => frameMap(shot(5e8), 30, 25, 1500), /15000000000 frames/);
+  const mix = plan(30, [{image: 'first.png', duration: 5e7}, {image: 'last.png', duration: 5e7}]);
+  assert.match(validatePlan(mix).join(), /finished film.*3000000000 frames/);
+  assert.deepEqual(validatePlan(plan(30, [shot(3600)])), []);
+});
+
 test('successive transitions can touch without asking for three scenes at once', () => {
   for (const type of ['fade', 'iris']) {
     const fade = (duration) => shot(1, {type, duration});

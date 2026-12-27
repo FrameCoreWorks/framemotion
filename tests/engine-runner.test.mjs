@@ -524,6 +524,19 @@ test('a gesture film file supplies its own frame rate including a half-frame tai
   assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[0, true], [62, true]]);
 });
 
+test('a very long source can be sampled even when all its frames cannot fit in one list', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {long: drawRamp});
+  const file = path.join(root, 'long', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('duration: 1,', 'duration: 500000000,'));
+  const reg = path.join(root, 'engines.json');
+  const data = JSON.parse(fs.readFileSync(reg, 'utf8'));
+  data.engines[0].duration = 'page';
+  fs.writeFileSync(reg, JSON.stringify(data));
+  await assert.rejects(kit.renderFrames('long', {root, frames: 'all'}), /5000000000 frames.*frame numbers/);
+  const sample = await kit.renderFrames('long', {root, frames: [0, 4999999999]});
+  assert.deepEqual(sample.frames.map((f) => f.frame), [0, 4999999999]);
+});
+
 test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
   const root = fixtureRoot(t, {'late-start': `if (!t) throw new Error('unwanted probe'); g.clearRect(0, 0, 64, 64); g.fillRect(0, 0, t * 10, 1);`});
   let calls = 0;

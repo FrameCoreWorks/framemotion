@@ -51,7 +51,7 @@ function numericFps(value) {
 }
 
 /** Problems with a plan, as plain sentences; an empty list means it can be rendered. */
-export function validatePlan(plan, reg = registry()) {
+export function validatePlan(plan, reg = registry(), {sheet = false} = {}) {
   const errors = [];
   const ids = new Map(reg.engines.map((e) => [e.id, e]));
   if (plan?.schema !== SCHEMA) errors.push(`schema must be "${SCHEMA}"`);
@@ -112,9 +112,11 @@ export function validatePlan(plan, reg = registry()) {
   if (isMixed(plan) && inputs.some((s) => TRANSITIONS.includes(s?.transition_in?.type))) errors.push(`a film with a look, layers, carriers, blur or a seam uses the seams ${Object.keys(SEAMS).join(', ')} or straight cuts`);
   if (plan?.audio !== undefined && (typeof plan.audio?.file !== 'string' || !plan.audio.file.trim())) errors.push('audio.file must name a sound file');
   if (!errors.length) {
-    const {scenes} = timeline(plan);
+    const {scenes, total} = timeline(plan);
     scenes.forEach(({frames, seam, layers}, i) => {
       if (!Number.isSafeInteger(frames) || frames < 1) errors.push(`scene ${i + 1}: duration must cover at least one frame`);
+      // FFmpeg numbers pictures and counts a padded hold with signed integers.
+      if (!sheet && frames > 0x7fffffff) errors.push(`scene ${i + 1}: ${frames} frames are too many for one sequence. Check the duration in seconds or split the scene.`);
       layers?.forEach(({from, to}, n) => {
         if (from >= Math.min(to, frames)) errors.push(`scene ${i + 1}, layer ${n + 1}: from and to must cover at least one frame of the scene`);
       });
@@ -126,6 +128,9 @@ export function validatePlan(plan, reg = registry()) {
         errors.push(`scene ${i + 1}: transitions overlap on the frame grid`);
       }
     });
+    if (!sheet && !errors.length && total > 0x7fffffff && isMixed(plan)) {
+      errors.push(`The finished film has ${total} frames. Split it into shorter sequences.`);
+    }
   }
   return errors;
 }
@@ -138,9 +143,10 @@ const sourceIndex = (start, k, filmFps, engineFps, count) =>
 /** Engine frame shown at each film frame of a scene (nearest frame, held at the end). */
 export function frameMap(scene, filmFps, engineFps, engineFrames) {
   filmFps = numericFps(filmFps);
-  const n = nearest(scene.duration * filmFps);
+  const n = scene.frames ?? nearest(scene.duration * filmFps);
+  if (n > 0xffffffff) throw new RangeError(`${n} frames cannot fit in one frame map. Check the duration in seconds.`);
   const start = scene.start ?? 0;
-  return Array.from({length: scene.frames ?? n}, (_, k) => sourceIndex(start, k, filmFps, engineFps, engineFrames));
+  return Array.from({length: n}, (_, k) => sourceIndex(start, k, filmFps, engineFps, engineFrames));
 }
 
 // RGB to BT.709, tagged as such: FFmpeg would use BT.601 and players would show other colours in HD.
@@ -511,7 +517,7 @@ function clipInfo(file) {
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */
 export async function compose(plan, {out, work = null, gpu = false, root = ENGINES_ROOT, planDir = process.cwd(), sheet = null, once = false, allowFlat = false, allowCritique = false} = {}) {
   const reg = registry(root);
-  const errors = validatePlan(plan, reg);
+  const errors = validatePlan(plan, reg, {sheet});
   if (errors.length) throw new Error(`The film plan is not valid:\n- ${errors.join('\n- ')}`);
   const checks = {once, allowFlat, allowCritique};
   // A previous run can be longer. Numbered clips, probes and mixed frames must start empty.
@@ -588,7 +594,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const opt = (k) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : undefined; };
   if (!planPath || !(opt('out') || opt('sheet'))) { console.error('Usage: node kit/compose.mjs plan.json --out film.mp4 | --sheet seams.png [--work DIR] [--gpu]'); process.exit(2); }
   const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
-  const errors = validatePlan(plan);
+  const errors = validatePlan(plan, undefined, {sheet: opt('sheet')});
   if (errors.length) { console.error(`The film plan is not valid:\n- ${errors.join('\n- ')}`); process.exit(3); }
   const report = await compose(plan, {out: opt('out'), work: opt('work'), sheet: opt('sheet'), gpu: args.includes('--gpu'),
     once: args.includes('--once'), allowFlat: args.includes('--allow-flat'), allowCritique: args.includes('--allow-critique'),

@@ -764,6 +764,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     // A composer chooses source frames from the page's own clock. This saves a separate
     // build, launch and frame-zero capture, including for sources with a page-defined duration.
     if (typeof frames === 'function') frames = frames({...info});
+    if (frames === 'all' && info.totalFrames > 0xffffffff) {
+      throw new RangeError(`${entry.id}: ${info.totalFrames} frames cannot fit in one list. Check the duration in seconds or give individual frame numbers.`);
+    }
     const list = frames === 'all' ? Array.from({length: info.totalFrames}, (_, i) => i)
       : frames ?? [...new Set([0, Math.floor(info.totalFrames / 2), info.totalFrames - 1])];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
