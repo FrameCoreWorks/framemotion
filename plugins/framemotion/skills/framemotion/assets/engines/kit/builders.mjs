@@ -527,12 +527,37 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
         const line = 'const Ln = layoutLine(ls);';
         if (html.split(line).length !== 2) throw new Error(`${entry.id}: cannot locate the type layout`);
         html = html.replace(line, () => `let Ln = layoutLine(ls);
-      if (ls.fit && ${JSON.stringify(changed).replace(/</g, '\\u003c')}.includes(ls.text)) {
-        for (let pass = 0; pass < 2; pass++) {
+      const edited = ${JSON.stringify(changed).replace(/</g, '\\u003c')};
+      if (ls.fit && edited.includes(ls.text)) {
+        // These cards read from top to bottom. Leave the previous line
+        // and the rule in place, and allow the next edit to fit in turn.
+        const next = spec.lines[li + 1], rule = spec.rules?.[0];
+        const top = Math.max(MARGIN - 1, (Sc.lines.at(-1)?.bottom ?? 0) + 1, ls.clipBelow ? gridY(ls.clipBelow) + 1 : 0);
+        let bottom = H - MARGIN + 1;
+        if (!li && rule) bottom = gridY(rule.y) - 1;
+        else if (next?.text.trim()) {
+          const below = layoutLine(next);
+          bottom = below.top - 1;
+          // Split the available height when both lines need fitting.
+          if (edited.includes(next.text)) bottom = Math.max(bottom, (top + below.baseline) / 2);
+        } else if (spec.crumbs?.length) {
+          const credit = spec.crumbs[0];
+          bottom = Math.min(bottom, gridY(credit.baseline, credit.pin) - MONO.cap - 1);
+        }
+        for (let pass = 0; pass < 4; pass++) {
           const close = pairGaps({...Ln, spec: ls}).filter(p => p.fix != null);
           const wide = Ln.inkR > W - MARGIN + 1 || Ln.inkL < MARGIN - 1;
-          if (!close.length && !wide) break;
-          if (wide) ls.fit = (Math.min(MEASURE, Ln.inkR - Ln.inkL) - 8) / FS;
+          const tall = Ln.top < top || Ln.bottom > bottom;
+          if (!close.length && !wide && !tall) break;
+          // Allow two grid units between lines. Lift a descender on the
+          // grid before shrinking a word that already fits in the space.
+          const scale = tall ? Math.min(1, (bottom - top - 4 * UNIT) / Math.max(1, Ln.bottom - Ln.top),
+            (Ln.baseline - top - 2 * UNIT) / Math.max(1, Ln.baseline - Ln.top)) : 1;
+          if (Ln.bottom > bottom) {
+            const lift = Ln.baseline + (Ln.bottom - Ln.baseline) * scale - bottom + 2 * UNIT;
+            ls.baseline -= Math.max(0, Math.ceil(lift / UNIT)) * UNIT;
+          }
+          if (wide || scale < 1) ls.fit = (Math.min(MEASURE, Ln.inkR - Ln.inkL) * scale - UNIT) / FS;
           ls.pairs = {...ls.pairs, ...Object.fromEntries(close.map(p => [p.pair, p.fix]))};
           Ln = layoutLine(ls);
         }

@@ -368,6 +368,20 @@ test('a fitted launch title leaves room for hinted glyphs', {skip: browserSkip, 
   assert.ok(!r.frames[0].flat);
 });
 
+test('short launch edits leave room for accents, the next line and the credit', {skip: browserSkip, timeout: 120000}, async () => {
+  for (const [id, width, height, frame, replace] of [
+    ['launch-type-pl', 224, 224, 339, {GOTOWE: 'JUŻ', 'DZIŚ.': 'TU.'}],
+    ['launch-type', 224, 224, 340, {READY: 'PĄK'}],
+    ['launch-type', 320, 180, 235, {'MORNING.': 'Hej'}],
+    ['launch-type', 180, 320, 340, {READY: 'g', 'TODAY.': 'y'}],
+  ]) {
+    const params = {width, height, light: 0, replace};
+    const r = await kit.renderFrames(id, {frames: [frame], params, once: true});
+    assert.deepEqual(r.critique.filter(c => c.status === 'FAIL' || /^cramped: (READY|MORNING) /.test(c.name)), [], JSON.stringify(replace));
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
