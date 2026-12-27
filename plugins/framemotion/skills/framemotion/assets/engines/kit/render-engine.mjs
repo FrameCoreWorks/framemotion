@@ -149,6 +149,11 @@ export function resolveInside(root, urlPath) {
  */
 export function validateParams(entry, params) {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) throw new TypeError('params must be a JSON object.');
+  // Torph lays out and moves individual letters. Compose combining marks
+  // before counting the word and before the page separates its letters.
+  if (entry.id === 'torph-text' && Array.isArray(params.words)) {
+    params = {...params, words: params.words.map((word) => typeof word === 'string' ? word.normalize('NFC') : word)};
+  }
   for (const key of ['width', 'height']) {
     if (key in params && !(Number.isInteger(params[key]) && params[key] >= 16 && params[key] <= 8192)) {
       throw new RangeError(`${key} must be an integer in [16, 8192].`);
@@ -310,8 +315,7 @@ export async function drawingContext(options, browsers, args = BROWSER_ARGS) {
 
 export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT, browsers} = {}) {
   const resolved = resolveWay(registry(root).engines, id, given);
-  const params = resolved.params;
-  validateParams(resolved.entry, params);
+  const params = validateParams(resolved.entry, resolved.params);
   const entry = resolveStyle(resolved.entry, params, root);
   // A setting marked "file" names a file of the user's: the page gets an address that serves that one file.
   const named = Object.entries(entry.params ?? {}).filter(([key, spec]) => spec.file && params[key]);

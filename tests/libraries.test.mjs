@@ -200,6 +200,22 @@ test('css-doodle and torph keep their own CSS animations where seek put them', {
   assert.ok(entries.every((e) => e.css_animations === 'seeked'));
 });
 
+test('Torph keeps Polish accents on the same letter at rest and through a change', {skip, timeout: 120000}, async () => {
+  const original = ['Żółć', 'Gęślą', 'Źdźbło'];
+  const words = Object.freeze(original.map((w) => w.normalize('NFD')));
+  for (const style of ['liquid', 'letters']) {
+    const draw = async (text) => {
+      const params = {width: 321, height: 181, style, words: text, font: 'Fredoka', finish: 'flat'};
+      const report = await kit.renderFrames('torph-text', {params, frames: [0, 34, 61, 89], once: true});
+      return report.frames.map((f) => f.hash);
+    };
+    assert.deepEqual(await draw(words), await draw(original));
+  }
+  const sixty = 'ę'.repeat(60).normalize('NFD');
+  assert.doesNotThrow(() => kit.validateParams(entry('torph-text'), {words: [sixty]}));
+  assert.throws(() => kit.validateParams(entry('torph-text'), {words: [sixty + 'a']}), /60 characters/);
+});
+
 test('torph-text takes a font file of the user\'s, served by its own address, and names a missing one', {skip, timeout: 120000}, async () => {
   const font_file = fileURLToPath(new URL('../fonts/fraunces/Fraunces-Black.ttf', ENGINES));
   const draw = (params) => kit.renderFrames('torph-text', {frames: [5], once: true, params: {words: ['Żółć', 'Świt'], ...params}});
