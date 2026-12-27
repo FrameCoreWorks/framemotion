@@ -30,7 +30,7 @@ const params = readParams();
 const {width = 540, height = 960, words = ['Idea', 'Sketch', 'Motion', 'Film'], hold = 1, morph = 0.6, style = 'liquid',
   font = 'Inter', color = '#f8fafc', background = '#0d0f14', finish = 'metal', font_file = ''} = params;
 const face = font_file ? 'Your font' : font;
-if (!Array.isArray(words) || words.length < 1 || !words.every((w) => typeof w === 'string' && w.length > 0)) {
+if (!Array.isArray(words) || words.length < 1 || !words.every((w) => typeof w === 'string' && w.trim().length > 0)) {
   throw new TypeError('words must be a list of non-empty texts');
 }
 if (!(morph > 0 && morph <= hold)) throw new RangeError(`morph (${morph} s) must be more than 0 and at most hold (${hold} s): a change must end before the next begins`);
@@ -40,6 +40,7 @@ const ruler = document.createElement('canvas').getContext('2d');
 ruler.font = `${weight} 100px "${face}"`;
 const widest = Math.max(...words.map((w) => ruler.measureText(w).width - 3 * w.length));
 const size = params.size || Math.round(Math.min(width * 0.24, height * 0.3, (width * 0.8 * 100) / widest));
+if (size < 1) throw new RangeError('Torph needs a shorter word or a wider frame to fit a 1 px font');
 const stage = document.getElementById('stage');
 Object.assign(stage.style, {width: `${width}px`, height: `${height}px`});
 for (const [name, value] of Object.entries({'--size': `${size}px`, '--weight': weight, '--face': `"${face}"`, '--ink': color, '--paper': background})) stage.style.setProperty(name, value);

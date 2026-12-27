@@ -216,6 +216,12 @@ test('Torph keeps Polish accents on the same letter at rest and through a change
   assert.throws(() => kit.validateParams(entry('torph-text'), {words: [sixty + 'a']}), /60 characters/);
 });
 
+test('Torph names a blank cue and a word too wide to draw at a 1 px font size', {skip, timeout: 120000}, async () => {
+  const draw = (words, width) => kit.renderFrames('torph-text', {params: {words, width, height: 190}, frames: [0], once: true});
+  await assert.rejects(draw(['Żółć', '  ', 'End'], 321), /non-empty/);
+  await assert.rejects(draw(['W'.repeat(60), 'End'], 17), /shorter word|wider frame/);
+});
+
 test('torph-text takes a font file of the user\'s, served by its own address, and names a missing one', {skip, timeout: 120000}, async () => {
   const font_file = fileURLToPath(new URL('../fonts/fraunces/Fraunces-Black.ttf', ENGINES));
   const draw = (params) => kit.renderFrames('torph-text', {frames: [5], once: true, params: {words: ['Żółć', 'Świt'], ...params}});
