@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 import {BUILDERS} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/builders.mjs';
@@ -34,6 +35,23 @@ test('the build stops on an unknown film or a wrong size, and the page loads not
     assert.ok(fs.existsSync(path.join(built.dir, 'film/sfx.json')));
     assert.ok(!fs.existsSync(path.join(built.dir, 'kit/eye.jpg')));
   } finally { fs.rmSync(built.dir, {recursive: true, force: true}); }
+});
+
+test('collage names a broken picture or face instead of exporting a substitute', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'collage-assets-'));
+  t.after(() => fs.rmSync(folder, {recursive: true, force: true}));
+  const draw = (content) => {
+    fs.writeFileSync(path.join(folder, 'index.html'), `<!doctype html><html><body>
+      <div style="font:60px Display">Title</div>${content}
+      <script>window.__timelines = {main: {duration: () => 1, seek() {}, pause() {}}};</script>
+    </body></html>`);
+    return kit.renderFrames('collage', {params: {folder}, frames: [0], once: true});
+  };
+  fs.writeFileSync(path.join(folder, 'title.woff2'), 'broken');
+  fs.writeFileSync(path.join(folder, 'shot.png'), 'broken');
+  await assert.rejects(draw('<style>@font-face {font-family: Display; src:url(title.woff2)}</style>'), /font.*Display/);
+  await assert.rejects(draw('<img src="shot.png" alt="Still">'), /picture.*shot\.png/);
+  assert.ok(!(await draw('<img alt="placeholder">')).frames[0].flat);
 });
 
 test('collage time-zones: a frame does not depend on the frames drawn before it', {skip: browserSkip, timeout: 900000}, async () => {

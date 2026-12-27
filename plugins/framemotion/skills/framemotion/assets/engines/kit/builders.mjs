@@ -1458,8 +1458,11 @@ ${code}
   if (tl && images.every((i) => i.complete)) {
     // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
-    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
-      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
+    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => {
+      throw new Error('Collage cannot load font ' + f.family + ' ' + f.weight + ' ' + f.style);
+    })), ...images.filter((i) => i.currentSrc).map((i) => i.decode().catch(() => {
+      throw new Error('Collage cannot decode picture ' + i.currentSrc.slice(0, 160));
+    }))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
       // The crumpled-paper ground (an SVG lighting filter over the whole frame) is drawn once into a still image:
       // rastered with the page, the filter was recomputed per invalidated region and left a seam one level off
       // across the frame, so the same frame differed after another frame (frame 90 after frame 300).
