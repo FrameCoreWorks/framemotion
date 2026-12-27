@@ -113,8 +113,11 @@ export function validatePlan(plan, reg = registry()) {
   if (plan?.audio !== undefined && (typeof plan.audio?.file !== 'string' || !plan.audio.file.trim())) errors.push('audio.file must name a sound file');
   if (!errors.length) {
     const {scenes} = timeline(plan);
-    scenes.forEach(({frames, seam}, i) => {
+    scenes.forEach(({frames, seam, layers}, i) => {
       if (!Number.isSafeInteger(frames) || frames < 1) errors.push(`scene ${i + 1}: duration must cover at least one frame`);
+      layers?.forEach(({from, to}, n) => {
+        if (from >= Math.min(to, frames)) errors.push(`scene ${i + 1}, layer ${n + 1}: from and to must cover at least one frame of the scene`);
+      });
       if (!plan.scenes[i].transition_in) return;
       const previous = scenes[i - 1];
       if (!seam || seam >= frames || seam >= previous.frames) {

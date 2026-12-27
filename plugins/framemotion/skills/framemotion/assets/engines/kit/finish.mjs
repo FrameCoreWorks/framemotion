@@ -53,7 +53,7 @@ export function layerProblems(layer) {
     out.push('box must be [x, y, width, height], shares of the frame');
   }
   if (layer.key !== undefined && !(layer.key === 'ground' || HEX.test(layer.key))) out.push('key must be "ground" or #rrggbb: the colour of the layer that turns clear');
-  for (const k of ['from', 'to', 'fade']) if (layer[k] !== undefined && !(layer[k] >= 0)) out.push(`${k} must be 0 or more seconds`);
+  for (const k of ['from', 'to', 'fade']) if (layer[k] !== undefined && !(Number.isFinite(layer[k]) && layer[k] >= 0)) out.push(`${k} must be 0 or more seconds`);
   if (layer.to !== undefined && !(layer.to > (layer.from ?? 0))) out.push('to must be later than from');
   return out;
 }

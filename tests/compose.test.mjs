@@ -43,6 +43,16 @@ test('a plan lists usable sources and a named transition before starting a rende
   assert.equal(isMixed(plan([scene, cut])), false);
 });
 
+test('a layer must reach a frame of its scene on the film clock', () => {
+  const problems = (times) => validatePlan(plan([{image: 'room.png', duration: 1, layers: [{image: 'word.png', ...times}]}]));
+  for (const times of [{from: 0.001, to: 0.002}, {from: 1}, {from: 1.2, to: 2}]) {
+    assert.match(problems(times).join(), /scene 1, layer 1.*frame/);
+  }
+  assert.match(problems({from: ' '}).join(), /from must be/);
+  assert.deepEqual(problems({from: 29 / 30, to: 1}), []);
+  assert.deepEqual(problems({from: 0.5, to: 2}), []);
+});
+
 test('retiming takes the nearest engine frame and holds the last one', () => {
   assert.deepEqual(frameMap({duration: 0.1}, 30, 60, 100), [0, 2, 4]);
   assert.deepEqual(frameMap({duration: 0.2}, 30, 24, 100), [0, 1, 2, 2, 3, 4]);
