@@ -34,7 +34,7 @@ All of these were made with FrameMotion's motion route ([how they were made](ass
 - [Installation](INSTALL.md) for Claude Code, the Claude apps, Codex and ChatGPT
 - [The skill](plugins/framemotion/skills/framemotion/SKILL.md) and its [motion workshop and decision table](plugins/framemotion/skills/framemotion/references/workshop/README.md)
 - [Plugin changelog](plugins/framemotion/CHANGELOG.md)
-- [Development rules](AGENTS.md) and the latest [handover](docs/handover-2026-12-23.md)
+- [Development rules](AGENTS.md) and the latest [handover](docs/handover-2026-12-27.md)
 
 ## What it needs
 
