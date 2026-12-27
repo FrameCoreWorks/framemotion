@@ -188,10 +188,15 @@ test('a held stack keeps its glow while the lens moves, and a fade or seam inval
       const restored = await render(1);
       await render(1, 1, {b: [base], seam: {type: 'iris'}, k: 0.5});
       const again = await render(1);
+      const mark = {carriers: [{shape: 'dot', keys: [[2 / 24, 0.25, 0.5, 0.2], [3 / 24, 0.75, 0.5, 0.2]]}]};
+      const before = await render(1, 1, mark), first = await render(2, 1, mark), last = await render(3, 1, mark);
+      const after = await render(4, 1, mark), end = await render(4, 1, mark);
+      const shown = first.png !== (await render(2)).png && last.png !== (await render(3)).png;
       return {moved: start.png !== hold.png, faded: faded.png !== hold.png, same: restored.png === hold.png && again.png === hold.png,
+        shown, hidden: before.png === hold.png && before.passes === 1 && after.png === end.png && end.passes === 1,
         reused: hold.passes, rebuilt: restored.passes > 1 && again.passes > 1};
     });
-    assert.deepEqual(result, {moved: true, faded: true, same: true, reused: 1, rebuilt: true});
+    assert.deepEqual(result, {moved: true, faded: true, same: true, shown: true, hidden: true, reused: 1, rebuilt: true});
   } finally { await close(); }
 });
 

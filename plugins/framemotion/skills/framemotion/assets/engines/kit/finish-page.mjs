@@ -205,7 +205,9 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   // Draws run in timeline order. Keep holds and stills, release moving
   // pictures as soon as they leave the stack instead of storing a film strip.
   const active = new Set([...a, ...(b ?? [])].map((l) => l.file));
-  for (const c of carriers) if (c.file && time >= c.keys[0][0] && time <= c.keys.at(-1)[0]) active.add(c.file);
+  // A marker elsewhere in the timeline cannot change this frame.
+  const visible = carriers.filter((c) => time >= c.keys[0][0] && time <= c.keys.at(-1)[0]);
+  for (const c of visible) if (c.file) active.add(c.file);
   for (const [src, pic] of pictures) if (!active.has(src)) {
     gl.deleteTexture(pic.texture);
     pictures.delete(src);
@@ -213,7 +215,7 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   // Keep the first picture intact while the second uses the other two targets.
   // With no seam or carrier, the same files and layer settings produce
   // the same stack and glow. The lens still moves and dithers every frame.
-  const key = b || carriers.length ? null : JSON.stringify(a);
+  const key = b || visible.length ? null : JSON.stringify(a);
   const held = key && T.held?.key === key ? T.held.pic : null;
   T.held = null;
   let [pic, spare] = held ? [held] : await stack(a, T.s, T.a);
@@ -223,9 +225,8 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
       from: seam.from ?? [0.5, 0.5, 1], to: seam.to ?? [0.5, 0.5, 1], accent: hex(look.accent), inkc: hex(look.ink), paperc: [0.97, 0.96, 0.93]});
     pic = into;
   }
-  for (const c of carriers) {
+  for (const c of visible) {
     const at = (c.track ??= track(c.keys.map(([t, ...v]) => [t, [v[0], v[1], v[2], v[3] ?? v[2], v[4] ?? 0, v[5] ?? 1]])));
-    if (time < c.keys[0][0] || time > c.keys.at(-1)[0]) continue;
     const pos = [], more = [];
     for (let i = 0; i < 8; i++) { const v = at(time + ((i + 0.5) / 8 - 0.5) * 0.5 / O.fps); pos.push(v[0], v[1], v[2], v[3]); more.push(v[4], v[5], 0, 0); }
     const mark = c.file ? await texture(c.file) : pic, into = pic === T.a ? T.b : T.a;
