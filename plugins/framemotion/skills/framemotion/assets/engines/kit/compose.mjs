@@ -262,12 +262,29 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     return () => file;
   }
   if (s.clip) {
-    ffmpeg(['-ss', String(s.start ?? 0), '-i', path.resolve(planDir, s.clip), '-vf', `fps=${rate}`, '-frames:v', String(Math.max(...needed) + 1), path.join(folder, '%05d.png')]);
-    const have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
-    const uneven = cadence(clipRate(path.resolve(planDir, s.clip)), fps);
+    const file = path.resolve(planDir, s.clip), info = clipInfo(file);
+    const input = ['-ss', String(s.start ?? 0), '-i', file];
+    // Sheets request a few sorted frames, sometimes hours apart. Select after
+    // converting to the film clock, then number the PNGs consecutively.
+    const length = needed.at(-1) + 1, sparse = info.streams && length !== needed.length;
+    // The full image2 sequence starts at the first picture for a lone video
+    // stream. With other tracks it pads back to zero, after fps conversion.
+    const clock = `fps=${rate}` + (sparse && info.streams > 1 ? `,fps=${rate}:start_time=0` : '');
+    const select = sparse ? `,select='${needed.map((k) => `eq(n,${k})`).join('+')}',setpts=N` : '';
+    ffmpeg([...input, '-vf', clock + select, '-frames:v', String(sparse ? needed.length : length), path.join(folder, '%05d.png')]);
+    let have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
+    if (sparse && have < needed.length) {
+      // A short clip holds its last frame. Keep a single file for that
+      // picture so grading counts it just once, even across several holds.
+      const start = have ? needed[have - 1] + 1 : 0;
+      const tail = path.join(folder, `${String(have + 1).padStart(5, '0')}.png`);
+      ffmpeg([...input, '-vf', `${clock},trim=start_frame=${start},setpts=N`, '-update', '1', tail]);
+      if (fs.existsSync(tail)) have++;
+    }
+    const uneven = cadence(info.rate, fps);
     if (uneven) report.cadence = uneven;
     if (!have) throw new Error(`${s.clip} has no picture at ${s.start ?? 0} s.`);
-    return (k) => path.join(folder, `${String(Math.min(k, have - 1) + 1).padStart(5, '0')}.png`);
+    return (k) => path.join(folder, `${String(Math.min(sparse ? needed.indexOf(k) : k, have - 1) + 1).padStart(5, '0')}.png`);
   }
   // The engine lays itself out for the film's frame when it can; a fixed layout is fitted by the scene's own `fit`.
   const {entry} = resolveWay(reg.engines, s.engine, s.params ?? {});
@@ -462,10 +479,12 @@ export function cadence(own, fps) {
   return `${source} pictures a second in a film at ${film}: the steps are uneven, look at slow movement`;
 }
 
-function clipRate(file) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate', '-of', 'csv=p=0', file], {encoding: 'utf8'});
-  const [num, den] = (r.stdout ?? '').trim().split(/[/,]/).map(Number);
-  return num / den;
+function clipInfo(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=avg_frame_rate:format=nb_streams', '-of', 'json', file], {encoding: 'utf8'});
+  if (r.status !== 0) return {};   // no probe: keep the full sequence
+  const {streams, format} = JSON.parse(r.stdout);
+  const [num, den] = (streams?.[0]?.avg_frame_rate ?? '').split('/').map(Number);
+  return {rate: num / den, streams: format?.nb_streams};
 }
 
 /** Render a plan to an MP4. Returns a report with each scene's engine, frames and timing. */

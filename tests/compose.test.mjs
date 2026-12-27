@@ -255,6 +255,30 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
   }
 });
 
+test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const video = path.join(work, 'video.mp4'), delayed = path.join(work, 'delayed.mp4');
+  const generate = (file, options) => {
+    const r = spawnSync('ffmpeg', ['-v', 'error', ...options, '-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=25:d=1',
+      '-c:v', 'libx264', '-fps_mode', 'passthrough', file], {encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+  };
+  generate(video, []);
+  generate(delayed, ['-f', 'lavfi', '-i', 'anullsrc=d=1.4', '-itsoffset', '0.4']);
+  for (const [clip, start, count] of [[video, 0.01, 3], [video, 0.6, 2], [video, 0.96, 1], [delayed, 0, 3]]) {
+    const film = plan([{clip, start, duration: 1}], {fps: 25, size: {width: 160, height: 90}});
+    const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+    const full = await compose(film, {work, out: path.join(work, 'film.mp4')});
+    const samples = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+    assert.deepEqual(samples, ['00005.png', '00014.png', '00021.png']);
+    for (const file of samples) {
+      assert.deepEqual(fs.readFileSync(path.join(sheet.work, 'film', file)), fs.readFileSync(path.join(full.work, 'film', file)));
+    }
+    assert.equal(fs.readdirSync(path.join(sheet.work, 'scene-01')).length, count);
+  }
+});
+
 test('a trim reads the original PNGs once and a tail hold still reaches the film', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-trim-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));
