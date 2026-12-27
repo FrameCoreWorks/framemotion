@@ -376,7 +376,15 @@ export function cohesion(cuts, scenes, look) {
 /** Run the jobs a few at a time: every scene has a page of its own, and a machine has only so many cores. */
 async function together(jobs, n = Math.max(1, Math.min(3, os.availableParallelism() - 1))) {
   let next = 0;
-  const done = await Promise.allSettled(Array.from({length: n}, async () => { while (next < jobs.length) await jobs[next++](); }));
+  const done = await Promise.allSettled(Array.from({length: n}, async () => {
+    try {
+      while (next < jobs.length) await jobs[next++]();
+    } catch (error) {
+      // Let active pages close, but no later scene can rescue this film.
+      next = jobs.length;
+      throw error;
+    }
+  }));
   const failed = done.find((d) => d.status === 'rejected');
   if (failed) throw failed.reason;
 }

@@ -286,6 +286,20 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
   }
 });
 
+test('a failed scene stops the queue while an active scene finishes', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-stop-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  t.mock.method(os, 'availableParallelism', () => 3);   // two scene workers
+  fs.writeFileSync(path.join(work, 'bad.png'), 'broken image');
+  fs.writeFileSync(path.join(work, 'ok.ppm'), 'P6\n1 1\n255\nred');
+  const scene = {image: 'ok.ppm', duration: 1};
+  const film = plan([{...scene, image: 'bad.png'}, scene, scene]);
+  await assert.rejects(compose(film, {work, planDir: work, sheet: path.join(work, 'review.png')}), /ffmpeg failed/);
+  const dir = path.join(work, fs.readdirSync(work).find((f) => f.startsWith('framemotion-film-')));
+  assert.ok(fs.existsSync(path.join(dir, 'scene-02/image.png')));
+  assert.ok(!fs.existsSync(path.join(dir, 'scene-03')));
+});
+
 test('a mixed sheet and full film agree on layer offsets, repeated ticks and both sides of a seam', {skip, timeout: 120000}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-ticks-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));
