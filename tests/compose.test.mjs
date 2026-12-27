@@ -164,6 +164,37 @@ test('the finisher keeps a still through a moving shot and releases the frames t
   } finally { await close(); }
 });
 
+test('a held stack keeps its glow while the lens moves, and a fade or seam invalidates it', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const result = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      const look = {ground: '#111111', ink: '#ffffff', accent: '#ffa060', weave: 1, grain: 0.8, vignette: 0, halation: 0.8, paper: 0};
+      finish.setup({width: 160, height: 90, fps: 24, background: look.ground, look});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 160; c.height = 90;
+      g.fillStyle = '#606060'; g.fillRect(0, 0, 160, 90);
+      const base = {file: c.toDataURL()};
+      g.fillStyle = '#ffffff'; g.fillRect(40, 20, 40, 40);
+      const file = c.toDataURL(), gl = WebGL2RenderingContext.prototype, draw = gl.drawArrays;
+      let passes;
+      gl.drawArrays = function (...args) { passes++; return draw.apply(this, args); };
+      const render = async (frame, opacity = 1, extra = {}) => {
+        passes = 0;
+        const {png} = await finish.draw({a: [base, {file, opacity}], frame, time: frame / 24, ...extra});
+        return {png, passes};
+      };
+      const start = await render(0), hold = await render(1), faded = await render(1, 0.5);
+      const restored = await render(1);
+      await render(1, 1, {b: [base], seam: {type: 'iris'}, k: 0.5});
+      const again = await render(1);
+      return {moved: start.png !== hold.png, faded: faded.png !== hold.png, same: restored.png === hold.png && again.png === hold.png,
+        reused: hold.passes, rebuilt: restored.passes > 1 && again.passes > 1};
+    });
+    assert.deepEqual(result, {moved: true, faded: true, same: true, reused: 1, rebuilt: true});
+  } finally { await close(); }
+});
+
 test('even and odd layer counts keep both sides of a seam intact through the carriers', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-layers-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));

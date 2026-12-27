@@ -211,7 +211,12 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
     pictures.delete(src);
   }
   // Keep the first picture intact while the second uses the other two targets.
-  let [pic, spare] = await stack(a, T.s, T.a);
+  // With no seam or carrier, the same files and layer settings produce
+  // the same stack and glow. The lens still moves and dithers every frame.
+  const key = b || carriers.length ? null : JSON.stringify(a);
+  const held = key && T.held?.key === key ? T.held.pic : null;
+  T.held = null;
+  let [pic, spare] = held ? [held] : await stack(a, T.s, T.a);
   if (b) {
     const [other, into] = await stack(b, spare, T.b), look = O.look ?? {accent: '#ffffff', ink: '#000000'};
     passes.draw(P.SEAM, into, {size: size(into), seed: 0, A: pic, B: other, kind: {int: KINDS[seam.type]}, k, blurSpan: span, dir: TOWARD[seam.direction ?? 'left'], at: seam.at ?? [0.5, 0.5],
@@ -229,10 +234,11 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
     pic = into;
   }
   const L = O.look ?? {grain: 0, vignette: 0, halation: 0, paper: 0, weave: 0};
-  if (L.halation > 0 && O.onDark) {
+  if (!held && L.halation > 0 && O.onDark) {
     passes.draw(P.BRIGHT, T.g1, {size: size(T.g1), pic});
     for (let i = 0; i < 2; i++) { passes.draw(P.SOFT, T.g2, {size: size(T.g2), pic: T.g1, dir: [1 + i, 0]}); passes.draw(P.SOFT, T.g1, {size: size(T.g1), pic: T.g2, dir: [0, 1 + i]}); }
   }
+  if (key) T.held = {key, pic};
   const sway = (f) => Math.sin(frame * f) * L.weave * O.height / 1400;
   const seed = ((frame * 0.61803398875) % 1) + 0.013;
   // The canvas counts rows from the bottom, as the targets do.
