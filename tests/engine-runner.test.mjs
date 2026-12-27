@@ -426,6 +426,27 @@ test('faces without Polish letters give way to one that has them, never to a ser
   assert.doesNotMatch(polish, /fredoka|lilita/);
 });
 
+test('a failed page build cleans up only its own files, including inline gesture input', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-builds-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const before = process.env.TMPDIR;
+  process.env.TMPDIR = dir;
+  try {
+    const entry = kit.registry().engines.find((e) => e.id === 'word-gestures');
+    const [good] = await Promise.all([
+      BUILDERS.gestures(entry, ENGINES_ROOT, {boards: [{act: 'press', word: 'Łódź'}]}),
+      assert.rejects(BUILDERS.gestures(entry, ENGINES_ROOT, {boards: [{act: 'missing'}]}), /does not exist/),
+    ]);
+    assert.ok(fs.existsSync(path.join(good.dir, good.page)));
+    assert.equal(fs.existsSync(path.join(good.dir, 'film.json')), false);
+    fs.rmSync(good.dir, {recursive: true, force: true});
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    if (before === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = before;
+  }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

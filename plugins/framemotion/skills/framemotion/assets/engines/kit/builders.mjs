@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
@@ -107,7 +108,14 @@ function readSpec(entry, enginesRoot, sample, params) {
   return {spec: lay(spec, params.values ?? {}), dir: path.dirname(file)};
 }
 
-const temp = (id) => fs.mkdtempSync(path.join(os.tmpdir(), `framemotion-${id}-`));
+// A failed builder never hands its directory to the runner. Track allocations
+// per call, including across awaits and concurrent builds of the same engine.
+const building = new AsyncLocalStorage();
+function temp(id) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `framemotion-${id}-`));
+  building.getStore().push(dir);
+  return dir;
+}
 
 /**
  * Measured word times of a Stickman film, from words.json in its folder: per clip id, either a list of
@@ -304,7 +312,7 @@ const AD_FIXES = {
 const SEEDED_RANDOM = `<script>(() => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
 let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();</script>`;
 
-export const BUILDERS = {
+const builders = {
   /** Animate engine: copy a piece and assemble its single index.html with the engine's own build tool. */
   async animate(entry, enginesRoot, params = {}) {
     const tool = path.join(sibling(enginesRoot, 'animate-engine'), 'tools/build.mjs');
@@ -1410,7 +1418,7 @@ ${code}
     if (fs.existsSync(path.join(filmDir, 'build.mjs'))) {
       const run = spawnSync(process.execPath, ['build.mjs'], {cwd: filmDir, encoding: 'utf8', timeout: 120000,
         env: {...process.env, FRAMEMOTION_PARAMS: JSON.stringify(params)}});
-      if (run.status !== 0) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: build.mjs failed: ${(run.stderr || run.stdout || String(run.error)).trim().split('\n').slice(-3).join(' ')}`); }
+      if (run.status !== 0) throw new Error(`${entry.id}: build.mjs failed: ${(run.stderr || run.stdout || String(run.error)).trim().split('\n').slice(-3).join(' ')}`);
     }
     let html = fs.readFileSync(path.join(filmDir, 'index.html'), 'utf8');
     html = html.replace(/<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]*\/dist\/gsap\.min\.js"\s*><\/script>/g,
@@ -1435,12 +1443,12 @@ ${code}
       }
       return links.join('\n');
     });
-    if (missing.length) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: no bundled font for ${missing.join(', ')}; use a face from the collage kits or add its @fontsource package, pinned, to the engines folder`); }
+    if (missing.length) throw new Error(`${entry.id}: no bundled font for ${missing.join(', ')}; use a face from the collage kits or add its @fontsource package, pinned, to the engines folder`);
     const outside = html.match(/(?:src|href)="https?:\/\/[^"]+"/g);
-    if (outside) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the page loads from outside (${outside.join(', ')}); put the file in the film's assets/`); }
+    if (outside) throw new Error(`${entry.id}: the page loads from outside (${outside.join(', ')}); put the file in the film's assets/`);
     const W = Number(html.match(/data-width="(\d+)"/)?.[1]) || entry.size.width, H = Number(html.match(/data-height="(\d+)"/)?.[1]) || entry.size.height;
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    if (W !== width || H !== height) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`); }
+    if (W !== width || H !== height) throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`);
     const fps = entry.fps ?? 30;
     const bridge = `<script>(function wait() {
   const tl = window.__timelines && window.__timelines.main;
@@ -1577,12 +1585,13 @@ ${code}
     }
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
     const cache = path.join(os.tmpdir(), 'framemotion-gesture-scenes');
-    const run = spawnSync('python3', ['-B', path.join(kit, 'gestures.py'), 'build', film, path.join(dir, 'page'), '--frame', `${width}x${height}`, '--cache', cache], {encoding: 'utf8', maxBuffer: 1 << 26});
+    const run = spawnSync('python3', ['-B', path.join(kit, 'gestures.py'), 'build', film, dir, '--frame', `${width}x${height}`, '--cache', cache], {encoding: 'utf8', maxBuffer: 1 << 26});
     if (run.error) throw new Error(`${entry.id}: python3 is needed (${run.error.message})`);
     if (run.status !== 0) throw new Error(`${entry.id}: ${(run.stderr || run.stdout).trim().split('\n').pop()}`);
-    const page = path.join(dir, 'page', 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
+    if (film === path.join(dir, 'film.json')) fs.unlinkSync(film);
+    const page = path.join(dir, 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
     fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/\s*<script src="https:[^>]*gsap[^>]*><\/script>/, ''));
-    return {dir: path.join(dir, 'page'), page: 'index.html', query: {}};
+    return {dir, page: 'index.html', query: {}};
   },
   /**
    * Window: a finger writes on a fogged pane. The page with the lyric-sync engine's single-line letters, and the user's
@@ -1844,6 +1853,15 @@ function readScene(entry, params) {
   if (fs.statSync(file).size > 4 * 1024 * 1024) throw new RangeError(`${entry.id}: ${file} is over 4 MB; a scene is a few dozen flat shapes.`);
   return {svg: fs.readFileSync(file, 'utf8'), style: entry.build.sceneStyle, ...(entry.build.sceneLook ? {look: entry.build.sceneLook} : {}), W: entry.size.width, H: entry.size.height};
 }
+
+export const BUILDERS = Object.fromEntries(Object.entries(builders).map(([key, build]) => [key, async (...args) => {
+  const dirs = [];
+  try { return await building.run(dirs, build, ...args); }
+  catch (error) {
+    for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true});
+    throw error;
+  }
+}]));
 
 export async function buildEntry(entry, enginesRoot, params = {}) {
   const builder = BUILDERS[entry.build?.tool];
