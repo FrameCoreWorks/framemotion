@@ -342,7 +342,9 @@ const builders = {
     }
     // a piece laid out in fractions of the frame draws the other formats itself (?format=)
     const {width: w, height: h} = {...entry.size, ...params}, step = (a, b) => (b ? step(b, a % b) : a), format = `${w / step(w, h)}:${h / step(w, h)}`;
-    return {dir, page: 'index.html', query: entry.frame?.includes(format) ? {format} : {}};
+    // Leave the canvas on the requested frame. Otherwise the kit keeps
+    // painting its live preview between the renderer's seeks.
+    return {dir, page: 'index.html', query: {export: '1', ...(entry.frame?.includes(format) ? {format} : {})}};
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
   async anatomy(entry, enginesRoot, params = {}) {

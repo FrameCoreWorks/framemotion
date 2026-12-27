@@ -447,6 +447,20 @@ test('a failed page build cleans up only its own files, including inline gesture
   }
 });
 
+test('Animate leaves a seeked export frame alone between captures', {skip: browserSkip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('animate-starter', {params: {width: 180, height: 320, finish: 'flat'}});
+  try {
+    const stable = await page.evaluate(async () => {
+      const {engine, canvas} = window.__framemotion;
+      await engine.seekFrame(72);
+      const saved = canvas.toDataURL();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return canvas.toDataURL() === saved;
+    });
+    assert.equal(stable, true);
+  } finally { await close(); }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
