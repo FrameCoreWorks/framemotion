@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {registry, followTrack, renderFailure, renderFrames, resolveWay, whiteJumps, ENGINES_ROOT} from './render-engine.mjs';
+import {registry, followTrack, renderFailure, renderFrames, resolveWay, whiteJumps, withBrowsers, ENGINES_ROOT} from './render-engine.mjs';
 import {SEAMS, groundOf, openFinisher, paletteParams, colorDistance, lookProblems, seamProblems, layerProblems, carrierProblems} from './finish.mjs';
 
 export const SCHEMA = 'film-plan/1';
@@ -252,7 +252,7 @@ export function sourceChecks(drawn, name, checks, filmFrame) {
 }
 
 /** Frames of one scene or layer, drawn at the film's rate: a list of files by scene frame number. */
-async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, report, checks, first}) {
+async function drawSource(s, {name, needed, plan, dir, gpu, root, browsers, reg, planDir, report, checks, first}) {
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size, folder = path.join(dir, name);
   fs.mkdirSync(folder, {recursive: true});
@@ -303,7 +303,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
         const all = [...new Set(sourceMap(engine).values())];
         return [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
       };
-      await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, once: true});
+      await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, browsers, once: true});
       const seen = [];
       for (const f of fs.readdirSync(look)) seen.push((await report.finisher.measure([path.join(look, f)])).ground);
       ground = groundOf(entry.colors, seen);
@@ -320,7 +320,7 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, reg, planDir, 
     map = sourceMap(engine);
     return [...new Set(map.values())];
   };
-  const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
+  const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, browsers, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
   const uneven = cadence(drawn.engine.fps, fps);
   Object.assign(report, {engine_fps: drawn.engine.fps, ...(uneven ? {cadence: uneven} : {}), engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
     (f) => first + needed.find((k) => map.get(k) === f))});
@@ -357,7 +357,7 @@ export function cohesion(cuts, scenes, look) {
   return out;
 }
 
-/** Run the jobs a few at a time: every scene has a browser of its own, and a machine has only so many cores. */
+/** Run the jobs a few at a time: every scene has a page of its own, and a machine has only so many cores. */
 async function together(jobs, n = Math.max(1, Math.min(3, os.availableParallelism() - 1))) {
   let next = 0;
   const done = await Promise.allSettled(Array.from({length: n}, async () => { while (next < jobs.length) await jobs[next++](); }));
@@ -365,7 +365,7 @@ async function together(jobs, n = Math.max(1, Math.min(3, os.availableParallelis
   if (failed) throw failed.reason;
 }
 
-async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, checks}) {
+async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, sheet, checks}) {
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size, line = timeline(plan), report = {film: {fps: rate, width, height}, scenes: []};
   fs.mkdirSync(dir, {recursive: true});
@@ -381,7 +381,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
   const list = [...wanted].sort((a, b) => a - b);
   const needs = plan.scenes.map(() => new Set());
   for (const f of list) { const {scene, next} = frameAt(line, f); for (const i of [scene, next]) if (i !== undefined) needs[i].add(f - line.scenes[i].first); }
-  const finisher = await openFinisher({width, height, look: plan.look, work: dir, fps, background: plan.background ?? plan.look?.ground ?? '#000000', root});
+  const finisher = await openFinisher({width, height, look: plan.look, work: dir, fps, background: plan.background ?? plan.look?.ground ?? '#000000', root, browsers});
   try {
     const drawn = [];
     await together(plan.scenes.map((s, i) => async () => {
@@ -394,7 +394,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
         const own = needed.filter((k) => k >= from && k < to).map((k) => k - from);
         if (n) row.layers.push(part);
         if (!own.length) { part.checked = false; continue; }
-        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
+        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, browsers, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
         // Three frames say how dark and light the source is; the grade then moves those ends to the film's.
         const some = [own[0], own[own.length >> 1], own.at(-1)].map(file), measured = plan.look && (!n || l.key === 'ground') ? await finisher.measure([...new Set(some)]) : null;
         const amount = l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);   // its own colours are the film's already
@@ -496,7 +496,12 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
   // A previous run can be longer. Numbered clips, probes and mixed frames must start empty.
   if (work != null) fs.mkdirSync(work, {recursive: true});
   const dir = fs.mkdtempSync(path.join(work ?? os.tmpdir(), 'framemotion-film-'));
-  if (isMixed(plan) || sheet) return composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, checks});
+  const render = isMixed(plan) || sheet ? composeMixed : composePlain;
+  return withBrowsers((browsers) => render(plan, {out, dir, gpu, root, browsers, planDir, reg, sheet, checks}));
+}
+
+async function composePlain(plan, {out, dir, gpu, root, browsers, planDir, reg, checks}) {
+  const {once} = checks;
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size;
   const report = {film: {fps: rate, width, height}, scenes: []};
@@ -513,7 +518,7 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
       map = frameMap({...scene, frames: line.scenes[i].frames}, fps, engine.fps, engine.totalFrames);
       return [...new Set(map)];
     };
-    const rendered = await renderFrames(scene.engine, {frames, out: sceneDir, params, gpu, root, once});
+    const rendered = await renderFrames(scene.engine, {frames, out: sceneDir, params, gpu, root, browsers, once});
     const quality = sourceChecks(rendered, `scene ${i + 1}`, checks, (f) => line.scenes[i].first + map.indexOf(f));
     // Clone a held last picture after fitting it, without copying and decoding the
     // same PNG again for each tick. Keep every tick on the film clock.

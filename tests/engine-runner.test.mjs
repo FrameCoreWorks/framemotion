@@ -65,6 +65,41 @@ window.__framemotion = {engine, canvas, ready: true};
 
 const drawRamp = `g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 8 + Math.round(t * 50), 64);`;
 
+test('a film reuses Chromium with isolated pages and retires incompatible idle browsers', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {first: drawRamp, second: drawRamp, cpu: drawRamp});
+  const file = path.join(root, 'engines.json');
+  const reg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  reg.engines[2].raster = 'cpu';
+  fs.writeFileSync(file, JSON.stringify(reg));
+  let last;
+  await assert.rejects(kit.withBrowsers(async (browsers) => {
+    const open = (id) => kit.openEngine(id, {root, browsers});
+    const [a, b] = await Promise.all([open('first'), open('second')]);
+    assert.equal(a.browser, b.browser);
+    assert.notEqual(a.page.context(), b.page.context());
+    await a.page.evaluate(() => localStorage.setItem('title', 'first'));
+    assert.equal(await b.page.evaluate(() => localStorage.getItem('title')), null);
+    await a.close();
+    await a.close();
+    assert.equal(await b.page.evaluate(() => window.__framemotion.engine.id), 'second');
+    const cpu = await open('cpu');
+    assert.notEqual(cpu.browser, b.browser);
+    assert.ok(b.browser.isConnected());
+    await cpu.close();
+    assert.ok(!cpu.browser.isConnected());
+    await b.close();
+    const again = await open('first');
+    assert.equal(again.browser, b.browser);
+    assert.equal(await again.page.evaluate(() => localStorage.getItem('title')), null);
+    await again.close();
+    const next = await open('cpu');
+    assert.ok(!b.browser.isConnected());
+    last = next.browser;
+    throw new Error('film interrupted');
+  }), /film interrupted/);
+  assert.ok(!last.isConnected(), 'interrupted films leave no process running');
+});
+
 test('nothing leaves the page: lookalike hosts, other ports and WebSockets all fail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const root = fixtureRoot(t, {'net-probe': drawRamp});
   const {page, close} = await kit.openEngine('net-probe', {root});

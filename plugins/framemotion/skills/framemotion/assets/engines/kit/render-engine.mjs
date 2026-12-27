@@ -258,7 +258,57 @@ export function pixelSample(entry, params) {
   return {...entry, build: {...build, scale: k}};
 }
 
-export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT} = {}) {
+/** Share a Chromium process only for one film and only between pages with the same drawing flags.
+ * Each page gets a fresh offline context, including its own routes, storage and service worker policy. */
+export async function withBrowsers(render) {
+  const browsers = new Map();
+  try { return await render(browsers); }
+  finally {
+    await Promise.all([...browsers.values()].map(({launch}) => launch.then((browser) => browser.close(), () => {})));
+  }
+}
+
+export async function drawingContext(options, browsers, args = BROWSER_ARGS) {
+  const {chromium} = await loadPlaywright();
+  const key = JSON.stringify(args);
+  let slot = browsers?.get(key);
+  if (!slot) {
+    // Retire idle processes before changing raster flags. Record the pending
+    // launch before awaiting it, so simultaneous scenes share one process.
+    const retired = [];
+    for (const [other, slot] of browsers ?? []) {
+      if (slot.users) continue;
+      browsers.delete(other);
+      retired.push(slot.launch.then((browser) => browser.close()));
+    }
+    slot = {users: 0, launch: Promise.all(retired).then(() => chromium.launch({args}))};
+    browsers?.set(key, slot);
+  }
+  slot.users++;
+  let browser, context, closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    try { await context?.close(); }
+    finally {
+      slot.users--;
+      if (!slot.users && (!browsers || browsers.size > 1 || !browser?.isConnected())) {
+        browsers?.delete(key);
+        await browser?.close();
+      }
+    }
+  };
+  try {
+    browser = await slot.launch;
+    context = await browser.newContext(options);
+    return {browser, context, close};
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT, browsers} = {}) {
   const resolved = resolveWay(registry(root).engines, id, given);
   const params = resolved.params;
   validateParams(resolved.entry, params);
@@ -275,16 +325,15 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildForRender(pixelSample(entry, drawn), root, drawn) : null;
-  let browser;
+  let drawing;
   const close = async () => {
-    try { await browser?.close(); }
+    try { await drawing?.close(); }
     finally { if (built) fs.rmSync(built.dir, {recursive: true, force: true}); }
   };
   try {
-    const {chromium} = await loadPlaywright();
     const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
-    browser = await chromium.launch({args});
-    const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
+    drawing = await drawingContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false}, browsers, args);
+    const {browser, context} = drawing;
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -690,10 +739,10 @@ export function repeatPlan(list, totalFrames, limit = REPEAT_LIMIT) {
  * page's engine differs from its registry entry (id, size, fps). Each frame records whether it
  * repeated byte for byte after another frame was drawn (deterministic; null when it was not checked) and whether it is flat (one colour, usually a failed draw).
  */
-export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false, blur = 0, shutter = 0.5, shutterFps = null} = {}) {
+export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false, blur = 0, shutter = 0.5, shutterFps = null, browsers} = {}) {
   if (!Number.isInteger(blur) || blur < 0 || blur > 64) throw new RangeError('blur must be a whole number of samples from 0 (off) to 64.');
   if (!(shutter > 0 && shutter <= 1)) throw new RangeError('shutter must be above 0 and at most 1 (0.5 is a 180 degree shutter).');
-  const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root});
+  const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root, browsers});
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
     const info = await page.evaluate(() => { const e = window.__framemotion.engine; return {id: e.id, fps: e.fps, totalFrames: e.totalFrames, width: e.width, height: e.height, duration: e.duration}; });
