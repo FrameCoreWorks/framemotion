@@ -245,6 +245,21 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
+test('a missing score or a file with no audio fails before the first scene', {skip: hasFfmpeg ? false : 'ffmpeg is not installed'}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-sound-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const silent = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=64x64:r=30:d=0.2', path.join(work, 'silent.mp4')]);
+  assert.equal(silent.status, 0);
+  const empty = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc', '-frames:a', '0', path.join(work, 'empty.wav')]);
+  assert.equal(empty.status, 0);
+  for (const [file, blur] of [['missing.wav', 0], ['silent.mp4', 1], ['empty.wav', 0]]) {
+    const film = plan([{engine: 'meme-inserts', duration: 0.25}], {audio: {file}, blur});
+    await assert.rejects(compose(film, {work, planDir: work, out: path.join(work, 'cut.mp4')}), (err) =>
+      err.message.includes('audio.file') && err.message.includes(file));
+    assert.ok(!fs.readdirSync(work, {recursive: true}).some((p) => p.includes('scene-')));
+  }
+});
+
 test('music shorter than the film never cuts the picture, and longer music stops with it', {skip: hasFfmpeg ? false : 'ffmpeg is not installed'}, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-audio-')), video = path.join(dir, 'video.mp4');
   spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=64x64:r=30:d=2', '-pix_fmt', 'yuv420p', video]);

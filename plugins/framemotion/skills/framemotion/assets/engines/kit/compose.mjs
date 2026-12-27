@@ -168,14 +168,27 @@ function ffmpeg(args) {
   return r.stdout;
 }
 
+// The duration check also catches a missing file or audio track. Run it before
+// drawing any scenes and read only as much sound as the film can use.
+function soundLength(plan, planDir, seconds) {
+  if (!plan.audio) return null;
+  const audio = path.resolve(planDir, plan.audio.file);
+  try {
+    const heard = ffmpeg(['-i', audio, '-map', '0:a:0', '-t', seconds.toFixed(4), '-progress', 'pipe:1', '-f', 'null', '-']);
+    const length = Number([...heard.matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]) / 1e6;
+    if (!(length > 0)) throw new Error('No audio samples to play.');
+    return length;
+  } catch (error) {
+    throw new Error(`audio.file "${plan.audio.file}": ${error.message}`, {cause: error});
+  }
+}
+
 /** Lay the sound under the film. The picture decides the length: short music ends in silence, long music stops with the film. */
-export function deliver(plan, video, out, planDir, seconds) {
+export function deliver(plan, video, out, planDir, seconds, length = soundLength(plan, planDir, seconds)) {
   fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
   if (plan.audio) {
     const audio = path.resolve(planDir, plan.audio.file);
     ffmpeg(['-i', video, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac', '-b:a', '256k', '-t', seconds.toFixed(4), out]);
-    const heard = ffmpeg(['-i', audio, '-map', '0:a:0', '-progress', 'pipe:1', '-f', 'null', '-']);
-    const length = Number([...heard.matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]) / 1e6;
     if (length < seconds - 0.1) return `the sound ends at ${length.toFixed(2)} s and the film at ${seconds.toFixed(2)} s: the end is silent; write music to the film's length`;
   } else {
     fs.copyFileSync(video, out);
@@ -395,6 +408,7 @@ async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, 
   fs.mkdirSync(dir, {recursive: true});
   const plain = plan.scenes.some((s) => TRANSITIONS.includes(s.transition_in?.type));
   if (plain) throw new Error(`--sheet shows straight cuts and the seams ${Object.keys(SEAMS).join(', ')}; ffmpeg crossfades are joined later.`);
+  const sound = sheet ? null : soundLength(plan, planDir, line.total / fps);
   const last = line.total - 1;
   let list, needs;
   if (sheet) {   // both sides of every cut, five moments of every seam, three of every scene
@@ -490,7 +504,7 @@ async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, 
     }
     const video = path.join(dir, 'video.mp4');
     ffmpeg(['-framerate', String(rate), '-i', path.join(film, '%05d.png'), '-frames:v', String(line.total), '-vf', BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '15', '-preset', 'slow', '-r', String(rate), '-movflags', '+faststart', video]);
-    report.audio_note = deliver(plan, video, out, planDir, line.total / fps);
+    report.audio_note = deliver(plan, video, out, planDir, line.total / fps, sound);
     report.out = path.resolve(out);
     return report;
   } finally { await finisher.close(); }
@@ -542,6 +556,7 @@ async function composePlain(plan, {out, dir, gpu, root, browsers, planDir, reg, 
   const report = {film: {fps: rate, width, height}, scenes: []};
   const clips = [];
   const line = timeline(plan);
+  const sound = soundLength(plan, planDir, line.total / fps);
   for (const [i, scene] of plan.scenes.entries()) {
     const sceneDir = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}`);
     fs.mkdirSync(sceneDir, {recursive: true});
@@ -587,7 +602,7 @@ async function composePlain(plan, {out, dir, gpu, root, browsers, planDir, reg, 
   const video = path.join(dir, 'video.mp4');
   if (clips.length === 1) fs.copyFileSync(clips[0], video);
   else ffmpeg([...inputs, '-filter_complex', filter.replace(/;$/, ''), '-map', last, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), video]);
-  report.audio_note = deliver(plan, video, out, planDir, offset);
+  report.audio_note = deliver(plan, video, out, planDir, offset, sound);
   report.film.duration = offset;
   report.film.frames = line.total;
   report.out = path.resolve(out);
