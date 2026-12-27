@@ -312,6 +312,14 @@ test('a launch film draws Polish letters and its frames do not depend on the fra
   assert.deepEqual(hash(back), hash(forward));
 });
 
+test('the accent in DZIŚ clears GOTOWE in square, portrait and wide Polish launch films', {skip: browserSkip, timeout: 180000}, async () => {
+  for (const [width, height] of [[224, 224], [180, 225], [320, 180]]) {
+    const r = await kit.renderFrames('launch-type-pl', {frames: [348], params: {width, height, light: 0}, once: true});
+    assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL' || c.name.startsWith('cramped: READY / TODAY')), [], `${width}x${height}`);
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
