@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.57.1 (2026-12-27)
+
+Trigger: the second half of the owner's 2026-12-27 request, found by editing the ready films with other words, names and formats and by judging short films made with 0.57.0.
+
+**Your words in the ready films**
+
+- Launch, chart, lower-third and particle films keep short, long and Polish words inside the frame and clear of the lines around them, let a long name settle before the cut, and accept an emptied line instead of crashing.
+- A moving background in Word Gestures no longer skips or repeats a picture at a half-frame beat, and a film rendered in parts has the same frames as one rendered whole.
+- Contact sheets of 70 and more scenes are drawn instead of coming out empty.
+
+**Craft**
+
+- Worked examples: a difference that is visible halfway, a phrase of music taken from the movement of the picture, and a click that is not covered by the cloth or curtain it releases.
+- `listen.py sync` tells a held note from silence, so it no longer asks for a hit where the music already carries the cut, and it can inspect a single short contact.
+
+**Review**
+
+- The critique judges the format that will be shown, reads titles over a moving layer, sorts key frames by number, and separates a cropped subject from grain or light at the edge.
+- The acceptance examples no longer claim that a person watched or listened. Those answers stay open until someone reports them.
+- `menu.py cast` says which scenes found no engine, and its suggested commands run from the caller's folder.
+
+**Not tested:** people have not compared the films; Windows.
+
 ## 0.57.0 (2026-12-27)
 
 Trigger: the owner's request to make films less alike, deepen the craft and speed up the engines. An audit rendered real films with 0.56.0, measured them, and fixed what failed or wasted time.

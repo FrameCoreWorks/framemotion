@@ -39,7 +39,8 @@ film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 
 ## Writing music that is not a loop
 
-- **A motif.** Sing a short phrase. Try holding one note, breaking off after two, or returning on a different chord. The report's `same_as_the_bar_before` lists repeated bars. Keep a repeat that lets us spot a pattern in the picture.
+- **A motif of 3 to 6 notes** with one memorable leap and one held note. Sing its rhythm in your head: if every note has the same length it is not a motif yet.
+- **Repeat, then change.** State it, repeat it with a new ending, move it to another chord, break it to its first two notes, bring it back fuller. The report's `same_as_the_bar_before` lists copied bars; keep one only on purpose, for example when it lets the viewer spot a pattern in the picture.
 - **Harmony moves by the nearest notes.** Keep shared notes, move the others by a step. Add a colour note (2nd, 7th, 9th) and leave out the fifth when it gets thick. Below C3 use only a root, a fifth or an octave: thirds there turn to mud.
 - **The bass is a second melody:** root on the strong beat, then a step or a fifth that leads to the next chord.
 - **Parts answer each other.** When the melody holds a note, another part moves; when it moves, they wait. At most three things ask for attention at once.
@@ -135,7 +136,7 @@ Whole events are in [`foley.py`](../assets/motion-sound/foley.py): `from foley i
 | Weather and places (quiet beds, −22 to −30) | `rain(8, on='roof')`, `wind(8)`, `sea(12)`, `fire(8)`, `room(8)` |
 | Steps of a drawn figure | `walk(times, 'wood')`, `step('snow')`: take the times from the feet |
 
-A pitchless contact (a shard, pebble or switch) takes `clatter`. For a glass, bar or bell that sings, try `strike`.
+`speed` and `flow` take the picture's own curve, or seconds. A pitchless contact (a shard, a pebble, a switch) is `clatter`; a thing that sings (a glass, a bar, a bell) is `strike`. If a small mechanical sound comes out as "ding", you used the wrong one.
 
 Materials: steel, glass, ceramic, wood, stone, plastic, rubber, cardboard, skin. A new material is one line in `MATERIALS` copied into the project's file: its partials, how long it rings, how long a contact lasts. The values come from physics and were partly tuned against a local sound-recognition model, not measured from objects.
 
