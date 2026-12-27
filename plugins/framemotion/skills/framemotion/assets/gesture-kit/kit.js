@@ -827,7 +827,11 @@
     const b = boards.findLast(x => t + 1e-6 >= x.start) || boards[0];
     for (const name of new Set([b.world, b.then, b.next])) {
       if (!clips[name]) continue;
-      const from = seen[name].findLast(x => t + 1e-6 >= x) ?? seen[name][0], i = clamp(Math.round((t - from) * FPS), 0, clips[name].length - 1);
+      const from = seen[name].findLast(x => t + 1e-6 >= x) ?? seen[name][0];
+      // At 96 bpm a five-beat board ends on frame 187.5 at 60 fps.
+      // Subtracting seconds can turn 117.5 into 117.49999999999999.
+      const tick = (t - from) * FPS;
+      const i = clamp(Math.round(tick + Number.EPSILON * (t + from) * FPS), 0, clips[name].length - 1);
       if (playing[name] === i) continue;
       const img = await load(clips[name][i]); playing[name] = i;
       if (!photos[name]) photos[name] = { id: texture(2, gl.LINEAR, gl.CLAMP_TO_EDGE), spec: [1, img.naturalWidth / img.naturalHeight, FILM.worlds[name].shade, 0] };

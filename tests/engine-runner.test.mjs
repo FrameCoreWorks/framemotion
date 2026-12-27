@@ -579,6 +579,31 @@ test('one gesture frame has the same pixels inside a later export part', {skip: 
   } finally { await close(); }
 });
 
+test('a moving gesture background takes consecutive pictures at a half-frame boundary', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-beat-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const clip = path.join(dir, 'cut.mp4');
+  const colors = "color=green:s=64x96:r=60:d=3,drawbox=c=red:t=fill:enable='eq(n,118)',drawbox=c=blue:t=fill:enable='gte(n,119)'";
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', colors, '-pix_fmt', 'yuv420p', clip]);
+  const boards = [{act: 'press', word: 'TURN', world: 'ink'}, {act: 'peel', word: 'OPEN', world: {clip}}];
+  const {page, close} = await kit.openEngine('word-gestures', {params: {width: 90, height: 160, fps: 60, bpm: 96, boards}});
+  try {
+    const hues = await page.evaluate(async () => {
+      const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+      const result = [];
+      // The clip starts at 157.5. At 274, 275 and 276 the nearest frames are 117, 118 and 119.
+      for (const f of [274, 275, 276]) {
+        await window.renderFrame(f / 60);
+        ctx.drawImage(document.getElementById('film'), 0, 0);
+        const [r, g, b] = ctx.getImageData(10, 10, 1, 1).data;
+        result.push(r > g && r > b ? 'red' : g > b ? 'green' : 'blue');
+      }
+      return result;
+    });
+    assert.deepEqual(hues, ['green', 'red', 'blue']);
+  } finally { await close(); }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
