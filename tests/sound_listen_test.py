@@ -74,6 +74,19 @@ class ListenTests(unittest.TestCase):
         lufs = self.listen.integrated_lufs(self.listen.decode(str(p), weighted=True))
         self.assertAlmostEqual(lufs, -23.0 - 0.0, delta=1.5)
 
+    def test_zooming_in_on_one_contact_needs_no_loudness_swell(self):
+        audio, cues = self.dir / 'note.wav', self.dir / 'note.json'
+        write_wav(audio, clicks([1], 2))
+        cues.write_text('[1]')
+        run = subprocess.run([sys.executable, str(KIT / 'listen.py'), 'timeline', str(audio),
+                              '--from', '0.95', '--to', '1.05', '--cues', str(cues), '--json'],
+                             text=True, capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        window = json.loads(run.stdout)
+        self.assertEqual(window['measure']['duration_s'], 0.1)
+        self.assertEqual(window['swells'], [])
+        self.assertEqual([row['t'] for row in window['sync']['rows']], [0.05])
+
     def test_onsets_land_on_the_planted_times(self):
         times = [0.5, 1.2, 2.0, 2.6, 3.4]
         p = self.dir / 'clicks.wav'
@@ -110,6 +123,40 @@ class ListenTests(unittest.TestCase):
                 self.assertEqual(result['with_onset'], 1)
                 self.assertEqual(result['on_frame'], fraction)
                 self.assertEqual([r['verdict'] for r in result['rows']], ['OK' if fraction else 'near'] * 3)
+
+    def test_detected_cuts_and_explicit_cues_share_the_first_picture_clock(self):
+        video = self.dir / 'two-pictures.mp4'
+        source = "color=black:s=96x54:r=60:d=2,drawbox=t=fill:color=white:enable='between(n,31,60)+gte(n,91)'"
+        # The second stream is larger and marked default. Its still image is at a different rate.
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', source,
+                        '-f', 'lavfi', '-i', 'color=gray:s=160x90:r=24:d=2', '-map', '0:v', '-map', '1:v',
+                        '-disposition:v:0', '0', '-disposition:v:1', 'default', str(video)], check=True)
+        audio = self.dir / 'one-frame-early.wav'
+        write_wav(audio, clicks([0.5, 1, 1.5], 2))
+        exact = [n / 60 for n in (31, 61, 91)]
+        for cues in (None, exact):
+            a = self.listen.analyse(str(audio), video=str(video), cues=cues)
+            sync = self.listen.sync_of(a)
+            self.assertEqual(a['targets'], exact)
+            self.assertEqual(sync['on_frame'], 1)
+            self.assertEqual([r['verdict'] for r in sync['rows']], ['OK'] * 3)
+
+    def test_cover_art_cannot_supply_the_picture_rate(self):
+        audio, covered = self.dir / 'track.wav', self.dir / 'album.m4a'
+        cues = [0.5, 1, 1.5]
+        write_wav(audio, clicks([t + 0.026 for t in cues], 2))
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(audio), '-f', 'lavfi', '-i',
+                        'color=red:s=64x64:r=1:d=1', '-map', '0:a', '-map', '1:v', '-c:a', 'aac', '-c:v', 'png',
+                        '-disposition:v', 'attached_pic', str(covered)], check=True)
+        disposition = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v',
+                                               '-show_entries', 'stream_disposition=attached_pic',
+                                               '-of', 'csv=p=0', str(covered)], text=True)
+        self.assertEqual(disposition.strip(), '1')
+        a = self.listen.analyse(str(covered), cues=cues)
+        self.assertFalse(a['info']['has_video'])
+        sync = self.listen.sync_of(a)
+        self.assertEqual(sync['frame_ms'], 40)
+        self.assertEqual(sync['on_frame'], 1)
 
     def test_a_frame_includes_its_boundary_and_preserves_fractional_rates(self):
         np = self.listen.np
@@ -166,6 +213,38 @@ class ListenTests(unittest.TestCase):
         r = subprocess.run([sys.executable, str(KIT / 'listen.py'), 'critique', str(p)], capture_output=True, text=True)
         self.assertIn(r.returncode, (0, 1), r.stderr)
         self.assertIn('NOT MEASURED HERE', r.stdout)
+
+    def test_sustained_sound_is_not_silence_or_an_attack(self):
+        p = self.dir / 'sustain.wav'
+        write_wav(p, [0.125 * math.sin(2 * math.pi * 400 * k / SR) for k in range(4 * SR)])
+        a = self.listen.analyse(str(p), cues=[1, 2, 3])
+        sy = self.listen.sync_of(a)
+        self.assertEqual(sy['no_sound'], [])
+        self.assertEqual(sy['with_onset'], 0)
+        self.assertEqual(sy['no_new_attack'], [1, 2, 3])
+        for row in sy['rows']:
+            self.assertEqual(row['verdict'], 'signal')
+            self.assertIsNone(row['offset_ms'])
+            self.assertAlmostEqual(row['rms_dbfs'], -21.1, delta=0.1)
+        report = self.listen.critique_of(a, self.listen.measure_of(a), sy)
+        self.assertNotIn('no sound at all', ' '.join(report['actions']))
+        self.assertIn('no new attack', ' '.join(report['actions']))
+
+    def test_fallback_checks_both_channels_and_only_the_samples_at_the_cue(self):
+        np = self.listen.np
+        x = np.zeros((SR, 2))
+        x[:SR // 20] = (0.01, -0.01)
+        x[SR // 2 - SR // 20 - 1] = 0.2
+        x[SR // 2 + SR // 20] = 0.2
+        x[-SR // 20:] = 0.000001
+        tf = np.arange(0.05, 1, 0.02)
+        result = self.listen.sync_of(dict(x=x, targets=[0, 0.5, 0.99], onsets=[], hits=[], swells=[],
+                                          tf=tf, lf=np.full_like(tf, -40), beats=[], duration=1))
+        self.assertEqual([r['verdict'] for r in result['rows']], ['signal', 'no sound', 'signal'])
+        self.assertEqual(result['rows'][0]['rms_dbfs'], -40)
+        self.assertLess(result['rows'][2]['rms_dbfs'], -115)
+        self.assertEqual(result['no_sound'], [0.5])
+        self.assertEqual(result['no_new_attack'], [0, 0.5, 0.99])
 
     def test_mono_amplitude_peak_and_loudness_are_not_attenuated(self):
         p = self.dir / 'mono-reference.wav'

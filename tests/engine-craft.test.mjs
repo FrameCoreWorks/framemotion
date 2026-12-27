@@ -29,7 +29,7 @@ test('the swipe example carries a single gesture through release', async () => {
   const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
   const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function handoff('));
   assert.ok(code);
-  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const kitUrl = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/craft.mjs', import.meta.url).href;
   const {handoff} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
   const swipe = handoff(0, 18, 30, 90, 240);
   assert.deepEqual(swipe(35), {finger: 90, edge: 240});
@@ -88,6 +88,28 @@ test('a stepped simulation gives the same state in any order', () => {
   const forward = make(), jumpy = make(), times = [0, 0.4, 1, 1.7, 2.5];
   const want = times.map((t) => ({...forward.at(t)}));
   for (const i of [4, 0, 3, 3, 1, 2]) assert.deepEqual({...jumpy.at(times[i])}, want[i]);
+});
+
+test('a moving comparison labels the two distances only while the evidence is still', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/motion-craft.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function compareAt('));
+  assert.ok(code);
+  const kitUrl = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/craft.mjs', import.meta.url).href;
+  const {compareAt} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
+  const at = compareAt(15, 180, 359, 524, 12, 24);
+  let previous = 0;
+  for (let f = 0; f < 720; f++) {
+    const {travel, read} = at(f);
+    assert.ok(previous <= travel && travel <= 24);
+    previous = travel;
+    assert.equal(read, f >= 524 ? 24 : f >= 180 && f <= 359 ? 12 : null);
+    if (read !== null) assert.equal(travel, read);
+  }
+  const turns = f => [12, 24].map(teeth => at(f).travel / teeth);
+  assert.deepEqual(turns(719), [2, 1]);
+  assert.deepEqual(turns(214), [1, .5]);
+  assert.deepEqual(turns(0), [0, 0]);
+  assert.equal(compareAt(2, 7, 10, 18, 3, 11)(9).read, 3);
 });
 
 test('noise is seeded, bounded and continuous', () => {
@@ -285,7 +307,7 @@ test('the phrase example retimes the travel while preserving the accents and the
   const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
   const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function phrase('));
   assert.ok(code);
-  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const kitUrl = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/craft.mjs', import.meta.url).href;
   const {phrase} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
   const hits = [43, 109, 184], lead = phrase(300, hits, 5);
   for (const f of [0, 1, ...hits, 299, 300]) near(lead(f), f);

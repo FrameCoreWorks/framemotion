@@ -39,8 +39,7 @@ film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 
 ## Writing music that is not a loop
 
-- **A motif of 3 to 6 notes** with one memorable leap and one held note. Sing its rhythm in your head: if every note has the same length it is not a motif yet.
-- **Repeat, then change.** State it, repeat it with a new ending, move it to another chord, break it to its first two notes, bring it back fuller. The report's `same_as_the_bar_before` lists copied bars; keep one only on purpose.
+- **A motif.** Sing a short phrase. Try holding one note, breaking off after two, or returning on a different chord. The report's `same_as_the_bar_before` lists repeated bars. Keep a repeat that lets us spot a pattern in the picture.
 - **Harmony moves by the nearest notes.** Keep shared notes, move the others by a step. Add a colour note (2nd, 7th, 9th) and leave out the fifth when it gets thick. Below C3 use only a root, a fifth or an octave: thirds there turn to mud.
 - **The bass is a second melody:** root on the strong beat, then a step or a fifth that leads to the next chord.
 - **Parts answer each other.** When the melody holds a note, another part moves; when it moves, they wait. At most three things ask for attention at once.
@@ -48,6 +47,28 @@ film.render('sound.wav', video='film.mp4', out='film-sound.mp4', tail=1)
 - **End it.** Try a final chord for resolution, a dry stop on a decision or a sound still decaying after the picture rests. Use `tail` for a fade. Play a loop twice across its join and listen for a doubled attack or gap.
 - **Under a voice or text to read:** no melody in the words' time, fewer middle notes, the lead comes back in the pauses. `film.words([(1.2, 3.8), (5, 7.4)])` lowers all instruments there by 5 dB (effects stay) and the report names the lead notes that still talk over the words: move those.
 - **For an edit in FrameCut:** its `sound-cues` command gives the cuts, titles, words and gaps in seconds; `render(..., split=True)` writes music and effects as two files for its two buses.
+
+### Take the phrase from the action
+
+If two parts move at different rates, let one musical phrase run at both speeds. Here a chain moves 24 links past a 12-tooth and a 24-tooth sprocket. A quarter turn takes three links on one, six on the other. The upper phrase comes home twice, the lower one once. Give the opening to the picture.
+
+```python
+from score import strike
+
+def wheel_music(film, contacts):
+    def bell(hz, length, velocity, seed):
+        return strike('steel', hz=hz, force=velocity, seed=435, hit=seed % 41, damp=.18, seconds=length)
+
+    for name, step, pan, notes in [('small', 3, -.32, ['D5', 'A4', 'E5', 'D5']),
+                                  ('large', 6, .32, ['D4', 'A3', 'E4', 'D4'])]:
+        part = film.part(name, bell, level=-5, pan=pan, room=.22, human=0)
+        for i, frame in enumerate(contacts[step - 1::step]):
+            end = i % 4 == 3
+            part.hit(frame / film.fps, note=notes[i % 4], velocity=.8 if end else .62,
+                     length=.68 if end else .28, label='quarter ' + str(i + 1))
+```
+
+In a fresh 9 s score at 60 fps try `wheel_music(film, [*range(45, 376, 15), 405])` before rendering. Supply the actual crossing frames from the drawing, starting with **the first link moved**. Omit the starting pose. Listen for the returns at 3.5 and 6.75 s, then move the twelfth crossing and check that both parts follow it. Compare with the melody muted. Keep space for quieter contact sounds and check the encoded peaks.
 
 ### Play it, do not type it
 
@@ -114,11 +135,40 @@ Whole events are in [`foley.py`](../assets/motion-sound/foley.py): `from foley i
 | Weather and places (quiet beds, −22 to −30) | `rain(8, on='roof')`, `wind(8)`, `sea(12)`, `fire(8)`, `room(8)` |
 | Steps of a drawn figure | `walk(times, 'wood')`, `step('snow')`: take the times from the feet |
 
-`speed` and `flow` take the picture's own curve, or seconds. A pitchless contact (a shard, a pebble, a switch) is `clatter`; a thing that sings (a glass, a bar, a bell) is `strike`. If a small mechanical sound comes out as "ding", you used the wrong one.
+A pitchless contact (a shard, pebble or switch) takes `clatter`. For a glass, bar or bell that sings, try `strike`.
 
 Materials: steel, glass, ceramic, wood, stone, plastic, rubber, cardboard, skin. A new material is one line in `MATERIALS` copied into the project's file: its partials, how long it rings, how long a contact lasts. The values come from physics and were partly tuned against a local sound-recognition model, not measured from objects.
 
 Do not sound everything. One sound for the action the eye follows, small ones for its consequences, nothing for decoration. The strongest effect is `silence(start, end)` before the hit: it stops the reverb too.
+
+### Leave the tap clear
+
+A latch clicks and a curtain opens. Starting `cloth(.8)` with the click gives the cloth full speed even at rest. That burst can sound like a second impact. Keep the snap for a break. For a release, let the click come through first.
+
+Supply one number at each frame boundary, such as the left edge of the curtain **before** camera motion. Use at least two positions. The synth normalises each brush. Choose the same positive `full_speed` in drawing units per second for related gestures so the slower one plays more quietly.
+
+```python
+import numpy as np
+from foley import cloth
+from matter import curve
+from score import Score, strike
+
+def rustle(positions, fps, full_speed, weight=.5, seed=1):
+    speed = curve(np.abs(np.diff(np.asarray(positions, float))) * fps, fps)
+    level = min(1, speed.max() / full_speed)
+    return cloth(speed, weight=weight, seed=seed) * level
+
+# 48 intervals, 49 positions. Replace with the edge from the picture.
+u = np.linspace(0, 1, 49)
+edge = 44 * u ** 2 * (3 - 2 * u)
+brush = rustle(edge, 60, full_speed=82.5)
+film = Score(seconds=2, fps=60)
+fx = film.part('Curtain', level=-10)
+fx.sound(.5, strike('wood', force=.8), label='latch')
+fx.sound(.5, brush, gain=-4, label='release')
+```
+
+Render with `film.render('curtain.wav')`. Check the click alone, then both. If the camera pulls back, mute its rush of air. Which version lets the gesture and the tune come through? For unpictured atmosphere, a duration can be enough for `speed` or `flow`.
 
 ## The mix
 

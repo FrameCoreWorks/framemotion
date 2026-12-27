@@ -1,6 +1,12 @@
 # Development review for motion
 
-Read when judging a rendered or sampled motion piece beyond the automatic checks. The critique measures emptiness, legibility and pacing; this review asks whether the idea develops. It is a person's judgement (Studio's or the user's), written into the [QA record](../templates/motion-qa-record.md) and carried into the composition and temporal verdicts of [`acceptance.py`](../assets/motion-review/README.md#acceptance-in-four-verdicts).
+Does the idea develop? For the assistant’s own review, start from the skill folder with the rendered file.
+
+```sh
+python3 assets/motion-review/acceptance.py video.motion.json --video video.mp4 --critique critique-r2/critique.json --playback not_watched --listening not_heard
+```
+
+Record what you see and hear in the [QA record](../templates/motion-qa-record.md). Add the available [frame and text reports](../assets/motion-review/README.md#acceptance-in-four-verdicts). Leave the human review flags out until a person reports what they checked.
 
 ## Seven questions
 
@@ -24,4 +30,4 @@ Read when judging a rendered or sampled motion piece beyond the automatic checks
 
 - Key frames at full size and phone scale can answer questions 1, 2, 5, 6 and 7 for what is visible. Questions 3 and 4, and the motion half of question 6, need a normal-speed viewing: frames show states and their order, not smoothness, rhythm or sync.
 - Mark each answer as seen in playback, seen in frames, reported by someone else, or unknown. An unknown answer stays open in the QA record and never counts as a pass.
-- With sound, rhythm and the ending are judged with the sound on. A waveform or an audio stream in the file is not listening; record the listening in `acceptance.py` with `--listening heard`.
+- Judge rhythm and the ending with the sound on. Record a person’s listening only when they report hearing this export at normal speed.

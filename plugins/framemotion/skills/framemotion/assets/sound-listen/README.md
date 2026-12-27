@@ -7,7 +7,7 @@ Studio designs sound for films it cannot play. These two tools turn a soundtrack
 ```sh
 python listen.py measure film.mp4                  # LUFS, LRA, true peak, spectrum, stereo, onsets, tempo, key
 python listen.py timeline film.mp4                 # what sounds when, next to the cuts; --video, --cues for a separate track
-python listen.py sync film.mp4                     # every cut or cue: has an onset within +-100 ms, offset, or silence
+python listen.py sync film.mp4                     # every cut or cue, nearest attack, sustained signal or silence
 python listen.py critique film.mp4                 # scorecard against launch-film ranges, timed fixes first
 python listen.py check hit.wav                     # one sound: clicks, cut tail, clipping, DC offset, pitch glide
 python listen.py ab take1.wav take2.wav            # two sounds in numbers and words
@@ -18,12 +18,13 @@ python listen.py sheet film.mp4 -o sheet.png       # an annotated picture: frame
 - Every command prints a plain summary first; `--json` prints the whole result and `--out f.json` saves it.
 - Exit codes: 0 done, 1 a problem was found (`critique`, `check`), 3 bad input, 4 the reading needs Earshot (FrameMotion's Earshot launcher).
 - `--cues cues.json` takes times in seconds, `{t}`, `{time}` or `{frame, fps}` objects, or `{cues: [...]}`. For a motion video built from a contract, export the contract's event times and use them as the cues.
-- To inspect one designed gesture, run `python listen.py sync film.mp4 --cues cues.json`. Without cues the picture supplies cuts. For a separate mix, add `--video film.mp4` to use its clock. On a constant-rate picture `on_frame` counts detected onsets within one frame either way (`frame_ms`, about 16.7 ms at 60 fps). With no picture rate this is a 40 ms window. The ±100 ms figure is separate. A nearby drum can mask a missing contact in these counts. Check the isolated part and listen for intended leads and rests.
+- To inspect one designed gesture, run `python listen.py sync film.mp4 --cues cues.json`. Without cues the picture supplies cuts. Use the first video stream excluding cover art. The tool compares cut times before rounding them for display. For a separate mix, add `--video film.mp4` to use its clock. On a constant-rate picture `on_frame` counts detected onsets within one frame either way (`frame_ms`, about 16.7 ms at 60 fps). With no picture rate this is a 40 ms window. The ±100 ms figure is separate. A nearby drum can mask a missing contact in these counts. Check the isolated part and listen for intended leads and rests.
 - Reading a sheet: pass the PNG to a model that reads images, or open it yourself. It is how an agent "sees" the soundtrack.
 
 ### What the numbers mean and where they stop
 
 - LUFS, LRA and true peak follow ITU-R BS.1770 (K-weighting through FFmpeg, true peak on a 4x oversampled signal). Against earshot on the same film they agreed to a few tenths of a unit. Band levels, onset counts and tempo differ by a few dB or a few percent because the detectors differ; earshot is the reference when the two disagree.
+- No onset, swell or level peak? `signal` reports nonzero samples in either channel and their combined `rms_dbfs` over ±50 ms at the cue, clipped at the file ends. Even quiet noise counts. `no sound` means digital silence in that window. Both stay in `no_new_attack`. Listen to a held note across the change before adding a hit.
 - The scorecard ranges come from seven professional launch films earshot measured (SaaS and AI product launch style). They are a useful default for a short product film, a poor one for a meditative film, a documentary or a music video: pass `--profile` with films like yours, or ignore a row that does not fit the genre.
 - Nothing here uses a model, so it says what a sound measures like, never what it is ("a door slam"). `describe`, `match`, `rank`, `find`, `compare` and `realness` are Earshot's (FrameMotion's Earshot launcher).
 - Optimising for the scorecard alone is Goodhart's law: a film can pass every row and still sound wrong. The numbers find faults (a hit 80 ms late, a silent cut, a harsh mid band); a listener decides taste.

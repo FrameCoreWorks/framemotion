@@ -108,6 +108,26 @@ class Performance(unittest.TestCase):
         self.assertEqual([e['t'] for e in a.events], [e['t'] for e in n.events])
         self.assertEqual(b.events[1]['t'], 0.125)
 
+    def test_one_phrase_follows_two_turn_rates_and_a_moved_contact(self):
+        guide = (PLUGIN / 'skills/framemotion/references/own-sound.md').read_text(encoding='utf-8')
+        code, = (s.split('```')[0] for s in guide.split('```python\n')[1:] if 'def wheel_music(' in s.split('```')[0])
+        ns = {}
+        exec(code, ns)
+        frames = [*range(45, 376, 15), 405]
+        for delay in (0, 8):
+            film = Score(seconds=9, fps=60)
+            moved = frames.copy()
+            moved[11] += delay
+            ns['wheel_music'](film, moved)
+            small, large = film.parts['small'], film.parts['large']
+            for part, step in ((small, 3), (large, 6)):
+                self.assertEqual([round(e['t'] * film.fps) for e in part.events], moved[step - 1::step])
+                start = round(moved[step - 1] * RATE / film.fps)
+                samples = part.render()
+                self.assertFalse(np.any(samples[:start]))
+                self.assertGreater(level(samples[start:start + RATE // 50]), .001)
+            self.assertEqual([e['note'] for e in small.events], [e['note'] + 12 for e in large.events] * 2)
+
     def test_tempo_slows_and_places_follow(self):
         film = Score(20, 60).tempo([('1', 60), ('3', 60), ('4', 30)])
         self.assertAlmostEqual(film.at('3'), 8, places=2)
@@ -268,6 +288,28 @@ class Matter(unittest.TestCase):
         for x in (matter.air(still), matter.roll(still), matter.slide(still)):
             self.assertTrue(np.all(np.isfinite(x)))
             self.assertLess(np.abs(x).max(), 1e-6)
+
+    def test_brush_follows_the_move_and_leaves_the_contact_clear(self):
+        guide = (SOUND.parent.parent / 'references/own-sound.md').read_text(encoding='utf-8')
+        examples = re.findall(r'```python\n(.*?)\n```', guide, re.S)
+        rustle = next((source for source in examples if 'def rustle(' in source), None)
+        self.assertIsNotNone(rustle)
+        scope = {}
+        exec(rustle, scope)
+        latch, release = scope['fx'].events
+        self.assertEqual(latch['t'], release['t'])
+        self.assertEqual(len(release['clip']), 48 * RATE // 60)
+        brush = scope['rustle']
+        for fps in (30, 60):
+            t = np.linspace(0, 1, fps + 1)
+            edge = 40 * t ** 2 * (3 - 2 * t)
+            sound = brush(edge, fps, full_speed=60)
+            self.assertEqual(len(sound), RATE)
+            self.assertLess(level(sound[:RATE // 20]), level(sound) / 4)
+            self.assertLess(level(sound[-RATE // 20:]), level(sound) / 4)
+            self.assertGreater(level(sound[RATE // 4:3 * RATE // 4]), 0.01)
+            np.testing.assert_allclose(brush(-edge / 4, fps, 60), sound / 4, atol=1e-6)
+            self.assertTrue(np.all(brush(t * 0, fps, 60) == 0))
 
     def test_grains_stereo_and_distance(self):
         x = matter.grains(np.full(RATE, 40.0), lambda i: strike('plastic', .4, .4, i))

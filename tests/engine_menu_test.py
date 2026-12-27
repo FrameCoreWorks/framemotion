@@ -99,6 +99,10 @@ class EngineMenuTest(unittest.TestCase):
                 ('app demo', 'It’s an 8-second app demo 9:16 at 60 fps 1080×1920'),
                 ('speaker name', "speaker's name 8.5 seconds 16:9"),
                 ('data chart of returns', 'Data chart of 100 returns, 5 s'),
+                ('company logo', 'company logo at 24 frames per second'),
+                ('donut chart', 'donut chart at 29.97 frames per second'),
+                ('company logo', 'company logo 24 frame/s'),
+                ('app demo', 'app demo 60 frames/s'),
                 ('company logo', 'Animate the company logo')):
             with self.subTest(brief):
                 picked = menu('pick', brief)
@@ -180,6 +184,13 @@ class EngineMenuTest(unittest.TestCase):
             self.assertEqual(shared, json.loads(path.read_text()))
             self.assertEqual(shared.pop('look'), {'ground': '#000000', 'ink': '#eeeeee', 'accent': '#ff0011', 'second': '#2277bb'})
             self.assertEqual(plan, shared)
+            original = path.read_bytes()
+            for missing in ('', ',,,', '#000000,,#ff0011,#2277bb', '#000000,#eeeeee,#ff0011,'):
+                invalid = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), *args, '--look', missing],
+                                         text=True, capture_output=True)
+                self.assertEqual(invalid.returncode, 2, missing)
+                self.assertIn('--look', invalid.stderr)
+                self.assertEqual(path.read_bytes(), original)
 
     def test_cast_chooses_the_frame_rate_and_says_why(self):
         for beats, wanted in ((('ink spreads in water',), 30), (('a finger swipes the card',), 60), (('a hand-drawn map',), 30),
@@ -189,6 +200,60 @@ class EngineMenuTest(unittest.TestCase):
             self.assertEqual(got['plan']['fps'], wanted, beats)
             self.assertIn(got['plan']['fps_why'], got['frame_rate']['sentence'])
         self.assertTrue(got['frame_rate']['warnings'])   # 25 in a film at 30, on the user's own word
+
+    def test_cast_rejects_the_same_misspelled_inputs_as_pick(self):
+        task = 'transition between two photos'
+        self.assertEqual(menu('cast', task, '--have', 'image')['cast'][0]['engine'], 'gl-transition')
+        for action in ('pick', 'cast'):
+            run = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), action, task, '--have', 'images'],
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, 2)
+            self.assertIn('--have', run.stderr)
+            self.assertIn('image,', run.stderr)
+
+    def test_the_next_commands_run_from_the_folder_that_asked(self):
+        import shlex
+        import tempfile
+        menu_path = [sys.executable, str(ENGINES / 'menu.py')]
+        with tempfile.TemporaryDirectory(prefix='Film project ') as folder:
+            for cwd in (ENGINES.parents[1], ENGINES, Path(folder)):
+                pick = subprocess.check_output([*menu_path, 'pick', 'donut chart', '--json'], cwd=cwd, text=True)
+                engines = json.loads(pick)['engines']
+                self.assertTrue(engines)
+                for e in engines:
+                    node, script, *args = shlex.split(e['command'])
+                    self.assertEqual(node, 'node')
+                    self.assertEqual((cwd / script).resolve(), (ENGINES / 'kit/render-engine.mjs').resolve())
+                    self.assertEqual(args[args.index('--out') + 1], 'frames')
+                plan = "Sam's chart.json" if cwd == Path(folder) else str(Path(folder) / "Sam's chart.json")
+                cast = subprocess.check_output([*menu_path, 'cast', 'donut chart', '--out', plan], cwd=cwd, text=True)
+                command = cast.split('cuts first: node ', 1)[1].splitlines()[0]
+                script, *args = shlex.split(command)
+                self.assertEqual((cwd / script).resolve(), (ENGINES / 'kit/compose.mjs').resolve())
+                self.assertEqual(args, [plan, '--sheet', 'seams.png'])
+
+    def test_cast_explains_open_beats_before_suggesting_a_cut_sheet(self):
+        import shlex
+        import tempfile
+        beats = ('confetti burst', 'anatomy headphones', 'qxzplm')
+        rows = menu('cast', *beats, '--looks', '1')['cast']
+        self.assertTrue(rows[0]['engine'])
+        self.assertIsNone(rows[1]['engine'])
+        self.assertIn('--looks', rows[1]['notes'][0])
+        self.assertIsNone(rows[2]['engine'])
+        self.assertNotIn('--looks', rows[2]['notes'][0])
+        self.assertIn('menu.py pick', rows[2]['notes'][0])
+        self.assertIn('own-engine.md', rows[2]['notes'][0])
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / 'My film.json')
+            args = [sys.executable, str(ENGINES / 'menu.py'), 'cast', '--out', path]
+            draft = subprocess.check_output([*args, *beats, '--looks', '1'], cwd=ENGINES, text=True)
+            self.assertIn('Open scenes: 2, 3', draft)
+            self.assertIn('remove "engine" and "params"', draft)
+            self.assertNotIn('node kit/compose.mjs', draft)
+            ready = subprocess.check_output([*args, *beats[:2], '--looks', '2'], cwd=ENGINES, text=True)
+            command = ready.split('node kit/compose.mjs ', 1)[1].splitlines()[0]
+            self.assertEqual(shlex.split(command), [path, '--sheet', 'seams.png'])
 
     def test_cast_gives_one_film_not_a_showreel(self):
         beats = ('ink spreads in water', 'bar chart of cups per day', 'route on a city map', 'big words title')

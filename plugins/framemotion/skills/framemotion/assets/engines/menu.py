@@ -111,7 +111,8 @@ def look(e):
 def subject(task):
     """Keep sample sizes, durations and counts out of the word match. Preserve years and terms like 8-bit and 2.5D."""
     task = re.sub(r"(?<=\w)['’]s\b", '', task, flags=re.I)
-    task = re.sub(r'\b\d+(?:[.,]\d+)?(?:\s*[:x×]\s*\d+|[\s-]*(?:fps|ms|seconds?|secs?)|[\s-]+s)\b', ' ', task, flags=re.I)
+    rate = r'fps|frames?(?:\s+per\s+|\s*/\s*)(?:s|sec|second)'
+    task = re.sub(rf'\b\d+(?:[.,]\d+)?(?:\s*[:x×]\s*\d+|[\s-]*(?:{rate}|ms|seconds?|secs?)|[\s-]+s)\b', ' ', task, flags=re.I)
     task = re.sub(r'\b\d{1,3}\b(?![ -]?(?:bit|bpm)\b|\.\d+d\b)', ' ', task, flags=re.I)
     # "Animate a logo" is a request. "Animate starter" names a particular engine.
     return re.sub(r'\banimate\s+(?=(?:a|an|the|my|our|this|these)\b)', ' ', task, flags=re.I)
@@ -166,6 +167,12 @@ def choose(task, fmt=None, have=(), n=3):
     return chosen
 
 
+def kit_script(name):
+    # A copied command runs where the user called menu.py. Keep output paths there too.
+    script = HERE / 'kit' / name
+    return shlex.quote(str(script.relative_to(Path.cwd()) if script.is_relative_to(Path.cwd()) else script))
+
+
 def proposal(d, fmt=None, seconds=None):
     e, own = d['engine'], settings(d['engine'])
     params = {}
@@ -174,7 +181,7 @@ def proposal(d, fmt=None, seconds=None):
     clock = next((k for k in ('length', 'duration', 'seconds') if k in own), None)
     if seconds and clock:
         params[clock] = seconds
-    command = f"node kit/render-engine.mjs --engine {e['id']} --out frames"
+    command = f"node {kit_script('render-engine.mjs')} --engine {e['id']} --out frames"
     if params:
         command += ' --params ' + shlex.quote(json.dumps(params))
     film = {k: e[k] for k in ('words', 'colors') if e.get(k)}
@@ -189,6 +196,14 @@ ELSE = ('None of them is the film the brief describes? Do not bend the brief to 
         'composition, rebuild the nearest engine for this task, or write one (references/own-engine.md).')
 
 
+def supplied_inputs(parser, value):
+    have = [h for h in value.replace(' ', '').split(',') if h]
+    wrong = sorted(set(have) - {*SUPPLIED, 'text'})
+    if wrong:
+        parser.error(f"--have takes {', '.join(('text', *SUPPLIED))} (got {', '.join(wrong)})")
+    return have
+
+
 def cmd_pick(argv):
     p = argparse.ArgumentParser(prog='menu.py pick')
     p.add_argument('task')
@@ -197,10 +212,7 @@ def cmd_pick(argv):
     p.add_argument('--have', default='')
     p.add_argument('--json', action='store_true')
     a = p.parse_args(argv)
-    have = [h for h in a.have.replace(' ', '').split(',') if h]
-    wrong = sorted(set(have) - {*SUPPLIED, 'text'})
-    if wrong:
-        p.error(f"--have takes {', '.join(('text', *SUPPLIED))} (got {', '.join(wrong)})")
+    have = supplied_inputs(p, a.have)
     found = [proposal(d, a.format, a.seconds) for d in choose(a.task, a.format, have)]
     if a.json:
         print(json.dumps({'task': a.task, 'engines': found, 'otherwise': ELSE}, indent=2, ensure_ascii=False))
@@ -228,7 +240,7 @@ def family(e):
     return Path(e['id'] if e['readme'].startswith('libraries/') else e['readme']).parts[-2:][0].removesuffix('-engine')
 
 
-def cast(beats, fmt, have=(), looks=3, depth=6):
+def cast(beats, fmt, have=(), looks=3, depth=6, *, unmatched=None):
     """One engine per beat for a film of at most `looks` media. The best engine of each beat alone gives a showreel, so a
     family already in the film gains a little, one more family costs a little, and engines that take the film's colours
     and its frame come before the ones that cannot."""
@@ -236,6 +248,8 @@ def cast(beats, fmt, have=(), looks=3, depth=6):
     for beat in beats:
         found = choose(beat, fmt, have, depth)
         if not found:
+            if unmatched is not None:
+                unmatched.add(beat)
             states = [(s, media, (*row, None)) for s, media, row in states]
             continue
         top, grown = found[0]['score'], {}
@@ -295,7 +309,7 @@ def cmd_cast(argv):
     p.add_argument('--format', choices=sorted(FORMATS), default='9:16')
     p.add_argument('--seconds', default='2.5')
     p.add_argument('--looks', type=int, default=3)
-    p.add_argument('--look', default='', help='shared #rrggbb colours (ground,ink,accent[,second]). Omit to keep each scene’s colours')
+    p.add_argument('--look', help='shared #rrggbb colours (ground,ink,accent[,second]). Omit to keep each scene’s colours')
     p.add_argument('--have', default='')
     sys.path.insert(0, str(HERE.parent / 'motion-sync'))
     sys.dont_write_bytecode = True
@@ -317,11 +331,13 @@ def cmd_cast(argv):
         p.error(f'--seconds needs one number or {len(a.beats)}, each more than 0')
     if a.looks < 1:
         p.error('--looks must be 1 or more')
-    colours = [c.strip() for c in a.look.split(',') if c.strip()]
+    colours = [c.strip() for c in a.look.split(',')] if a.look is not None else []
     if colours and (len(colours) not in (3, 4) or not all(re.fullmatch('#[0-9a-fA-F]{6}', c) for c in colours)):
         p.error('--look takes three or four colours: ground, ink, accent and an optional second accent, as #rrggbb')
     width, height = FORMATS[a.format]
-    chosen = cast(a.beats, a.format, [h for h in a.have.replace(' ', '').split(',') if h], a.looks)
+    unmatched = set()
+    have = supplied_inputs(p, a.have)
+    chosen = cast(a.beats, a.format, have, a.looks, unmatched=unmatched)
     motion = a.motion or film_motion(a.beats, chosen)
     rate = choose_rate(motion, a.footage, a.place, wanted=a.fps)
     fps = rate['num'] if rate['den'] == 1 else rate['fps']
@@ -329,8 +345,14 @@ def cmd_cast(argv):
     for beat, length, d in zip(a.beats, seconds, chosen):
         e = d and d['engine']
         change = bool(e and before and family(e) != before)
+        if d:
+            notes = d['notes']
+        elif beat in unmatched:
+            notes = ['no engine matched these words. Try menu.py pick with the visible action or build this beat (references/own-engine.md)']
+        else:
+            notes = ['no engine fits within the limit: build this beat (references/own-engine.md) or raise --looks']
         rows.append({'beat': beat, 'seconds': length, 'engine': e and e['id'], 'about': e and e['about'], 'medium': e and family(e),
-                     'medium_changes': change, 'notes': d['notes'] if d else ['no engine fits within the limit: build this beat (references/own-engine.md) or raise --looks']})
+                     'medium_changes': change, 'notes': notes})
         scenes.append({'beat': beat, 'engine': e and e['id'], 'duration': length, 'params': {}})
         before = family(e) if e else before
     plan = {'schema': 'film-plan/1', 'fps': fps, 'fps_why': rate['why'], 'size': {'width': width, 'height': height},
@@ -355,12 +377,17 @@ def cmd_cast(argv):
         print(f"   or --fps {option['fps']}: {option['when']}")
     for warning in rate['warnings']:
         print(f'   note: {warning}')
-    if 'clip' in a.have and not a.footage:
+    if 'clip' in have and not a.footage:
         print('   note: name the recording (--footage FILE), so that its own rate decides.')
     if not colours:
         print('Scenes keep their own colours. Check the cut sheet for continuity or give --look the film’s ground, ink and accent.')
     if a.out:
-        print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node kit/compose.mjs {a.out} --sheet seams.png')
+        missing = [str(i) for i, r in enumerate(rows, 1) if not r['engine']]
+        if missing:
+            print(f'Draft plan: {a.out}. Open scenes: {", ".join(missing)}. Set an engine before checking the cuts. '
+                  'For a finished shot, remove "engine" and "params" and add "clip": "beat.mp4" or "image": "still.png".')
+        else:
+            print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node {kit_script("compose.mjs")} {shlex.quote(str(a.out))} --sheet seams.png')
     print('The ranking reads words, not pictures: look at every scene on the sheet and swap what does not belong.')
 
 
