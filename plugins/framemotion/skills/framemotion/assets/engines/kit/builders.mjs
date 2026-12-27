@@ -7,6 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {spawnSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
 /**
@@ -32,8 +33,8 @@ function given(enginesRoot, value) {
  * The settings `replace` (a sample text of the film, exactly as its code writes it, and yours) and `colors` (a hex
  * colour of the film and yours) applied to a piece of source. Every hit is added to `found`.
  */
-function swapSource(text, {replace = {}, colors = {}}, found) {
-  for (const [from, to] of Object.entries(replace)) {
+function swapSource(text, {substitutions, colors}, found) {
+  for (const [from, to] of substitutions) {
     for (const q of ["'", '"', '`']) {
       if (!text.includes(q + from + q)) continue;
       text = text.split(q + from + q).join(q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q);
@@ -63,7 +64,17 @@ function swapsOf(entry, params) {
   for (const [from, to] of Object.entries(swaps.colors)) {
     if (![from, to].every((c) => /^#[0-9a-fA-F]{6}$/.test(c))) throw new RangeError(`${entry.id}: colors maps #rrggbb to #rrggbb (got ${from}: ${to}).`);
   }
-  return swaps;
+  // Only the source patcher needs temporary names for a swap. Size the type
+  // and report missing words from the actual labels, never the placeholders.
+  const words = params.replace ?? {}, keys = Object.keys(words);
+  if (!keys.some((k) => k !== words[k] && Object.hasOwn(words, words[k]))) {
+    return {...swaps, substitutions: Object.entries(swaps.replace)};
+  }
+  const token = randomUUID();
+  const slots = keys.map((key, i) => [key, `__fm_${token}_${i}__`]);
+  // The built-in translations still come first so users can edit their results.
+  const first = {...entry.build.replace, ...Object.fromEntries(slots)};
+  return {...swaps, substitutions: [...Object.entries(first), ...slots.map(([key, id]) => [id, words[key]])]};
 }
 
 /** Stop when a text or colour named in the settings is nowhere in the film: a typo must not render the sample's words. */
