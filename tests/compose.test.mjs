@@ -346,7 +346,9 @@ test('a clip sheet keeps only the sampled frames and holds the real last picture
   };
   generate(video, []);
   generate(delayed, ['-f', 'lavfi', '-i', 'anullsrc=d=1.4', '-itsoffset', '0.4']);
-  for (const [clip, start, count] of [[video, 0.01, 3], [video, 0.6, 2], [video, 0.96, 1], [delayed, 0, 3]]) {
+  // At 0.76 the first sample is the final picture, leaving an empty tail.
+  // At 0.96 the final picture is the only one and must come from the tail.
+  for (const [clip, start, count] of [[video, 0.01, 3], [video, 0.6, 2], [video, 0.76, 1], [video, 0.96, 1], [delayed, 0, 3]]) {
     const film = plan([{clip, start, duration: 1}], {fps: 25, size: {width: 160, height: 90}});
     const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
     const full = await compose(film, {work, out: path.join(work, 'film.mp4')});

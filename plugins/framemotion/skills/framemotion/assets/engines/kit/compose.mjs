@@ -297,7 +297,11 @@ async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browser
       // picture so grading counts it just once, even across several holds.
       const start = have ? needed[have - 1] + 1 : 0;
       const tail = path.join(folder, `${String(have + 1).padStart(5, '0')}.png`);
-      ffmpeg([...input, '-vf', `${clock},trim=start_frame=${start},setpts=N`, '-update', '1', tail]);
+      // Stamp every remaining picture at zero. Only a copy of the last
+      // picture will have a positive timestamp. Ask for two copies because
+      // the first can also start at zero. Encode one PNG for the whole tail.
+      const last = 'setpts=0,tpad=stop_mode=clone:stop=2,select=gt(pts\\,0),setpts=N';
+      ffmpeg([...input, '-vf', `${clock},trim=start_frame=${start},${last}`, '-frames:v', '1', '-update', '1', tail]);
       if (fs.existsSync(tail)) have++;
     }
     const uneven = cadence(info.rate, fps);
