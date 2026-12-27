@@ -497,12 +497,13 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       }
     }
     const swaps = swapsOf(entry, params), found = new Set();
-    // a sample word the film sizes, or breaks over two lines, for its own letters: the user's word gets one line that fits
-    for (const [word, {size, broken, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
+    // Keep the sample's line breaks until the title changes. A particle film
+    // drops its broken line. A chart replaces the whole two-line format patch.
+    for (const [word, {size, broken, oneLine, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
       if (!swaps.replace[word] || swaps.replace[word] === word) continue;
-      const lines = html.split('\n'), kept = lines.filter((line) => !line.includes(broken));
-      if (kept.length !== lines.length - 1 || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
-      html = kept.join('\n').replace(size, () => `${size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
+      const lines = html.split('\n'), kept = broken ? lines.filter((line) => !line.includes(broken)) : lines;
+      if ((broken && kept.length !== lines.length - 1) || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
+      html = kept.join('\n').replace(size, () => `${oneLine ?? size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
     }
     // In several bundled launch films ACME is both the text and the line id.
     // Renaming the line can give it the same id as another line or format patch.

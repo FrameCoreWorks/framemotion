@@ -67,6 +67,18 @@ test('renaming chart slices keeps their palette attached', async () => {
   assert.ok(html.includes("colors: { 'OWIES': 'crema', 'MILK': 'foam', 'BRAK': 'roast' }"));
 });
 
+test('the wide chart can use a new heading without the sample’s second line', async () => {
+  const wide = {width: 320, height: 180};
+  const one = await page('launch-charts', {...wide, replace: {'CUPS PER DAY': 'DZIENNIE'}});
+  assert.ok(one.includes("text: 'DZIENNIE'"));
+  assert.ok(!one.includes("id: 'PERDAY2'"));
+  assert.ok(one.includes("id: 'LEADS2'"));
+  const two = await page('launch-charts', {...wide, replace: {'CUPS PER DAY': 'CUPS PER DAY', 'OAT MILK LEADS.': 'OWSIANE PROWADZI.'}});
+  assert.ok(two.includes("id: 'PERDAY2'"));
+  assert.ok(!two.includes("id: 'LEADS2'"));
+  assert.ok(two.includes("text: 'OWSIANE PROWADZI.'"));
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

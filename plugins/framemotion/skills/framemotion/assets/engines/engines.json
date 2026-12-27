@@ -2623,7 +2623,21 @@
             "colors: { OAT: 'crema', DAIRY: 'foam', NONE: 'roast' }",
             "colors: { 'OAT': 'crema', 'DAIRY': 'foam', 'NONE': 'roast' }"
           ]
-        ]
+        ],
+        "own_word": {
+          "CUPS PER DAY": {
+            "size": "{ id: 'PERDAY', text: 'CUPS', cap: 80, x: -316, y: 500 },\n          { id: 'PERDAY2', kind: 'text', text: 'PER DAY', font: 'display', cap: 80, track: 10, anchor: 'L', x: -316, y: 608, fill: 'paper',\n            enter: { at: beat(6.5), from: { dy: 48, op: 0, blur: 8 }, spring: 'LAND', stagger: 32 }",
+            "oneLine": "{ id: 'PERDAY', x: -316, y: 568",
+            "letter": 64,
+            "most": 528
+          },
+          "OAT MILK LEADS.": {
+            "size": "{ id: 'LEADS', text: 'OAT MILK', cap: 80, x: -316, y: 500 },\n          { id: 'LEADS2', kind: 'text', text: 'LEADS.', font: 'display', cap: 80, track: 10, anchor: 'L', x: -316, y: 608, fill: 'paper',\n            enter: { at: beat(13.875), from: { dy: 48, op: 0, blur: 8 }, spring: 'LAND', stagger: 32 }",
+            "oneLine": "{ id: 'LEADS', x: -316, y: 568",
+            "letter": 64,
+            "most": 528
+          }
+        }
       },
       "size": {
         "width": 1080,
