@@ -7,7 +7,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 import {validatePlan, frameMap, fitFilter, compose, isMixed, timeline, frameAt, cohesion, deliver} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/compose.mjs';
-import {recolour, groundOf, paletteParams, colorDistance} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/finish.mjs';
+import {recolour, groundOf, paletteParams, colorDistance, openFinisher} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/finish.mjs';
 
 const EXAMPLE = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/film-plan.example.json', import.meta.url);
 const plan = (scenes, extra = {}) => ({schema: 'film-plan/1', fps: 30, size: {width: 540, height: 960}, scenes, ...extra});
@@ -109,6 +109,30 @@ test('the cohesion report names a flash on a bare cut, a medium that changes wit
   assert.match(cohesion([cut('cut', 0.9, 0.9, {media: ['fluid', 'launch'], carried: false})], [])[0], /medium changes/);
   assert.equal(cohesion([cut('match', 0.9, 0.9, {media: ['fluid', 'launch'], carried: false})], []).length, 0);
   assert.match(cohesion([], [{ground: '#2ec4b6', share: 0.6}], LOOK)[0], /none of the film's own colours/);
+});
+
+test('even and odd layer counts keep both sides of a seam intact through the carriers', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-layers-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const [red, blue] = ['red', 'blue'].map((colour) => {
+    const file = path.join(work, colour + '.png');
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=${colour}:s=32x32`, '-frames:v', '1', file], {encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+    return {file};
+  });
+  const finisher = await openFinisher({width: 160, height: 90, work});
+  t.after(() => finisher.close());
+  const carriers = ['dot', 'ring'].map(shape => ({shape, keys: [[0, 0.2, 0.2, 0.1], [1, 0.8, 0.8, 0.1]]}));
+  const draw = (a, b, stats) => finisher.draw({a, b, stats, carriers, seam: {type: 'iris'}, k: 0.4, frame: 10, time: 1 / 3});
+  const ref = await draw([red], [blue]);
+  assert.ok(ref.stats.light > 0);
+  assert.notDeepEqual((await draw([blue], [red])).png, ref.png);
+  // Adding a fully covered layer changes which target holds the picture.
+  for (const [a, b] of [[[blue, red], [blue]], [[red], [red, blue]], [[blue, red], [red, blue]]]) {
+    const shot = await draw(a, b, false);
+    assert.equal(shot.stats, null);
+    assert.deepEqual(shot.png, ref.png);
+  }
 });
 
 test('a mixed film: layers, a seam, a carrier and the shared look come out as one MP4, and its sheet without one', {skip}, async () => {

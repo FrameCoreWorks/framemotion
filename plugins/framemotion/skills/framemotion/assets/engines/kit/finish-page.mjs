@@ -178,7 +178,7 @@ function setup(options) {
   passes = createPasses(gl);
   P = Object.fromEntries(Object.entries({LAYER, GRADE, SEAM, CARRY, BRIGHT, SOFT, LENS}).map(([k, v]) => [k, passes.program(v)]));
   const full = () => passes.target(O.width, O.height), w = Math.ceil(O.width / 6), h = Math.ceil(O.height / 6);
-  T = {one: full(), two: full(), a: full(), b: full(), s: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
+  T = {a: full(), b: full(), s: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
   if (O.look) {
     const [g, i] = [okLab(O.look.ground), okLab(O.look.ink)];
     O.dark = g[0] < i[0] ? g : i; O.light = g[0] < i[0] ? i : g; O.accent = okLab(O.look.accent); O.onDark = g[0] < 0.5 ? 1 : 0;
@@ -186,9 +186,8 @@ function setup(options) {
 }
 
 const size = (t) => [t.width, t.height];
-/** The layers of one scene, bottom first, then its grade. Returns the target that holds the picture. */
-async function stack(layers, into) {
-  let from = T.one, next = T.two;
+/** The layers of one scene, bottom first, then its grade. Return the picture and the spare target for the next stack or seam. */
+async function stack(layers, from, next) {
   for (const [n, l] of layers.entries()) {
     const pic = await texture(l.file);
     passes.draw(P.LAYER, next, {size: size(next), under: from, pic, picSize: [pic.width, pic.height], box: l.box ?? [0, 0, 1, 1], opacity: l.opacity ?? 1,
@@ -199,17 +198,17 @@ async function stack(layers, into) {
       [from, next] = [next, from];
     }
   }
-  passes.draw(P.LAYER, into, {size: size(into), under: from, pic: from, picSize: size(from), box: [0, 0, 1, 1], opacity: 0, blend: {int: 0}, contain: {int: 0}, keyed: {int: 0}, key: [0, 0, 0], pad: [0, 0, 0], base: {int: 0}});
-  return into;
+  return [from, next];
 }
 
-async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, carriers = []}) {
-  let pic = await stack(a, T.a);
+async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, carriers = [], stats = true}) {
+  // Keep the first picture intact while the second uses the other two targets.
+  let [pic, spare] = await stack(a, T.s, T.a);
   if (b) {
-    const other = await stack(b, T.b), look = O.look ?? {accent: '#ffffff', ink: '#000000'};
-    passes.draw(P.SEAM, T.s, {size: size(T.s), seed: 0, A: pic, B: other, kind: {int: KINDS[seam.type]}, k, blurSpan: span, dir: TOWARD[seam.direction ?? 'left'], at: seam.at ?? [0.5, 0.5],
+    const [other, into] = await stack(b, spare, T.b), look = O.look ?? {accent: '#ffffff', ink: '#000000'};
+    passes.draw(P.SEAM, into, {size: size(into), seed: 0, A: pic, B: other, kind: {int: KINDS[seam.type]}, k, blurSpan: span, dir: TOWARD[seam.direction ?? 'left'], at: seam.at ?? [0.5, 0.5],
       from: seam.from ?? [0.5, 0.5, 1], to: seam.to ?? [0.5, 0.5, 1], accent: hex(look.accent), inkc: hex(look.ink), paperc: [0.97, 0.96, 0.93]});
-    pic = T.s;
+    pic = into;
   }
   for (const c of carriers) {
     const at = (c.track ??= track(c.keys.map(([t, ...v]) => [t, [v[0], v[1], v[2], v[3] ?? v[2], v[4] ?? 0, v[5] ?? 1]])));
@@ -230,7 +229,7 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   const seed = ((frame * 0.61803398875) % 1) + 0.013;
   // The canvas counts rows from the bottom, as the targets do.
   passes.draw(P.LENS, null, {size: [O.width, O.height], seed, pic, glow: T.g1, grain: L.grain, vignette: L.vignette, halation: O.onDark ? L.halation : 0, paper: L.paper, dark: O.onDark ?? 0, weave: [sway(1.7) + sway(0.61), sway(2.3) * 0.8]});
-  return {png: canvas.toDataURL('image/png'), stats: small(canvas)};
+  return {png: canvas.toDataURL('image/png'), stats: stats ? small(canvas) : null};
 }
 
 /** A thumbnail's numbers: mean lightness (OKLab, 0..1), and the colour that fills most of it. */

@@ -374,7 +374,7 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
         if (!own.length) { part.checked = false; continue; }
         const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
         // Three frames say how dark and light the source is; the grade then moves those ends to the film's.
-        const some = [own[0], own[own.length >> 1], own.at(-1)].map(file), measured = plan.look ? await finisher.measure([...new Set(some)]) : null;
+        const some = [own[0], own[own.length >> 1], own.at(-1)].map(file), measured = plan.look && (!n || l.key === 'ground') ? await finisher.measure([...new Set(some)]) : null;
         const amount = l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);   // its own colours are the film's already
         const key = l.key === 'ground' ? measured?.ground ?? (await finisher.measure(some)).ground : l.key;
         stack.push({l, from, to, file, key, grade: measured && !n ? {low: measured.low, high: measured.high, amount} : null});
@@ -394,14 +394,21 @@ async function composeMixed(plan, {out, dir, gpu, root, planDir, reg, sheet, che
     const film = path.join(dir, 'film'), stats = new Map();
     fs.mkdirSync(film, {recursive: true});
     const name = (f) => path.join(film, `${String(f).padStart(5, '0')}.png`);
+    // The report reads only the two sides of each cut and, with a look, a scene sample.
+    const bound = (f) => Math.min(last, Math.max(0, f));
+    const samples = new Set();
+    line.scenes.forEach(({first, frames, seam}, i) => {
+      if (i) { samples.add(bound(first - 1)); samples.add(bound(first + seam)); }
+      if (plan.look) samples.add(bound(first + Math.round(frames * 0.55)));
+    });
     for (const f of list) {
       const {scene, next, k} = frameAt(line, f), seam = next !== undefined ? plan.scenes[next].transition_in : null;
       const shot = await finisher.draw({a: drawn[scene](f - line.scenes[scene].first), b: seam ? drawn[next](f - line.scenes[next].first) : null, seam,
-        k, span: seam ? SMEAR[seam.type] / line.scenes[next].seam : 0, frame: f, time: f / fps, carriers});
+        k, span: seam ? SMEAR[seam.type] / line.scenes[next].seam : 0, frame: f, time: f / fps, carriers, stats: samples.has(f)});
       fs.writeFileSync(name(f), shot.png);
-      stats.set(f, shot.stats);
+      if (shot.stats) stats.set(f, shot.stats);
     }
-    const near = (f) => stats.get(Math.min(last, Math.max(0, f)));
+    const near = (f) => stats.get(bound(f));
     const cuts = line.scenes.slice(1).map(({first, seam}, i) => ({scene: i + 2, type: plan.scenes[i + 1].transition_in?.type ?? 'cut', at: +(first / fps).toFixed(3), before: near(first - 1), after: near(first + seam),
       media: [medium(reg, plan.scenes[i]), medium(reg, plan.scenes[i + 1])], carried: (plan.carriers ?? []).some((c) => c.keys[0][0] < first / fps && c.keys.at(-1)[0] > first / fps)}));
     const middles = line.scenes.map(({first, frames}) => near(first + Math.round(frames * 0.55)));
