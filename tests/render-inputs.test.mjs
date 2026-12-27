@@ -50,6 +50,17 @@ test('pasted accents stay on their letters when sizing type and drawing sparks',
   } finally { fs.rmSync(sparks.dir, {recursive: true, force: true}); }
 });
 
+test('a launch label can match another line without renaming its own line or format overrides', async () => {
+  for (const [id, word] of [['launch-type', 'READY'], ['launch-type-pl', 'URL'], ['launch-shapes', 'DONE']]) {
+    const html = await page(id, {width: 320, height: 180, replace: {ACME: word}});
+    const title = html.split('\n').find((s) => s.includes("id: 'ACME'") && s.includes('text:'));
+    assert.ok(title?.includes(`text: '${word}'`), id);
+    assert.ok(html.split('\n').some((s) => s.includes("id: 'ACME'") && !s.includes('text:')), id);
+  }
+  assert.ok(!engine('launch-charts').words.includes('PERDAY'));
+  await assert.rejects(page('launch-charts', {replace: {PERDAY: 'per day'}}), /no sample text/);
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

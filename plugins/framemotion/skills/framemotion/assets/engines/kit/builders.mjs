@@ -33,12 +33,16 @@ function given(enginesRoot, value) {
  * The settings `replace` (a sample text of the film, exactly as its code writes it, and yours) and `colors` (a hex
  * colour of the film and yours) applied to a piece of source. Every hit is added to `found`.
  */
-function swapSource(text, {substitutions, colors}, found) {
+function swapSource(text, {substitutions, colors, keepIds}, found) {
   for (const [from, to] of substitutions) {
     for (const q of ["'", '"', '`']) {
       if (!text.includes(q + from + q)) continue;
-      text = text.split(q + from + q).join(q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q);
-      found.add(from);
+      const replacement = q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q;
+      text = text.replaceAll(q + from + q, (literal, at) => {
+        if (keepIds && /\bid:\s*$/.test(text.slice(0, at))) return literal;
+        found.add(from);
+        return replacement;
+      });
     }
     if (text.includes(`>${from}<`)) {
       text = text.split(`>${from}<`).join(`>${String(to).replace(/&/g, '&amp;').replace(/</g, '&lt;')}<`);
@@ -500,7 +504,9 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (kept.length !== lines.length - 1 || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
       html = kept.join('\n').replace(size, () => `${size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
     }
-    html = swapSource(html, swaps, found);
+    // In several bundled launch films ACME is both the text and the line id.
+    // Renaming the line can give it the same id as another line or format patch.
+    html = swapSource(html, {...swaps, keepIds: !params.film}, found);
     checkFound(entry, swaps, found);
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
     const extended = /[Ā-ɏḀ-ỿ]/.test(html);
