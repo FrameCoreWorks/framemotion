@@ -320,6 +320,12 @@ test('the accent in DZIŚ clears GOTOWE in square, portrait and wide Polish laun
   }
 });
 
+test('the cartoon stage stays balanced at 4:5', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-cartoon', {frames: [146], params: {width: 180, height: 225, light: 0}, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL' || c.name === 'composition'), []);
+  assert.ok(!r.frames[0].flat);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.

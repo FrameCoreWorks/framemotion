@@ -2491,7 +2491,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-cartoon"
+        "style": "motion-cartoon",
+        "edits": [
+          [
+            "  formats: {",
+            "  formats: {\n    '4:5': { stage: { raise: 135 } },"
+          ]
+        ]
       },
       "size": {
         "width": 1080,
