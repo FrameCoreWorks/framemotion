@@ -484,12 +484,24 @@ export async function compose(plan, {out, work = null, gpu = false, root = ENGIN
     };
     const rendered = await renderFrames(scene.engine, {frames, out: sceneDir, params, gpu, root, once});
     const quality = sourceChecks(rendered, `scene ${i + 1}`, checks, (f) => line.scenes[i].first + map.indexOf(f));
-    const seq = path.join(sceneDir, 'seq');
-    fs.mkdirSync(seq, {recursive: true});
-    map.forEach((f, k) => fs.copyFileSync(path.join(sceneDir, `${id}-${String(f).padStart(5, '0')}.png`),
-      path.join(seq, `${String(k).padStart(5, '0')}.png`)));
+    // Clone a held last picture after fitting it, without copying and decoding the
+    // same PNG again for each tick. Keep every tick on the film clock.
+    let count = map.length;
+    while (count > 1 && map[count - 1] === map[count - 2]) count--;
+    const hold = count < map.length ? `,tpad=stop_mode=clone:stop=${map.length - count}` : '';
+    // image2 can read consecutive source frames in place, including a trimmed scene.
+    let first = map[0];
+    let sequence = path.join(sceneDir, `${id}-%05d.png`);
+    if (map.at(-1) >= 2147483647 || map.some((f, k) => k < count && f !== first + k)) {
+      const seq = path.join(sceneDir, 'seq');
+      fs.mkdirSync(seq, {recursive: true});
+      for (let k = 0; k < count; k++) fs.copyFileSync(path.join(sceneDir, `${id}-${String(map[k]).padStart(5, '0')}.png`),
+        path.join(seq, `${String(k).padStart(5, '0')}.png`));
+      first = 0;
+      sequence = path.join(seq, '%05d.png');
+    }
     const clip = path.join(dir, `scene-${String(i + 1).padStart(2, '0')}.mp4`);
-    ffmpeg(['-framerate', String(rate), '-i', path.join(seq, '%05d.png'), '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}`,
+    ffmpeg(['-framerate', String(rate), '-start_number', String(first), '-i', sequence, '-frames:v', String(map.length), '-vf', `${fitFilter(scene.fit ?? 'cover', width, height, plan.background)},${BT709}${hold}`,
       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...BT709_TAGS, '-crf', '16', '-r', String(rate), clip]);
     clips.push(clip);
     const uneven = cadence(rendered.engine.fps, fps);

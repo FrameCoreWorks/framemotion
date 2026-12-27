@@ -178,6 +178,28 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
   }
 });
 
+test('a trim reads the original PNGs once and a tail hold still reaches the film', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-trim-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const scene = {engine: 'meme-inserts', start: 0.3, params: {insert: 'focus-lines', background: '#142036', length: 0.4}};
+  const out = path.join(work, 'cut.mp4');
+  const faster = {...scene, params: {...scene.params, fps: 60}, duration: 7 / 30};
+  const report = await compose(plan([{...scene, duration: 3 / 30}, {...scene, duration: 5 / 30}, faster],
+    {size: {width: 144, height: 256}}), {work, out});
+  for (const name of ['scene-01', 'scene-02']) {
+    assert.deepEqual(fs.readdirSync(path.join(report.work, name)).sort(),
+      [9, 10, 11].map(f => `meme-inserts-${String(f).padStart(5, '0')}.png`));
+  }
+  assert.deepEqual(report.scenes.map(s => s.repeated), [[9, 10, 11], [9, 10, 11], [18, 20, 22, 23]]);
+  const dir = path.join(report.work, 'scene-03');
+  for (const [k, source] of [18, 20, 22, 23].entries()) {
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'seq', `0000${k}.png`)),
+      fs.readFileSync(path.join(dir, `meme-inserts-000${source}.png`)));
+  }
+  const seen = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'json', out], {encoding: 'utf8'});
+  assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), 15);
+});
+
 test('automatic launch palettes keep small text legible without rewriting supplied colours', () => {
   const entries = kit.registry().engines;
   for (const [id, small] of [['launch-type', '#b8ff00'], ['launch-type-pl', '#b8ff00'],
