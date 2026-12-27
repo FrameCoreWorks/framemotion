@@ -32,8 +32,8 @@ For a showpiece, when two ideas are still close after the [blind test](idea-room
 | Dark frame in which the subject drowns | Light | A light behind it or a rim; the subject's brightest part at least at 70% white |
 | Neon or glow everywhere | Colour | One glowing thing; the rest lit by it |
 | Four or more colours of equal weight | Colour | One ground, one ink, one accent |
-| Everything arrives, then stands still | Motion | Something small keeps living in the hold: light, water, breath, a slow push-in |
+| A pause feels empty | Motion | Play it shorter. Keep the time a look, a sound or a comparison needs. If nothing is lost, trim it or reveal the consequence sooner |
 | Parts fly in from random sides | Motion | Each comes from where it belongs, in the order the story needs |
-| The last frame is weaker than the middle | Ending | End on the subject and the words together, held 1 to 1.5 s |
+| The last frame is weaker than the middle | Ending | Stop where the consequence is visible. Leave a comparison side by side, let the last note finish a gesture or match the restart of a loop. Hold required words where the viewer can act on them |
 
 For a film with several stages the [reel workflow's quality loop](reel-workflow.md#quality-loop) runs at each stage; this page sets how much of it a small piece needs.

@@ -365,10 +365,74 @@ class QualityGates(unittest.TestCase):
         self.assertEqual(len(errors), 1, 'reported once per scene and format')
 
 
+class ReadingTime(unittest.TestCase):
+    def findings(self, holds):
+        score = json.loads(PROOF.read_bytes())
+        score['scenes'][-1]['holds'] = holds
+        c = critique.Critique(score)
+        c.timing()
+        return {f['area']: f for f in c.findings if f['where'] == 'end'}
+
+    def test_one_readable_interval_is_needed(self):
+        # 23 characters, 30 fps, 69 frames. Two glimpses or two records of one glimpse cannot add up.
+        for holds in ([[500, 540], [560, 600]], [[520, 560], [520, 560]]):
+            self.assertEqual(self.findings(holds)['readability']['severity'], 'error')
+        self.assertNotIn('readability', self.findings([[500, 569], [580, 600]]))
+        self.assertEqual(self.findings([[532, 600]])['readability']['severity'], 'warning')
+
+    def test_extend_only_grows_a_hold_that_follows_the_scene_end(self):
+        middle = self.findings([[520, 550]])
+        for area in ('readability', 'ending'):
+            self.assertIn('69', middle[area]['fix'])
+            self.assertNotIn('--frames', middle[area]['fix'])
+        tail = self.findings([[570, 600]])
+        for area in ('readability', 'ending'):
+            self.assertIn('extend <contract> --scene end --frames 39', tail[area]['fix'])
+        self.assertEqual(self.findings([[531, 600]]), {})
+
+
 class ContractRules(unittest.TestCase):
     def scenes(self):
         return [{'id': f's{i}', 'start': i * 60, 'end': (i + 1) * 60, 'holds': [[i * 60 + 10, i * 60 + 50]], 'copy': ['line'],
                  'transition': 'full-screen wipe to the next card'} for i in range(4)]
+
+    def timing_findings(self, score, area):
+        c = critique.Critique(score)
+        c.timing()
+        return [f for f in c.findings if f['area'] == area]
+
+    def test_a_late_visual_hold_does_not_require_an_earlier_line(self):
+        scene = {'id': 'sail', 'start': 0, 'end': 150, 'holds': [[90, 150]], 'copy': ['mark']}
+        score = small_contract([scene], 150, {'mark': 'Wind'}, width=480, height=480)
+        score['viewing'] = 'cinema showreel'
+        self.assertFalse(self.timing_findings(score, 'hook'))
+        self.assertFalse(self.timing_findings(score, 'ending'))
+        score['viewing'] = 'social feed'
+        self.assertEqual(self.timing_findings(score, 'hook')[0]['severity'], 'warning')
+        del scene['copy']
+        self.assertFalse(self.timing_findings(score, 'hook'))
+        score['scenes'].append({'id': 'end', 'start': 150, 'end': 240, 'holds': [[160, 240]], 'copy': ['mark']})
+        score['totalFrames'] = 240
+        self.assertFalse(self.timing_findings(score, 'hook'))
+
+    def test_check_the_promised_action_wherever_it_is_shown(self):
+        score = json.loads(PROOF.read_bytes())
+        last = score['scenes'][-1]
+        last.update(copy=[], params={})
+        missing = self.timing_findings(score, 'ending')
+        self.assertEqual([f['severity'] for f in missing], ['warning'])
+        self.assertIn('call to action "end"', missing[0]['message'])
+        del last['kind']
+        score['copy']['button'] = score['copy']['end']
+        last['params'] = {'labels': ['button']}
+        self.assertFalse(self.timing_findings(score, 'ending'))
+        del last['params']
+        for layer in ('captions', 'persistent'):
+            score[layer] = [{'id': 'prompt', 'copy': 'end', 'start': 520, 'end': 600}]
+            self.assertFalse(self.timing_findings(score, 'ending'))
+            del score[layer]
+        last.update(kind='end-card', copy=['end'], holds=[[580, 600]])
+        self.assertIn('holds', self.timing_findings(score, 'ending')[0]['message'])
 
     def test_repeated_full_frame_wipes_are_flagged(self):
         c = critique.Critique(small_contract(self.scenes(), 240, {'line': 'Jeden zapach'}))
@@ -398,6 +462,23 @@ class ContractRules(unittest.TestCase):
 
 @unittest.skipUnless(have_media(), 'needs Pillow, ffmpeg and ffprobe')
 class Pacing(unittest.TestCase):
+    def test_a_long_take_can_have_several_beats_but_an_actual_freeze_still_warns(self):
+        from PIL import Image
+        score = small_contract([{'id': 'take', 'start': 0, 'end': 240}], 240, {})
+        for frozen in (True, False):
+            c = critique.Critique(score)
+            c.timing()
+            self.assertEqual([f['severity'] for f in c.findings if f['area'] == 'pace'], ['note'])
+            frames = {n: Image.new('L', (20, 20), 0 if frozen else 120 * (n // 60 % 2))
+                      for n in range(0, 240, 8)}
+            c.pacing(score, frames)
+            warnings = [f for f in c.findings if f['area'] == 'pace' and f['severity'] == 'warning']
+            self.assertEqual(len(warnings), int(frozen))
+            if frozen:
+                self.assertIn('picture does not change', warnings[0]['message'])
+                self.assertNotIn('copy', warnings[0]['message'])
+            self.assertEqual(c.report()['score'], 95 if frozen else 100)
+
     def check(self, beats):
         score = small_contract([{'id': 'shelf', 'kind': 'line-reveal', 'params': {'lines': ['line']}, 'start': 0, 'end': 180, 'holds': [[10, 175]], 'copy': ['line']},
                                 {'id': 'end', 'kind': 'end-card', 'params': {'text': 'end'}, 'start': 180, 'end': 210, 'holds': [[185, 210]], 'copy': ['end']}],

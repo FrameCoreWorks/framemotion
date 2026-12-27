@@ -128,6 +128,11 @@ def reading_seconds(texts):
     return max(MIN_READ_SECONDS, len(shown) / CHARACTERS_PER_SECOND + SETTLE_SECONDS, SETTLE_SECONDS + words(texts) / WORDS_PER_SECOND)
 
 
+def feed_or_ad(score):
+    return (score['height'] > score['width'] or bool(score.get('strategy')) or
+            bool(re.search(r'\b(?:feed|reels?|tiktok|shorts|stories)\b', str(score.get('viewing') or ''), re.I)))
+
+
 def content_balance(mask, width, height, side=0.25, edge=0.05):
     """Where the content sits vertically, ignoring corner and edge decorations: (centre, extent) as shares of the
     height, from the rows of the frame's central column (the middle half of the width, where copy and the main visual
@@ -208,23 +213,39 @@ class Critique:
     def frames(self, seconds):
         return int(math.ceil(seconds * self.fps))
 
+    def hold_fix(self, scene, hold, seconds):
+        needed = self.frames(seconds)
+        if hold and hold[1] == scene['end']:
+            extra = needed - (hold[1] - hold[0])
+            return f'node revise.mjs extend <contract> --scene {scene["id"]} --frames {extra} --out <next revision>'
+        return (f'retime the reveal and exit to give the full line one hold of {needed} frames. '
+                'The revise.mjs extend command only grows a hold that ends with the scene')
+
     def timing(self):
         score, scenes = self.score, self.score['scenes']
         vertical = score['width'] < score['height']
         limit = MAX_WORDS['vertical' if vertical else 'other']
+        scheduled = set()
         for scene in scenes:
             sid, length = scene['id'], scene['end'] - scene['start']
             texts = scene_copy(scene, score)
+            scheduled.update(texts)
             count = words(texts)
-            held = sum(b - a for a, b in scene.get('holds') or [])
             if count:
+                if scene is scenes[0] and feed_or_ad(score):
+                    first = min((a for a, _ in scene.get('holds') or []), default=None)
+                    if first is not None and self.s(first) > HOOK_SECONDS:
+                        self.add('warning', 'hook', sid, f'the first declared text hold starts at {self.s(first):.1f} s',
+                                 'check whether the opening action makes sense on its own at feed size. If it needs the line, let it read sooner')
                 need = reading_seconds(texts)
-                have = self.s(held) if held else self.s(length) * 0.6
+                # As in check-score.mjs, one hold must carry the read. Prefer a later one on a tie.
+                hold = max(scene.get('holds') or [], key=lambda h: (h[1] - h[0], h[1]), default=None)
+                have = self.s(hold[1] - hold[0]) if hold else self.s(length) * 0.6
                 if have + 1e-6 < need:
-                    short = self.frames(need - have)
-                    self.add('error' if have < 0.85 * need else 'warning', 'readability', sid, f'{count} words held {have:.2f} s; reading needs about {need:.1f} s',
-                             f'lengthen the scene by {short} frames: node revise.mjs extend <contract> --scene {sid} --frames {short} --out <next revision>, '
-                             f'or cut the copy to {max(1, int((have - SETTLE_SECONDS) * WORDS_PER_SECOND))} words')
+                    basis = 'longest hold' if hold else 'estimated hold'
+                    self.add('error' if have < 0.85 * need else 'warning', 'readability', sid,
+                             f'{count} words, {basis} {have:.2f} s, reading needs about {need:.1f} s',
+                             self.hold_fix(scene, hold, need) + '. Or shorten the copy')
                 if count > limit:
                     self.add('warning', 'text amount', sid, f'{count} words in one scene; a {"vertical" if vertical else "wide"} video reads best with at most {limit}',
                              'split the line across two scenes or cut it; one idea per scene')
@@ -233,23 +254,27 @@ class Critique:
                          f'lengthen it to at least {MIN_SCENE_SECONDS} s or merge it with a neighbour')
             reading = reading_seconds(texts) if count else 0
             if self.s(length) > max(MAX_STILL_SCENE_SECONDS, 1.8 * reading) and scene.get('kind') not in ('device',):
-                self.add('warning', 'pace', sid, f'scene lasts {self.s(length):.1f} s with one idea; attention drops',
-                         'shorten it, or add a second beat (a stagger, a camera move, a counter) inside it')
-        first_hold = min((a for scene in scenes for a, _ in scene.get('holds') or []), default=None)
-        if first_hold is not None and self.s(first_hold) > HOOK_SECONDS:
-            self.add('warning', 'hook', scenes[0]['id'], f'the first readable moment comes at {self.s(first_hold):.1f} s; a feed decides in the first second',
-                     'bring the first line in sooner (shorter first entry or an earlier first scene), or open on a moving mark')
+                # One continuous shot can contain several changes. Only pacing() has seen the frames.
+                self.add('note', 'pace', sid, f'one scene lasts {self.s(length):.1f} s',
+                         'watch it at speed. What changes within the shot, and where does the viewer need time to look or listen?')
         last = scenes[-1] if scenes else None
         if last:
-            holds = last.get('holds') or []
-            end_hold = self.s(holds[-1][1] - holds[-1][0]) if holds else self.s(last['end'] - last['start']) * 0.6
+            final = max(last.get('holds') or [], key=lambda h: h[1], default=None)
+            end_hold = self.s(final[1] - final[0]) if final else self.s(last['end'] - last['start']) * 0.6
             if last.get('kind') in ('end-card', 'logo-reveal') and end_hold < END_HOLD_SECONDS:
-                extra = self.frames(END_HOLD_SECONDS - end_hold)
-                self.add('warning', 'ending', last['id'], f'the end card holds {end_hold:.2f} s; viewers need about {END_HOLD_SECONDS} s to read and remember it',
-                         f'node revise.mjs extend <contract> --scene {last["id"]} --frames {extra} --out <next revision>')
-            if last.get('kind') not in ('end-card', 'logo-reveal'):
-                self.add('note', 'ending', last['id'], 'the video ends without an end card or logo; fine for a loop, weaker for a call to action',
-                         'add an end-card scene with the name or the action, if the brief has one')
+                target = max(END_HOLD_SECONDS, reading_seconds(scene_copy(last, score)))
+                self.add('warning', 'ending', last['id'], f'the end card holds {end_hold:.2f} s, allow about {target:.1f} s to read and remember it',
+                         self.hold_fix(last, final, target))
+            strategy = score.get('strategy')
+            cta = strategy.get('cta') if isinstance(strategy, dict) else None
+            key = cta.get('copy') if isinstance(cta, dict) else None
+            if isinstance(key, str):
+                copy = score.get('copy') or {}
+                for layer in ('persistent', 'captions'):
+                    scheduled.update(copy[item['copy']] for item in score.get(layer) or [] if item.get('copy') in copy)
+                if copy.get(key) not in scheduled:
+                    self.add('warning', 'ending', last['id'], f'call to action "{key}" has no place in the timeline',
+                             'let the action read on the demonstrated result or point strategy.cta.copy to the line already shown')
         m = score.get('motion') or {}
         stagger = m.get('lineStaggerFrames')
         if stagger is not None and stagger < 3:
@@ -341,8 +366,7 @@ class Critique:
                         self.save_keyframe(out, format_id, label, n, image)
                 if n not in frames:
                     continue
-                feed = score['height'] > score['width'] or bool(score.get('strategy')) or re.search(r'feed|reel|tiktok|shorts|stories', str(score.get('viewing') or ''), re.I)
-                if n == 0 and feed:
+                if n == 0 and feed_or_ad(score):
                     first_bg = (score['scenes'][0].get('params') or {}).get('background') or (score.get('tokens') or {}).get('background') or '#000000'
                     blank = ImageChops.difference(image, Image.new('RGB', image.size, r.color(first_bg)[:3])).convert('L').point(lambda v: 255 if v > 28 else 0).getbbox()
                     if blank is None:
@@ -489,8 +513,8 @@ class Critique:
                 self.add('warning', 'pace', scene['id'],
                          f'{longest:.1f} s ({self.s(best[0]):.1f}-{self.s(best[1]):.1f} s) where ' +
                          (f'only a small drift changes (at most {best[2]:.1%} of the frame between samples); drift is not a new beat'
-                          if moving else 'the picture does not change') + f'; the copy needs about {allowed:.1f} s',
-                         'shorten the stretch, or let it reveal something new (the next product, the search result, the price, the action)')
+                          if moving else 'the picture does not change') + f'. Stillness allowance {allowed:.1f} s',
+                         'check the subject and sound here. If the pause serves no purpose, shorten it or show the next consequence')
 
     def report(self):
         points = max(0, 100 - sum(PENALTY[f['severity']] for f in self.findings))

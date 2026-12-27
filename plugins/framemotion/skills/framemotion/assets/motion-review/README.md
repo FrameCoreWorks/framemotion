@@ -106,12 +106,12 @@ With `--video` the frames come from the delivered video itself instead of the bu
 
 | Area | Rule (severity) |
 | --- | --- |
-| readability | every scene's copy is held long enough to read, by the [motion craft](../../references/motion-craft.md#readable-holds) rule that `check-score.mjs` also uses: the longer of 13 characters per second + 0.5 s and 0.5 s + a third of a second per word, at least 1 s (error below 85% of it, warning above) |
+| readability | compare the longest continuous hold (estimate 60% of the scene if none is marked) with the [reading time](../../references/motion-craft.md#readable-holds) in `check-score.mjs`. Allow the longer of 13 characters per second plus 0.5 s and a third of a second per word plus 0.5 s, at least 1 s. Below 85% is an error, any smaller shortfall a warning |
 | text amount | at most 10 words per scene in a vertical video, 14 in a wide one (warning) |
-| pace | a scene with copy lasts at least 1 s; a scene without a second beat lasts at most 6 s or 1.8 times its reading time (warning); equal scene lengths throughout (note) |
-| hook | the first readable moment comes within 1.5 s (warning) |
-| ending | an end card or logo holds at least 1.5 s (warning); a video without one is noted |
-| motion | lines arrive 3 frames to 0.5 s apart (warning) |
+| pace | a scene with copy needs at least 1 s (warning). Beyond the longer of 6 s and 1.8 times the read, check what changes inside the shot (note, except device scenes). See pace from frames below |
+| hook | when a vertical, feed or ad opening carries copy, check a first text hold later than 1.5 s against the opening action (warning) |
+| ending | an end card or logo holds at least 1.5 s. A declared `strategy.cta.copy` needs a place on the timeline, which can include a caption or persistent label (warning). Verify the line in the picture |
+| motion | line delay under 3 frames or over 0.5 s (warning). Check whether the phrase reads best together |
 | contrast | foreground against background at least 4.5:1 (error) |
 | layout | in every hold frame of every format: something is visible, nothing touches the frame edge (error), and in 9:16 nothing sits in the bottom 14% or top 8%, a minimum clear of the interface Reels and TikTok draw (warning); Meta's full 9:16 safe zone is in the platform caption specs (FrameCut: `skills/framecut/references/platform-caption-specs.md`) |
 | composition | in 9:16, a content block shorter than 60% of the height is centred between 30% and 62% of it, so neither half of the frame is left empty (warning) |
