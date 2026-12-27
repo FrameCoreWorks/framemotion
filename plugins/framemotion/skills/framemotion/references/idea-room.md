@@ -19,11 +19,11 @@ Six to ten **real things** from the brief, small and exact: an object, a gesture
 For someone who finds it hard to invent and easy to combine, this is the way in. Deal cards from **their** parts and let them react:
 
 ```bash
-python3 assets/idea-room/ideas.py deal --spread --part "the bell over the door" --part "the first tram at 4:50" \
+python3 assets/idea-room/ideas.py deal --part "the bell over the door" --part "the first tram at 4:50" \
   --part "a paper bag with a grease stain" --part "starter from 1987" --cards 10
 ```
 
-Each card puts two parts under one operation, one drawing hand (an engine) and one rule. Most are nonsense; that is their job. Take the three that made you **see a picture**, finish them into a sentence with a change in it ("X happens, so Y is different, because Z"), and bin the rest. Swap hand and rule freely. Show the user about six finished ones as short lines and ask: "Which two would you put together?" Their mixture is usually better than any card. For a short list, `--spread` uses every part by card five for ten parts, or card four for seven. Keep the printed options privately. Replay with `--seed N --spread`, or just `--seed N` for the original order.
+Each card puts two parts under one operation, one drawing hand (an engine) and one rule. Most are nonsense; that is their job. Take the three that made you **see a picture**, finish them into a sentence with a change in it ("X happens, so Y is different, because Z"), and bin the rest. Swap hand and rule freely. Show the user about six finished ones as short lines and ask: "Which two would you put together?" Their mixture is usually better than any card. The deal uses every part before repeating one: by card five for ten parts, card four for seven. Keep the printed seed privately. Use `--seed N` to replay the draw.
 
 Without a shell: write the parts in two columns, draw a line at random, and put between them one verb: *becomes, hides, replaces, obeys, follows, is made of, is missing from, does the work of*.
 

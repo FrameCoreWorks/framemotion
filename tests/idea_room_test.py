@@ -21,6 +21,30 @@ SET = [{'id': 'x', 'name': 'The Bell', 'happens': 'A door opens by itself.', 'wh
 
 
 class IdeaRoomTest(unittest.TestCase):
+    def test_short_deals_reach_every_part_as_soon_as_possible(self):
+        with self.assertRaises(ValueError):
+            ideas.deal(['bell', 'bell ', 'tram'], 10, 0, ENGINES)
+        for size in range(3, 11):
+            parts = [f'<{i}>' for i in range(size)]
+            for seed in range(16):
+                cards = ideas.deal(parts, 10, seed, ENGINES)
+                used = set()
+                for i, card in enumerate(cards, 1):
+                    used.update(p for p in parts if p in card['happens'])
+                    self.assertEqual(len(used), min(2 * i, size), (size, seed, i))
+
+    def test_new_rounds_do_not_repeat_the_previous_card_choices(self):
+        groups = {e['id']: e['group'] for e in ENGINES}
+        for seed in range(32):
+            cards = ideas.deal(PARTS[:3], 40, seed, ENGINES)
+            pairs = [frozenset(p for p in PARTS if p in c['happens']) for c in cards]
+            for i in range(0, 39, 3):
+                self.assertEqual(len(set(pairs[i:i + 3])), 3)
+            for choices in (pairs, [groups[c['engine']] for c in cards],
+                            [c['operation'] for c in cards], [c['rule'] for c in cards]):
+                for left, right in zip(choices, choices[1:]):
+                    self.assertNotEqual(left, right, seed)
+
     def test_cards_repeat_with_the_seed_and_use_every_pair_first(self):
         a = ideas.deal(PARTS, 12, 5, ENGINES)
         self.assertEqual(a, ideas.deal(PARTS, 12, 5, ENGINES))
@@ -31,38 +55,6 @@ class IdeaRoomTest(unittest.TestCase):
         self.assertEqual(len({c['operation'] for c in a}), 12)
         self.assertEqual(len({c['rule'] for c in a}), 12)
         self.assertTrue({c['engine'] for c in a} <= {e['id'] for e in ENGINES})
-
-    def test_spread_uses_all_parts_before_reusing_one_and_keeps_the_hands(self):
-        for n in range(3, 11):
-            parts = [f'<{i}>' for i in range(n)]
-            for seed in (5, 87, 259, 435):
-                cards = ideas.deal(parts, n * (n - 1), seed, ENGINES, spread=True)
-                pairs = [frozenset(p for p in parts if p in c['happens']) for c in cards]
-                self.assertTrue(all(len(p) == 2 for p in pairs))
-                for pos in range(1, (n + 1) // 2 + 1):
-                    self.assertEqual(len(set().union(*pairs[:pos])), min(n, 2 * pos))
-                self.assertEqual(len(set(pairs[:len(pairs) // 2])), len(pairs) // 2)
-                self.assertEqual(set(pairs[:len(pairs) // 2]), set(pairs[len(pairs) // 2:]))
-                self.assertEqual(ideas.deal(parts, 2, seed, ENGINES, spread=True), cards[:2])
-                plain = ideas.deal(parts, 2, seed, ENGINES)
-                for a, b in zip(plain, cards):
-                    for field in ('operation', 'engine', 'rule'):
-                        self.assertEqual(a[field], b[field])
-
-    def test_a_short_deal_can_include_the_change_and_replay_either_order(self):
-        args = ['deal', '--part', 'spines', '--part', 'shelf', '--part', 'june added sixty', '--part', 'returns',
-                '--cards', '3', '--seed', '87']
-        def deal(*options):
-            with contextlib.redirect_stdout(io.StringIO()) as text:
-                self.assertEqual(ideas.main([*args, *options]), 0)
-            return text.getvalue()
-        original = deal()
-        spread = deal('--spread')
-        self.assertNotIn('june added sixty', original.lower())
-        self.assertIn('june added sixty', spread.lower())
-        self.assertIn('--seed 87 --spread', spread)
-        self.assertEqual(deal(), original)
-        self.assertEqual(deal('--spread'), spread)
 
     def test_packets_hide_names_reasons_and_the_obvious_and_turn_the_order(self):
         with tempfile.TemporaryDirectory() as d:

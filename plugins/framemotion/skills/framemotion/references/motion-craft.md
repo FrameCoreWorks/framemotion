@@ -117,6 +117,7 @@ Name moves by feel and keep one set per video (adapted from [kaventro/motion-des
 
 - Frames per beat = FPS × 60 / BPM. Example: 120 BPM at 30 FPS = 15 frames per beat; 128 BPM at 30 FPS = 14.0625.
 - Compute every cue from the master timeline as `round(beatIndex × FPS × 60 / BPM)` instead of adding rounded beat lengths, so rounding errors do not accumulate.
+- When the music has a drop, put it in the beat map first and plan the biggest reveal on it backwards; when the story needs more time, change the holds, never the music's speed.
 - For a strong regular pulse, try a phrase with one expected attack missing. Let the picture wait through it or continue against the gap. A break has more weight when we have heard the pattern.
 - For a played rhythm take the timing of one audible part. A run can cross the bar line. The sound of the next place can start before we see it ([Walter Murch on sound and editing](https://www.filmsound.org/murch/interview-with-walter-murch.htm)).
 - For a visible contact, put the impact on the sound attack. Work back to the preparation. A peak of resonance can come later.
@@ -205,7 +206,7 @@ For an app, show an action and the state it changes. Hold the control in place w
 
 Make a tiny [colour script](https://www.productiondesignerscollective.org/how-do-you-define-production-design-for-animation/) in story order. For a kiln opening, try cool clay in shade → white heat at the seam → an amber edge left on the clay. The glow starts at the seam. Check that the clay still reads at peak brightness. Keep any brand mark or data key stable through changes of light.
 
-- **Text pocket.** A quiet field of one colour may be enough. Keep detail away from small type. Check actual contrast at the brightest and darkest moments behind the letters, then read at phone size.
+- **Text pocket.** A quiet field of one colour may be enough; as a start keep it dark (at most 25 % luminance) or light (at least 80 %), never a busy mid-tone. Keep detail away from small type. Check actual contrast at the brightest and darkest moments behind the letters, then read at phone size.
 - **Moving ground.** If movement reveals a space, material or change in mood, try one of these options from bang-motion (MIT). Check that the eye stays on the action.
 
 | # | Background language | Feel | Note |
@@ -228,7 +229,7 @@ Make a tiny [colour script](https://www.productiondesignerscollective.org/how-do
 - **Line mask reveal:** each line rises from below its own clipping box with an ease-out entrance of 12–18 frames. Reliable default for headlines. A mask about 1.3 times the font size keeps descenders whole; the scene engine's 1.1 is tight, so check `g`, `j`, `p`, `q` and `y` at rest.
 - **Word stagger:** words enter 2–4 frames apart with small offsets (about 20–40 px at 1080p) and opacity. Good for short statements.
 - **Emphasis:** change colour, weight, underline or scale (about 1.04–1.08) of one key word after the line is readable. Emphasize one idea per line.
-- **Living text.** Try sentence case at weight 500–600 (bang-motion, MIT). Speak the phrase. Give the stressed word its [visual inflection](https://www.cs.cmu.edu/~johnny/academic/KT_Engine_UIST2002.pdf) through timing, weight or travel. In “room to breathe”, the line can open a gap on “breathe”. In a comparison, pin the unit and baseline so only the changed value draws the eye.
+- **Living text.** Try sentence case at weight 500–600 (bang-motion, MIT). Titles, claims and short phrases have no full stop by default. Speak the phrase. Give the stressed word its [visual inflection](https://www.cs.cmu.edu/~johnny/academic/KT_Engine_UIST2002.pdf) through timing, weight or travel. In “room to breathe”, the line can open a gap on “breathe”. In a comparison, pin the unit and baseline so only the changed value draws the eye.
 - **Directional blur** can carry a fast entrance. Remove it before the read and inspect small counters and punctuation on the encoded frame.
 - **Counters:** animate integers with tabular figures so width does not jitter; hold the final value and show the unit and source.
 - **Voiceover sync:** derive word timing from the actual transcript or audio analysis, not from estimated speech rates, and mark estimates as designed timing.

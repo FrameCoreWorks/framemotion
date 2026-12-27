@@ -18,7 +18,7 @@ Exceptions: [decision table](decisions.md). Values are starting points at 60 fps
 
 **Type in motion.** A line mask about 1.3 times the font height (descenders g j p y stay whole); accent a word after the line is read (colour, weight, scale 1.04-1.08); numbers in tabular figures; rest positions on whole pixels.
 
-**Camera.** Compare the view at the start and at the end. A dolly separates near and far planes. A crop can isolate a detail. Hold the view when the relative positions are the evidence.
+**Camera.** The default is one push-in per beat (0.4-0.55 s), then a hold, with no zoom-out in between. Compare the view at the start and at the end. A dolly separates near and far planes. A crop can isolate a detail. Hold the view when the relative positions are the evidence.
 
 **Effects and order.** Masks, then effects, then transforms; a blur above a scaled layer keeps its radius; in code nesting decides (an outer filter applies after an inner transform). Finishing stack: grade, glow, aberration or distortion, vignette, grain. Motion blur: 180° shutter, samples from -90° to +90°. Fractal noise: animate evolution, not the seed. Morph: the same number of points and the same first vertex (flubber, MorphSVG). Gooey: blur 20-40 px plus an `feColorMatrix` alpha row `0 0 0 18 -7`.
 
