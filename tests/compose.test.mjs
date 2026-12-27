@@ -255,6 +255,26 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
   }
 });
 
+test('a mixed sheet and full film agree on layer offsets, repeated ticks and both sides of a seam', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-ticks-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const shot = (fps, background) => ({engine: 'meme-inserts', start: 0.25, params: {fps, insert: 'focus-lines', length: 0.5, background}});
+  const film = plan([
+    {...shot(24, '#163648'), duration: 0.44, layers: [{...shot(12, '#104238'), opacity: 0.5, from: 0.08, to: 0.4}]},
+    {...shot(24, '#583416'), duration: 0.44, transition_in: {type: 'iris', duration: 0.16}},
+  ], {fps: 25, size: {width: 160, height: 90}});
+  const full = await compose(film, {work, out: path.join(work, 'full.mp4')});
+  assert.equal(full.film.frames, 18);
+  assert.equal(full.scenes[0].engine_frames, 6);
+  assert.equal(full.scenes[0].layers[0].engine_frames, 3);
+  const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+  const samples = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+  assert.ok(samples.includes('00008.png') && samples.includes('00011.png'));
+  for (const f of samples) {
+    assert.ok(fs.readFileSync(path.join(full.work, 'film', f)).equals(fs.readFileSync(path.join(sheet.work, 'film', f))), f);
+  }
+});
+
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));

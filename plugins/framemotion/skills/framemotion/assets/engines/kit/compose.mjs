@@ -252,7 +252,7 @@ export function sourceChecks(drawn, name, checks, filmFrame) {
 }
 
 /** Frames of one scene or layer, drawn at the film's rate: a list of files by scene frame number. */
-async function drawSource(s, {name, needed, plan, dir, gpu, root, browsers, reg, planDir, report, checks, first}) {
+async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browsers, reg, planDir, report, checks, first}) {
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size, folder = path.join(dir, name);
   fs.mkdirSync(folder, {recursive: true});
@@ -266,14 +266,14 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, browsers, reg,
     const input = ['-ss', String(s.start ?? 0), '-i', file];
     // Sheets request a few sorted frames, sometimes hours apart. Select after
     // converting to the film clock, then number the PNGs consecutively.
-    const length = needed.at(-1) + 1, sparse = info.streams && length !== needed.length;
+    const length = needed ? needed.at(-1) + 1 : count, sparse = info.streams && length !== count;
     // The full image2 sequence starts at the first picture for a lone video
     // stream. With other tracks it pads back to zero, after fps conversion.
     const clock = `fps=${rate}` + (sparse && info.streams > 1 ? `,fps=${rate}:start_time=0` : '');
     const select = sparse ? `,select='${needed.map((k) => `eq(n,${k})`).join('+')}',setpts=N` : '';
-    ffmpeg([...input, '-vf', clock + select, '-frames:v', String(sparse ? needed.length : length), path.join(folder, '%05d.png')]);
+    ffmpeg([...input, '-vf', clock + select, '-frames:v', String(sparse ? count : length), path.join(folder, '%05d.png')]);
     let have = fs.readdirSync(folder).filter((f) => f.endsWith('.png')).length;
-    if (sparse && have < needed.length) {
+    if (sparse && have < count) {
       // A short clip holds its last frame. Keep a single file for that
       // picture so grading counts it just once, even across several holds.
       const start = have ? needed[have - 1] + 1 : 0;
@@ -291,16 +291,26 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, browsers, reg,
   let params = sceneParams(entry, s, {width, height}, fps);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
-  const sourceMap = (engine) => {
+  const tick = (i) => needed ? needed[i] : i;
+  const sourceFrame = (engine, k) => sourceIndex(s.start ?? 0, k, fps, engine.fps, engine.totalFrames);
+  const frames = (engine) => {
     checkStart(s, engine, name);
-    return new Map(needed.map((k) => [k, sourceIndex(s.start ?? 0, k, fps, engine.fps, engine.totalFrames)]));
+    // Requested times are increasing. A hold can occupy many film frames
+    // but needs just one picture, including at the end of a short source.
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      const f = sourceFrame(engine, tick(i));
+      if (f !== list.at(-1)) list.push(f);
+      if (f === engine.totalFrames - 1) break;
+    }
+    return list;
   };
   if (plan.look && plan.look.recolor !== false && s.recolor !== false) {
     let ground;
     if (entry.colors?.length && !s.params?.colors && s.params?.film === undefined) {   // which of its colours fills the picture is measured, not guessed
       const look = path.join(folder, 'probe');
       const three = (engine) => {
-        const all = [...new Set(sourceMap(engine).values())];
+        const all = frames(engine);
         return [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
       };
       await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, browsers, once: true});
@@ -315,16 +325,16 @@ async function drawSource(s, {name, needed, plan, dir, gpu, root, browsers, reg,
     report.accented = Boolean(mine.values);
     if (mine.colors) report.colors = mine.colors;
   }
-  let map;
-  const frames = (engine) => {
-    map = sourceMap(engine);
-    return [...new Set(map.values())];
-  };
   const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, browsers, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
-  const uneven = cadence(drawn.engine.fps, fps);
-  Object.assign(report, {engine_fps: drawn.engine.fps, ...(uneven ? {cadence: uneven} : {}), engine_size: [drawn.engine.width, drawn.engine.height], engine_frames: drawn.frames.length, ...sourceChecks(drawn, name, checks,
-    (f) => first + needed.find((k) => map.get(k) === f))});
-  return (k) => path.join(folder, `${entry.id}-${String(map.get(k)).padStart(5, '0')}.png`);
+  const {engine} = drawn;
+  const uneven = cadence(engine.fps, fps);
+  const quality = sourceChecks(drawn, name, checks, (f) => {
+    let i = 0;
+    while (i < count && sourceFrame(engine, tick(i)) < f) i++;
+    return first + tick(i);
+  });
+  Object.assign(report, {engine_fps: engine.fps, ...(uneven ? {cadence: uneven} : {}), engine_size: [engine.width, engine.height], engine_frames: drawn.frames.length, ...quality});
+  return (k) => path.join(folder, `${entry.id}-${String(sourceFrame(engine, k)).padStart(5, '0')}.png`);
 }
 
 /** How much of the seam one open shutter covers: a whip and a dive smear on purpose, a match only as a camera would. */
@@ -371,32 +381,42 @@ async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, 
   fs.mkdirSync(dir, {recursive: true});
   const plain = plan.scenes.some((s) => TRANSITIONS.includes(s.transition_in?.type));
   if (plain) throw new Error(`--sheet shows straight cuts and the seams ${Object.keys(SEAMS).join(', ')}; ffmpeg crossfades are joined later.`);
-  const last = line.total - 1, wanted = new Set();
+  const last = line.total - 1;
+  let list, needs;
   if (sheet) {   // both sides of every cut, five moments of every seam, three of every scene
+    const wanted = new Set();
     line.scenes.forEach(({first, frames, seam}, i) => {
       if (i) for (const f of seam ? [first - 1, first + Math.floor(seam * 0.3), first + Math.floor(seam * 0.5), first + Math.floor(seam * 0.7), first + seam] : [first - 2, first - 1, first, first + 1, first + 6]) wanted.add(Math.min(last, Math.max(0, f)));
       for (const p of [0.2, 0.55, 0.85]) wanted.add(Math.min(last, first + Math.round(frames * p)));
     });
-  } else for (let f = 0; f <= last; f++) wanted.add(f);
-  const list = [...wanted].sort((a, b) => a - b);
-  const needs = plan.scenes.map(() => new Set());
-  for (const f of list) { const {scene, next} = frameAt(line, f); for (const i of [scene, next]) if (i !== undefined) needs[i].add(f - line.scenes[i].first); }
+    list = [...wanted].sort((a, b) => a - b);
+    needs = plan.scenes.map(() => []);
+    for (const f of list) {
+      const {scene, next} = frameAt(line, f);
+      needs[scene].push(f - line.scenes[scene].first);
+      if (next !== undefined) needs[next].push(f - line.scenes[next].first);
+    }
+  }
   const finisher = await openFinisher({width, height, look: plan.look, work: dir, fps, background: plan.background ?? plan.look?.ground ?? '#000000', root, browsers});
   try {
     const drawn = [];
     await together(plan.scenes.map((s, i) => async () => {
-      const needed = [...needs[i]].sort((a, b) => a - b), stack = [];
+      const stack = [];
       const row = {engine: s.engine ?? s.clip ?? s.image, frames: line.scenes[i].frames, transition_in: s.transition_in ?? null, layers: []};
       for (const [n, l] of [s, ...(s.layers ?? [])].entries()) {
         const part = n ? {engine: l.engine ?? l.clip ?? l.image} : row;
         Object.defineProperty(part, 'finisher', {value: finisher, enumerable: false});
         const {from, to} = n ? line.scenes[i].layers[n - 1] : {from: 0, to: Infinity};
-        const own = needed.filter((k) => k >= from && k < to).map((k) => k - from);
+        // Only a sheet has gaps. A full render needs every tick of each
+        // layer in range, including the overlap on both sides of a seam.
+        const needed = sheet ? needs[i].filter((k) => k >= from && k < to).map((k) => k - from) : null;
+        const count = needed ? needed.length : Math.min(to, row.frames) - from;
         if (n) row.layers.push(part);
-        if (!own.length) { part.checked = false; continue; }
-        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed: own, plan, dir, gpu, root, browsers, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
+        if (!count) { part.checked = false; continue; }
+        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed, count, plan, dir, gpu, root, browsers, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
         // Three frames say how dark and light the source is; the grade then moves those ends to the film's.
-        const some = [own[0], own[own.length >> 1], own.at(-1)].map(file), measured = plan.look && (!n || l.key === 'ground') ? await finisher.measure([...new Set(some)]) : null;
+        const some = (needed ? [needed[0], needed[count >> 1], needed.at(-1)] : [0, Math.floor(count / 2), count - 1]).map(file);
+        const measured = plan.look && (!n || l.key === 'ground') ? await finisher.measure([...new Set(some)]) : null;
         const amount = l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);   // its own colours are the film's already
         const key = l.key === 'ground' ? measured?.ground ?? (await finisher.measure(some)).ground : l.key;
         stack.push({l, from, to, file, key, grade: measured && !n ? {low: measured.low, high: measured.high, amount} : null});
@@ -423,7 +443,8 @@ async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, 
       if (i) { samples.add(bound(first - 1)); samples.add(bound(first + seam)); }
       if (plan.look) samples.add(bound(first + Math.round(frames * 0.55)));
     });
-    for (const f of list) {
+    for (let i = 0; i < (list?.length ?? line.total); i++) {
+      const f = list ? list[i] : i;
       const {scene, next, k} = frameAt(line, f), seam = next !== undefined ? plan.scenes[next].transition_in : null;
       const shot = await finisher.draw({a: drawn[scene](f - line.scenes[scene].first), b: seam ? drawn[next](f - line.scenes[next].first) : null, seam,
         k, span: seam ? SMEAR[seam.type] / line.scenes[next].seam : 0, frame: f, time: f / fps, carriers, stats: samples.has(f)});
