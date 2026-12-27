@@ -712,6 +712,61 @@ class SelectedFormat(unittest.TestCase):
         self.assertTrue(report['pacing'])
         self.assertEqual(report['evidence_binding']['video_sha256'], hashlib.sha256(video.read_bytes()).hexdigest())
 
+    def test_action_strip_uses_the_requested_video_frames_without_scoring_them(self):
+        if not have_media(): self.skipTest('FFmpeg required')
+        from PIL import Image
+        video = self.root/'ramp.mp4'
+        write_video(video, [Image.new('RGB', (90, 160), (8*n,)*3) for n in range(30)], (90, 160))
+        args = [str(self.contract), '--video', str(video), '--format', 'portrait']
+        out = self.root/'detail'
+        code, plain = run(critique.main, [*args, '--out', str(self.root/'plain')])
+        status, result = run(critique.main, [*args, '--action', '13', '--out', str(out)])
+        self.assertIn(status, (0, 1))
+        self.assertEqual(code, status)
+        self.assertNotIn('actions', plain)
+        for key in ('evidence_binding', 'findings', 'pacing', 'score', 'verdicts', 'keyframes'):
+            self.assertEqual(result[key], plain[key])
+        self.assertEqual(pathlib.Path(plain['contact_sheet']).read_bytes(), pathlib.Path(result['contact_sheet']).read_bytes())
+        frames = [8, 12, 13, 14, 18]
+        self.assertEqual(result['actions'], [{'format': 'portrait', 'target': 13, 'frames': frames, 'file': 'action-1.png'}])
+        with Image.open(out/'action-1.png') as strip:
+            for i, n in enumerate(frames):
+                pixel = strip.getpixel((round((i + .5) * strip.width / len(frames)), strip.height // 2))
+                self.assertAlmostEqual(pixel[0], 8*n, delta=3)
+
+    def test_preview_action_keeps_each_format_and_clamps_at_the_start(self):
+        if not have_media(): self.skipTest('Pillow required')
+        out = self.root/'preview'
+        code, report = run(critique.main, [str(self.contract), '--action', '0', '--out', str(out)])
+        self.assertIn(code, (0, 1), report.get('frames'))
+        self.assertEqual([a['format'] for a in report['actions']], report['formats'])
+        for i, a in enumerate(report['actions'], 1):
+            self.assertEqual(a['frames'], [0, 1, 5])
+            self.assertTrue((out/f'action-{i}.png').is_file())
+
+    def test_action_cannot_label_a_missing_video_frame(self):
+        if not have_media(): self.skipTest('FFmpeg required')
+        from PIL import Image
+        video = self.root/'short.mp4'
+        write_video(video, [Image.new('RGB', (160, 90), 'white')] * 29, (160, 90))
+        args = [str(self.contract), '--video', str(video), '--action']
+        code, report = run(critique.main, [*args, '28', '--out', str(self.root/'last')])
+        self.assertIn(code, (0, 1))
+        self.assertEqual(report['actions'][0]['frames'], [23, 27, 28])
+        code, report = run(critique.main, [*args, '29', '--out', str(self.root/'missing')])
+        self.assertEqual(code, 3)
+        self.assertEqual(report['status'], 'incomplete')
+        self.assertNotIn('actions', report)
+
+    def test_invalid_action_fails_before_creating_output(self):
+        out = self.root/'invalid'
+        for option in (['0'], ['-1', '--out', str(out)], ['30', '--out', str(out)], ['0', '--out', str(out), '--no-frames']):
+            done = subprocess.run([sys.executable, str(REVIEW/'critique.py'), str(self.contract), '--action', *option],
+                                  capture_output=True, text=True)
+            self.assertEqual(done.returncode, 2, done.stdout)
+            self.assertIn('--action', done.stderr)
+            self.assertFalse(out.exists())
+
 
 class DeliveryPackage(unittest.TestCase):
     """Ideas from social-motion-agent (MIT), rewritten: package only the exact file the evidence judged."""

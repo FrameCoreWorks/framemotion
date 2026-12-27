@@ -98,9 +98,13 @@ composition or a measurement of another file leaves the verdict `not_verified`.
 [`critique.py`](critique.py) scores a contract and its rendered frames against Studio's craft rubric, so the judgement a motion designer makes by eye becomes numbers any model can act on. It needs Python 3.8+ and Pillow, uses the bundled [Python renderer](../motion-render/README.md), and runs in ChatGPT's code execution as well as in Codex; no browser.
 
 ```sh
+python critique.py video.motion.json --video video.mp4 --action 72 --out critique-r1
 python critique.py video.motion.json --out critique-r1
-python critique.py video.motion.json --video video.mp4 --out critique-r1
 ```
+
+Replace 72 with the frame where the action has to read, counting from zero. Open `action-1.png` beside the contact sheet. Look at the approach, the two frame steps through the highlighted moment and what answers it about a sixth of a second later. At 30 fps that gives frames 67, 71, 72, 73 and 77. At the ends of the film the strip stops at the available pictures. If the eye loses the handoff, check spacing, sight lines and sound together, then compare the same moment in the revision.
+
+`--action` is optional and needs `--out` and frames. Previewing multiple formats gives one strip per format. The `actions` list in `critique.json` records each file, format, target and sampled frames. These pictures are for the viewer. They leave the scores, pace samples and playback status unchanged.
 
 With `--video` the frames come from the delivered video itself instead of the bundled renderer: use it whenever the video was drawn by a renderer written for the project, so the critique judges what the viewer will see. The video must have the contract's size, frame rate and length (checked with ffprobe; a mismatch is reported, never scaled away), and only the review frames are decoded, so a long or large video does not fill memory.
 

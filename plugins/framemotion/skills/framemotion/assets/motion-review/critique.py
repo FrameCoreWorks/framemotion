@@ -11,6 +11,7 @@ no browser, no network.
   python critique.py video.motion.json --out critique            # report, findings and contact sheet
   python critique.py video.motion.json --out critique --no-frames  # timing and text rules only
   python critique.py video.motion.json --video video.mp4 --out critique  # judge the delivered video's own frames
+  python critique.py video.motion.json --video video.mp4 --action 72 --out critique  # inspect the gesture around f72
 
 Exit code: 0 no errors, 1 errors found, 2 setup problem. Errors must be fixed before delivery; warnings are fixed
 unless the brief asks for the effect on purpose (say which and why).
@@ -203,6 +204,7 @@ class Critique:
         self.overflow = False
         self.pacing_report = []
         self.keyframes = []
+        self.actions = []
 
     def add(self, severity, area, where, message, fix):
         self.findings.append({'severity': severity, 'area': area, 'where': where, 'message': message, 'fix': fix})
@@ -333,7 +335,7 @@ class Critique:
                 self.add('error', 'layout', format_id, f'"{item["text"]}" is {item["width"]} px wide in a {item["max_width"]} px column; the renderer would stop rather than crop it',
                          'reduce the size for this format, shorten the copy or split the line in the contract')
 
-    def pictures(self, out, formats, video=None):
+    def pictures(self, out, formats, video=None, action=None):
         """Render the review frames (or read them from the delivered video), check content against edges, interface
         zones and balance, write a contact sheet."""
         from PIL import Image, ImageChops, ImageDraw
@@ -353,7 +355,18 @@ class Critique:
             # Sample pacing for the first selected format (base in an aggregate preview), including a selected encoded variant.
             step = max(1, round(self.fps / PACE_SAMPLES_PER_SECOND))
             pace_frames = {n for scene in score['scenes'] for n in range(scene['start'], scene['end'], step)} if format_id == formats[0] else set()
-            renderer = VideoFrames(video, score, frames | pace_frames) if video else r.Renderer(score)
+            # Use the same decode, but keep this choice out of the layout and pacing samples.
+            detail = set()
+            if action is not None:
+                span = max(1, round(self.fps / 6))
+                detail = {max(0, min(score['totalFrames'] - 1, action + d)) for d in (-span, -1, 0, 1, span)}
+            renderer = VideoFrames(video, score, frames | pace_frames | detail) if video else r.Renderer(score)
+            if detail:
+                if video:
+                    if action > renderer.last:
+                        raise RuntimeError(f'--action {action} is missing from the video (last frame {renderer.last})')
+                    detail = {min(n, renderer.last) for n in detail}
+                self.save_action(out, format_id, action, sorted(detail), renderer)
             # Persistent elements (a corner mark, a tag) sit at the margins by design: layout and composition judge the scene alone.
             scenes_only = r.Renderer({**score, 'persistent': []}) if score.get('persistent') and not video else None
             pace_images = {}
@@ -446,6 +459,28 @@ class Critique:
             return path
         return None
 
+    def save_action(self, out, format_id, target, frames, renderer):
+        """One strip per format, with labels outside the picture so edge detail stays visible."""
+        from PIL import Image, ImageDraw
+        tiles = []
+        for n in frames:
+            tile = renderer.frame(n)
+            tile.thumbnail((420, 420))
+            tiles.append(tile)
+        width, height = max(120, tiles[0].width), tiles[0].height
+        strip = Image.new('RGB', ((width + 8) * len(tiles), height + 30), '#181818')
+        draw = ImageDraw.Draw(strip)
+        for i, (n, tile) in enumerate(zip(frames, tiles)):
+            x = (width + 8) * i + 4
+            ink = '#ffb955' if n == target else '#eeeeee'
+            if n == target:
+                draw.rectangle((x - 2, 2, x + width + 1, height + 5), outline=ink, width=2)
+            strip.paste(tile, (x + (width - tile.width) // 2, 4))
+            draw.text((x, height + 10), f'f{n}  {self.s(n):.3f}s', fill=ink)
+        name = f'action-{len(self.actions) + 1}.png'
+        strip.save(os.path.join(out, name))
+        self.actions.append({'format': format_id, 'target': target, 'frames': frames, 'file': name})
+
     def key_frames(self, score):
         """The frames to judge at full size and phone scale before a film is expanded: the opening, the densest
         readable moment and the ending."""
@@ -532,6 +567,7 @@ def main(argv=None):
     parser.add_argument('--no-frames', action='store_true', help='timing and text rules only; no rendering')
     parser.add_argument('--video', help='judge the frames of this delivered video instead of rendering them (for a custom renderer)')
     parser.add_argument('--format', help='base or a declared format ID; defaults to all previews or base for a video')
+    parser.add_argument('--action', type=int, metavar='FRAME', help='also save a strip around this zero-based frame, for visual review')
     args = parser.parse_args(argv)
     try:
         with open(args.contract, 'rb') as handle:
@@ -541,6 +577,11 @@ def main(argv=None):
         if args.format is not None and args.format not in available:
             raise ValueError(f'Unknown format: {args.format}')
         formats = [args.format] if args.format else ['base'] if args.video else available
+        if args.action is not None:
+            if not args.out or args.no_frames:
+                raise ValueError('--action needs --out and a picture review (remove --no-frames)')
+            if not 0 <= args.action < score['totalFrames']:
+                raise ValueError(f'--action must be a frame from 0 to {score["totalFrames"] - 1}')
         if args.out:
             if os.path.exists(args.out):
                 raise ValueError(f'Output folder already exists: {args.out}')
@@ -556,7 +597,7 @@ def main(argv=None):
                 pass
         if not args.no_frames:
             try:
-                sheet = critique.pictures(args.out, formats, args.video)
+                sheet = critique.pictures(args.out, formats, args.video, args.action)
                 frames_status = 'checked in the delivered video' if args.video else 'checked'
             except Exception as error:  # the timing rules still stand, but the picture was not inspected
                 frames_status = f'not_run: {error}'
@@ -599,6 +640,8 @@ def main(argv=None):
         }
         result['pacing'] = critique.pacing_report
         result['keyframes'] = critique.keyframes
+        if pictured and critique.actions:
+            result['actions'] = critique.actions
         if args.out:
             with open(os.path.join(args.out, 'critique.json'), 'w', encoding='utf-8') as handle:
                 handle.write(json.dumps(result, indent=2, ensure_ascii=False) + '\n')

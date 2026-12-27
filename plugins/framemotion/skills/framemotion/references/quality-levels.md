@@ -18,7 +18,7 @@ For a showpiece, when two ideas are still close after the [blind test](idea-room
 
 ## The loop
 
-1. Render the frames of the level small, on one sheet, and open it.
+1. Pick the frame that proves the idea while planning the move. Render the level's sheet and open it. On the MP4 use that frame for `--action` in the [craft critique](../assets/motion-review/README.md#craft-critique-and-the-improvement-round). Look at what sets the action up and what responds. A clean sheet can skip the instant a latch catches or a label changes hands.
 2. Answer in one line each: What does a stranger think this is? Which frame is the weakest? What on it looks like a default?
 3. Find the layer the fault belongs to in the table, repair it there, and render the same frames again.
 4. Put the old and the new sheet next to each other. Keep the new one only when it is better; more is not better.
