@@ -79,6 +79,24 @@ test('text fits its box, stays balanced and keeps one-letter Polish words with t
   assert.equal(fit.lines.join(' ').replaceAll('\u00a0', ' '), 'Światło w porcie i na wodzie');
 });
 
+test('the match cut example keeps both ends of a sloping line in view', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function matchLine('));
+  assert.ok(code);
+  const {matchLine} = await import('data:text/javascript,' + encodeURIComponent(code));
+  const from = [[-1, 3], [6, 5]], to = [[72, 12], [27, 58]];
+  const [a, b, c, d, e, f] = matchLine(...from, ...to);
+  from.forEach(([x, y], i) => {
+    near(a * x + c * y + e, to[i][0]);
+    near(b * x + d * y + f, to[i][1]);
+  });
+  near(a * a + b * b, c * c + d * d);
+  near(a * c + b * d, 0);
+  assert.ok(a * d - b * c > 0, 'a reflection would reverse lettering');
+  assert.throws(() => matchLine(from[0], from[0], ...to), /distinct/);
+  assert.throws(() => matchLine(...from, to[0], to[0]), /distinct/);
+});
+
 test('safe box, camera distance and colour mixing', () => {
   const tall = craft.safeBox(1080, 1920);
   near(tall.x, 90); near(tall.y, 268.8); near(tall.y + tall.height, 1248);

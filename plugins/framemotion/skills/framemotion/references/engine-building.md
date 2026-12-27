@@ -116,6 +116,23 @@ Order of choice:
 3. **`createStepper`** for what has no formula: cloth, flocks, stacking, reaction-diffusion on a small grid. It replays fixed steps from a stored checkpoint, so any frame can be asked for. `init()` returns plain data, `step(state, t, dt)` changes it. Use a fixed step (120 Hz), a fixed order of objects, and no clock. Frame 900 the first time costs all steps before it.
 4. **Baked**: rigid bodies or fluid run once with a tested solver (Rapier, Blender), saved per frame as numbers, then only played back. The Remotion physics starter in this skill works this way.
 
+## Cut on an edge
+
+Does the first view show what matters? A close-up can show a mechanism and hide its size. Try a familiar object beside it in the same plane. Cut closer on the click that puts it to work. Keep the eye on an edge of the object through the change of view. [Walter Murch on changes of scale and sound](https://www.filmsound.org/murch/interview-with-walter-murch.htm).
+
+The [composer's match](mixing-engines.md#the-plan) takes centres and sizes. For a straight cut between drawings in your own engine, match the **direction** too. Take the same two points in the same order. The first pair is local to the drawing, the second is where those points land in the shot across the cut, in canvas units.
+
+```js
+export function matchLine([x,y], [u,v], [X,Y], [U,V]) {
+  const dx=u-x, dy=v-y, ex=U-X, ey=V-Y, d=dx*dx+dy*dy;
+  if (!d || (!ex && !ey)) throw new Error('Choose two distinct points in each picture');
+  const a=(ex*dx+ey*dy)/d, b=(ey*dx-ex*dy)/d;
+  return [a,b,-b,a, X-a*x+b*y, Y-b*x-a*y];
+}
+```
+
+For example, `g.save(); g.transform(...matchLine([0,0], [100,0], [20,40], [80,60])); draw(g); g.restore();` places the drawing's first 100 horizontal units along the sloping edge. For a moving mark, project it **one frame back** for the outgoing drawing. Freezing both sides at the same coordinates costs a step. Inspect the last two positions and the next two. Only the chosen line matches. Let the rest of the view change.
+
 ## Text
 
 - Load the font before measuring: `await document.fonts.load(FONT(100), title)`. The starter page brings Inter Variable, which has Polish letters. For another face change two places: the stylesheet link in the engine's `index.html` (`../node_modules/@fontsource/lora/600.css`, one file per weight, Polish letters included; or an `@font-face` with a local OFL file) and `FONT` in `scene.mjs`, with the same family and weight. Check a frame with "ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ": a fallback face shows as letters of another weight.
