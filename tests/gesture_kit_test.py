@@ -129,6 +129,16 @@ class GestureKit(unittest.TestCase):
             with self.assertRaisesRegex(gestures.FilmError, '--at'):
                 gestures.sample_times(2.5, 1, at)
 
+    def test_blur_counts_whole_samples(self):
+        for blur in (-1, 0, 1.5, True, 'three'):
+            with self.subTest(blur=blur), self.assertRaisesRegex(gestures.FilmError, 'blur'):
+                self.load(blur=blur)
+        self.assertEqual([self.load(**o)['blur'] for o in [{}, {'fps': 30}, {'blur': 1}]], [6, 8, 1])
+        for command, count in [('frames', '0'), ('render', '-1')]:
+            args = ['gestures.py', command, str(self.folder / 'film.json'), str(self.folder / 'out'), '--blur', count]
+            with mock.patch.object(sys, 'argv', args), self.assertRaisesRegex(gestures.FilmError, '--blur'):
+                gestures.main()
+
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
         self.assertNotIn('</script><b>', gestures.build(film, self.folder / 'page').read_text())

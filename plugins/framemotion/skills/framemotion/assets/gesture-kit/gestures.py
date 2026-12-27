@@ -137,6 +137,9 @@ def load(path):
     fps = raw.get('fps', 60)
     if not isinstance(fps, int) or not 24 <= fps <= 60:
         raise FilmError(f'fps {fps!r}: 60 for the gestures alone; a whole number from 24 to 60 to match the footage they are cut with')
+    blur = raw.get('blur', 8 if fps <= 30 else 6)
+    if type(blur) is not int or blur < 1:
+        raise FilmError(f'blur {blur!r}: use a whole number of pictures per frame, at least 1')
     file = lambda name: name if pathlib.Path(name).is_absolute() else str(path.parent / name)
 
     worlds, seen = {}, []
@@ -304,7 +307,7 @@ def load(path):
         raise FilmError(f'font not found: {font}')
     flat = plain and {'rest': '#1d2130' if pale else '#f2f3f7', 'face': '#ffffff' if pale else '#14161f', 'lit': {b['accent']: '#ffffff' if contrast(b['accent'], '#ffffff') >= 2.4 else '#14161f' for b in boards}}
     return {'size': list(shape), 'plain': flat or None, 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
-            'blur': raw.get('blur', 8 if fps <= 30 else 6), 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
+            'blur': blur, 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
 
 
 def times(film):
@@ -512,6 +515,8 @@ def main():
         return
     if not a.film or (a.do != 'plan' and not a.out):
         p.error('give the film and where to write')
+    if a.blur is not None and a.blur < 1:
+        raise FilmError('--blur needs at least 1 picture per frame')
     film = load(a.film)
     if a.frame:
         film['size'] = [int(v) for v in a.frame.split('x')]
