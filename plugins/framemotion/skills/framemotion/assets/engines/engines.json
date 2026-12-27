@@ -2618,6 +2618,10 @@
           [
             "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 872,",
             "{ id: 'TOTAL', kind: 'counter', ref: 'week.sum', font: 'display', fit: 864,"
+          ],
+          [
+            "colors: { OAT: 'crema', DAIRY: 'foam', NONE: 'roast' }",
+            "colors: { 'OAT': 'crema', 'DAIRY': 'foam', 'NONE': 'roast' }"
           ]
         ]
       },

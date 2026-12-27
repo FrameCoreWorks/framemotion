@@ -61,6 +61,12 @@ test('a launch label can match another line without renaming its own line or for
   await assert.rejects(page('launch-charts', {replace: {PERDAY: 'per day'}}), /no sample text/);
 });
 
+test('renaming chart slices keeps their palette attached', async () => {
+  const html = await page('launch-charts', {replace: {OAT: 'OWIES', DAIRY: 'MILK', NONE: 'BRAK'}});
+  assert.ok(html.includes("categories: ['OWIES', 'MILK', 'BRAK']"));
+  assert.ok(html.includes("colors: { 'OWIES': 'crema', 'MILK': 'foam', 'BRAK': 'roast' }"));
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
