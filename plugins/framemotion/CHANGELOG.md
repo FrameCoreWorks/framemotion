@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.57.0 (2026-12-27)
+
+Trigger: the owner's request to make films less alike, deepen the craft and speed up the engines. An audit rendered real films with 0.56.0, measured them, and fixed what failed or wasted time.
+
+**Ideas and craft**
+
+- The [idea room](skills/framemotion/references/idea-room.md) uses every detail of the brief before it repeats one, and no operation, engine group or rule comes twice in a row. Before, a short draw could leave out the very thing that changed.
+- [Motion craft](skills/framemotion/references/motion-craft.md) asks what the viewer must see change instead of prescribing the same devices for every film. New worked pieces in [building an engine](skills/framemotion/references/engine-building.md): a strike with weight, a swipe carried through release, a cut matched on an edge, a change label between two values, movement that plays the accents of a song.
+- `critique.py --action FRAME` shows the decisive gesture frame by frame, which an ordinary sheet can miss. The critique no longer asks a logo for a logo, or a single title for line spacing; it reads the longest real hold.
+- `menu.py pick` searches by the subject and ignores numbers and units. `menu.py cast` keeps each scene's own colours unless a shared look is given.
+- Launch copy advice is kept for scripts that sell or announce.
+
+**Speed, same pictures**
+
+- Measured on this repository's own films, processor time: studio lighting 27 to 33 % less, a lit film cropped to another format about half, a held or trimmed clip 33 % less with a fraction of the disk space, a review sheet of a long clip about half, Animate and liquid type 2 to 5 times less. Scenes of one film share a browser, which takes about a third less memory in a mixed film.
+
+**Fixed**
+
+- Transparent titles were exported on white. Pasted Polish letters (a letter and a separate accent) moved or vanished. The accent of Ś crossed the line above in the Polish launch film. Words after a line break ran off a caption. Long typed lines never finished.
+- A missing sound track, picture, font or an overlay outside the film is named before or during the render instead of passing unnoticed. Small and vertical sizes of the clash film keep their hits; ordinary titles fit the particle film.
+
+**Not tested:** people have not judged the new films or advice; macOS, Windows and a graphics chip.
+
 ## 0.56.0 (2026-12-26)
 
 Trigger: the owner sent an open Blender skill for review and chose to bring over the parts that are better than ours. Blender scenes had no physics that a single frame could ask for, few ready materials, no estimate before a render of an hour, and no check for one broken frame.

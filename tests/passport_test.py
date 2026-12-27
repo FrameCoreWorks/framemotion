@@ -11,7 +11,7 @@ import unittest
 SKILL = Path(__file__).resolve().parents[1] / 'plugins/framemotion' / 'skills/framemotion'
 TOOL = SKILL / 'assets/project-passport/passport.py'
 # Creative Studio owns passport.py. Change it there first, then copy it here and update this hash.
-SHARED = 'ae74baa7b967e3efd95bf1393e9a2e31be1519f09c05133b0321b0210ca5c211'
+SHARED = 'f9a4d3c762ae7f2ba8047f387eb0cf0d848ea59eb0dbcf8c0328992e560aca8e'
 
 
 def run(folder, *args):
