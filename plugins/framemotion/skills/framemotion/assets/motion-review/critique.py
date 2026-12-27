@@ -157,6 +157,33 @@ def content_balance(mask, width, height, side=0.25, edge=0.05):
     return (y0 + centre) / height, extent
 
 
+def video_mask(delta, threshold=28):
+    """Keep the original outline of thin strokes but ignore isolated, faint grain in a video."""
+    from PIL import ImageChops, ImageFilter, ImageOps
+    mask = delta.point(lambda v: 255 if v > threshold else 0)
+    # Three changed pixels in a 3x3 window give a mean of 85. Pad so a lone corner
+    # pixel cannot count as its own neighbour. Keep the whole stroke, including tips.
+    count = ImageOps.expand(mask, 1).filter(ImageFilter.BoxBlur(1))
+    clusters = count.point(lambda v: 255 if v >= 85 else 0).filter(ImageFilter.MaxFilter(3))
+    near = clusters.crop((1, 1, mask.width + 1, mask.height + 1))
+    strong = delta.point(lambda v: 255 if v > 2 * threshold else 0)
+    return ImageChops.lighter(strong, ImageChops.darker(mask, near))
+
+
+def edge_band(mask, box):
+    """A continuous field across a whole edge can be part of the ground, like a shelf below a chart.
+    Require a solid tenth of the picture. A few contacts or a hairline are not enough."""
+    w, h = mask.size
+    dx, dy = math.ceil(w / 10), math.ceil(h / 10)
+    x0, y0, x1, y1 = box
+    bands = []
+    if x0 == 0 and x1 == w:
+        bands.extend([(0, 0, w, dy), (0, h - dy, w, h)])
+    if y0 == 0 and y1 == h:
+        bands.extend([(0, 0, dx, h), (w - dx, 0, w, h)])
+    return any(mask.crop(band).getextrema()[0] == 255 for band in bands)
+
+
 class VideoFrames:
     """The review frames of a delivered video, for hosts whose own renderer drew it. The video must have the contract's
     size, frame rate and length; only the frames under review are decoded, so a long or large video does not fill memory."""
@@ -350,6 +377,7 @@ class Critique:
         r = load_renderer()
         sections = []
         for format_id in formats:
+            bleed_reported = False
             sheet_tiles = []
             sections.append(sheet_tiles)
             score = r.resolve_format(self.score, format_id) if format_id != 'base' else self.score
@@ -399,7 +427,8 @@ class Critique:
                     background = (scene.get('params') or {}).get('background') or (score.get('tokens') or {}).get('background') or '#000000'
                     bg = Image.new('RGB', image.size, r.color(background)[:3])
                     judged = scenes_only.frame(n) if scenes_only else image
-                    diff = ImageChops.difference(judged, bg).convert('L').point(lambda v: 255 if v > 28 else 0)
+                    delta = ImageChops.difference(judged, bg).convert('L')
+                    diff = video_mask(delta) if video else delta.point(lambda v: 255 if v > 28 else 0)
                     box = diff.getbbox()
                     where = f'{scene["id"]} frame {n}' + (f' ({format_id})' if format_id != 'base' else '')
                     if box is None:
@@ -407,14 +436,25 @@ class Critique:
                     else:
                         x0, y0, x1, y1 = box
                         edge = 0.02
+                        full_bleed = x0 <= 1 and y0 <= 1 and x1 >= width - 1 and y1 >= height - 1
+                        if video:
+                            # A full background cannot be separated from the subject by one colour.
+                            # Use the same edge margin on all four sides, even when grain falls away.
+                            all_edges = (x0 < width * edge and y0 < height * edge and
+                                         x1 > width * (1 - edge) and y1 > height * (1 - edge))
+                            full_bleed = full_bleed or all_edges or edge_band(diff, box)
+                            if full_bleed and not bleed_reported:
+                                self.add('warning', 'layout', where, 'the edge check cannot separate the subject from the background in this video',
+                                         'keep intentional backgrounds. Inspect all holds at full and phone size for cropping and interface clearance')
+                                bleed_reported = True
                         # A photo hero fills the frame by design, even where the photo is as light as the canvas.
-                        full_bleed = (x0 <= 1 and y0 <= 1 and x1 >= width - 1 and y1 >= height - 1) or scene.get('kind') == 'photo-hero'
+                        full_bleed = full_bleed or scene.get('kind') == 'photo-hero'
                         p = scene.get('params') or {}
                         camera = scene.get('kind') == 'device' and any(
                             scene['start'] + k.get('at', 0) <= n for k in r.as_list(p.get('focus')))
                         if not full_bleed and not camera and (x0 < width * edge or y0 < height * edge or x1 > width * (1 - edge) or y1 > height * (1 - edge)):
                             self.add('error', 'layout', where, f'content reaches the frame edge (box {x0},{y0} to {x1},{y1})',
-                                     'reduce the text size or the line length, or raise tokens.marginRatio')
+                                     'inspect this edge for cropped words or a cut subject. Check lighting and the declared background before changing type or margins')
                         if height > width * 1.5 and not full_bleed and not camera:
                             # An empty vertical frame reads as unfinished on a phone, however well the block is centred.
                             fill = (x1 - x0) * (y1 - y0) / (width * height)

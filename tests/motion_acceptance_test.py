@@ -195,6 +195,55 @@ class ContractOnlyScores(unittest.TestCase):
         self.assertIn('WYBÓR', ' '.join(decided['verdicts']['C_composition']['findings']))
 
 
+class EncodedLayout(unittest.TestCase):
+    def test_the_video_mask_rejects_sparse_grain_but_keeps_thin_edges(self):
+        from PIL import Image
+        # A faint line meeting the corner is real even if just one pixel thick.
+        for run, contrast, visible in [(1, 35, False), (2, 35, False), (3, 35, True), (1, 180, True)]:
+            delta = Image.new('L', (24, 32))
+            delta.paste(contrast, (0, 0, run, 1))
+            mask = critique.video_mask(delta)
+            self.assertEqual(mask.getbbox(), (0, 0, run, 1) if visible else None)
+
+    def layout(self, boxes):
+        from PIL import Image, ImageDraw
+        image = Image.new('RGB', (90, 160), '#F3EFE7')
+        paint = ImageDraw.Draw(image)
+        for box in boxes:
+            paint.rectangle(box, fill='#151515')
+        scene = {'id': 's', 'start': 0, 'end': 30, 'holds': [[0, 30]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path, video = pathlib.Path(tmp, 's.json'), pathlib.Path(tmp, 'v.mp4')
+            path.write_text(json.dumps(small_contract([scene], 30, {}, width=90, height=160)))
+            write_video(video, [image] * 30, size=(90, 160))
+            _, report = run(critique.main, [str(path), '--video', str(video)])
+        return report['verdicts']['layout'], [f for f in report['findings'] if f['area'] == 'layout']
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_a_shelf_and_a_shelf_with_top_trim_both_need_a_picture_check(self):
+        boxes = [(20, 26, 70, 71), (0, 95, 89, 159)]
+        for trim in ([], [(0, 0, 89, 2)]):
+            with self.subTest(trim=trim):
+                verdict, issues = self.layout(boxes + trim)
+                self.assertEqual(verdict, 'needs_review')
+                self.assertEqual([f['severity'] for f in issues], ['warning'])
+                self.assertIn('phone', issues[0]['fix'])
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_a_two_pixel_inset_on_one_side_does_not_change_a_full_plate_to_an_error(self):
+        verdict, issues = self.layout([(0, 2, 30, 38), (59, 121, 89, 159), (20, 48, 70, 109)])
+        self.assertEqual(verdict, 'needs_review')
+        self.assertEqual([f['severity'] for f in issues], ['warning'])
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_edge_contacts_without_a_continuous_band_still_fail(self):
+        for boxes in ([], [(0, 55, 70, 108)], [(0, 55, 89, 108), (40, 140, 45, 159)]):
+            with self.subTest(boxes=boxes):
+                verdict, issues = self.layout(boxes)
+                self.assertEqual(verdict, 'fail')
+                self.assertTrue(any(f['severity'] == 'error' for f in issues))
+
+
 class SoundListening(unittest.TestCase):
     PACING = {'pacing': [{'scene': 's1', 'longest_still_s': 0.5, 'allowed_s': 1.5}], 'findings': []}
 
