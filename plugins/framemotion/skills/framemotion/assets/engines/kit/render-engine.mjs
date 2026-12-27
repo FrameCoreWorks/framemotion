@@ -347,8 +347,10 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
       // too) and capture with an alpha channel. Only screenshot pages can do this.
       if (!entry.screenshot) { throw new Error(`${entry.id}: transparent needs a screenshot element`); }
       await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
-      transparentPages.add(page);
     }
+    // A page with a selectable background (Torph) clears its own stage.
+    // Keep Chromium from putting an opaque white page behind it.
+    if (entry.transparent || (entry.screenshot && params.background === 'transparent')) transparentPages.add(page);
     return {entry, size: {width, height}, browser, page, errors, blocked, close};
   } catch (error) {
     await close();

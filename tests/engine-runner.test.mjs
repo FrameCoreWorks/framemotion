@@ -200,6 +200,19 @@ function firstPixel(file) {
   return {colourType, rgba: [...raw.subarray(1, 5)]};   // every PNG filter leaves the first pixel of row 0 as is
 }
 
+test('transparent Torph keeps the letters and leaves the corners clear in the saved PNG', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-letters-'));
+  t.after(() => fs.rmSync(out, {recursive: true, force: true}));
+  for (const style of [{style: 'letters'}, {finish: 'metal'}, {finish: 'gloss'}, {finish: 'flat'}]) {
+    const params = {...style, width: 181, height: 321, background: 'transparent', words: ['Źdźbło', 'Żółć']};
+    const report = await kit.renderFrames('torph-text', {params, frames: [34], out, once: true});
+    assert.ok(!report.frames[0].flat, 'the word is visible');
+    const {colourType, rgba} = firstPixel(path.join(out, 'torph-text-00034.png'));
+    assert.equal(colourType, 6);
+    assert.equal(rgba[3], 0);
+  }
+});
+
 test('the kaventro overlay film is captured with a transparent background', {skip: browserSkip, timeout: 180000}, async (t) => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-overlay-'));
   t.after(() => fs.rmSync(out, {recursive: true, force: true}));
