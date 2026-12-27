@@ -530,7 +530,9 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       if (ls.fit && ${JSON.stringify(changed).replace(/</g, '\\u003c')}.includes(ls.text)) {
         for (let pass = 0; pass < 2; pass++) {
           const close = pairGaps({...Ln, spec: ls}).filter(p => p.fix != null);
-          if (!close.length) break;
+          const wide = Ln.inkR > W - MARGIN + 1 || Ln.inkL < MARGIN - 1;
+          if (!close.length && !wide) break;
+          if (wide) ls.fit = (Math.min(MEASURE, Ln.inkR - Ln.inkL) - 8) / FS;
           ls.pairs = {...ls.pairs, ...Object.fromEntries(close.map(p => [p.pair, p.fix]))};
           Ln = layoutLine(ls);
         }
