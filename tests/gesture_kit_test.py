@@ -135,6 +135,65 @@ class GestureKit(unittest.TestCase):
             with self.assertRaisesRegex(gestures.FilmError, words):
                 self.load(boards=boards)
 
+    def test_only_completed_self_contained_scenes_are_reused(self):
+        cache = self.folder / 'cache'
+        cache.mkdir()
+        plan = cache / 'plan.json'
+        plan.write_text('other job')
+        film = self.load(boards=[{'act': 'scene', 'world': {'engine': 'torph-text', 'params': {'words': ['Łódź']}}}])
+        name = film['boards'][0]['world']
+        params = film['worlds'][name]['params']
+        builds = []
+
+        def draw(cmd):
+            if cmd[0] == 'node':
+                out = pathlib.Path(cmd[cmd.index('--out') + 1])
+                builds.append(out)
+                out.write_bytes(b'picture')
+                if len(builds) == 1:
+                    raise SystemExit('interrupted')
+                self.assertEqual(pathlib.Path(cmd[cmd.index('--work') + 1]).parent, out.parent)
+                self.assertEqual(json.loads(pathlib.Path(cmd[2]).read_text())['scenes'][0]['params'], params)
+            else:
+                self.assertEqual(pathlib.Path(cmd[cmd.index('-i') + 1]).read_bytes(), b'picture')
+                (pathlib.Path(cmd[-1]).parent / '00001.jpg').write_bytes(b'frame')
+
+        def render():
+            return gestures.clip_frames(film, name, 240, cache)
+
+        assets = self.folder / 'plugin/skills/framemotion/assets'
+        (assets / 'engines/node_modules').mkdir(parents=True)
+        manifest = self.folder / 'plugin/plugin.json'
+        manifest.write_text('{"version":"1"}')
+        with mock.patch.object(gestures, 'ASSETS', assets), mock.patch.object(gestures, 'run', draw), mock.patch.dict(gestures.os.environ, {'FRAMEMOTION_STYLES': ''}):
+            with self.assertRaisesRegex(SystemExit, 'interrupted'):
+                render()
+            self.assertEqual(list(cache.iterdir()), [plan])
+            self.assertEqual(render(), render())
+            self.assertEqual(len(builds), 2)
+            for engine, settings in [('art-flat-science', {'values': {'items': ['logo.png']}}),
+                                     ('reels-map-route', {'values': {'template': 'maps.html'}}),
+                                     ('word-gestures', {'font': 'brand.ttf'}), ('anidoodle', {'scene': 'own.json'})]:
+                self.assertIsNone(gestures.scene_cache(cache, {'engine': engine, 'params': settings}, 'request'))
+            trip = gestures.load(KIT / 'examples/trip.json')
+            for world in trip['worlds'].values():
+                if 'engine' in world:
+                    self.assertIsNotNone(gestures.scene_cache(cache, world, 'request'))
+            params['font_file'] = 'brand.ttf'
+            render()
+            render()
+            self.assertEqual(len(builds), 4)
+            del params['font_file']
+            manifest.write_text('{"version":"2"}')
+            render()
+            self.assertEqual(len(builds), 5)
+            gestures.os.environ['FRAMEMOTION_STYLES'] = 'styles.json'
+            render()
+            self.assertEqual(len(builds), 6)
+        self.assertTrue(all(not out.parent.exists() for out in builds))
+        self.assertEqual(plan.read_text(), 'other job')
+        self.assertEqual(len(list(cache.glob('*.mp4'))), 2)
+
     def test_a_moving_world_is_read_from_its_own_second_and_gets_readable_type(self):
         clip = self.folder / 'white.mp4'
         gestures.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=white:s=64x64:r=30:d=6', '-pix_fmt', 'yuv420p', clip])

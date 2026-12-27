@@ -50,7 +50,7 @@ A **world** is a ready name (`tomato`, `ink`, `butter`, `blue`, `mint`, `plum`, 
 A world may also **move**, behind the glass and through every gesture:
 
 - `{"clip": "shot.mp4", "from": 2}`: your footage from its second 2;
-- `{"engine": "reels-map-route", "params": {...}, "from": 2}`: a scene of another FrameMotion engine, with its settings from `menu.py show`. It is drawn once at the film's size and kept in `.gesture-scenes/` beside the film file (delete the folder when the film is done; keep it out of a repository). It needs the engines' packages: `npm ci --ignore-scripts` in `assets/engines`.
+- `{"engine": "reels-map-route", "params": {...}, "from": 2}` uses a scene of another FrameMotion engine with its settings from `menu.py show`. Self-contained scenes are drawn once at the film's size and kept in `.gesture-scenes/` beside the film file. Settings that can read local assets, such as a font file or another film, trigger a fresh draw so edits to the same file show up. Keep the cache out of the repository and delete it when the film is done. Install the engines' packages with `npm ci --ignore-scripts` in `assets/engines`.
 
 A moving world starts half a second before its board, when the gesture opens it. Without `type` and `shade` the kit measures a picture or a moving world: a light one gets dark type and a white veil, a dark one white type and a dark veil; on a `scene` board without a word nothing covers it.
 

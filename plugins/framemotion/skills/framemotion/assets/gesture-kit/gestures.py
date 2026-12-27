@@ -43,7 +43,7 @@ WORLDS = {
 LOOK = ['tomato', 'ink', 'butter', 'blue', 'mint', 'plum', 'paper', 'pink', 'night']
 NEEDS_TO = {'chat': 'the answer', 'scales': 'the word that is outweighed', 'poll': 'the other choice', 'follow': 'what the button says once it is on'}
 PLAIN = ['#3346f5', '#ff2f6e', '#00a37f', '#ff5a1f', '#7a3cf0']   # the light in a plain film: another colour on every board
-ENGINES = {e['id'] for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
+ENGINES = {e['id']: e for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
 LIQUID = ['#ff4d2e', '#ffc42e', '#10cfa8', '#4a63ff', '#ff4488']
 
 
@@ -335,26 +335,61 @@ def seconds_seen(film, name):
     return max(r['end'] - r['start'] for r in times(film) if name in (r['world'], r['then'])) + 0.5
 
 
+def scene_cache(cache, world, request):
+    """A path is not the content of a user's file. Redraw scenes that can read one, including nested film inputs."""
+    params = world['params']
+    build = ENGINES[world['engine']].get('build', {})
+    files = {'film', 'spec', 'folder', 'file', 'picture', 'font_file', 'track', 'motif', 'timing', 'sheet',
+             'voice', 'avatar', 'boards', 'worlds', 'from', 'to', 'rules'}
+    if world['engine'] == 'word-gestures':
+        files.add('font')
+    if build.get('tool') == 'anidoodle':
+        files.add('scene')
+    if 'clip' in build:  # art clips can name images anywhere inside the spec
+        files.add('values')
+    if not isinstance(params, dict) or files.intersection(params) or os.environ.get('FRAMEMOTION_STYLES'):
+        return None
+    values = params.get('values', {})
+    if not isinstance(values, dict) or 'template' in values:
+        return None
+    # A new release can draw the very same plan differently. In a standalone
+    # copy of the assets there may be no manifest, so use the registry.
+    manifest = ASSETS.parent.parent.parent / 'plugin.json'
+    stamp = manifest if manifest.is_file() else ASSETS / 'engines/engines.json'
+    key = hashlib.sha256(stamp.read_bytes() + request.encode()).hexdigest()[:16]
+    return cache / f"{world['engine']}-{key}.mp4"
+
+
 def clip_frames(film, name, width, cache):
-    """The pictures of a moving world, at the film's size and 30 a second. A scene of an engine is rendered once and kept."""
+    """Pictures of a moving world at the film's size and rate."""
     w, long = film['worlds'][name], seconds_seen(film, name)
     wide, tall = width, round(width * film['size'][1] / film['size'][0] / 2) * 2
     source, start = w.get('clip'), w['from']
     if 'engine' in w:
-        plan = {'schema': 'film-plan/1', 'fps': film['fps'], 'size': {'width': wide, 'height': tall}, 'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]}
         cache.mkdir(parents=True, exist_ok=True)
-        source, start = cache / f"{w['engine']}-{hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:12]}.mp4", 0
-        if not source.exists():
-            if not (ASSETS / 'engines/node_modules').is_dir():
-                raise SystemExit(f'A scene of the engine {w["engine"]} needs its packages once: npm ci --ignore-scripts in {ASSETS / "engines"}')
-            print(f'drawing {long:.1f} s of {w["engine"]}, kept in {cache}', file=sys.stderr)
-            (cache / 'plan.json').write_text(json.dumps(plan))
-            run(['node', ASSETS / 'engines/kit/compose.mjs', cache / 'plan.json', '--out', source])
-    with tempfile.TemporaryDirectory() as tmp:
-        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps={film["fps"]},scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, pathlib.Path(tmp) / '%05d.jpg'])
-        pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(pathlib.Path(tmp).glob('*.jpg'))]
-    if not pictures:
-        raise SystemExit(f'nothing to show in {source} from {start} s')
+    # Keep the private plan, intermediate frames and unfinished movie together.
+    # A completed entry can then move into the cache on the same filesystem.
+    with tempfile.TemporaryDirectory(dir=cache if 'engine' in w else None) as tmp:
+        work = pathlib.Path(tmp)
+        publish = None
+        if 'engine' in w:
+            request = json.dumps({'schema': 'film-plan/1', 'fps': film['fps'], 'size': {'width': wide, 'height': tall},
+                                  'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]})
+            saved = scene_cache(cache, w, request)
+            source, start = saved, 0
+            if not saved or not saved.is_file() or not saved.stat().st_size:
+                if not (ASSETS / 'engines/node_modules').is_dir():
+                    raise SystemExit(f'A scene of the engine {w["engine"]} needs its packages once: npm ci --ignore-scripts in {ASSETS / "engines"}')
+                print(f'drawing {long:.1f} s of {w["engine"]}', file=sys.stderr)
+                source, publish = work / 'scene.mp4', saved
+                (work / 'plan.json').write_text(request)
+                run(['node', ASSETS / 'engines/kit/compose.mjs', work / 'plan.json', '--out', source, '--work', work / 'render'])
+        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps={film["fps"]},scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, work / '%05d.jpg'])
+        pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(work.glob('*.jpg'))]
+        if not pictures:
+            raise SystemExit(f'nothing to show in {source} from {start} s')
+        if publish:
+            source.replace(publish)
     return pictures
 
 
