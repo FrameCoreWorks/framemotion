@@ -936,7 +936,8 @@
   }
 
   let loaded = false; const FROM = Number(query.get('from') || 0);   // a part of the film rendered on its own starts here
-  window.ready = document.fonts.load('700 100px "Display"', 'Aąłż').then(loadPhotos).then(buildSign).then(() => prepare(FROM)).then(() => { loaded = true; frame(FROM); });
+  // Preview needs a poster. Both exporters seek their first frame explicitly.
+  window.ready = document.fonts.load('700 100px "Display"', 'Aąłż').then(loadPhotos).then(buildSign).then(() => prepare(FROM)).then(() => { loaded = true; if (!query.has('export')) frame(FROM); });
   window.renderFrame = async t => { await window.ready; return show(t + FROM); };   // capture-html.mjs and the engine renderer
   window.GESTURE = { boards, duration: DUR, draw: t => { if (loaded) frame(t); } };
   window.FILM_INFO = { W: innerWidth, H: innerHeight, FPS, frames: Math.round(DUR * FPS) };

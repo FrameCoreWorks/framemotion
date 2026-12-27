@@ -443,7 +443,7 @@ def run(cmd):
 
 def capture(page, out, film, width, start, seconds, blur):
     height = round(width * film['size'][1] / film['size'][0] / 2) * 2
-    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--fps', film['fps'], '--query', f'blur={blur}&from={start:.6f}'])
+    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--fps', film['fps'], '--query', f'blur={blur}&from={start:.6f}&export=1'])
 
 
 def render(film, out, width, jobs, blur, silent):

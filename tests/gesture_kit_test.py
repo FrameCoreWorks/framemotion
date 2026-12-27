@@ -118,6 +118,12 @@ class GestureKit(unittest.TestCase):
             step = 21 if jobs == 3 else 1
             self.assertEqual(parts, [(i / 25, step / 25) for i in range(0, 63, step)])
 
+    def test_capture_leaves_the_first_draw_to_the_export_clock(self):
+        with mock.patch.object(gestures, 'run') as run:
+            gestures.capture('index.html', 'film.mp4', self.load(), 180, 0, 1, 1)
+        args = run.call_args.args[0]
+        self.assertIn('export=1', args[args.index('--query') + 1].split('&'))
+
     def test_a_sheet_always_has_a_frame_inside_the_film(self):
         self.assertEqual(gestures.sample_times(2.5, 12, None), [1.25])
         self.assertEqual(gestures.sample_times(2.5, 1, None), [0.5, 1.5])

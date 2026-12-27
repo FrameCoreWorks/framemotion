@@ -514,6 +514,29 @@ test('Animate leaves a seeked export frame alone between captures', {skip: brows
   } finally { await close(); }
 });
 
+test('the gesture preview draws its poster, the renderer waits for the first seek', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 90, height: 160, boards: [{act: 'press', word: 'Łódź'}]};
+  const {page, close} = await kit.openEngine('word-gestures', {params});
+  try {
+    const {idle, first} = await page.evaluate(async () => {
+      await window.ready;
+      const {canvas, engine} = window.__framemotion;
+      const idle = canvas.toDataURL();
+      await engine.seekFrame(0);
+      return {idle, first: canvas.toDataURL()};
+    });
+    assert.notEqual(idle, first);
+    const url = new URL(page.url());
+    url.searchParams.delete('export');
+    await page.goto(url.href);
+    const poster = await page.evaluate(async () => {
+      await window.ready;
+      return document.getElementById('film').toDataURL();
+    });
+    assert.equal(first, poster);
+  } finally { await close(); }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

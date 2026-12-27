@@ -1596,7 +1596,7 @@ ${code}
     if (film === path.join(dir, 'film.json')) fs.unlinkSync(film);
     const page = path.join(dir, 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
     fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/\s*<script src="https:[^>]*gsap[^>]*><\/script>/, ''));
-    return {dir, page: 'index.html', query: {}};
+    return {dir, page: 'index.html', query: {export: '1'}};
   },
   /**
    * Window: a finger writes on a fogged pane. The page with the lyric-sync engine's single-line letters, and the user's
