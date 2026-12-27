@@ -95,6 +95,33 @@ class ListenTests(unittest.TestCase):
         self.assertGreaterEqual(sg['with_onset'], 0.99)
         self.assertLess(sl['with_onset'], 0.5)
 
+    def test_one_frame_uses_the_picture_rate_even_with_explicit_cues(self):
+        cues = [0.5, 1.0, 1.5]
+        audio = self.dir / 'offset.wav'
+        write_wav(audio, clicks([t + 0.027 for t in cues], 2))
+        video = self.dir / 'clock.mp4'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=s=80x60:r=60:d=2',
+                        '-i', str(audio), '-c:a', 'aac', str(video)], check=True)
+        for source, picture, window, fraction in ((video, None, 16.7, 0), (audio, video, 16.7, 0), (audio, None, 40, 1)):
+            with self.subTest(source=source, picture=picture):
+                a = self.listen.analyse(str(source), video=str(picture) if picture else None, cues=cues)
+                result = self.listen.sync_of(a)
+                self.assertEqual(result['frame_ms'], window)
+                self.assertEqual(result['with_onset'], 1)
+                self.assertEqual(result['on_frame'], fraction)
+                self.assertEqual([r['verdict'] for r in result['rows']], ['OK' if fraction else 'near'] * 3)
+
+    def test_a_frame_includes_its_boundary_and_preserves_fractional_rates(self):
+        np = self.listen.np
+        for fps in (24, 30, 60000/1001):
+            targets = [0.5, 1.0, 1.5]
+            onsets = np.array(targets) + np.array([-1, 1, 1.01]) / fps
+            result = self.listen.sync_of(dict(fps=fps, targets=targets, onsets=onsets, hits=[], swells=[],
+                                              tf=[], lf=[], beats=[], duration=2))
+            self.assertEqual(result['frame_ms'], round(1000 / fps, 1))
+            self.assertEqual(result['on_frame'], 0.67)
+            self.assertEqual([r['verdict'] for r in result['rows']], ['OK', 'OK', 'near'])
+
     def test_check_flags_clipping_and_clears_clean_audio(self):
         loud = self.dir / 'loud.wav'
         write_wav(loud, [max(-1, min(1, 3 * math.sin(2 * math.pi * 440 * k / SR))) for k in range(SR * 3)])

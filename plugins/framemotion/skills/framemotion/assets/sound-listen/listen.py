@@ -446,7 +446,8 @@ def analyse(path, video=None, cues=None, start=None, end=None):
     a['swells'] = swells(a['tf'], a['lf'])
     a['x'], a['mono'] = x, mono
     if cues is not None:
-        a['targets'], a['target_kind'], a['fps'] = list(cues), 'cue', None
+        picture = probe(video) if video else info
+        a['targets'], a['target_kind'], a['fps'] = list(cues), 'cue', picture['fps']
     else:
         src = video or (path if info['has_video'] else None)
         if src:
@@ -520,8 +521,9 @@ def measure_of(a, full=True):
 
 def sync_of(a, tol=0.1):
     """each cut or cue against the sound that answers it: offset in ms (sound minus picture), and a verdict"""
-    fps = a.get('fps') or 30.0
-    frame = max(0.04, 1.0 / fps + 0.006)
+    fps = a.get('fps')
+    # Keep the 40 ms window for a sound file alone. Allow for subtraction at an exact frame boundary.
+    frame = (1.0 / fps if fps else 0.04) + 1e-9
     onsets, hits, swl = a['onsets'], a['hits'], a['swells']
     tf, lf = a['tf'], a['lf']
     rows = []
@@ -529,7 +531,7 @@ def sync_of(a, tol=0.1):
         row = {'t': round(t, 3)}
         d = onsets - t if len(onsets) else np.zeros(0)
         near = int(np.argmin(np.abs(d))) if len(d) else None
-        if near is not None and abs(d[near]) <= tol:
+        if near is not None and abs(d[near]) <= max(tol, frame):
             row.update(offset_ms=round(float(d[near]) * 1000), verdict='OK' if abs(d[near]) <= frame else 'near')
         elif len(swl) and np.min(np.abs(swl - t)) <= 0.3:
             row.update(offset_ms=round(float(swl[np.argmin(np.abs(swl - t))] - t) * 1000), verdict='swell')
@@ -1017,7 +1019,7 @@ def main(argv=None):
             if not sy:
                 raise InputError('no cuts or cues to compare with: give --video, --cues, or a file that has a picture')
             text = (f'{os.path.basename(args.file)}: {len(sy["rows"])} {a["target_kind"]}s, '
-                    + (f'{round(100 * sy["with_onset"])} % with an onset within +-{sy["tolerance_ms"]} ms (chance {round(100 * sy["with_onset_chance"])} %), {round(100 * sy["on_frame"])} % within a frame' if 'with_onset' in sy else 'too few to score')
+                    + (f'{round(100 * sy["with_onset"])} % with an onset within +-{sy["tolerance_ms"]} ms (chance {round(100 * sy["with_onset_chance"])} %), {round(100 * sy["on_frame"])} % within {sy["frame_ms"]:g} ms' if 'with_onset' in sy else 'too few to score')
                     + '\n' + '\n'.join(f'  {fmt_t(r["t"])}  {r["verdict"]:<9}' + (f'{r["offset_ms"]:+d} ms' if r['offset_ms'] is not None else '') for r in sy['rows']))
             emit(args, sy, text)
         elif args.cmd == 'timeline':
