@@ -2750,6 +2750,12 @@
       "build": {
         "tool": "launch",
         "style": "motion-particles",
+        "edits": [
+          [
+            "  const keys = (FILM.camera || []).slice().sort((a, b) => a.at - b.at);",
+            "  const keys = (FILM.camera || []).slice().sort((a, b) => a.at - b.at);\n  // Allow for the outer dots, glint and drift during the opening push on a fitted word.\n  const title = FORM.acme;\n  if (title.spec.fit) {\n    const extent = Math.max(CX - title.tbox[0], title.tbox[2] - CX) + R0 * title.size * 1.2 * title.glint.dot + title.drift;\n    if (extent * keys[0].z > CX - MARGIN + 1) keys[0] = { ...keys[0], z: (CX - MARGIN) / extent };\n  }"
+          ]
+        ],
         "finish": {
           "name": "deep",
           "module": "deep-particles.mjs"

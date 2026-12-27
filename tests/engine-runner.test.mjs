@@ -326,6 +326,12 @@ test('the cartoon stage stays balanced at 4:5', {skip: browserSkip, timeout: 120
   assert.ok(!r.frames[0].flat);
 });
 
+test('the launch-particles camera keeps a fitted name inside the live area', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-particles', {frames: [190], params: {width: 180, height: 320, light: 0, replace: {ACME: 'KROPLA'}}, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), []);
+  assert.ok(!r.frames[0].flat);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
