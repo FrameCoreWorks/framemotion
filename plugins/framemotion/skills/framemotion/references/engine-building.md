@@ -161,6 +161,24 @@ For example, `g.save(); g.transform(...matchLine([0,0], [100,0], [20,40], [80,60
 - **Words that are mirrored in the scene** (in water, in glass) are two layers: the sharp ones on the 2D canvas and a copy only the reflected ray may see. If the camera ray sees that copy too, the letters get a false glow.
 - Contrast first: over a busy picture, darken or calm the picture behind the words instead of adding an outline.
 
+### Where does the change belong?
+
+Try covering the second value. Does the change now look like a fact about the first? Keep the marks to scale, bring the two counts to a common reading line with guides back to the marks, then draw from old to new. Place the change over the connection. See [ONS on placing annotations](https://service-manual.ons.gov.uk/data-visualisation/guidance/annotations).
+
+Measure each settled count as `[centreX, width]`. Reserve the widest point of the moving label, border and overshoot included. Find its x once so the text stays put.
+
+```js
+export function changeX(a, b, widest, gap) {
+  const [left, right] = a[0] <= b[0] ? [a, b] : [b, a];
+  const min = left[0] + left[1] / 2 + gap + widest / 2;
+  const max = right[0] - right[1] / 2 - gap - widest / 2;
+  const middle = (left[0] + right[0]) / 2;
+  return min > max ? null : Math.max(min, Math.min(max, middle));
+}
+```
+
+For `40 h → 32 h`, try `changeX([140, 120], [380, 100], 96, 8)` for the `−20%` label. If the answer is `null`, give the comparison its own line at a readable size. Check the first visible frame and the hold at phone size.
+
 ## Music and sound
 
 - Beats come in as `hits` in seconds. `python3 <skill>/assets/motion-sync/music_map.py` measures them in a song, or the user gives a list. Choose the sound the eye follows. A bass pulse can continue under a held pose until a single high note releases it.

@@ -57,6 +57,21 @@ test('a spring starts at from, ends at to, and is smooth across critical damping
   near((f(t + h) - 2 * f(t) + f(t - h)) / h ** 2, -w * w * (f(t) - 1) - w * (f(t + h) - f(t - h)) / (2 * h), 1e-2);
 });
 
+test('a comparison label fits between both counts through its widest pose or needs its own line', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function changeX('));
+  assert.ok(code);
+  const {changeX} = await import('data:text/javascript,' + encodeURIComponent(code));
+  assert.equal(changeX([140, 120], [380, 100], 96, 8), 260);
+  const a = [80, 130], b = [300, 60];
+  const x = changeX(a, b, 105, 10);
+  assert.equal(x, changeX(b, a, 105, 10));
+  near(x - 105 / 2, 145 + 10);
+  near(x + 105 / 2, 270 - 10);
+  assert.equal(changeX(a, b, 106, 10), null);
+  assert.equal(changeX([0, 20], [8, 10], 1, 0), null);
+});
+
 test('particles follow launch, gravity and drag at any moment asked for', () => {
   const cloud = craft.createParticles({seed: 4, count: 1, gravity: [0, 10, 0], spawn: () => ({at: 1, life: 2, x: 5, vx: 3, vy: -4})});
   assert.deepEqual([0.5, 3].map((t) => cloud.at(t).length), [0, 0]);
