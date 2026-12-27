@@ -58,6 +58,17 @@ test('the builders stop on a missing film, a bad colour or a bad setting', async
   }
 });
 
+test('the Clash effects and their manga page stay on the stage in a small frame', {skip: browserSkip, timeout: 120000}, async () => {
+  for (const [width, height] of [[224, 224], [181, 321], [320, 180]]) {
+    const r = await kit.renderFrames('sakuga-fx', {params: {width, height}, frames: [0, 27, 113, 134]});
+    assert.ok(r.frames.every((f) => !f.flat && f.deterministic), `${width}x${height}`);
+  }
+  const film = JSON.parse(fs.readFileSync(path.join(ENGINES, '../sakuga-engine/framemotion/films/clash.json')));
+  const cues = resolveFilm(film, {w: 432, h: 432}).cues;
+  assert.deepEqual(cues.find((c) => c.fx === 'kutsunaBolt').args, [56, 60, 380, 380]);
+  assert.deepEqual(cues.at(-1).args, ['kiraan', 216, 300]);
+});
+
 for (const [id, orders, params] of [
   ['sakuga-fx-reel', [[60, 110, 20], [20, 110, 60], [110]], {}],
   ['sakuga-fx-reel', [[60, 110]], {background: 'none'}],

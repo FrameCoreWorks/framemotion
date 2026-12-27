@@ -1624,10 +1624,12 @@ ${code}
     let film;
     try { film = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON`); }
     const get = (key) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
-    const zoom = get('zoom');
     const background = get('background');
     if (!/^(paper|manga|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is paper, manga, none or a #rrggbb colour (got ${background})`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    // Clash was drawn for 432 stage pixels at 1080 x 1080. Keep the
+    // stroke widths and distances in proportion to its shorter side.
+    const zoom = get('zoom') * (name === 'clash' ? Math.min(width, height) / 1080 : 1);
     const {resolveFilm, hitsOf} = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
     let resolved;
     try { resolved = resolveFilm(film, {w: Math.round(width / zoom), h: Math.round(height / zoom)}); } catch (e) { throw new Error(`${entry.id}: ${file}: ${e.message}`); }
