@@ -128,7 +128,8 @@ When several fit, choose by the deliverable, say why in one line, and recommend 
 
 | The film | Open |
 | --- | --- |
-| Launch bumper, logo sting, app flow, product photos, charts, lower third, globe | [Launch engine](assets/launch-engine/README.md), its script through the [copy check](assets/launch-copy/README.md), motion per line from the [cinetic device book](assets/cinetic-kit/README.md) |
+| Product launch or update script | `python3 assets/launch-copy/copy_check.py script.txt` before styling. Add `--kind update` for updates ([copy check](assets/launch-copy/README.md)). |
+| Launch bumper, logo sting, app flow, product photos, charts, lower third, globe | [Launch engine](assets/launch-engine/README.md) and [cinetic device book](assets/cinetic-kit/README.md). Keep UI labels and marks intact. Check the action and result on a phone. |
 | Short vertical beat: growing graph, city route, line art, 3D "what if" | [Reels engine](assets/reels-engine/README.md) |
 | Hand-made or illustrated film (cut paper, ink, riso, sketchbook, isometric) | [Animate engine](references/animate-engine.md) |
 | Painter's or period style, explainer clip from a timed spec | [Art engine](assets/art-engine/README.md), direction in [art-style and explainer motion](references/art-and-explainer-motion-direction.md) |
