@@ -346,6 +346,14 @@ test('long portrait chart headings leave the right margin clear', {skip: browser
   assert.ok(r.frames.every(f => !f.flat));
 });
 
+test('the launch card fits pasted names using the actual gaps between letters', {skip: browserSkip, timeout: 120000}, async () => {
+  for (const word of ['ŻÓŁĆ', 'READY']) {
+    const r = await kit.renderFrames('launch-type', {frames: [456], params: {width: 224, height: 224, light: 0, replace: {ACME: word}}, once: true});
+    assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), [], word);
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.

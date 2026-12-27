@@ -509,6 +509,24 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
     // Renaming the line can give it the same id as another line or format patch.
     html = swapSource(html, {...swaps, keepIds: !params.film}, found);
     checkFound(entry, swaps, found);
+    // The two built-in type films know the gaps that need adjusting for
+    // their own words. Apply the same ink test to new names before animating.
+    if (!params.film && style === 'motion-launch-videos') {
+      const changed = Object.entries(swaps.replace).filter(([key, value]) => key !== value).map(([, value]) => value);
+      if (changed.length) {
+        const line = 'const Ln = layoutLine(ls);';
+        if (html.split(line).length !== 2) throw new Error(`${entry.id}: cannot locate the type layout`);
+        html = html.replace(line, () => `let Ln = layoutLine(ls);
+      if (ls.fit && ${JSON.stringify(changed).replace(/</g, '\\u003c')}.includes(ls.text)) {
+        for (let pass = 0; pass < 2; pass++) {
+          const close = pairGaps({...Ln, spec: ls}).filter(p => p.fix != null);
+          if (!close.length) break;
+          ls.pairs = {...ls.pairs, ...Object.fromEntries(close.map(p => [p.pair, p.fix]))};
+          Ln = layoutLine(ls);
+        }
+      }`);
+      }
+    }
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
     const extended = /[Ā-ɏḀ-ỿ]/.test(html);
     const fontsource = path.join(enginesRoot, 'node_modules', '@fontsource');
