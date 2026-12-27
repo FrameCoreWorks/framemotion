@@ -27,6 +27,29 @@ test('replacements refer to original slots, independent of the order of a swap',
   await assert.rejects(page('mg-morph', {replace: {Sunrise: 'wrong', wrong: 'Sunrise'}}), /no sample/);
 });
 
+test('a second label cannot change the width or line breaks of a particle title', async () => {
+  const film = (replace) => page('launch-particles', {width: 1080, height: 1920, replace});
+  const title = (html) => html.split('\n').filter((s) => s.includes("id: 'acme', text:"));
+  const short = title(await film({ACME: 'GO'}));
+  assert.match(short.join(''), /fit: 400/);
+  assert.deepEqual(title(await film({ACME: 'GO', 'EXAMPLE.COM': 'ACME'})), short);
+  assert.deepEqual(title(await film({'EXAMPLE.COM': 'ACME', ACME: 'GO'})), short);
+  const sample = title(await film({}));
+  assert.ok(sample.some((s) => s.includes('AC\\nME')));
+  assert.deepEqual(title(await film({ACME: 'ACME', 'EXAMPLE.COM': 'ACME'})), sample);
+  await assert.rejects(film({ACME: 'GO', GO: 'ok'}), (err) => err.message.includes('"GO"') && !err.message.includes('__fm_'));
+});
+
+test('pasted accents stay on their letters when sizing type and drawing sparks', async () => {
+  const particles = await page('launch-particles', {replace: {ACME: 'ÓŚ'.normalize('NFD')}});
+  assert.ok(particles.includes("text: 'ÓŚ', font: 'display', cap: 184, fit: 400"));
+  const sparks = await buildForRender(engine('mg-cel-boil'), root, {replace: {SPARK: 'GAŁĄŹ'.normalize('NFD')}});
+  try {
+    assert.ok(fs.readdirSync(sparks.dir, {recursive: true}).some((p) =>
+      p.endsWith('.js') && fs.readFileSync(path.join(sparks.dir, p), 'utf8').includes('GAŁĄŹ')));
+  } finally { fs.rmSync(sparks.dir, {recursive: true, force: true}); }
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));

@@ -13,7 +13,7 @@ One task in, three engines out, each with its settings and a command that render
 One reel, several engines: a task for every beat in, a cast and a draft film plan out (references/mixing-engines.md):
 
   python3 menu.py cast "ink spreads in water" "bar chart of cups per day" "logo on the last beat" --format 9:16
-                       [--seconds 2.5,3,2] [--fps 60] [--motion fast] [--footage take.mp4] [--place instagram] [--looks 3] [--look "#f4efe6,#1b1a22,#e4482b"] [--have data] [--out plan.json]
+                       [--seconds 2.5,3,2] [--fps 60] [--motion fast] [--footage take.mp4] [--place instagram] [--looks 3] [--look "GROUND,INK,ACCENT"] [--have data] [--out plan.json]
 
 cast chooses the film's frame rate and says why: tell the user that sentence and the other option. --fps sets it instead.
 
@@ -106,6 +106,15 @@ def look(e):
     return (b['tool'], b.get('style') or b.get('kind') or b.get('fx') or b.get('film') or '') if b else (e['id'],)
 
 
+def subject(task):
+    """Keep sample sizes, durations and counts out of the word match. Preserve years and terms like 8-bit and 2.5D."""
+    task = re.sub(r"(?<=\w)['’]s\b", '', task, flags=re.I)
+    task = re.sub(r'\b\d+(?:[.,]\d+)?(?:\s*[:x×]\s*\d+|[\s-]*(?:fps|ms|seconds?|secs?)|[\s-]+s)\b', ' ', task, flags=re.I)
+    task = re.sub(r'\b\d{1,3}\b(?![ -]?(?:bit|bpm)\b|\.\d+d\b)', ' ', task, flags=re.I)
+    # "Animate a logo" is a request. "Animate starter" names a particular engine.
+    return re.sub(r'\banimate\s+(?=(?:a|an|the|my|our|this|these)\b)', ' ', task, flags=re.I)
+
+
 def choose(task, fmt=None, have=(), n=3):
     """The engines that fit a task best: the style finder's word ranking, then what the user has and the format."""
     finder = HERE.parent / 'style-finder'
@@ -116,8 +125,11 @@ def choose(task, fmt=None, have=(), n=3):
     from style_finder import rank, tokens
     if not tokens(task):
         sys.exit('menu: describe the task in a few English words')
+    query = subject(task)
+    if not tokens(query):
+        return []
     out = []
-    for d in rank(task, 'fm'):
+    for d in rank(query, 'fm'):
         e, score, notes = d['item'], d['score'], []
         needs = [i for i in e['inputs'] if i in SUPPLIED]
         if have and set(have) & set(e['inputs']):
@@ -281,7 +293,7 @@ def cmd_cast(argv):
     p.add_argument('--format', choices=sorted(FORMATS), default='9:16')
     p.add_argument('--seconds', default='2.5')
     p.add_argument('--looks', type=int, default=3)
-    p.add_argument('--look', default='')
+    p.add_argument('--look', default='', help='shared #rrggbb colours (ground,ink,accent[,second]). Omit to keep each scene’s colours')
     p.add_argument('--have', default='')
     sys.path.insert(0, str(HERE.parent / 'motion-sync'))
     sys.dont_write_bytecode = True
@@ -320,7 +332,9 @@ def cmd_cast(argv):
         scenes.append({'beat': beat, 'engine': e and e['id'], 'duration': length, 'params': {}})
         before = family(e) if e else before
     plan = {'schema': 'film-plan/1', 'fps': fps, 'fps_why': rate['why'], 'size': {'width': width, 'height': height},
-            'look': dict(zip(('ground', 'ink', 'accent', 'second'), colours or ('#f4efe6', '#1b1a22', '#e4482b'))), 'blur': 8, 'scenes': scenes}
+            'blur': 8, 'scenes': scenes}
+    if colours:
+        plan['look'] = dict(zip(('ground', 'ink', 'accent', 'second'), colours))
     if a.out:
         a.out.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if a.json:
@@ -341,6 +355,8 @@ def cmd_cast(argv):
         print(f'   note: {warning}')
     if 'clip' in a.have and not a.footage:
         print('   note: name the recording (--footage FILE), so that its own rate decides.')
+    if not colours:
+        print('Scenes keep their own colours. Check the cut sheet for continuity or give --look the film’s ground, ink and accent.')
     if a.out:
         print(f'Draft plan: {a.out}. Fill in params (menu.py show <id>), then look at the cuts first: node kit/compose.mjs {a.out} --sheet seams.png')
     print('The ranking reads words, not pictures: look at every scene on the sheet and swap what does not belong.')

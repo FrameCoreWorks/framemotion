@@ -1,6 +1,7 @@
 """The cinetic kit is unchanged upstream text and starter files, credited, and the launch copy check works."""
 import hashlib
 import json
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,27 @@ class CineticKitTest(unittest.TestCase):
         self.assertIn('Leonxlnx/cinetic', (ROOT / 'NOTICE').read_text())
         names = [s['name'] for s in json.loads((ROOT / 'integrations/sources.json').read_text())['sources']]
         self.assertIn('cinetic', names)
+
+    def test_skill_reserves_the_script_check_for_announcements(self):
+        skill = ROOT / 'skills/framemotion'
+        rows = (skill / 'SKILL.md').read_text().splitlines()
+        scripts = [line for line in rows if line.startswith('|') and 'assets/launch-copy/' in line]
+        self.assertEqual(len(scripts), 1)
+        route, instruction = scripts[0].strip('|').split('|', 1)
+        self.assertNotIn('app flow', route.lower())
+        self.assertTrue(all(word in route.lower() for word in ('launch', 'update', 'script')))
+        examples = instruction.split('`')[1::2]
+        command = next(c for c in examples if 'copy_check.py' in c)
+        update = next(c for c in examples if c.startswith('--kind'))
+        with tempfile.TemporaryDirectory() as temp:
+            args = shlex.split(command)
+            script = Path(temp) / args[-1]
+            for flag, opening, expected in [([], 'Library turns counts into book charts.', 'launch'),
+                                            (shlex.split(update), 'Library 2.0 is here.', 'update')]:
+                script.write_text('name: Library\n0 | ' + opening + '\n3 | Import your totals.\n5 | Try Library\n')
+                done = subprocess.run([*args[:-1], str(script), *flag, '--json'], cwd=skill, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(json.loads(done.stdout)['kind'], expected)
 
     def test_copy_check(self):
         code, bad = run('name: Kadr\n0.3 | Meet Kadr!\n1.5 | Unleash your creative superpower.\n3.5 | It always works for every team in every country on earth.\n')

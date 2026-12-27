@@ -20,6 +20,31 @@ def encode(path, source, seconds):
                     '-pix_fmt', 'yuv420p', path], check=True)
 
 
+class EndHoldTest(unittest.TestCase):
+    def test_an_arriving_line_is_not_part_of_the_end_hold(self):
+        for fps in (24, 30, 60, 120):
+            for retract in (False, True):
+                with self.subTest(fps=fps, retract=retract):
+                    frames = np.full((4 * fps, 54, 96), 25, np.int16)
+                    for i, frame in enumerate(frames):
+                        length = min(75, round(75 * i / (2.5 * fps)))
+                        frame[21:24, :75 - length if retract else length] = 226
+                    result = activity.frame_checks(frames, fps)
+                    self.assertAlmostEqual(result['end_hold_seconds'], 1.5, delta=0.15)
+                    self.assertFalse(result['end_hold_declared'])
+
+    def test_a_single_speck_and_shading_do_not_hide_a_long_pause(self):
+        frames = np.full((120, 54, 96), 25, np.int16)
+        for i, frame in enumerate(frames):
+            frame[:, :40] = 100
+            frame[15:21, :] += i // 24
+            frame[8, i % 96] = 200
+        result = activity.frame_checks(frames, 30)
+        self.assertEqual(result['end_hold_seconds'], round(119 / 30, 2))
+        self.assertFalse(activity.frame_checks(frames, 30, [(2, 4)])['end_hold_declared'])
+        self.assertTrue(activity.frame_checks(frames, 30, [(0, 4)])['end_hold_declared'])
+
+
 @unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg is needed')
 class MotionActivityTest(unittest.TestCase):
     @classmethod

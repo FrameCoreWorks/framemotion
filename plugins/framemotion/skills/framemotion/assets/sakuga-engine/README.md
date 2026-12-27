@@ -11,7 +11,7 @@ FrameMotion's player for the [Sakuga VFX](https://github.com/finktheartist/sakug
 
 ## Render
 
-Registered as `sakuga-fx` (1080 x 1080, the film `clash`) and `sakuga-fx-reel` (1080 x 1920, `reel-hits`). Any size works: pass `width` and `height` with the settings.
+Registered as `sakuga-fx` (1080 x 1080, the film `clash`) and `sakuga-fx-reel` (1080 x 1920, `reel-hits`). Pass `width` and `height` with the settings. In the bundled `clash`, hit positions follow the frame and `zoom` scales with the shorter side so the same effects fit a small preview.
 
 ```bash
 node kit/render-engine.mjs --engine sakuga-fx-reel --frames all --out frames

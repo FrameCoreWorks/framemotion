@@ -149,6 +149,11 @@ export function resolveInside(root, urlPath) {
  */
 export function validateParams(entry, params) {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) throw new TypeError('params must be a JSON object.');
+  // Torph lays out and moves individual letters. Compose combining marks
+  // before counting the word and before the page separates its letters.
+  if (entry.id === 'torph-text' && Array.isArray(params.words)) {
+    params = {...params, words: params.words.map((word) => typeof word === 'string' ? word.normalize('NFC') : word)};
+  }
   for (const key of ['width', 'height']) {
     if (key in params && !(Number.isInteger(params[key]) && params[key] >= 16 && params[key] <= 8192)) {
       throw new RangeError(`${key} must be an integer in [16, 8192].`);
@@ -258,10 +263,59 @@ export function pixelSample(entry, params) {
   return {...entry, build: {...build, scale: k}};
 }
 
-export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT} = {}) {
+/** Share a Chromium process only for one film and only between pages with the same drawing flags.
+ * Each page gets a fresh offline context, including its own routes, storage and service worker policy. */
+export async function withBrowsers(render) {
+  const browsers = new Map();
+  try { return await render(browsers); }
+  finally {
+    await Promise.all([...browsers.values()].map(({launch}) => launch.then((browser) => browser.close(), () => {})));
+  }
+}
+
+export async function drawingContext(options, browsers, args = BROWSER_ARGS) {
+  const {chromium} = await loadPlaywright();
+  const key = JSON.stringify(args);
+  let slot = browsers?.get(key);
+  if (!slot) {
+    // Retire idle processes before changing raster flags. Record the pending
+    // launch before awaiting it, so simultaneous scenes share one process.
+    const retired = [];
+    for (const [other, slot] of browsers ?? []) {
+      if (slot.users) continue;
+      browsers.delete(other);
+      retired.push(slot.launch.then((browser) => browser.close()));
+    }
+    slot = {users: 0, launch: Promise.all(retired).then(() => chromium.launch({args}))};
+    browsers?.set(key, slot);
+  }
+  slot.users++;
+  let browser, context, closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    try { await context?.close(); }
+    finally {
+      slot.users--;
+      if (!slot.users && (!browsers || browsers.size > 1 || !browser?.isConnected())) {
+        browsers?.delete(key);
+        await browser?.close();
+      }
+    }
+  };
+  try {
+    browser = await slot.launch;
+    context = await browser.newContext(options);
+    return {browser, context, close};
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+export async function openEngine(id, {params: given = {}, gpu = false, root = ENGINES_ROOT, browsers} = {}) {
   const resolved = resolveWay(registry(root).engines, id, given);
-  const params = resolved.params;
-  validateParams(resolved.entry, params);
+  const params = validateParams(resolved.entry, resolved.params);
   const entry = resolveStyle(resolved.entry, params, root);
   // A setting marked "file" names a file of the user's: the page gets an address that serves that one file.
   const named = Object.entries(entry.params ?? {}).filter(([key, spec]) => spec.file && params[key]);
@@ -275,16 +329,15 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
   const drawn = {...params, ...('width' in params || 'height' in params ? {width, height} : {}), ...Object.fromEntries([...files].map(([url, {key}]) => [key, url]))};
   // Build first: a failed build (a missing folder) must not leave a browser running.
   const built = entry.build ? await buildForRender(pixelSample(entry, drawn), root, drawn) : null;
-  let browser;
+  let drawing;
   const close = async () => {
-    try { await browser?.close(); }
+    try { await drawing?.close(); }
     finally { if (built) fs.rmSync(built.dir, {recursive: true, force: true}); }
   };
   try {
-    const {chromium} = await loadPlaywright();
     const args = [...OFFLINE_ARGS, '--ignore-gpu-blocklist', ...drawingArgs(entry, gpu)];
-    browser = await chromium.launch({args});
-    const context = await browser.newContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false});
+    drawing = await drawingContext({viewport: {width, height}, serviceWorkers: 'block', acceptDownloads: false}, browsers, args);
+    const {browser, context} = drawing;
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -347,8 +400,10 @@ export async function openEngine(id, {params: given = {}, gpu = false, root = EN
       // too) and capture with an alpha channel. Only screenshot pages can do this.
       if (!entry.screenshot) { throw new Error(`${entry.id}: transparent needs a screenshot element`); }
       await page.addStyleTag({content: `html, body, ${entry.screenshot} { background: transparent !important; }`});
-      transparentPages.add(page);
     }
+    // A page with a selectable background (Torph) clears its own stage.
+    // Keep Chromium from putting an opaque white page behind it.
+    if (entry.transparent || (entry.screenshot && params.background === 'transparent')) transparentPages.add(page);
     return {entry, size: {width, height}, browser, page, errors, blocked, close};
   } catch (error) {
     await close();
@@ -484,58 +539,74 @@ export const AVERAGE = `window.__fmAverage = (() => {
   const linear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const srgb = new Uint8ClampedArray(4096).map((_, i) => { const v = i / 4095; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
   const same = (a, b) => { const p = new Uint32Array(a.data.buffer), q = new Uint32Array(b.data.buffer); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false; return true; };
-  // look(i) resolves to a canvas or image showing moment i of n
-  return async (look, n) => {
-    const read = async (i) => {
-      const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
-      g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
-      return g.getImageData(0, 0, pic.width, pic.height);
-    };
-    const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
-    // Read in time order. Equal endpoints can hide a flash. Delay the accumulator until
-    // the first change so a whole hold costs only comparisons.
-    const first = await read(0);
-    let prev = first, jumps = 0, mid, sum;
+  const out = (data) => { const c = document.createElement('canvas'); c.width = data.width; c.height = data.height; c.getContext('2d', {willReadFrequently: true}).putImageData(data, 0, 0); return c; };
+  // Consume each picture as it arrives. Equal endpoints can hide a flash.
+  // Delay the accumulator until the first change so holds cost only comparisons.
+  window.__fmShutter = (n) => {
+    let i = 0, first, prev, mid, sum, jumps = 0;
     const add = (d) => { const px = d.data; for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; sum[i] += linear[px[i]] * a; sum[i + 1] += linear[px[i + 1]] * a; sum[i + 2] += linear[px[i + 2]] * a; sum[i + 3] += a; } };
-    for (let i = 1; i < n; i++) {
-      const d = await read(i);
+    const push = (d) => {
+      if (!i) first = d;
       if (i === (n >> 1)) mid = d;
-      if (jumps < 2 && !same(prev, d)) jumps++;
+      if (i && jumps < 2 && prev !== d && !same(prev, d)) jumps++;
       if (jumps && !sum) {
         sum = new Float32Array(first.data.length);
         for (let j = 0; j < i; j++) add(first);
       }
       if (sum) add(d);
       prev = d;
+      i++;
+    };
+    const finish = () => {
+      if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
+      const done = new ImageData(first.width, first.height), px = done.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const a = sum[i + 3]; if (!a) continue;
+        for (let c = 0; c < 3; c++) px[i + c] = srgb[Math.round(Math.min(1, sum[i + c] / a) * 4095)];
+        px[i + 3] = Math.round((a / n) * 255);
+      }
+      return {picture: out(done), used: n};
+    };
+    return {push, finish};
+  };
+  // Canvas engines draw all moments without leaving the page.
+  return async (look, n, times) => {
+    const shutter = window.__fmShutter(n);
+    let pixels;
+    for (let i = 0; i < n; i++) {
+      // At an end of the film the shutter can clamp several samples to
+      // the same time. Add their full weights but light and read them once.
+      if (!i || !times || times[i] !== times[i - 1]) {
+        const pic = await look(i), g = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+        g.canvas.width = pic.width; g.canvas.height = pic.height; g.drawImage(pic, 0, 0);
+        pixels = g.getImageData(0, 0, pic.width, pic.height);
+      }
+      shutter.push(pixels);
     }
-    if (!jumps || (n > 3 && jumps === 1)) return {picture: out(jumps ? mid : first), used: 1};
-    const done = new ImageData(first.width, first.height), px = done.data;
-    for (let i = 0; i < px.length; i += 4) {
-      const a = sum[i + 3]; if (!a) continue;
-      for (let c = 0; c < 3; c++) px[i + c] = srgb[Math.round(Math.min(1, sum[i + c] / a) * 4095)];
-      px[i + 3] = Math.round((a / n) * 255);
-    }
-    return {picture: out(done), used: n};
+    return shutter.finish();
   };
 })();`;
 
-async function capture(page, frame, {png = false, times = null} = {}) {
-  const result = await page.evaluate(async ({f, png, times}) => {
+async function capture(page, frame, {png = false, times = null, sample} = {}) {
+  const result = await page.evaluate(async ({f, png, times, time}) => {
     const fm = window.__framemotion;
-    if (!fm.canvas && times) return null;
+    if (!fm.canvas && times) {
+      window.__fmExposure = window.__fmShutter(times.length);
+      return null;
+    }
     let used = 1, c;
     const e = fm.engine;
     window.__fmDrawn = false;
     window.__fmMoment = {frame: f, phase: e?.duration > 0 && e?.fps > 0 ? (f / e.fps / e.duration) % 1 : 0};
     if (times) {
       const average = await window.__fmAverage(async (i) => {
-        // At a clamped edge the same instant still has its full weight.
-        if (!i || times[i] !== times[i - 1]) await fm.engine.seek(times[i]);
+        await fm.engine.seek(times[i]);
         return window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
-      }, times.length);
+      }, times.length, times);
       c = average.picture; used = average.used;
     } else {
-      await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
+      if (time !== undefined) await fm.engine.seek(time);
+      else await fm.engine.seekFrame(f);   // a page's seek may be async (fonts, images); the frame is drawn when it settles
       if (!fm.canvas) return null;
       c = window.__fmCompose(fm.canvas, fm.canvas.width, fm.canvas.height);
     }
@@ -550,7 +621,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), broken: fm.checks?.brokenPixels?.() ?? undefined, wipeCovered: window.__fmWipeCovered, ...(times ? {samples: used} : {}), png: png ? c.toDataURL('image/png') : null};
-  }, {f: frame, png, times});
+  }, {f: frame, png, times, time: sample?.time});
   if (result) return result;
   if (times) return captureBlurredElement(page, frame, times, png);
   const selector = await page.evaluate(() => window.__framemotion.element || 'body');
@@ -558,16 +629,21 @@ async function capture(page, frame, {png = false, times = null} = {}) {
   // The first screenshot and the first canvas the page makes for measuring change how Chromium
   // rasterises the page afterwards (anti-aliasing of SVG strokes, seen on the Hairline example),
   // so one throwaway screenshot and measurement come first and frame 0 repeats like every other.
-  const measure = (buffer) => page.evaluate(async (url) => {
+  const measure = (buffer, copies = 0) => page.evaluate(async ({url, copies}) => {
     const img = new Image(); img.src = url; await img.decode();
     const ctx = document.createElement('canvas').getContext('2d');
     const pic = window.__fmCompose(img, img.width, img.height);
     ctx.canvas.width = pic.width; ctx.canvas.height = pic.height; ctx.drawImage(pic, 0, 0);
-    const px = ctx.getImageData(0, 0, pic.width, pic.height).data;
+    const data = ctx.getImageData(0, 0, pic.width, pic.height), px = data.data;
+    const drawn = (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px);
+    if (copies) {
+      for (let i = 0; i < copies; i++) window.__fmExposure.push(data);
+      return {drawn};
+    }
     let sum = 0, min = 255, max = 0, white = 0;
     for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1; }
-    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn: (!window.__fmLightAmount || window.__fmDrawn) && window.__fmHasDetail(px), fitted: pic === img ? null : pic.toDataURL('image/png')};
-  }, `data:image/png;base64,${buffer.toString('base64')}`);
+    return {mean: +(sum / (px.length / 4)).toFixed(2), min, max, white: +(white / (px.length / 4)).toFixed(4), drawn, fitted: pic === img ? null : pic.toDataURL('image/png')};
+  }, {url: `data:image/png;base64,${buffer.toString('base64')}`, copies});
   // Playwright's 'disabled' jumps finite CSS animations to their end; a page whose seek pauses
   // and places its own CSS animations (registry "css_animations": "seeked") keeps them as set.
   // A large element page (a 1080x1920 Stickman reel) can take longer than Playwright's default 30 s to settle on a
@@ -576,7 +652,10 @@ async function capture(page, frame, {png = false, times = null} = {}) {
   if (!warmed.has(page)) {
     warmed.add(page);
     await measure(await target.screenshot(shotOptions));
-    await page.evaluate((f) => window.__framemotion.engine.seekFrame(f), frame);
+    await page.evaluate(({f, time}) => {
+      const {engine} = window.__framemotion;
+      return time === undefined ? engine.seekFrame(f) : engine.seek(time);
+    }, {f: frame, time: sample?.time});
   }
   // Chromium re-rasterises only the region that changed since the last paint, and the anti-aliasing of an SVG
   // stroke can then differ by a few levels from a full raster (Hairline spice rack: frame 0 after frame 120,
@@ -601,6 +680,7 @@ async function capture(page, frame, {png = false, times = null} = {}) {
     }));
   }), selector);
   const shot = await target.screenshot(shotOptions);
+  if (sample) return measure(shot, sample.copies);
   const dataUrl = `data:image/png;base64,${shot.toString('base64')}`;
   const {fitted, ...stats} = await measure(shot);
   return {hash: fitted ?? shot.toString('base64'), ...stats, png: png ? fitted ?? dataUrl : null};
@@ -608,25 +688,20 @@ async function capture(page, frame, {png = false, times = null} = {}) {
 
 /** A blurred frame of a page without a canvas: a screenshot per moment, averaged in the page. */
 async function captureBlurredElement(page, frame, times, png) {
-  const shots = [];
-  // seekFrame takes a whole frame, so the page's clock is handed the exact moment for the length of one capture.
-  const at = async (t) => {
-    await page.evaluate((time) => { const fm = window.__framemotion; fm.whole ??= fm.engine; fm.engine = {...fm.whole, seekFrame: () => fm.whole.seek(time)}; }, t);
-    const shot = await capture(page, frame, {png: true});
-    await page.evaluate(() => { const fm = window.__framemotion; fm.engine = fm.whole; });
-    return shot;
-  };
-  const load = `(url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = url; })`;
-  let drawn;
-  for (const [i, t] of times.entries()) {
-    if (i && t === times[i - 1]) { shots.push(shots.at(-1)); continue; }
-    const shot = await at(t);
-    shots.push(shot.png);
-    if (shot.drawn !== undefined) drawn = drawn || shot.drawn;
+  // The screenshot has already been decoded for fitting. Accumulate those
+  // pixels in the page instead of sending a batch of PNGs back for a second decode.
+  let drawn = false;
+  for (let i = 0; i < times.length;) {
+    const time = times[i];
+    let end = i + 1;
+    while (times[end] === time) end++;
+    const shot = await capture(page, frame, {sample: {time, copies: end - i}});
+    drawn ||= shot.drawn;
+    i = end;
   }
-  const averaged = await page.evaluate(async ({shots, load, png}) => {
-    const open = (0, eval)(load);
-    const {picture, used} = await window.__fmAverage((i) => open(shots[i]), shots.length);
+  const averaged = await page.evaluate((png) => {
+    const {picture, used} = window.__fmExposure.finish();
+    delete window.__fmExposure;
     const px = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height).data;
     const words = new Uint32Array(px.buffer);
     let h = 0x811c9dc5, sum = 0, min = 255, max = 0, white = 0;
@@ -636,7 +711,7 @@ async function captureBlurredElement(page, frame, times, png) {
       sum += l; if (l < min) min = l; if (l > max) max = l; if (l >= 254) white += 1;
     }
     return {hash: h.toString(16), mean: +(sum / words.length).toFixed(2), min, max, white: +(white / words.length).toFixed(4), drawn: window.__fmHasDetail(px), samples: used, png: png ? picture.toDataURL('image/png') : null};
-  }, {shots, load, png});
+  }, png);
   return {...averaged, drawn: averaged.drawn && drawn !== false};
 }
 
@@ -688,10 +763,10 @@ export function repeatPlan(list, totalFrames, limit = REPEAT_LIMIT) {
  * page's engine differs from its registry entry (id, size, fps). Each frame records whether it
  * repeated byte for byte after another frame was drawn (deterministic; null when it was not checked) and whether it is flat (one colour, usually a failed draw).
  */
-export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false, blur = 0, shutter = 0.5, shutterFps = null} = {}) {
+export async function renderFrames(id, {frames, out = null, params = {}, gpu = false, root = ENGINES_ROOT, once = false, blur = 0, shutter = 0.5, shutterFps = null, browsers} = {}) {
   if (!Number.isInteger(blur) || blur < 0 || blur > 64) throw new RangeError('blur must be a whole number of samples from 0 (off) to 64.');
   if (!(shutter > 0 && shutter <= 1)) throw new RangeError('shutter must be above 0 and at most 1 (0.5 is a 180 degree shutter).');
-  const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root});
+  const {entry, size, page, errors, blocked, close} = await openEngine(id, {params, gpu, root, browsers});
   const fail = (where) => { if (errors.length) throw new Error(`Engine page errors ${where}: ${errors.join(' | ')}`); };
   try {
     const info = await page.evaluate(() => { const e = window.__framemotion.engine; return {id: e.id, fps: e.fps, totalFrames: e.totalFrames, width: e.width, height: e.height, duration: e.duration}; });
@@ -709,6 +784,9 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     // A composer chooses source frames from the page's own clock. This saves a separate
     // build, launch and frame-zero capture, including for sources with a page-defined duration.
     if (typeof frames === 'function') frames = frames({...info});
+    if (frames === 'all' && info.totalFrames > 0xffffffff) {
+      throw new RangeError(`${entry.id}: ${info.totalFrames} frames cannot fit in one list. Check the duration in seconds or give individual frame numbers.`);
+    }
     const list = frames === 'all' ? Array.from({length: info.totalFrames}, (_, i) => i)
       : frames ?? [...new Set([0, Math.floor(info.totalFrames / 2), info.totalFrames - 1])];
     const outside = list.filter((f) => !Number.isInteger(f) || f < 0 || f >= info.totalFrames);
@@ -765,6 +843,7 @@ export async function renderFrames(id, {frames, out = null, params = {}, gpu = f
     // The browser reports requests in turn and a little later than the page makes them: one more request, for the
     // page itself, comes back only after those before it, so the last of them is not missed on a busy machine.
     await page.evaluate(() => fetch(location.href, {cache: 'no-store'}).then(() => {}, () => {}));
+    fail('after the last frame');
     report.blocked = [...blocked];
     const allowed = new Set(entry.allowed_blocked ?? []);
     const unexpected = report.blocked.filter((url) => !allowed.has(url));

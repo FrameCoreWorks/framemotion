@@ -359,11 +359,6 @@
         "path": true,
         "about": "your own film.js for this style"
       },
-      "scene": {
-        "type": "string",
-        "default": "",
-        "about": "one scene of the style's demo, file.fn"
-      },
       "replace": {
         "type": "object",
         "default": {},
@@ -2496,7 +2491,13 @@
       "blocks": [],
       "build": {
         "tool": "launch",
-        "style": "motion-cartoon"
+        "style": "motion-cartoon",
+        "edits": [
+          [
+            "  formats: {",
+            "  formats: {\n    '4:5': { stage: { raise: 135 } },"
+          ]
+        ]
       },
       "size": {
         "width": 1080,
@@ -2749,6 +2750,12 @@
       "build": {
         "tool": "launch",
         "style": "motion-particles",
+        "edits": [
+          [
+            "  const keys = (FILM.camera || []).slice().sort((a, b) => a.at - b.at);",
+            "  const keys = (FILM.camera || []).slice().sort((a, b) => a.at - b.at);\n  // Allow for the outer dots, glint and drift during the opening push on a fitted word.\n  const title = FORM.acme;\n  if (title.spec.fit) {\n    const extent = Math.max(CX - title.tbox[0], title.tbox[2] - CX) + R0 * title.size * 1.2 * title.glint.dot + title.drift;\n    if (extent * keys[0].z > CX - MARGIN + 1) keys[0] = { ...keys[0], z: (CX - MARGIN) / extent };\n  }"
+          ]
+        ],
         "finish": {
           "name": "deep",
           "module": "deep-particles.mjs"
@@ -3988,6 +3995,11 @@
         "#5a4420"
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "about": "a scene function in the demo, for example frames.frameLobby"
+        },
         "signature": {
           "type": "string",
           "default": "",
@@ -4425,6 +4437,12 @@
         "Seventeen point four kilos. Ready when you are."
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "enum": ["", "star"],
+          "about": "the star demonstration"
+        },
         "signature": {
           "type": "string",
           "default": "",
@@ -5104,7 +5122,19 @@
       "readme": "../lemo-engine/README.md",
       "flat_frames": [
         0,
-        1
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        1694
       ],
       "frame": "fitted",
       "words": [
@@ -5449,6 +5479,12 @@
         "#2e3239"
       ],
       "params": {
+        "scene": {
+          "type": "string",
+          "default": "",
+          "enum": ["", "test"],
+          "about": "the pen and eraser test"
+        },
         "signature": {
           "type": "string",
           "default": "",
@@ -7928,6 +7964,7 @@
         "film": {
           "type": "string",
           "default": "",
+          "timing": true,
           "about": "a film file of the kit (gesture-kit/README.md); empty and no boards plays the bundled example"
         },
         "boards": {

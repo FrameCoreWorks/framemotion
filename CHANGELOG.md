@@ -2,6 +2,10 @@
 
 The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/framemotion/CHANGELOG.md).
 
+## 2026-12-27
+
+- FrameMotion 0.57.0: ideas that use every detail of the brief, craft advice that starts from what must change, a frame-by-frame look at the decisive gesture, and faster engines with the same pictures. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
+
 ## 2026-12-26
 
 - FrameMotion 0.56.0: Blender scenes get real falls and swings, eleven used-looking materials, a time estimate before a long render, and a check that finds a single broken frame. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).

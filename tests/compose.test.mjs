@@ -7,7 +7,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import * as kit from '../plugins/framemotion/skills/framemotion/assets/engines/kit/render-engine.mjs';
 import {validatePlan, frameMap, fitFilter, compose, isMixed, timeline, frameAt, cohesion, deliver} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/compose.mjs';
-import {recolour, groundOf, paletteParams, colorDistance} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/finish.mjs';
+import {recolour, groundOf, paletteParams, colorDistance, openFinisher} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/finish.mjs';
 
 const EXAMPLE = new URL('../plugins/framemotion/skills/framemotion/assets/engines/kit/film-plan.example.json', import.meta.url);
 const plan = (scenes, extra = {}) => ({schema: 'film-plan/1', fps: 30, size: {width: 540, height: 960}, scenes, ...extra});
@@ -29,6 +29,28 @@ test('the example plan is valid and a broken plan says what is wrong in plain se
   assert.ok(validatePlan(plan([{engine: 'torph-text', duration: 1, transition_in: {type: 'fade', duration: 0.2}}]))
     .some((e) => e.includes('first scene has no transition')));
   assert.ok(validatePlan(plan([{engine: 'photoreal-demo', start: 5, duration: 1}])).some((e) => e.includes('past the end')));
+});
+
+test('a plan lists usable sources and a named transition before starting a render', () => {
+  const scene = {engine: 'torph-text', duration: 1};
+  assert.match(validatePlan(plan({})).join(), /scenes must list/);
+  for (const [key, file] of [['image', '  '], ['clip', '']]) {
+    assert.match(validatePlan(plan([{[key]: file, duration: 1}])).join(), /must name a file/);
+  }
+  assert.match(validatePlan(plan([scene], {audio: {file: ''}})).join(), /audio.file/);
+  const cut = {...scene, transition_in: {type: 'constructor', duration: 0.3}};
+  assert.match(validatePlan(plan([scene, cut])).join(), /transition_in.type/);
+  assert.equal(isMixed(plan([scene, cut])), false);
+});
+
+test('a layer must reach a frame of its scene on the film clock', () => {
+  const problems = (times) => validatePlan(plan([{image: 'room.png', duration: 1, layers: [{image: 'word.png', ...times}]}]));
+  for (const times of [{from: 0.001, to: 0.002}, {from: 1}, {from: 1.2, to: 2}]) {
+    assert.match(problems(times).join(), /scene 1, layer 1.*frame/);
+  }
+  assert.match(problems({from: ' '}).join(), /from must be/);
+  assert.deepEqual(problems({from: 29 / 30, to: 1}), []);
+  assert.deepEqual(problems({from: 0.5, to: 2}), []);
 });
 
 test('retiming takes the nearest engine frame and holds the last one', () => {
@@ -111,6 +133,92 @@ test('the cohesion report names a flash on a bare cut, a medium that changes wit
   assert.match(cohesion([], [{ground: '#2ec4b6', share: 0.6}], LOOK)[0], /none of the film's own colours/);
 });
 
+test('the finisher keeps a still through a moving shot and releases the frames that have passed', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const counts = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 160, height: 90, fps: 24, background: '#000000'});
+      const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+      canvas.width = canvas.height = 32;
+      const still = canvas.toDataURL();
+      const gl = WebGL2RenderingContext.prototype;
+      const live = new Set(), upload = gl.texImage2D, remove = gl.deleteTexture;
+      let stillReads = 0;
+      gl.texImage2D = function (...args) {
+        if (args.at(-1).src === still) stillReads++;
+        live.add(this.getParameter(this.TEXTURE_BINDING_2D));
+        return upload.apply(this, args);
+      };
+      gl.deleteTexture = function (texture) {
+        live.delete(texture);
+        return remove.call(this, texture);
+      };
+      for (let frame = 0; frame < 16; frame++) {
+        g.fillStyle = 'rgb(' + frame * 10 + ',0,0)'; g.fillRect(0, 0, 32, 32);
+        await finish.draw({a: [{file: still}, {file: canvas.toDataURL(), opacity: 0.5}], frame, time: frame / 24});
+      }
+      return {stillReads, kept: live.size};
+    });
+    assert.deepEqual(counts, {stillReads: 1, kept: 2});
+  } finally { await close(); }
+});
+
+test('a held stack keeps its glow while the lens moves, and a fade or seam invalidates it', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const result = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      const look = {ground: '#111111', ink: '#ffffff', accent: '#ffa060', weave: 1, grain: 0.8, vignette: 0, halation: 0.8, paper: 0};
+      finish.setup({width: 160, height: 90, fps: 24, background: look.ground, look});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 160; c.height = 90;
+      g.fillStyle = '#606060'; g.fillRect(0, 0, 160, 90);
+      const base = {file: c.toDataURL()};
+      g.fillStyle = '#ffffff'; g.fillRect(40, 20, 40, 40);
+      const file = c.toDataURL(), gl = WebGL2RenderingContext.prototype, draw = gl.drawArrays;
+      let passes;
+      gl.drawArrays = function (...args) { passes++; return draw.apply(this, args); };
+      const render = async (frame, opacity = 1, extra = {}) => {
+        passes = 0;
+        const {png} = await finish.draw({a: [base, {file, opacity}], frame, time: frame / 24, ...extra});
+        return {png, passes};
+      };
+      const start = await render(0), hold = await render(1), faded = await render(1, 0.5);
+      const restored = await render(1);
+      await render(1, 1, {b: [base], seam: {type: 'iris'}, k: 0.5});
+      const again = await render(1);
+      return {moved: start.png !== hold.png, faded: faded.png !== hold.png, same: restored.png === hold.png && again.png === hold.png,
+        reused: hold.passes, rebuilt: restored.passes > 1 && again.passes > 1};
+    });
+    assert.deepEqual(result, {moved: true, faded: true, same: true, reused: 1, rebuilt: true});
+  } finally { await close(); }
+});
+
+test('even and odd layer counts keep both sides of a seam intact through the carriers', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-layers-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const [red, blue] = ['red', 'blue'].map((colour) => {
+    const file = path.join(work, colour + '.png');
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=${colour}:s=32x32`, '-frames:v', '1', file], {encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+    return {file};
+  });
+  const finisher = await openFinisher({width: 160, height: 90, work});
+  t.after(() => finisher.close());
+  const carriers = ['dot', 'ring'].map(shape => ({shape, keys: [[0, 0.2, 0.2, 0.1], [1, 0.8, 0.8, 0.1]]}));
+  const draw = (a, b, stats) => finisher.draw({a, b, stats, carriers, seam: {type: 'iris'}, k: 0.4, frame: 10, time: 1 / 3});
+  const ref = await draw([red], [blue]);
+  assert.ok(ref.stats.light > 0);
+  assert.notDeepEqual((await draw([blue], [red])).png, ref.png);
+  // Adding a fully covered layer changes which target holds the picture.
+  for (const [a, b] of [[[blue, red], [blue]], [[red], [red, blue]], [[blue, red], [red, blue]]]) {
+    const shot = await draw(a, b, false);
+    assert.equal(shot.stats, null);
+    assert.deepEqual(shot.png, ref.png);
+  }
+});
+
 test('a mixed film: layers, a seam, a carrier and the shared look come out as one MP4, and its sheet without one', {skip}, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-mixed-')), out = path.join(dir, 'film.mp4');
   const film = plan([
@@ -135,6 +243,21 @@ test('a mixed film: layers, a seam, a carrier and the shared look come out as on
   // The same frame comes out the same whichever of the two asked for it.
   assert.ok(fs.readFileSync(path.join(report.work, 'film/00008.png')).equals(fs.readFileSync(path.join(seams.work, 'film/00008.png'))));
   fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('a missing score or a file with no audio fails before the first scene', {skip: hasFfmpeg ? false : 'ffmpeg is not installed'}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-sound-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const silent = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=64x64:r=30:d=0.2', path.join(work, 'silent.mp4')]);
+  assert.equal(silent.status, 0);
+  const empty = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc', '-frames:a', '0', path.join(work, 'empty.wav')]);
+  assert.equal(empty.status, 0);
+  for (const [file, blur] of [['missing.wav', 0], ['silent.mp4', 1], ['empty.wav', 0]]) {
+    const film = plan([{engine: 'meme-inserts', duration: 0.25}], {audio: {file}, blur});
+    await assert.rejects(compose(film, {work, planDir: work, out: path.join(work, 'cut.mp4')}), (err) =>
+      err.message.includes('audio.file') && err.message.includes(file));
+    assert.ok(!fs.readdirSync(work, {recursive: true}).some((p) => p.includes('scene-')));
+  }
 });
 
 test('music shorter than the film never cuts the picture, and longer music stops with it', {skip: hasFfmpeg ? false : 'ffmpeg is not installed'}, () => {
@@ -176,6 +299,88 @@ test('a shorter revision never encodes a tail from the same work folder', {skip}
       assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), n);
     }
   }
+});
+
+test('a failed scene stops the queue while an active scene finishes', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-stop-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  t.mock.method(os, 'availableParallelism', () => 3);   // two scene workers
+  fs.writeFileSync(path.join(work, 'bad.png'), 'broken image');
+  fs.writeFileSync(path.join(work, 'ok.ppm'), 'P6\n1 1\n255\nred');
+  const scene = {image: 'ok.ppm', duration: 1};
+  const film = plan([{...scene, image: 'bad.png'}, scene, scene]);
+  await assert.rejects(compose(film, {work, planDir: work, sheet: path.join(work, 'review.png')}), /ffmpeg failed/);
+  const dir = path.join(work, fs.readdirSync(work).find((f) => f.startsWith('framemotion-film-')));
+  assert.ok(fs.existsSync(path.join(dir, 'scene-02/image.png')));
+  assert.ok(!fs.existsSync(path.join(dir, 'scene-03')));
+});
+
+test('a mixed sheet and full film agree on layer offsets, repeated ticks and both sides of a seam', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-ticks-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const shot = (fps, background) => ({engine: 'meme-inserts', start: 0.25, params: {fps, insert: 'focus-lines', length: 0.5, background}});
+  const film = plan([
+    {...shot(24, '#163648'), duration: 0.44, layers: [{...shot(12, '#104238'), opacity: 0.5, from: 0.08, to: 0.4}]},
+    {...shot(24, '#583416'), duration: 0.44, transition_in: {type: 'iris', duration: 0.16}},
+  ], {fps: 25, size: {width: 160, height: 90}});
+  const full = await compose(film, {work, out: path.join(work, 'full.mp4')});
+  assert.equal(full.film.frames, 18);
+  assert.equal(full.scenes[0].engine_frames, 6);
+  assert.equal(full.scenes[0].layers[0].engine_frames, 3);
+  const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+  const samples = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+  assert.ok(samples.includes('00008.png') && samples.includes('00011.png'));
+  for (const f of samples) {
+    assert.ok(fs.readFileSync(path.join(full.work, 'film', f)).equals(fs.readFileSync(path.join(sheet.work, 'film', f))), f);
+  }
+});
+
+test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const video = path.join(work, 'video.mp4'), delayed = path.join(work, 'delayed.mp4');
+  const generate = (file, options) => {
+    const r = spawnSync('ffmpeg', ['-v', 'error', ...options, '-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=25:d=1',
+      '-c:v', 'libx264', '-fps_mode', 'passthrough', file], {encoding: 'utf8'});
+    assert.equal(r.status, 0, r.stderr);
+  };
+  generate(video, []);
+  generate(delayed, ['-f', 'lavfi', '-i', 'anullsrc=d=1.4', '-itsoffset', '0.4']);
+  // At 0.76 the first sample is the final picture, leaving an empty tail.
+  // At 0.96 the final picture is the only one and must come from the tail.
+  for (const [clip, start, count] of [[video, 0.01, 3], [video, 0.6, 2], [video, 0.76, 1], [video, 0.96, 1], [delayed, 0, 3]]) {
+    const film = plan([{clip, start, duration: 1}], {fps: 25, size: {width: 160, height: 90}});
+    const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+    const full = await compose(film, {work, out: path.join(work, 'film.mp4')});
+    const samples = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+    assert.deepEqual(samples, ['00005.png', '00014.png', '00021.png']);
+    for (const file of samples) {
+      assert.deepEqual(fs.readFileSync(path.join(sheet.work, 'film', file)), fs.readFileSync(path.join(full.work, 'film', file)));
+    }
+    assert.equal(fs.readdirSync(path.join(sheet.work, 'scene-01')).length, count);
+  }
+});
+
+test('a trim reads the original PNGs once and a tail hold still reaches the film', {skip}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-trim-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  const scene = {engine: 'meme-inserts', start: 0.3, params: {insert: 'focus-lines', background: '#142036', length: 0.4}};
+  const out = path.join(work, 'cut.mp4');
+  const faster = {...scene, params: {...scene.params, fps: 60}, duration: 7 / 30};
+  const report = await compose(plan([{...scene, duration: 3 / 30}, {...scene, duration: 5 / 30}, faster],
+    {size: {width: 144, height: 256}}), {work, out});
+  for (const name of ['scene-01', 'scene-02']) {
+    assert.deepEqual(fs.readdirSync(path.join(report.work, name)).sort(),
+      [9, 10, 11].map(f => `meme-inserts-${String(f).padStart(5, '0')}.png`));
+  }
+  assert.deepEqual(report.scenes.map(s => s.repeated), [[9, 10, 11], [9, 10, 11], [18, 20, 22, 23]]);
+  const dir = path.join(report.work, 'scene-03');
+  for (const [k, source] of [18, 20, 22, 23].entries()) {
+    assert.deepEqual(fs.readFileSync(path.join(dir, 'seq', `0000${k}.png`)),
+      fs.readFileSync(path.join(dir, `meme-inserts-000${source}.png`)));
+  }
+  const seen = spawnSync('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=nb_read_frames', '-of', 'json', out], {encoding: 'utf8'});
+  assert.equal(Number(JSON.parse(seen.stdout).streams[0].nb_read_frames), 15);
 });
 
 test('automatic launch palettes keep small text legible without rewriting supplied colours', () => {

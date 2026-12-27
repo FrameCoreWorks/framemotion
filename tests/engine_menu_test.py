@@ -2,8 +2,10 @@
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1] / 'plugins/framemotion'
@@ -92,6 +94,31 @@ class EngineMenuTest(unittest.TestCase):
                 self.assertIn('"length": 6', e['command'])
                 self.assertEqual('"width": 1080, "height": 1920' in e['command'], by_id[e['id']]['size'] != {'width': 1080, 'height': 1920})
 
+    def test_pick_ranks_the_subject_without_the_delivery_details(self):
+        for plain, brief in (
+                ('app demo', 'It’s an 8-second app demo 9:16 at 60 fps 1080×1920'),
+                ('speaker name', "speaker's name 8.5 seconds 16:9"),
+                ('data chart of returns', 'Data chart of 100 returns, 5 s'),
+                ('company logo', 'Animate the company logo')):
+            with self.subTest(brief):
+                picked = menu('pick', brief)
+                self.assertEqual(picked['task'], brief)
+                self.assertTrue(picked['engines'])
+                self.assertEqual(picked['engines'], menu('pick', plain)['engines'])
+        beat = '8.5 seconds at 60 fps, 9:16'
+        self.assertEqual(menu('pick', beat)['engines'], [])
+        scene = menu('cast', beat)['plan']['scenes'][0]
+        self.assertEqual(scene['beat'], beat)
+        self.assertIsNone(scene['engine'])
+        # Even when none of the subject words match, the verb alone should not pick the Animate starter.
+        self.assertEqual(menu('pick', 'Animate the company emblem')['engines'], menu('pick', 'company emblem')['engines'])
+
+    def test_pick_keeps_style_terms_and_engine_names(self):
+        for label, hit in (('1960s spy titles', '1960'), ('2.5D city', '5d'), ('8-bit', '8'),
+                           ('128 BPM', '128'), ('PS1', 'ps1'), ('Animate starter', 'animate')):
+            with self.subTest(label):
+                self.assertIn(hit, menu('pick', label)['engines'][0]['why'])
+
     def test_resolved_menu_matches_the_runner(self):
         import runpy
         settings = runpy.run_path(str(ENGINES / 'menu.py'))['settings']
@@ -121,12 +148,38 @@ class EngineMenuTest(unittest.TestCase):
         self.assertTrue((ROOT / 'skills/framemotion/references/own-engine.md').is_file())
         self.assertIn('assets/engines/menu.py', (ROOT / 'skills/framemotion/references/engine-routing.md').read_text())
 
+    def test_first_pick_command_works_without_a_format_or_assets(self):
+        for guide in ('SKILL.md', 'references/engine-routing.md'):
+            with self.subTest(guide=guide):
+                skill = (ROOT / 'skills/framemotion' / guide).read_text()
+                example = re.search(r'`python3 assets/engines/menu.py (pick [^`]+)`', skill)
+                self.assertIsNotNone(example)
+                args = shlex.split(example[1])
+                args[1] = 'explain compound interest with a whiteboard drawing'
+                picked = menu(*args)
+                self.assertTrue(picked['engines'])
+                self.assertEqual(picked, menu('pick', args[1]))
+                self.assertTrue(all(e['layout'] == 'own' for e in picked['engines']))
+
     def test_cast_preserves_an_exact_film_rate(self):
         for value, wanted in (('30', 30), ('60/2', 30), ('60000/2002', '30000/1001')):
             self.assertEqual(menu('cast', 'song lyrics', '--fps', value)['plan']['fps'], wanted)
         for bad in ('30/0', '0', '1/2', '121', '29.97', 'nan'):
             result = subprocess.run([sys.executable, str(ENGINES / 'menu.py'), 'cast', 'song lyrics', '--fps', bad], capture_output=True)
             self.assertEqual(result.returncode, 2, bad)
+
+    def test_cast_only_recolours_on_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'draft.json'
+            args = ('cast', 'donut chart', 'large kinetic text', '--looks', '2', '--out', str(path))
+            plan = menu(*args)['plan']
+            self.assertEqual(plan, json.loads(path.read_text()))
+            self.assertNotIn('look', plan)
+            self.assertEqual(plan['blur'], 8)
+            shared = menu(*args, '--look', '#000000,#eeeeee,#ff0011,#2277bb')['plan']
+            self.assertEqual(shared, json.loads(path.read_text()))
+            self.assertEqual(shared.pop('look'), {'ground': '#000000', 'ink': '#eeeeee', 'accent': '#ff0011', 'second': '#2277bb'})
+            self.assertEqual(plan, shared)
 
     def test_cast_chooses_the_frame_rate_and_says_why(self):
         for beats, wanted in ((('ink spreads in water',), 30), (('a finger swipes the card',), 60), (('a hand-drawn map',), 30),

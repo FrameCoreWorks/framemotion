@@ -28,7 +28,9 @@ Choose the launch family for a designed short loop (8 to 15 s) with motion blur,
 
 ## Copy and devices first
 
-Before a style, write the script: by 3 s the viewer knows what the product is, then one concrete thing per line (2 to 7 words), then the name and what to do. Check it with [`../launch-copy/copy_check.py`](../launch-copy/README.md) (English and Polish), then give every line its own arrival from the [cinetic device book](../cinetic-kit/README.md) (466 devices with timing, use and avoid notes) and build that motion in the chosen style. An update film ("v2 is out" and three changes) follows the book's [update-film rules](../cinetic-kit/upstream/references/update-films.md).
+For a **product launch or update**, write the script first. Show what the product is by 3 s, give one concrete thing per line (2 to 7 words) and finish with the name and what to do. Run the [launch copy check](../launch-copy/README.md) on this script in English or Polish. An update film ("v2 is out" and three changes) follows the book's [update-film rules](../cinetic-kit/upstream/references/update-films.md).
+
+A style here can also serve a wordmark, chart or app demonstration. Keep the mark, labels and UI states out of the launch copy check. Read them in the picture and check that the action leads to a clear result. Choose motion from the [cinetic device book](../cinetic-kit/README.md) for either route.
 
 ## Make a film
 

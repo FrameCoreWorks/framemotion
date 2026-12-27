@@ -6,9 +6,9 @@ FrameMotion's own engines are listed in [`assets/engines/engines.json`](../asset
 
 For every scene that an engine might draw, ask the list before building by hand, also for a logo or a chart:
 
-`python3 assets/engines/menu.py pick "<the task in a few English words>" --format 9:16 --seconds 8 --have logo,data`
+`python3 assets/engines/menu.py pick "<subject and what happens to it in English>"`
 
-Keep the subject in the query and put timing and aspect ratio in the options. For four app screenshots over 20 seconds, search for “app from screenshots”. Keep the count in the shot plan. For a sales chart followed by a logo, search each beat separately. Reject matches based only on numbers or units.
+Add the options you know. For four supplied app screenshots in a 20 second vertical scene, search for “app from screenshots” with `--have screenshots --seconds 20 --format 9:16`. Keep the count in the shot plan. For a sales chart followed by a logo, search each beat separately. Reject matches based only on numbers or units.
 
 `--have` names input types. It does not attach files. For real screens, check [the launch chooser](../assets/launch-engine/README.md#pick-a-launch-film) and inspect the actual captures on the sheet. Label any style sample and replace all demo text and pictures before approval.
 
@@ -36,7 +36,7 @@ For flat 2D scenes made of vectors, text, gradients and many repeated shapes (ge
 
 When the user brings material (screenshots, photos, a logo, a clip, data) or describes the effect:
 
-1. Split the film into scenes from the brief (a hook, the message, proof, an end card, or the user's own order).
+1. Name the change that proves the idea and the image it leaves behind. Keep one shot when the viewer needs to follow the whole action. Split where a new view or a new question earns a cut. Follow the user's order when given.
 2. For each scene, run `menu.py pick` and choose the engine whose `good_for` matches the scene's job and whose `inputs` the user actually supplied: screenshots to `app`, product photos to `product`, numbers to `data`, a logo to `logo`, words only to `title` or `story`. Prefer the engine whose `about` matches the requested look; when two fit, take the one whose default format matches the deliverable.
 3. Show the plan before any render: per scene its job, the engine in plain words (its `about`, never the id), its length, and one line on why. Ask for approval; the user may swap any engine for another from the same group.
 4. Realistic 3D (`gpu_recommended`) only when there is time for its light bake and slower render: say so in the plan.

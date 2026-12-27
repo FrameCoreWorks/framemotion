@@ -43,7 +43,7 @@ WORLDS = {
 LOOK = ['tomato', 'ink', 'butter', 'blue', 'mint', 'plum', 'paper', 'pink', 'night']
 NEEDS_TO = {'chat': 'the answer', 'scales': 'the word that is outweighed', 'poll': 'the other choice', 'follow': 'what the button says once it is on'}
 PLAIN = ['#3346f5', '#ff2f6e', '#00a37f', '#ff5a1f', '#7a3cf0']   # the light in a plain film: another colour on every board
-ENGINES = {e['id'] for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
+ENGINES = {e['id']: e for e in json.loads((ASSETS / 'engines/engines.json').read_text(encoding='utf-8'))['engines']}
 LIQUID = ['#ff4d2e', '#ffc42e', '#10cfa8', '#4a63ff', '#ff4488']
 
 
@@ -137,6 +137,9 @@ def load(path):
     fps = raw.get('fps', 60)
     if not isinstance(fps, int) or not 24 <= fps <= 60:
         raise FilmError(f'fps {fps!r}: 60 for the gestures alone; a whole number from 24 to 60 to match the footage they are cut with')
+    blur = raw.get('blur', 8 if fps <= 30 else 6)
+    if type(blur) is not int or blur < 1:
+        raise FilmError(f'blur {blur!r}: use a whole number of pictures per frame, at least 1')
     file = lambda name: name if pathlib.Path(name).is_absolute() else str(path.parent / name)
 
     worlds, seen = {}, []
@@ -304,7 +307,7 @@ def load(path):
         raise FilmError(f'font not found: {font}')
     flat = plain and {'rest': '#1d2130' if pale else '#f2f3f7', 'face': '#ffffff' if pale else '#14161f', 'lit': {b['accent']: '#ffffff' if contrast(b['accent'], '#ffffff') >= 2.4 else '#14161f' for b in boards}}
     return {'size': list(shape), 'plain': flat or None, 'bpm': bpm, 'font': font, 'worlds': worlds, 'liquid': liquid, 'own': raw.get('logo_colours', True) and 'logo' in boards[-1], 'key': raw.get('key', 'D major'),
-            'blur': raw.get('blur', 8 if fps <= 30 else 6), 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
+            'blur': blur, 'fps': fps, 'boards': boards, 'cache': str(path.parent / '.gesture-scenes')}
 
 
 def times(film):
@@ -335,26 +338,61 @@ def seconds_seen(film, name):
     return max(r['end'] - r['start'] for r in times(film) if name in (r['world'], r['then'])) + 0.5
 
 
+def scene_cache(cache, world, request):
+    """A path is not the content of a user's file. Redraw scenes that can read one, including nested film inputs."""
+    params = world['params']
+    build = ENGINES[world['engine']].get('build', {})
+    files = {'film', 'spec', 'folder', 'file', 'picture', 'font_file', 'track', 'motif', 'timing', 'sheet',
+             'voice', 'avatar', 'boards', 'worlds', 'from', 'to', 'rules'}
+    if world['engine'] == 'word-gestures':
+        files.add('font')
+    if build.get('tool') == 'anidoodle':
+        files.add('scene')
+    if 'clip' in build:  # art clips can name images anywhere inside the spec
+        files.add('values')
+    if not isinstance(params, dict) or files.intersection(params) or os.environ.get('FRAMEMOTION_STYLES'):
+        return None
+    values = params.get('values', {})
+    if not isinstance(values, dict) or 'template' in values:
+        return None
+    # A new release can draw the very same plan differently. In a standalone
+    # copy of the assets there may be no manifest, so use the registry.
+    manifest = ASSETS.parent.parent.parent / 'plugin.json'
+    stamp = manifest if manifest.is_file() else ASSETS / 'engines/engines.json'
+    key = hashlib.sha256(stamp.read_bytes() + request.encode()).hexdigest()[:16]
+    return cache / f"{world['engine']}-{key}.mp4"
+
+
 def clip_frames(film, name, width, cache):
-    """The pictures of a moving world, at the film's size and 30 a second. A scene of an engine is rendered once and kept."""
+    """Pictures of a moving world at the film's size and rate."""
     w, long = film['worlds'][name], seconds_seen(film, name)
     wide, tall = width, round(width * film['size'][1] / film['size'][0] / 2) * 2
     source, start = w.get('clip'), w['from']
     if 'engine' in w:
-        plan = {'schema': 'film-plan/1', 'fps': film['fps'], 'size': {'width': wide, 'height': tall}, 'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]}
         cache.mkdir(parents=True, exist_ok=True)
-        source, start = cache / f"{w['engine']}-{hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:12]}.mp4", 0
-        if not source.exists():
-            if not (ASSETS / 'engines/node_modules').is_dir():
-                raise SystemExit(f'A scene of the engine {w["engine"]} needs its packages once: npm ci --ignore-scripts in {ASSETS / "engines"}')
-            print(f'drawing {long:.1f} s of {w["engine"]}, kept in {cache}', file=sys.stderr)
-            (cache / 'plan.json').write_text(json.dumps(plan))
-            run(['node', ASSETS / 'engines/kit/compose.mjs', cache / 'plan.json', '--out', source])
-    with tempfile.TemporaryDirectory() as tmp:
-        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps={film["fps"]},scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, pathlib.Path(tmp) / '%05d.jpg'])
-        pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(pathlib.Path(tmp).glob('*.jpg'))]
-    if not pictures:
-        raise SystemExit(f'nothing to show in {source} from {start} s')
+    # Keep the private plan, intermediate frames and unfinished movie together.
+    # A completed entry can then move into the cache on the same filesystem.
+    with tempfile.TemporaryDirectory(dir=cache if 'engine' in w else None) as tmp:
+        work = pathlib.Path(tmp)
+        publish = None
+        if 'engine' in w:
+            request = json.dumps({'schema': 'film-plan/1', 'fps': film['fps'], 'size': {'width': wide, 'height': tall},
+                                  'scenes': [{'engine': w['engine'], 'params': w['params'], 'start': start, 'duration': round(long, 3)}]})
+            saved = scene_cache(cache, w, request)
+            source, start = saved, 0
+            if not saved or not saved.is_file() or not saved.stat().st_size:
+                if not (ASSETS / 'engines/node_modules').is_dir():
+                    raise SystemExit(f'A scene of the engine {w["engine"]} needs its packages once: npm ci --ignore-scripts in {ASSETS / "engines"}')
+                print(f'drawing {long:.1f} s of {w["engine"]}', file=sys.stderr)
+                source, publish = work / 'scene.mp4', saved
+                (work / 'plan.json').write_text(request)
+                run(['node', ASSETS / 'engines/kit/compose.mjs', work / 'plan.json', '--out', source, '--work', work / 'render'])
+        run(['ffmpeg', '-v', 'error', '-ss', start, '-t', f'{long:.3f}', '-i', source, '-vf', f'fps={film["fps"]},scale={wide}:{tall}:force_original_aspect_ratio=increase,crop={wide}:{tall}', '-q:v', 2, work / '%05d.jpg'])
+        pictures = [f'data:image/jpeg;base64,{base64.b64encode(f.read_bytes()).decode()}' for f in sorted(work.glob('*.jpg'))]
+        if not pictures:
+            raise SystemExit(f'nothing to show in {source} from {start} s')
+        if publish:
+            source.replace(publish)
     return pictures
 
 
@@ -405,7 +443,7 @@ def run(cmd):
 
 def capture(page, out, film, width, start, seconds, blur):
     height = round(width * film['size'][1] / film['size'][0] / 2) * 2
-    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--fps', film['fps'], '--query', f'blur={blur}&from={start:.6f}'])
+    return run(['node', ASSETS / 'motion-export/capture-html.mjs', page, '--out', out, '--width', width, '--height', height, '--seconds', f'{seconds:.6f}', '--fps', film['fps'], '--query', f'blur={blur}&from={start:.6f}&export=1'])
 
 
 def render(film, out, width, jobs, blur, silent):
@@ -413,7 +451,9 @@ def render(film, out, width, jobs, blur, silent):
     if out.exists():
         raise SystemExit(f'{out} exists; choose a new name')
     fps = film['fps']
-    frames = round(times(film)[-1]['end'] * fps)
+    # Match Math.round in the page and capture-html even at exactly half a frame.
+    frames = math.floor(times(film)[-1]['end'] * fps + 0.5)
+    jobs = min(jobs, frames)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         page = build(film, tmp / 'page', width)
@@ -430,6 +470,27 @@ def render(film, out, width, jobs, blur, silent):
             import gesture_sound
             gesture_sound.write(film, times(film), tmp / 'sound.wav', video=picture, out=out)
     print(f'{out}: {frames} frames at {fps} fps, {width} wide')
+
+
+def sample_times(end, every, at):
+    """Seconds to show on a sheet. Keep the order of explicitly requested shots."""
+    if at is not None:
+        try:
+            moments = [float(x) for x in at.split(',')]
+        except ValueError:
+            raise FilmError('--at needs times in seconds, for example --at 0,1.5') from None
+        if not all(0 <= t <= end for t in moments):
+            raise FilmError(f'--at needs times between 0 and {end:g} seconds')
+        return moments
+    if not math.isfinite(every) or every <= 0:
+        raise FilmError('--every needs a positive interval in seconds')
+    if end < every:
+        return [end / 2]
+    count = end / every
+    # FFmpeg cannot tile even 200 x 2 thumbnails beyond the signed image size limit.
+    if count * 200 * 2 >= 2**31:
+        raise FilmError('--every puts too many pictures on a sheet, use a longer interval')
+    return [every * (i + 0.5) for i in range(int(count))]
 
 
 def main():
@@ -454,6 +515,8 @@ def main():
         return
     if not a.film or (a.do != 'plan' and not a.out):
         p.error('give the film and where to write')
+    if a.blur is not None and a.blur < 1:
+        raise FilmError('--blur needs at least 1 picture per frame')
     film = load(a.film)
     if a.frame:
         film['size'] = [int(v) for v in a.frame.split('x')]
@@ -477,9 +540,9 @@ def main():
     elif a.do == 'render':
         render(film, a.out, a.size or film['size'][0], max(1, a.jobs), a.blur or film['blur'], a.silent)
     else:
+        moments = sample_times(rows[-1]['end'], a.every, a.at)
         folder = pathlib.Path(a.out)
         folder.mkdir(parents=True, exist_ok=True)
-        moments = [float(x) for x in a.at.split(',')] if a.at else [a.every * (i + 0.5) for i in range(int(rows[-1]['end'] / a.every))]
         with tempfile.TemporaryDirectory() as tmp:
             page = build(film, pathlib.Path(tmp) / 'page', a.size or 540)
             text = page.read_text().replace('</body>', f'<script>const moments = {json.dumps(moments)}; {{ const f = window.renderFrame; window.renderFrame = t => f(moments[Math.round(t * {film["fps"]})]); }}</script></body>')

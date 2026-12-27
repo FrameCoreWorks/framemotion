@@ -84,6 +84,7 @@ const CASES = [
   ['tsparticles', {preset: 'links'}, [30, 90, 30]],
   ['tsparticles', {preset: 'drift', options: {particles: {number: {value: 40}}}}, [30, 90, 30]],
   ['p5-brush', {}, [50, 119, 50]],
+  ['p5-brush', {width: 180, height: 320}, [1, 6, 1]],   // clip edge through a pencil dot
   ['p5-brush', {drawing: 'landscape'}, [60, 119, 60]],
   ['pixi-filter', {effect: 'godrays', picture: 'reanimate/data/earth-ne2-1280.jpg', title: 'Łódź'}, [10, 60, 10]],
   ['torph-text', {words: ['Źdźbło', 'Żółć'], font: 'Playfair Display', color: '#222222', background: '#ffffff'}, [20, 34, 20]],
@@ -94,7 +95,7 @@ const CASES = [
   ['quarks-3d-effects', {preset: 'fire', scale: 0.6, at: [0.2, -0.25], move: 'still', stage: false, background: 'transparent'}, [10, 60, 10]],
 ];
 for (const [id, params, frames] of CASES) {
-  test(`${id} ${JSON.stringify(params)} draws repeatable frames in any order`, {skip: skip || (id === 'p5-brush' && process.env.CI ? 'KNOWN-CI-ONLY (owner-approved 2026-11-18): differs on the GitHub runner, passes locally; fix tracked in its own PR. Runs everywhere else.' : false), timeout: 300000}, async () => {
+  test(`${id} ${JSON.stringify(params)} draws repeatable frames in any order`, {skip, timeout: 300000}, async () => {
     const report = await kit.renderFrames(id, {params, frames});
     assert.ok(report.frames.every((f) => f.deterministic), 'every frame repeats exactly');
     assert.ok(report.frames.every((f) => !f.flat), 'no frame is blank');
@@ -166,9 +167,59 @@ test('a drawing may start on blank paper: frame 0 is flat by design, and the reg
   assert.ok(report.frames[0].flat && report.frames[0].flatExpected);
 });
 
+test('Torph reads the canvas directly only when it paints the whole stage', {skip, timeout: 120000}, async () => {
+  for (const params of [{finish: 'metal'}, {finish: 'gloss'}, {finish: 'flat'}, {background: 'transparent'}, {style: 'letters'}]) {
+    const {page, close} = await kit.openEngine('torph-text', {params: {...params, width: 181, height: 321, words: ['Źdźbło', 'Żółć']}});
+    try {
+      const direct = await page.evaluate(async () => {
+        await window.__framemotion.engine.seekFrame(34);
+        return Boolean(window.__framemotion.canvas);
+      });
+      assert.equal(direct, ['metal', 'gloss'].includes(params.finish));
+      if (!direct) continue;
+      const shot = await page.locator('#stage').screenshot();
+      const same = await page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + data;
+        await img.decode();
+        const {canvas} = window.__framemotion;
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.canvas.width = img.width; ctx.canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        const pixels = (g) => g.getImageData(0, 0, img.width, img.height).data;
+        const expected = pixels(ctx);
+        return pixels(canvas.getContext('2d')).every((v, i) => v === expected[i]);
+      }, shot.toString('base64'));
+      assert.ok(same, params.finish);
+    } finally { await close(); }
+  }
+});
+
 test('css-doodle and torph keep their own CSS animations where seek put them', {skip, timeout: 120000}, () => {
   const entries = kit.registry().engines.filter((e) => ['css-doodle', 'torph-text'].includes(e.id));
   assert.ok(entries.every((e) => e.css_animations === 'seeked'));
+});
+
+test('Torph keeps Polish accents on the same letter at rest and through a change', {skip, timeout: 120000}, async () => {
+  const original = ['Żółć', 'Gęślą', 'Źdźbło'];
+  const words = Object.freeze(original.map((w) => w.normalize('NFD')));
+  for (const style of ['liquid', 'letters']) {
+    const draw = async (text) => {
+      const params = {width: 321, height: 181, style, words: text, font: 'Fredoka', finish: 'flat'};
+      const report = await kit.renderFrames('torph-text', {params, frames: [0, 34, 61, 89], once: true});
+      return report.frames.map((f) => f.hash);
+    };
+    assert.deepEqual(await draw(words), await draw(original));
+  }
+  const sixty = 'ę'.repeat(60).normalize('NFD');
+  assert.doesNotThrow(() => kit.validateParams(entry('torph-text'), {words: [sixty]}));
+  assert.throws(() => kit.validateParams(entry('torph-text'), {words: [sixty + 'a']}), /60 characters/);
+});
+
+test('Torph names a blank cue and a word too wide to draw at a 1 px font size', {skip, timeout: 120000}, async () => {
+  const draw = (words, width) => kit.renderFrames('torph-text', {params: {words, width, height: 190}, frames: [0], once: true});
+  await assert.rejects(draw(['Żółć', '  ', 'End'], 321), /non-empty/);
+  await assert.rejects(draw(['W'.repeat(60), 'End'], 17), /shorter word|wider frame/);
 });
 
 test('torph-text takes a font file of the user\'s, served by its own address, and names a missing one', {skip, timeout: 120000}, async () => {
@@ -178,5 +229,6 @@ test('torph-text takes a font file of the user\'s, served by its own address, an
   assert.deepEqual(own.errors ?? [], []);
   assert.deepEqual(own.blocked, []);
   assert.notEqual(own.frames[0].hash, packaged.frames[0].hash);
+  await assert.rejects(draw({font_file: fileURLToPath(new URL('engines.json', ENGINES))}), /load font_file/);
   await assert.rejects(draw({font_file: 'no-such-font.ttf'}), /torph-text\.font_file: no such file/);
 });

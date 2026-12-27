@@ -32,6 +32,23 @@ test('a pulse, a return, a hold and a single jump under one shutter', async () =
   }
 });
 
+test('clamped shutter times keep their weights with one draw per instant', async () => {
+  const times = [0, 0, 0, 1, 2, 2], reads = [];
+  const draw = (i) => {
+    reads.push(i);
+    const pic = new ImageData(1, 1);
+    pic.data.set([times[i] === 1 ? 255 : 0, 0, 0, times[i] === 2 ? 0 : 255]);
+    return pic;
+  };
+  const expected = await window.__fmAverage(draw, times.length);
+  reads.length = 0;
+  const result = await window.__fmAverage(draw, times.length, times);
+  assert.deepEqual(reads, [0, 3, 4]);
+  assert.equal(result.used, 6);
+  assert.deepEqual(result.picture.data, expected.picture.data);
+  assert.equal(result.picture.data[3], 170);
+});
+
 test('coverage and different colours of equal brightness count as detail', () => {
   const detail = (...values) => window.__fmHasDetail(Uint8ClampedArray.from(values));
   assert.ok(detail(0, 0, 0, 0, 0, 0, 0, 255));

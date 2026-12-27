@@ -109,6 +109,42 @@ class GestureKit(unittest.TestCase):
         with self.assertRaisesRegex(gestures.FilmError, 'fps'):
             self.load(fps=12)
 
+    def test_render_parts_cover_the_same_half_frame_tail_as_the_page(self):
+        film = self.load(fps=25, boards=[{'act': 'press', 'word': 'Łódź'}])
+        for jobs in (3, 64):
+            with mock.patch.object(gestures, 'capture') as capture, mock.patch.object(gestures, 'run'), mock.patch.object(gestures.shutil, 'copyfile'):
+                gestures.render(film, self.folder / 'test.mp4', 180, jobs, 1, True)
+            parts = sorted((c.args[4], c.args[5]) for c in capture.call_args_list)
+            step = 21 if jobs == 3 else 1
+            self.assertEqual(parts, [(i / 25, step / 25) for i in range(0, 63, step)])
+
+    def test_capture_leaves_the_first_draw_to_the_export_clock(self):
+        with mock.patch.object(gestures, 'run') as run:
+            gestures.capture('index.html', 'film.mp4', self.load(), 180, 0, 1, 1)
+        args = run.call_args.args[0]
+        self.assertIn('export=1', args[args.index('--query') + 1].split('&'))
+
+    def test_a_sheet_always_has_a_frame_inside_the_film(self):
+        self.assertEqual(gestures.sample_times(2.5, 12, None), [1.25])
+        self.assertEqual(gestures.sample_times(2.5, 1, None), [0.5, 1.5])
+        self.assertEqual(gestures.sample_times(2.5, 1, '2.5,0,1'), [2.5, 0, 1])
+        for every in (0, -1, 1e-50, float('nan'), float('inf')):
+            with self.assertRaisesRegex(gestures.FilmError, '--every'):
+                gestures.sample_times(2.5, every, None)
+        for at in ('0,wrong', '0,nan', '', '-1', '2.6'):
+            with self.assertRaisesRegex(gestures.FilmError, '--at'):
+                gestures.sample_times(2.5, 1, at)
+
+    def test_blur_counts_whole_samples(self):
+        for blur in (-1, 0, 1.5, True, 'three'):
+            with self.subTest(blur=blur), self.assertRaisesRegex(gestures.FilmError, 'blur'):
+                self.load(blur=blur)
+        self.assertEqual([self.load(**o)['blur'] for o in [{}, {'fps': 30}, {'blur': 1}]], [6, 8, 1])
+        for command, count in [('frames', '0'), ('render', '-1')]:
+            args = ['gestures.py', command, str(self.folder / 'film.json'), str(self.folder / 'out'), '--blur', count]
+            with mock.patch.object(sys, 'argv', args), self.assertRaisesRegex(gestures.FilmError, '--blur'):
+                gestures.main()
+
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
         self.assertNotIn('</script><b>', gestures.build(film, self.folder / 'page').read_text())
@@ -125,6 +161,65 @@ class GestureKit(unittest.TestCase):
                               ([{'act': 'scene', 'world': 'ink', 'at': [2, 0]}], 'place in the frame')]:
             with self.assertRaisesRegex(gestures.FilmError, words):
                 self.load(boards=boards)
+
+    def test_only_completed_self_contained_scenes_are_reused(self):
+        cache = self.folder / 'cache'
+        cache.mkdir()
+        plan = cache / 'plan.json'
+        plan.write_text('other job')
+        film = self.load(boards=[{'act': 'scene', 'world': {'engine': 'torph-text', 'params': {'words': ['Łódź']}}}])
+        name = film['boards'][0]['world']
+        params = film['worlds'][name]['params']
+        builds = []
+
+        def draw(cmd):
+            if cmd[0] == 'node':
+                out = pathlib.Path(cmd[cmd.index('--out') + 1])
+                builds.append(out)
+                out.write_bytes(b'picture')
+                if len(builds) == 1:
+                    raise SystemExit('interrupted')
+                self.assertEqual(pathlib.Path(cmd[cmd.index('--work') + 1]).parent, out.parent)
+                self.assertEqual(json.loads(pathlib.Path(cmd[2]).read_text())['scenes'][0]['params'], params)
+            else:
+                self.assertEqual(pathlib.Path(cmd[cmd.index('-i') + 1]).read_bytes(), b'picture')
+                (pathlib.Path(cmd[-1]).parent / '00001.jpg').write_bytes(b'frame')
+
+        def render():
+            return gestures.clip_frames(film, name, 240, cache)
+
+        assets = self.folder / 'plugin/skills/framemotion/assets'
+        (assets / 'engines/node_modules').mkdir(parents=True)
+        manifest = self.folder / 'plugin/plugin.json'
+        manifest.write_text('{"version":"1"}')
+        with mock.patch.object(gestures, 'ASSETS', assets), mock.patch.object(gestures, 'run', draw), mock.patch.dict(gestures.os.environ, {'FRAMEMOTION_STYLES': ''}):
+            with self.assertRaisesRegex(SystemExit, 'interrupted'):
+                render()
+            self.assertEqual(list(cache.iterdir()), [plan])
+            self.assertEqual(render(), render())
+            self.assertEqual(len(builds), 2)
+            for engine, settings in [('art-flat-science', {'values': {'items': ['logo.png']}}),
+                                     ('reels-map-route', {'values': {'template': 'maps.html'}}),
+                                     ('word-gestures', {'font': 'brand.ttf'}), ('anidoodle', {'scene': 'own.json'})]:
+                self.assertIsNone(gestures.scene_cache(cache, {'engine': engine, 'params': settings}, 'request'))
+            trip = gestures.load(KIT / 'examples/trip.json')
+            for world in trip['worlds'].values():
+                if 'engine' in world:
+                    self.assertIsNotNone(gestures.scene_cache(cache, world, 'request'))
+            params['font_file'] = 'brand.ttf'
+            render()
+            render()
+            self.assertEqual(len(builds), 4)
+            del params['font_file']
+            manifest.write_text('{"version":"2"}')
+            render()
+            self.assertEqual(len(builds), 5)
+            gestures.os.environ['FRAMEMOTION_STYLES'] = 'styles.json'
+            render()
+            self.assertEqual(len(builds), 6)
+        self.assertTrue(all(not out.parent.exists() for out in builds))
+        self.assertEqual(plan.read_text(), 'other job')
+        self.assertEqual(len(list(cache.glob('*.mp4'))), 2)
 
     def test_a_moving_world_is_read_from_its_own_second_and_gets_readable_type(self):
         clip = self.folder / 'white.mp4'

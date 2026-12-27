@@ -19,8 +19,8 @@ Two more checks read every frame (at 96x54), after the measured gates of Tejashm
 Apache-2.0, credited in NOTICE; the numbers are theirs, this code is ours):
 - empty frames: a run of more than 3 frames that are one flat field (grey spread under 1.5 and range under 8)
   fails, outside declared holds; a dip of up to 3 frames inside a transition is fine;
-- end hold: how long the picture stands unchanged at the end (mean grey change under 0.35 per frame). Undeclared
-  and longer than 1.4 s fails; under 0.6 s is a note (the film ends mid-motion). Declare an end card with --hold.
+- end hold: compare each frame with its neighbour and the final image, so a gradually drawn line can finish.
+  An undeclared ending over 2.5 s fails. Under 0.6 s gives a note. Declare an intentional pause with --hold.
 """
 import argparse
 import hashlib
@@ -120,8 +120,13 @@ def frame_checks(frames, fps, holds=()):
             start = None
     change = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))
     tail = 0
-    for value in change[::-1]:
-        if value >= HOLD_EPS:
+    for index in range(n - 2, -1, -1):
+        if change[index] >= HOLD_EPS:
+            break
+        # A slow stroke can move less than the threshold at each step but still change the result.
+        # Count its distance from the last picture too, ignoring low-contrast noise and light drift.
+        delta = np.abs(frames[-1] - frames[index])
+        if np.where(delta > QUIET_DIFF, delta, 0).mean() >= HOLD_EPS:
             break
         tail += 1
     end_hold = round(tail / fps, 2)
@@ -135,7 +140,7 @@ def verdict(report, max_share=MAX_STILL_SHARE, max_seconds=MAX_STILL_SECONDS):
         problems.append(f'{count} empty frames (one flat field) from {start} s to {end} s (limit {MAX_FLAT_RUN})')
     if not report.get('end_hold_declared') and report.get('end_hold_seconds', 0) > MAX_END_HOLD:
         problems.append(f"the picture stands still for the last {report['end_hold_seconds']} s (limit {MAX_END_HOLD} s; "
-                        'declare an end card with --hold)')
+                        'declare an intentional pause with --hold START-END)')
     if report['still_share'] > max_share:
         problems.append(f"{report['still_share']:.0%} of the undeclared time stands still (limit {max_share:.0%})")
     if report['longest_still_seconds'] > max_seconds:

@@ -18,7 +18,7 @@ python listen.py sheet film.mp4 -o sheet.png       # an annotated picture: frame
 - Every command prints a plain summary first; `--json` prints the whole result and `--out f.json` saves it.
 - Exit codes: 0 done, 1 a problem was found (`critique`, `check`), 3 bad input, 4 the reading needs Earshot (FrameMotion's Earshot launcher).
 - `--cues cues.json` takes times in seconds, `{t}`, `{time}` or `{frame, fps}` objects, or `{cues: [...]}`. For a motion video built from a contract, export the contract's event times and use them as the cues.
-- A film with a picture is compared with its own hard cuts; a separate audio file needs `--video` or `--cues`.
+- To inspect one designed gesture, run `python listen.py sync film.mp4 --cues cues.json`. Without cues the picture supplies cuts. For a separate mix, add `--video film.mp4` to use its clock. On a constant-rate picture `on_frame` counts detected onsets within one frame either way (`frame_ms`, about 16.7 ms at 60 fps). With no picture rate this is a 40 ms window. The ±100 ms figure is separate. A nearby drum can mask a missing contact in these counts. Check the isolated part and listen for intended leads and rests.
 - Reading a sheet: pass the PNG to a model that reads images, or open it yourself. It is how an agent "sees" the soundtrack.
 
 ### What the numbers mean and where they stop

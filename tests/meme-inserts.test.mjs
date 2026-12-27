@@ -36,6 +36,13 @@ test('text that is too wide shrinks until it fits its lines', () => {
   const fit = fitText(ctx, 'WAIT WHAT IS HAPPENING HERE', 'x', 400, 200, 2);
   assert.ok(fit.lines.length <= 2);
   assert.ok(fit.lines.every((l) => l.length * fit.size * 0.5 <= 400));
+  for (const [text, width, maxLines] of [['TO NIEPRAWDOPODOBNE!', 360, 2], ['A ŁÓDŹ', 180, 2], ['Źdźbło trawy wśród pól o świcie', 128, 1]]) {
+    const wrapped = fitText(ctx, text, 'x', width, 88, maxLines);
+    assert.equal(wrapped.lines.join(' '), text);
+    assert.ok(wrapped.lines.length <= maxLines);
+    assert.ok(wrapped.lines.every((line) => ctx.measureText(line).width <= width), text);
+  }
+  assert.throws(() => fitText(ctx, 'Ń'.repeat(80), 'x', 16, 5), /Shorten it/);
 });
 
 test('meme-inserts: each insert draws the same frame in any order, and its frames are not empty', {skip: browserSkip, timeout: 900000}, async () => {
@@ -53,6 +60,22 @@ test('meme-inserts: each insert draws the same frame in any order, and its frame
       }
     }
   }
+});
+
+test('the record types whole letters and holds both long lines before fading', {skip: browserSkip}, async () => {
+  const text = 'Z\u0307' + 'ł'.repeat(74) + 'STOP', text2 = 'ń'.repeat(76) + 'STOP';
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {...small, insert: 'record-scratch', text, text2}});
+  try {
+    const lines = await page.evaluate(() => {
+      const {engine, canvas} = window.__framemotion, ctx = canvas.getContext('2d'), drawn = [];
+      ctx.fillText = (s) => drawn.push(s);
+      return [70, 5, 41, 26].map((frame) => { engine.seekFrame(frame); return drawn.splice(0); });
+    });
+    assert.deepEqual(lines[0], [text, text2]);
+    assert.ok(lines[1][0].startsWith('Z\u0307'));
+    assert.deepEqual(lines[2], [text, text2]);
+    assert.equal(lines[3].length, 1, 'second line waits for the click');
+  } finally { await close(); }
 });
 
 test('meme-inserts: Polish words are drawn, and length sets the insert', {skip: browserSkip, timeout: 600000}, async () => {

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import * as craft from '../plugins/framemotion/skills/framemotion/assets/engines/kit/craft.mjs';
 import {retime} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/adapters.mjs';
 import {defineEngine} from '../plugins/framemotion/skills/framemotion/assets/engines/kit/engine-kit.mjs';
@@ -24,6 +25,26 @@ test('a track holds outside its keys, hits every key and takes arrays', () => {
   assert.throws(() => craft.track([[1, 0], [1, 2]]), RangeError);
 });
 
+test('the swipe example carries a single gesture through release', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function handoff('));
+  assert.ok(code);
+  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const {handoff} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
+  const swipe = handoff(0, 18, 30, 90, 240);
+  assert.deepEqual(swipe(35), {finger: 90, edge: 240});
+  assert.deepEqual(swipe(18), {finger: 90, edge: 90});
+  assert.deepEqual(swipe(-1), {finger: 0, edge: 0});
+  for (let f = 1; f <= 30; f++) {
+    const {finger, edge} = swipe(f);
+    near(finger, f <= 18 ? edge : 90);
+    assert.ok(edge > swipe(f - 1).edge);
+  }
+  const h = 1e-4, speed = (90 - swipe(18 - h).edge) / h;
+  assert.ok(speed > 0);
+  near(speed, (swipe(18 + h).edge - 90) / h, 0.001);
+});
+
 test('a spring starts at from, ends at to, and is smooth across critical damping', () => {
   for (const damping of [0.4, 1, 1.6]) {
     assert.equal(craft.spring(0, {from: 3, to: 5, damping}), 3);
@@ -34,6 +55,21 @@ test('a spring starts at from, ends at to, and is smooth across critical damping
   // It obeys its own equation: x'' = -w²(x - to) - 2·damping·w·x'
   const o = {hz: 2, damping: 0.5}, h = 1e-4, w = 4 * Math.PI, f = (t) => craft.spring(t, o), t = 0.21;
   near((f(t + h) - 2 * f(t) + f(t - h)) / h ** 2, -w * w * (f(t) - 1) - w * (f(t + h) - f(t - h)) / (2 * h), 1e-2);
+});
+
+test('a comparison label fits between both counts through its widest pose or needs its own line', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function changeX('));
+  assert.ok(code);
+  const {changeX} = await import('data:text/javascript,' + encodeURIComponent(code));
+  assert.equal(changeX([140, 120], [380, 100], 96, 8), 260);
+  const a = [80, 130], b = [300, 60];
+  const x = changeX(a, b, 105, 10);
+  assert.equal(x, changeX(b, a, 105, 10));
+  near(x - 105 / 2, 145 + 10);
+  near(x + 105 / 2, 270 - 10);
+  assert.equal(changeX(a, b, 106, 10), null);
+  assert.equal(changeX([0, 20], [8, 10], 1, 0), null);
 });
 
 test('particles follow launch, gravity and drag at any moment asked for', () => {
@@ -78,6 +114,24 @@ test('text fits its box, stays balanced and keeps one-letter Polish words with t
   assert.equal(fit.lines.join(' ').replaceAll('\u00a0', ' '), 'Światło w porcie i na wodzie');
 });
 
+test('the match cut example keeps both ends of a sloping line in view', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function matchLine('));
+  assert.ok(code);
+  const {matchLine} = await import('data:text/javascript,' + encodeURIComponent(code));
+  const from = [[-1, 3], [6, 5]], to = [[72, 12], [27, 58]];
+  const [a, b, c, d, e, f] = matchLine(...from, ...to);
+  from.forEach(([x, y], i) => {
+    near(a * x + c * y + e, to[i][0]);
+    near(b * x + d * y + f, to[i][1]);
+  });
+  near(a * a + b * b, c * c + d * d);
+  near(a * c + b * d, 0);
+  assert.ok(a * d - b * c > 0, 'a reflection would reverse lettering');
+  assert.throws(() => matchLine(from[0], from[0], ...to), /distinct/);
+  assert.throws(() => matchLine(...from, to[0], to[0]), /distinct/);
+});
+
 test('safe box, camera distance and colour mixing', () => {
   const tall = craft.safeBox(1080, 1920);
   near(tall.x, 90); near(tall.y, 268.8); near(tall.y + tall.height, 1248);
@@ -85,6 +139,18 @@ test('safe box, camera distance and colour mixing', () => {
   assert.equal(craft.mixColor('#ff0000', '#0000ff', 0), '#ff0000');
   assert.equal(craft.mixColor('#808080', '#808080', 0.3), '#808080');
   assert.notEqual(craft.mixColor('#ff0000', '#0000ff', 0.5), '#800080', 'mixed by eye (OKLab), not by numbers');
+});
+
+test('a slow tail holds the actual last picture when the source ends between frames', () => {
+  for (const [fps, duration] of [[30, 1.02], [30, 1.049], [25, 1.06], [24, 0.05]]) {
+    const film = defineEngine({id: 'x', width: 16, height: 16, fps, duration, seek: (t) => t});
+    const last = film.totalFrames - 1;
+    for (const slow of [retime(film, {speed: 0.25}), retime(film, {length: 5})]) {
+      assert.equal(slow.seekFrame(slow.totalFrames - 1), film.seekFrame(last));
+      assert.equal(slow.sourceFrame(slow.totalFrames - 1), last);
+      if (last) assert.ok(slow.seekFrame(1) > 0 && slow.seekFrame(1) < 1 / fps);
+    }
+  }
 });
 
 test('events keep their place in the picture when the film is retimed', () => {
@@ -105,6 +171,37 @@ function workspace(t) {
   fs.writeFileSync(path.join(root, 'engines.json'), JSON.stringify({schema: 'framemotion-engines/1', settings: {all: {}}, engines: []}));
   return root;
 }
+
+test('the worked bar score drives contact, weight and rebound on a seekable clock', async (t) => {
+  const root = workspace(t);
+  const example = (file, language, marker) => fs.readFileSync(path.join(ENGINES_ROOT, '../../references', file), 'utf8')
+    .split('```' + language + '\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes(marker));
+  const score = example('own-sound.md', 'python', 'bars.hit(');
+  const run = spawnSync('python3', ['-B', '-c', score], {cwd: root, encoding: 'utf8',
+    env: {...process.env, PYTHONPATH: path.resolve(ENGINES_ROOT, '../motion-sound')}});
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(fs.statSync(path.join(root, 'bars.wav')).size > 44);
+  const song = JSON.parse(fs.readFileSync(path.join(root, 'sound.json'), 'utf8'));
+  const file = path.join(root, 'starter/stroke.mjs');
+  fs.writeFileSync(file, example('engine-building.md', 'js', 'function stroke('));
+  const {strikes} = await import(pathToFileURL(file).href);
+  const taps = strikes(song, 62);
+  assert.equal(taps.length, 3);
+  assert.deepEqual(strikes(song, 63), []);
+  const at = f => taps[0](f / song.fps);
+  const frames = [0, 12, 16, 17, 18, 19, 50];
+  const poses = frames.map(at);
+  assert.deepEqual(frames.reverse().map(at).reverse(), poses);
+  assert.ok(at(12).tip < 0);
+  assert.ok(at(18).tip - at(17).tip > at(17).tip - at(16).tip);
+  assert.deepEqual(at(18), {tip: 1, bend: 0});
+  assert.ok(at(19).tip < 1 && at(19).bend > 0 && at(19).bend > taps[1](41 / song.fps).bend);
+  assert.equal(taps[1](40 / song.fps).tip, 1);  // 1.3333 s in the export
+  song.events[1].t += 4 / song.fps;
+  const later = strikes(song, 62)[1];
+  assert.ok(later(40 / song.fps).tip < 1);
+  assert.equal(later(44 / song.fps).tip, 1);
+});
 
 test('new-engine refuses bad names, taken names and the installed plugin', (t) => {
   const root = workspace(t);
@@ -182,6 +279,21 @@ test('flow carries the speed through a pose, keeps every key and never leaves th
   assert.equal(x(2.5), 9, 'two equal keys are a hold');
   assert.deepEqual(craft.flow([[0, [0, 2]], [1, [4, 6]]])(0.5), [2, 4]);
   assert.equal(craft.flow([[1, 7]])(3), 7);
+});
+
+test('the phrase example retimes the travel while preserving the accents and the loop join', async () => {
+  const guide = fs.readFileSync(path.join(ENGINES_ROOT, '../../references/engine-building.md'), 'utf8');
+  const code = guide.split('```js\n').slice(1).map(s => s.split('```')[0]).find(s => s.includes('function phrase('));
+  assert.ok(code);
+  const kitUrl = pathToFileURL(path.join(ENGINES_ROOT, 'kit/craft.mjs')).href;
+  const {phrase} = await import('data:text/javascript,' + encodeURIComponent(code.replace('../kit/craft.mjs', kitUrl)));
+  const hits = [43, 109, 184], lead = phrase(300, hits, 5);
+  for (const f of [0, 1, ...hits, 299, 300]) near(lead(f), f);
+  for (const f of hits) near(lead(f + 5) - lead(f - 5), 20);
+  for (let f = 300; f > 0; f -= 0.25) assert.ok(lead(f) > lead(f - 0.25));
+  for (const frames of [[8], [285, 292], [100, 90], [24, 44]]) {
+    assert.throws(() => phrase(300, frames, 5), RangeError);
+  }
 });
 
 test('alive stays small, depends on the time only and reaches the next link later', () => {

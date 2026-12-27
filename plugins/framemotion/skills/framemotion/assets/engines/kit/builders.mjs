@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {spawnSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
 /**
@@ -31,8 +33,8 @@ function given(enginesRoot, value) {
  * The settings `replace` (a sample text of the film, exactly as its code writes it, and yours) and `colors` (a hex
  * colour of the film and yours) applied to a piece of source. Every hit is added to `found`.
  */
-function swapSource(text, {replace = {}, colors = {}}, found) {
-  for (const [from, to] of Object.entries(replace)) {
+function swapSource(text, {substitutions, colors}, found) {
+  for (const [from, to] of substitutions) {
     for (const q of ["'", '"', '`']) {
       if (!text.includes(q + from + q)) continue;
       text = text.split(q + from + q).join(q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q);
@@ -62,7 +64,17 @@ function swapsOf(entry, params) {
   for (const [from, to] of Object.entries(swaps.colors)) {
     if (![from, to].every((c) => /^#[0-9a-fA-F]{6}$/.test(c))) throw new RangeError(`${entry.id}: colors maps #rrggbb to #rrggbb (got ${from}: ${to}).`);
   }
-  return swaps;
+  // Only the source patcher needs temporary names for a swap. Size the type
+  // and report missing words from the actual labels, never the placeholders.
+  const words = params.replace ?? {}, keys = Object.keys(words);
+  if (!keys.some((k) => k !== words[k] && Object.hasOwn(words, words[k]))) {
+    return {...swaps, substitutions: Object.entries(swaps.replace)};
+  }
+  const token = randomUUID();
+  const slots = keys.map((key, i) => [key, `__fm_${token}_${i}__`]);
+  // The built-in translations still come first so users can edit their results.
+  const first = {...entry.build.replace, ...Object.fromEntries(slots)};
+  return {...swaps, substitutions: [...Object.entries(first), ...slots.map(([key, id]) => [id, words[key]])]};
 }
 
 /** Stop when a text or colour named in the settings is nowhere in the film: a typo must not render the sample's words. */
@@ -107,7 +119,14 @@ function readSpec(entry, enginesRoot, sample, params) {
   return {spec: lay(spec, params.values ?? {}), dir: path.dirname(file)};
 }
 
-const temp = (id) => fs.mkdtempSync(path.join(os.tmpdir(), `framemotion-${id}-`));
+// A failed builder never hands its directory to the runner. Track allocations
+// per call, including across awaits and concurrent builds of the same engine.
+const building = new AsyncLocalStorage();
+function temp(id) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `framemotion-${id}-`));
+  building.getStore().push(dir);
+  return dir;
+}
 
 /**
  * Measured word times of a Stickman film, from words.json in its folder: per clip id, either a list of
@@ -304,7 +323,7 @@ const AD_FIXES = {
 const SEEDED_RANDOM = `<script>(() => { let a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0;
 let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();</script>`;
 
-export const BUILDERS = {
+const builders = {
   /** Animate engine: copy a piece and assemble its single index.html with the engine's own build tool. */
   async animate(entry, enginesRoot, params = {}) {
     const tool = path.join(sibling(enginesRoot, 'animate-engine'), 'tools/build.mjs');
@@ -334,7 +353,9 @@ export const BUILDERS = {
     }
     // a piece laid out in fractions of the frame draws the other formats itself (?format=)
     const {width: w, height: h} = {...entry.size, ...params}, step = (a, b) => (b ? step(b, a % b) : a), format = `${w / step(w, h)}:${h / step(w, h)}`;
-    return {dir, page: 'index.html', query: entry.frame?.includes(format) ? {format} : {}};
+    // Leave the canvas on the requested frame. Otherwise the kit keeps
+    // painting its live preview between the renderer's seeks.
+    return {dir, page: 'index.html', query: {export: '1', ...(entry.frame?.includes(format) ? {format} : {})}};
   },
   /** Anatomy engine: its own page builder (studio.mjs buildPage) in svg, webgl or 3d mode. */
   async anatomy(entry, enginesRoot, params = {}) {
@@ -1410,7 +1431,7 @@ ${code}
     if (fs.existsSync(path.join(filmDir, 'build.mjs'))) {
       const run = spawnSync(process.execPath, ['build.mjs'], {cwd: filmDir, encoding: 'utf8', timeout: 120000,
         env: {...process.env, FRAMEMOTION_PARAMS: JSON.stringify(params)}});
-      if (run.status !== 0) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: build.mjs failed: ${(run.stderr || run.stdout || String(run.error)).trim().split('\n').slice(-3).join(' ')}`); }
+      if (run.status !== 0) throw new Error(`${entry.id}: build.mjs failed: ${(run.stderr || run.stdout || String(run.error)).trim().split('\n').slice(-3).join(' ')}`);
     }
     let html = fs.readFileSync(path.join(filmDir, 'index.html'), 'utf8');
     html = html.replace(/<script\s+src="https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@[^"]*\/dist\/gsap\.min\.js"\s*><\/script>/g,
@@ -1435,12 +1456,12 @@ ${code}
       }
       return links.join('\n');
     });
-    if (missing.length) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: no bundled font for ${missing.join(', ')}; use a face from the collage kits or add its @fontsource package, pinned, to the engines folder`); }
+    if (missing.length) throw new Error(`${entry.id}: no bundled font for ${missing.join(', ')}; use a face from the collage kits or add its @fontsource package, pinned, to the engines folder`);
     const outside = html.match(/(?:src|href)="https?:\/\/[^"]+"/g);
-    if (outside) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the page loads from outside (${outside.join(', ')}); put the file in the film's assets/`); }
+    if (outside) throw new Error(`${entry.id}: the page loads from outside (${outside.join(', ')}); put the file in the film's assets/`);
     const W = Number(html.match(/data-width="(\d+)"/)?.[1]) || entry.size.width, H = Number(html.match(/data-height="(\d+)"/)?.[1]) || entry.size.height;
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
-    if (W !== width || H !== height) { fs.rmSync(dir, {recursive: true, force: true}); throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`); }
+    if (W !== width || H !== height) throw new Error(`${entry.id}: the film is ${W}x${H}; pass "width": ${W}, "height": ${H}`);
     const fps = entry.fps ?? 30;
     const bridge = `<script>(function wait() {
   const tl = window.__timelines && window.__timelines.main;
@@ -1448,8 +1469,11 @@ ${code}
   if (tl && images.every((i) => i.complete)) {
     // Every face and picture is loaded and decoded before frame 0: a face a later scene first needs, or a picture
     // first painted later, would otherwise arrive between a frame and its repeat on a busy machine.
-    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => null)),
-      ...images.map((i) => i.decode().catch(() => null))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
+    Promise.all([...Array.from(document.fonts).map((f) => f.load().catch(() => {
+      throw new Error('Collage cannot load font ' + f.family + ' ' + f.weight + ' ' + f.style);
+    })), ...images.filter((i) => i.currentSrc).map((i) => i.decode().catch(() => {
+      throw new Error('Collage cannot decode picture ' + i.currentSrc.slice(0, 160));
+    }))]).then(() => Promise.all(Array.from(document.querySelectorAll('.rk-ground > svg')).map((svg) => {
       // The crumpled-paper ground (an SVG lighting filter over the whole frame) is drawn once into a still image:
       // rastered with the page, the filter was recomputed per invalidated region and left a seam one level off
       // across the frame, so the same frame differed after another frame (frame 90 after frame 300).
@@ -1577,12 +1601,13 @@ ${code}
     }
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
     const cache = path.join(os.tmpdir(), 'framemotion-gesture-scenes');
-    const run = spawnSync('python3', ['-B', path.join(kit, 'gestures.py'), 'build', film, path.join(dir, 'page'), '--frame', `${width}x${height}`, '--cache', cache], {encoding: 'utf8', maxBuffer: 1 << 26});
+    const run = spawnSync('python3', ['-B', path.join(kit, 'gestures.py'), 'build', film, dir, '--frame', `${width}x${height}`, '--cache', cache], {encoding: 'utf8', maxBuffer: 1 << 26});
     if (run.error) throw new Error(`${entry.id}: python3 is needed (${run.error.message})`);
     if (run.status !== 0) throw new Error(`${entry.id}: ${(run.stderr || run.stdout).trim().split('\n').pop()}`);
-    const page = path.join(dir, 'page', 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
+    if (film === path.join(dir, 'film.json')) fs.unlinkSync(film);
+    const page = path.join(dir, 'index.html');   // the renderer calls window.renderFrame, so the HyperFrames clock is not loaded
     fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/\s*<script src="https:[^>]*gsap[^>]*><\/script>/, ''));
-    return {dir: path.join(dir, 'page'), page: 'index.html', query: {}};
+    return {dir, page: 'index.html', query: {export: '1'}};
   },
   /**
    * Window: a finger writes on a fogged pane. The page with the lyric-sync engine's single-line letters, and the user's
@@ -1613,10 +1638,12 @@ ${code}
     let film;
     try { film = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { throw new Error(`${entry.id}: "${file}" is not JSON`); }
     const get = (key) => params[key] ?? film[key] ?? entry.params?.[key]?.default;
-    const zoom = get('zoom');
     const background = get('background');
     if (!/^(paper|manga|none|#[0-9a-fA-F]{6})$/.test(background)) throw new Error(`${entry.id}: background is paper, manga, none or a #rrggbb colour (got ${background})`);
     const width = params.width ?? entry.size.width, height = params.height ?? entry.size.height;
+    // Clash was drawn for 432 stage pixels at 1080 x 1080. Keep the
+    // stroke widths and distances in proportion to its shorter side.
+    const zoom = get('zoom') * (name === 'clash' ? Math.min(width, height) / 1080 : 1);
     const {resolveFilm, hitsOf} = await import(pathToFileURL(path.join(engine, 'framemotion/cues.mjs')).href);
     let resolved;
     try { resolved = resolveFilm(film, {w: Math.round(width / zoom), h: Math.round(height / zoom)}); } catch (e) { throw new Error(`${entry.id}: ${file}: ${e.message}`); }
@@ -1844,6 +1871,15 @@ function readScene(entry, params) {
   if (fs.statSync(file).size > 4 * 1024 * 1024) throw new RangeError(`${entry.id}: ${file} is over 4 MB; a scene is a few dozen flat shapes.`);
   return {svg: fs.readFileSync(file, 'utf8'), style: entry.build.sceneStyle, ...(entry.build.sceneLook ? {look: entry.build.sceneLook} : {}), W: entry.size.width, H: entry.size.height};
 }
+
+export const BUILDERS = Object.fromEntries(Object.entries(builders).map(([key, build]) => [key, async (...args) => {
+  const dirs = [];
+  try { return await building.run(dirs, build, ...args); }
+  catch (error) {
+    for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true});
+    throw error;
+  }
+}]));
 
 export async function buildEntry(entry, enginesRoot, params = {}) {
   const builder = BUILDERS[entry.build?.tool];

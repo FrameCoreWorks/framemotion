@@ -4,7 +4,7 @@
 // The picture work runs in finish.html (WebGL 2) in the same offline browser the engines use.
 import fs from 'node:fs';
 import path from 'node:path';
-import {loadPlaywright, resolveInside, ENGINES_ROOT, BROWSER_ARGS} from './render-engine.mjs';
+import {drawingContext, resolveInside, ENGINES_ROOT} from './render-engine.mjs';
 import {okLab, okHex, clamp, lerp, mixColor} from './craft.mjs';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -53,7 +53,7 @@ export function layerProblems(layer) {
     out.push('box must be [x, y, width, height], shares of the frame');
   }
   if (layer.key !== undefined && !(layer.key === 'ground' || HEX.test(layer.key))) out.push('key must be "ground" or #rrggbb: the colour of the layer that turns clear');
-  for (const k of ['from', 'to', 'fade']) if (layer[k] !== undefined && !(layer[k] >= 0)) out.push(`${k} must be 0 or more seconds`);
+  for (const k of ['from', 'to', 'fade']) if (layer[k] !== undefined && !(Number.isFinite(layer[k]) && layer[k] >= 0)) out.push(`${k} must be 0 or more seconds`);
   if (layer.to !== undefined && !(layer.to > (layer.from ?? 0))) out.push('to must be later than from');
   return out;
 }
@@ -169,11 +169,10 @@ const ORIGIN = 'http://framemotion.local';
  * Open the finishing page. draw({a, b, seam, k, frame, carriers}) returns a PNG buffer: `a` and `b` are lists of layers
  * {file, blend, opacity, box, key, fit}, bottom first; b, seam and k (0..1) only inside a seam. Files are read from `work`.
  */
-export async function openFinisher({width, height, look = null, work, fps = 30, background = '#000000', root = ENGINES_ROOT}) {
-  const {chromium} = await loadPlaywright();
-  const browser = await chromium.launch({args: BROWSER_ARGS});
+export async function openFinisher({width, height, look = null, work, fps = 30, background = '#000000', root = ENGINES_ROOT, browsers}) {
+  const {context, close} = await drawingContext({viewport: {width: 640, height: 360}, serviceWorkers: 'block'}, browsers);
   try {
-    const page = await (await browser.newContext({viewport: {width: 640, height: 360}, serviceWorkers: 'block'})).newPage();
+    const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     const types = {'.mjs': 'text/javascript', '.html': 'text/html', '.png': 'image/png'};
@@ -200,7 +199,7 @@ export async function openFinisher({width, height, look = null, work, fps = 30, 
       /** What fills a picture and how dark and light it gets: {ground: '#rrggbb', low: Lab, high: Lab}. */
       measure: (files) => page.evaluate((list) => window.finish.measure(list), files.map(url)),
       sheet: async (rows) => Buffer.from((await page.evaluate((r) => window.finish.sheet(r), rows.map((r) => ({...r, files: r.files.map(url)})))).split(',')[1], 'base64'),
-      close: () => browser.close(),
+      close,
     };
-  } catch (e) { await browser.close(); throw e; }
+  } catch (e) { await close(); throw e; }
 }

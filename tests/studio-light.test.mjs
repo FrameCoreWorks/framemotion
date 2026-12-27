@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const ENGINES = path.join(path.dirname(fileURLToPath(import.meta.url)), '../plugins/framemotion/skills/framemotion/assets/engines');
 const kit = await import(path.join(ENGINES, 'kit/render-engine.mjs'));
+const {LIGHT} = await import(path.join(ENGINES, 'kit/light.mjs'));
 const skip = await kit.loadPlaywright().then(() => false, () => 'Playwright is not installed');
 const lit = kit.registry().engines.filter((e) => e.light !== undefined);
 
@@ -17,6 +18,72 @@ test('only engines that ask for it get the light setting', () => {
     assert.equal(e.params?.light !== undefined && e.params.light.about.startsWith('studio light'), e.light !== undefined, e.id);
     if (e.light !== undefined) { assert.equal(e.params.light.default, e.light); assert.ok(!e.transparent, `${e.id}: a clear ground cannot be lit`); }
   }
+});
+
+test('skipping zero-weight light terms matches evaluating all of them on the same driver', {skip}, async (t) => {
+  const {chromium} = await kit.loadPlaywright();
+  const browser = await chromium.launch({args: kit.BROWSER_ARGS});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  // Compare every pixel to the full calculation, including at the edge of a wipe.
+  let guards = 0;
+  const full = LIGHT.replace(/if \((?:bright|dark) [^{}]+?\) \{/g, () => { guards++; return 'if (true) {'; });
+  assert.equal(guards, 3);
+  await page.evaluate(full);
+  await page.evaluate(() => { window.reference = window.__fmLight; });
+  await page.evaluate(LIGHT);
+  const matches = await page.evaluate(() => {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = 127; c.height = 75;
+    window.__fmLightAmount = 1;
+    window.__fmMoment = {frame: 45, phase: 0.37};
+    return ['#080716', '#fff9ec', '#898989'].map((ground) => {
+      x.fillStyle = ground; x.fillRect(0, 0, c.width, c.height);
+      const ramp = x.createLinearGradient(0, 0, c.width, 0);
+      ramp.addColorStop(0, '#000'); ramp.addColorStop(1, '#fff');
+      x.fillStyle = ramp; x.fillRect(0, 10, c.width, 25);
+      x.fillStyle = '#ff6200'; x.fillRect(40, 20, 15, 40);
+      const picture = (draw) => draw(c, c.width, c.height).toDataURL();
+      return picture(window.__fmLight) === picture(window.reference);
+    });
+  });
+  assert.deepEqual(matches, [true, true, true]);
+});
+
+test('cover lights the visible window and keeps the full-frame filtering at its edges', {skip}, async (t) => {
+  const {chromium} = await kit.loadPlaywright();
+  const browser = await chromium.launch({args: kit.BROWSER_ARGS});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.evaluate(kit.COMPOSE + LIGHT);
+  const results = await page.evaluate(() => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const boxes = [], proto = WebGL2RenderingContext.prototype, draw = proto.drawArrays;
+    proto.drawArrays = function (...args) {
+      if (this.isEnabled(this.SCISSOR_TEST)) boxes.push([...this.getParameter(this.SCISSOR_BOX)]);
+      return draw.apply(this, args);
+    };
+    const matches = [];
+    for (const [w, h, width, height, x, y] of [[241, 95, 39, 85, 1, 0], [85, 243, 103, 34, 0, 0.23]]) {
+      c.width = w; c.height = h;
+      g.fillStyle = '#281433'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff4c0';
+      for (let i = 0; i < w + h; i += 9) { g.fillRect(i, 0, 3, h); g.fillRect(0, i, w, 4); }
+      const fit = {width, height, fit: 'cover', x, y};
+      window.__fmLightAmount = 1;
+      window.__fmFit = fit;
+      const crop = window.__fmCompose(c, w, h).toDataURL();
+      window.__fmFit = null;
+      const whole = window.__fmCompose(c, w, h);
+      window.__fmFit = fit;
+      window.__fmLightAmount = 0;
+      matches.push(crop === window.__fmCompose(whole, w, h).toDataURL());
+    }
+    return {boxes, matches};
+  });
+  assert.deepEqual(results.matches, [true, true]);
+  assert.equal(results.boxes.length, 2);
+  assert.ok(results.boxes[0][2] < 120 && results.boxes[1][3] < 120);
 });
 
 test('a lit frame repeats, whatever was drawn before it, and 0 turns the light off', {skip, timeout: 600000}, async () => {

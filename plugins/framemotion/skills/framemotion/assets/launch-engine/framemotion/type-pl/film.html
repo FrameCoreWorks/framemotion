@@ -99,8 +99,9 @@ const FILM = {
     {
       id: 'ready', world: 0, t0: bar(2) + beat(1), t1: bar(3), in: 'mask', mask: { line: 'MORNING' },
       lines: [
-        { id: 'READY', text: 'GOTOWE', font: 'display', fit: true, track: -20, baseline: 440, color: 'fg' },   // no enter: revealed by the wipe
-        { id: 'TODAY', text: 'DZIŚ.', font: 'display', fit: true, track: -20, baseline: 664, color: 'accent',
+        // Keep the accent on Ś clear of GOTOWE when both lines fill the measure.
+        { id: 'READY', text: 'GOTOWE', font: 'display', fit: true, track: -20, baseline: 448, color: 'fg' },   // no enter: revealed by the wipe
+        { id: 'TODAY', text: 'DZIŚ.', font: 'display', fit: true, track: -20, baseline: 752, color: 'accent',
           enter: { at: beat(9.5), from: 96, spring: 'LAND', blur: 12 }, mis: 'land' },
       ],
     },
@@ -128,7 +129,7 @@ const FILM = {
         { id: 'lockup', wrap: { dy: -960 }, lines: [{ id: 'ACME', baseline: 560 }, { id: 'URL', baseline: 864, clipBelow: 644 }], rules: [{ id: 'RULE', y: 632, h: 12 }] },
         { id: 'hook', lines: [{ id: 'NOTES', baseline: 480 }, { id: 'SORTED', baseline: 864 }] },
         { id: 'every', lines: [{ id: 'EVERY', baseline: 512 }, { id: 'MORNING', baseline: 856 }], crumbs: [{ id: 'DEMO', baseline: 960 }] },
-        { id: 'ready', lines: [{ id: 'READY', baseline: 488, pairs: { EA: 6 } }, { id: 'TODAY', baseline: 872 }] },
+        { id: 'ready', lines: [{ id: 'READY', baseline: 384, pairs: { EA: 6 } }, { id: 'TODAY', baseline: 920 }] },
       ],
     },
   },

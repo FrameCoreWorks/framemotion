@@ -14,6 +14,18 @@ try { await kit.loadPlaywright(); } catch { playwright = false; }
 const browserSkip = playwright ? false : 'engines: Playwright is not installed';
 const base = entries.find((e) => e.id === 'lemo-art-deco');
 
+test('only Lemo styles that actually read scene offer it as a setting', () => {
+  const styles = kit.registry().engines.filter((e) => e.build?.tool === 'lemo');
+  const accepts = (id, scene) => kit.validateParams(styles.find((e) => e.id === id), {scene});
+  assert.deepEqual(styles.filter((e) => e.params.scene).map((e) => e.id).sort(),
+    ['lemo-art-deco', 'lemo-hologram-hud', 'lemo-whiteboard']);
+  accepts('lemo-art-deco', 'frames.frameLobby');
+  accepts('lemo-hologram-hud', 'star');
+  accepts('lemo-whiteboard', 'test');
+  assert.throws(() => accepts('lemo-whiteboard', 'frames.frameLobby'), /test/);
+  assert.throws(() => accepts('lemo-swiss-motion', 'frames.frameLobby'), /no setting "scene"/);
+});
+
 test('an unknown or malformed style stops the build', async () => {
   for (const style of ['no-such-style', '../art-deco', 'Art-Deco', '']) {
     await assert.rejects(BUILDERS.lemo({...base, build: {tool: 'lemo', style}}, ENGINES), /unknown Lemo style/);
@@ -121,6 +133,17 @@ for (const [id, frames] of [['lemo-art-deco', [30, 525, 1200]], ['lemo-one-line'
     assert.deepEqual(first.blocked, []);
   });
 }
+
+test('the stained-glass demo fades from and to black without hiding a missing shot', {skip: browserSkip, timeout: 300000}, async () => {
+  const report = await kit.renderFrames('lemo-stained-glass', {
+    params: {width: 320, height: 180}, frames: [2, 12, 13, 1693, 1694], once: true,
+  });
+  assert.deepEqual(report.frames.filter((f) => f.flatExpected).map((f) => f.frame), [2, 12, 1694]);
+  assert.ok(report.frames[0].flat, 'starts on black');
+  assert.ok(!report.frames[2].flat && !report.frames[3].flat, 'the glass appears on both sides of the story');
+  assert.ok(!kit.renderFailure(report));
+});
+
 
 test('the paper-cut bridge starts even its first requested frame on an empty canvas', async () => {
   const {runInNewContext} = await import('node:vm');

@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shlex
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -20,6 +21,30 @@ SET = [{'id': 'x', 'name': 'The Bell', 'happens': 'A door opens by itself.', 'wh
 
 
 class IdeaRoomTest(unittest.TestCase):
+    def test_short_deals_reach_every_part_as_soon_as_possible(self):
+        with self.assertRaises(ValueError):
+            ideas.deal(['bell', 'bell ', 'tram'], 10, 0, ENGINES)
+        for size in range(3, 11):
+            parts = [f'<{i}>' for i in range(size)]
+            for seed in range(16):
+                cards = ideas.deal(parts, 10, seed, ENGINES)
+                used = set()
+                for i, card in enumerate(cards, 1):
+                    used.update(p for p in parts if p in card['happens'])
+                    self.assertEqual(len(used), min(2 * i, size), (size, seed, i))
+
+    def test_new_rounds_do_not_repeat_the_previous_card_choices(self):
+        groups = {e['id']: e['group'] for e in ENGINES}
+        for seed in range(32):
+            cards = ideas.deal(PARTS[:3], 40, seed, ENGINES)
+            pairs = [frozenset(p for p in PARTS if p in c['happens']) for c in cards]
+            for i in range(0, 39, 3):
+                self.assertEqual(len(set(pairs[i:i + 3])), 3)
+            for choices in (pairs, [groups[c['engine']] for c in cards],
+                            [c['operation'] for c in cards], [c['rule'] for c in cards]):
+                for left, right in zip(choices, choices[1:]):
+                    self.assertNotEqual(left, right, seed)
+
     def test_cards_repeat_with_the_seed_and_use_every_pair_first(self):
         a = ideas.deal(PARTS, 12, 5, ENGINES)
         self.assertEqual(a, ideas.deal(PARTS, 12, 5, ENGINES))
@@ -100,6 +125,21 @@ class IdeaRoomTest(unittest.TestCase):
                 for bad in ({'seen': [None]}, {'retell': None}, {'retell': dict.fromkeys(a, '...')}):
                     with self.assertRaises(ValueError):
                         ideas.tally(key, [{**answers[0], **bad}])
+
+    def test_the_first_deal_in_the_skill_uses_all_six_details_in_three_cards(self):
+        command = next(c for c in (SKILL / 'SKILL.md').read_text().split('`')
+                       if c.startswith('python3 assets/idea-room/ideas.py deal '))
+        args = shlex.split(command)[2:]
+        details = ['two bells', 'one shadow', 'an empty seat', 'the ticket', 'ice', 'time']
+        slots = [i + 1 for i, flag in enumerate(args) if flag == '--part']
+        self.assertEqual(len(slots), len(details))
+        for i, detail in zip(slots, details):
+            args[i] = '<' + detail + '>'
+        with contextlib.redirect_stdout(io.StringIO()) as text:
+            self.assertEqual(ideas.main([*args, '--seed', '87']), 0)
+        first = [s for s in text.getvalue().splitlines() if '. **' in s][:3]
+        for part in details:
+            self.assertIn('<' + part + '>', ' '.join(first).lower())
 
     def test_the_skill_leads_to_it(self):
         for file in ('SKILL.md', 'references/discovery.md', 'references/reel-workflow.md', 'references/song-and-artist.md'):

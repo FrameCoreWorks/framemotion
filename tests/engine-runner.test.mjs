@@ -65,6 +65,41 @@ window.__framemotion = {engine, canvas, ready: true};
 
 const drawRamp = `g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 8 + Math.round(t * 50), 64);`;
 
+test('a film reuses Chromium with isolated pages and retires incompatible idle browsers', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {first: drawRamp, second: drawRamp, cpu: drawRamp});
+  const file = path.join(root, 'engines.json');
+  const reg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  reg.engines[2].raster = 'cpu';
+  fs.writeFileSync(file, JSON.stringify(reg));
+  let last;
+  await assert.rejects(kit.withBrowsers(async (browsers) => {
+    const open = (id) => kit.openEngine(id, {root, browsers});
+    const [a, b] = await Promise.all([open('first'), open('second')]);
+    assert.equal(a.browser, b.browser);
+    assert.notEqual(a.page.context(), b.page.context());
+    await a.page.evaluate(() => localStorage.setItem('title', 'first'));
+    assert.equal(await b.page.evaluate(() => localStorage.getItem('title')), null);
+    await a.close();
+    await a.close();
+    assert.equal(await b.page.evaluate(() => window.__framemotion.engine.id), 'second');
+    const cpu = await open('cpu');
+    assert.notEqual(cpu.browser, b.browser);
+    assert.ok(b.browser.isConnected());
+    await cpu.close();
+    assert.ok(!cpu.browser.isConnected());
+    await b.close();
+    const again = await open('first');
+    assert.equal(again.browser, b.browser);
+    assert.equal(await again.page.evaluate(() => localStorage.getItem('title')), null);
+    await again.close();
+    const next = await open('cpu');
+    assert.ok(!b.browser.isConnected());
+    last = next.browser;
+    throw new Error('film interrupted');
+  }), /film interrupted/);
+  assert.ok(!last.isConnected(), 'interrupted films leave no process running');
+});
+
 test('nothing leaves the page: lookalike hosts, other ports and WebSockets all fail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const root = fixtureRoot(t, {'net-probe': drawRamp});
   const {page, close} = await kit.openEngine('net-probe', {root});
@@ -181,6 +216,11 @@ test('a request outside the engines folder fails the render unless the entry all
   assert.deepEqual(report.blocked, ['https://cdn.example.com/lib.js']);
 });
 
+test('a missing local picture requested on the last draw fails even in a single pass', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {'missing-last': `${drawRamp} if (t > 0.8) new Image().src = '/last-picture.png';`});
+  await assert.rejects(kit.renderFrames('missing-last', {root, frames: [0, 9], once: true}), /404 .*last-picture\.png/);
+});
+
 /** The first pixel of a PNG and its colour type (6 = RGBA), read without an image library. */
 function firstPixel(file) {
   const png = fs.readFileSync(file);
@@ -194,6 +234,19 @@ function firstPixel(file) {
   const raw = zlib.inflateSync(Buffer.concat(chunks));
   return {colourType, rgba: [...raw.subarray(1, 5)]};   // every PNG filter leaves the first pixel of row 0 as is
 }
+
+test('transparent Torph keeps the letters and leaves the corners clear in the saved PNG', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-letters-'));
+  t.after(() => fs.rmSync(out, {recursive: true, force: true}));
+  for (const style of [{style: 'letters'}, {finish: 'metal'}, {finish: 'gloss'}, {finish: 'flat'}]) {
+    const params = {...style, width: 181, height: 321, background: 'transparent', words: ['Źdźbło', 'Żółć']};
+    const report = await kit.renderFrames('torph-text', {params, frames: [34], out, once: true});
+    assert.ok(!report.frames[0].flat, 'the word is visible');
+    const {colourType, rgba} = firstPixel(path.join(out, 'torph-text-00034.png'));
+    assert.equal(colourType, 6);
+    assert.equal(rgba[3], 0);
+  }
+});
 
 test('the kaventro overlay film is captured with a transparent background', {skip: browserSkip, timeout: 180000}, async (t) => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-overlay-'));
@@ -257,6 +310,26 @@ test('a launch film draws Polish letters and its frames do not depend on the fra
   const back = await kit.renderFrames('launch-type-pl', {frames: [479, 348, 131, 0], once: true});
   const hash = (r) => Object.fromEntries(r.frames.map((f) => [f.frame, f.hash]));
   assert.deepEqual(hash(back), hash(forward));
+});
+
+test('the accent in DZIŚ clears GOTOWE in square, portrait and wide Polish launch films', {skip: browserSkip, timeout: 180000}, async () => {
+  for (const [width, height] of [[224, 224], [180, 225], [320, 180]]) {
+    const r = await kit.renderFrames('launch-type-pl', {frames: [348], params: {width, height, light: 0}, once: true});
+    assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL' || c.name.startsWith('cramped: READY / TODAY')), [], `${width}x${height}`);
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
+test('the cartoon stage stays balanced at 4:5', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-cartoon', {frames: [146], params: {width: 180, height: 225, light: 0}, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL' || c.name === 'composition'), []);
+  assert.ok(!r.frames[0].flat);
+});
+
+test('the launch-particles camera keeps a fitted name inside the live area', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-particles', {frames: [190], params: {width: 180, height: 320, light: 0, replace: {ACME: 'KROPLA'}}, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), []);
+  assert.ok(!r.frames[0].flat);
 });
 
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
@@ -424,6 +497,110 @@ test('faces without Polish letters give way to one that has them, never to a ser
   assert.match(polish, /outfit-latin-600.*outfit-latin-900/);
   assert.match(polish, /outfit-latin-ext-900/);
   assert.doesNotMatch(polish, /fredoka|lilita/);
+});
+
+test('a failed page build cleans up only its own files, including inline gesture input', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-builds-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const before = process.env.TMPDIR;
+  process.env.TMPDIR = dir;
+  try {
+    const entry = kit.registry().engines.find((e) => e.id === 'word-gestures');
+    const [good] = await Promise.all([
+      BUILDERS.gestures(entry, ENGINES_ROOT, {boards: [{act: 'press', word: 'Łódź'}]}),
+      assert.rejects(BUILDERS.gestures(entry, ENGINES_ROOT, {boards: [{act: 'missing'}]}), /does not exist/),
+    ]);
+    assert.ok(fs.existsSync(path.join(good.dir, good.page)));
+    assert.equal(fs.existsSync(path.join(good.dir, 'film.json')), false);
+    fs.rmSync(good.dir, {recursive: true, force: true});
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    if (before === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = before;
+  }
+});
+
+test('Animate leaves a seeked export frame alone between captures', {skip: browserSkip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('animate-starter', {params: {width: 180, height: 320, finish: 'flat'}});
+  try {
+    const stable = await page.evaluate(async () => {
+      const {engine, canvas} = window.__framemotion;
+      await engine.seekFrame(72);
+      const saved = canvas.toDataURL();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return canvas.toDataURL() === saved;
+    });
+    assert.equal(stable, true);
+  } finally { await close(); }
+});
+
+test('the gesture preview draws its poster, the renderer waits for the first seek', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 90, height: 160, boards: [{act: 'press', word: 'Łódź'}]};
+  const {page, close} = await kit.openEngine('word-gestures', {params});
+  try {
+    const {idle, first} = await page.evaluate(async () => {
+      await window.ready;
+      const {canvas, engine} = window.__framemotion;
+      const idle = canvas.toDataURL();
+      await engine.seekFrame(0);
+      return {idle, first: canvas.toDataURL()};
+    });
+    assert.notEqual(idle, first);
+    const url = new URL(page.url());
+    url.searchParams.delete('export');
+    await page.goto(url.href);
+    const poster = await page.evaluate(async () => {
+      await window.ready;
+      return document.getElementById('film').toDataURL();
+    });
+    assert.equal(first, poster);
+  } finally { await close(); }
+});
+
+test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const film = path.join(dir, 'film.json');
+  fs.writeFileSync(film, JSON.stringify({fps: 25, blur: 1, boards: [{act: 'press', word: 'Łódź'}]}));
+  const report = await kit.renderFrames('word-gestures', {params: {film, width: 180, height: 320}, frames: ({totalFrames}) => [0, totalFrames - 1]});
+  assert.equal(report.engine.fps, 25);
+  assert.deepEqual(report.frames.map((f) => [f.frame, f.deterministic]), [[0, true], [62, true]]);
+});
+
+test('a very long source can be sampled even when all its frames cannot fit in one list', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const root = fixtureRoot(t, {long: drawRamp});
+  const file = path.join(root, 'long', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('duration: 1,', 'duration: 500000000,'));
+  const reg = path.join(root, 'engines.json');
+  const data = JSON.parse(fs.readFileSync(reg, 'utf8'));
+  data.engines[0].duration = 'page';
+  fs.writeFileSync(reg, JSON.stringify(data));
+  await assert.rejects(kit.renderFrames('long', {root, frames: 'all'}), /5000000000 frames.*frame numbers/);
+  const sample = await kit.renderFrames('long', {root, frames: [0, 4999999999]});
+  assert.deepEqual(sample.frames.map((f) => f.frame), [0, 4999999999]);
+});
+
+test('element blur decodes each picture once and keeps the weight of clamped moments', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const stripes = "g.fillStyle = '#234'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.fillRect(0, 0, 4 + Math.round(t * 60), 64);";
+  const root = fixtureRoot(t, {direct: stripes, screen: 'window.seeks++; ' + stripes});
+  const file = path.join(root, 'screen', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('engine, canvas, ready', "engine, element: '#c', ready").replace('</script>', `
+    document.body.style.margin = 0;
+    window.seeks = 0;
+    let images = 0;
+    window.Image = class extends Image {
+      constructor() {
+        super();
+        if (++images > window.seeks) throw new Error('the shutter decoded a screenshot twice');
+      }
+    };
+  </script>`));
+  const render = async (id) => {
+    const report = await kit.renderFrames(id, {root, frames: [0, 4, 9], blur: 8, shutter: 1});
+    assert.ok(report.frames.every((f) => f.deterministic));
+    return report.frames.map(({hash, samples}) => [hash, samples]);
+  };
+  assert.deepEqual(await render('screen'), await render('direct'));
 });
 
 test('choose frames once from the actual page, without priming the scene at frame zero', {skip: browserSkip}, async (t) => {
