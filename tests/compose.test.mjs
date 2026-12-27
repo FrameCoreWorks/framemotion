@@ -365,6 +365,45 @@ test('the finisher allocates full-size targets only when a layer, marker or seam
   } finally { await close(); }
 });
 
+test('a sheet chooses the launch palette from the same source frames as the movie', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-swatches-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  // The cut opens on ink. The sheet's three visible samples fall on yellow.
+  const scene = {engine: 'launch-shapes', start: 2.35, duration: 2.8, params: {light: 0}};
+  const look = {ground: '#160e23', ink: '#eee9ef', accent: '#db3825', match: 1, grain: 0};
+  const film = plan([scene], {fps: 3, size: {width: 224, height: 224}, look});
+  const full = await compose(film, {work, out: path.join(work, 'film.mp4'), once: true});
+  const sheet = await compose(film, {work, sheet: path.join(work, 'sheet.png'), once: true});
+  assert.deepEqual(sheet.scenes[0].colors, full.scenes[0].colors);
+  assert.equal(sheet.scenes[0].engine_frames, 3);
+  for (const f of fs.readdirSync(path.join(sheet.work, 'film'))) {
+    assert.ok(fs.readFileSync(path.join(sheet.work, 'film', f)).equals(fs.readFileSync(path.join(full.work, 'film', f))), f);
+  }
+});
+
+test('a review sheet grades and keys the same colours as the finished film', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-colour-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  // The three visible frames on the sheet have a yellow field. The movie's
+  // first, middle and last frames have a blue one.
+  const clip = path.join(work, 'colour.mp4');
+  const source = "color=#19345A:s=160x90:r=25:d=1,drawbox=c=#F1D870:t=fill:enable='between(n,3,9)+between(n,14,22)',drawbox=c=red:t=fill:x=45:y=20:w=70:h=50";
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', source, '-c:v', 'libx264', clip], {encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stderr);
+  for (const keyed of [false, true]) {
+    const scene = keyed ? {clip, start: 0.4, duration: 1, layers: [{clip, key: 'ground'}]} : {clip, duration: 1};
+    const look = keyed ? undefined : {ground: '#160e23', ink: '#eee9ef', accent: '#db3825', match: 1};
+    const film = plan([scene], {fps: 25, size: {width: 160, height: 90}, look});
+    const full = await compose(film, {work, out: path.join(work, 'film.mp4')});
+    const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+    const frames = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+    assert.deepEqual(frames, ['00005.png', '00014.png', '00021.png']);
+    for (const f of frames) {
+      assert.ok(fs.readFileSync(path.join(sheet.work, 'film', f)).equals(fs.readFileSync(path.join(full.work, 'film', f))), f);
+    }
+  }
+});
+
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));

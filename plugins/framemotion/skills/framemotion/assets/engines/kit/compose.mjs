@@ -271,7 +271,7 @@ export function sourceChecks(drawn, name, checks, filmFrame) {
 }
 
 /** Frames of one scene or layer, drawn at the film's rate: a list of files by scene frame number. */
-async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browsers, reg, planDir, report, checks, first}) {
+async function drawSource(s, {name, pick, span, plan, dir, gpu, root, browsers, reg, planDir, report, checks, first}) {
   const {fps, rate} = filmClock(plan.fps);
   const {width, height} = plan.size, folder = path.join(dir, name);
   fs.mkdirSync(folder, {recursive: true});
@@ -282,6 +282,7 @@ async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browser
   }
   if (s.clip) {
     const file = path.resolve(planDir, s.clip), info = clipInfo(file);
+    const needed = pick(), count = needed?.length ?? span;
     const input = ['-ss', String(s.start ?? 0), '-i', file];
     // Sheets request a few sorted frames, sometimes hours apart. Select after
     // converting to the film clock, then number the PNGs consecutively.
@@ -314,15 +315,14 @@ async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browser
   let params = sceneParams(entry, s, {width, height}, fps);
   // a layer whose ground turns clear needs that ground flat, so the studio light stays off for it
   if (entry.light !== undefined && s.key && params.light === undefined) params.light = 0;
-  const tick = (i) => needed ? needed[i] : i;
   const sourceFrame = (engine, k) => sourceIndex(s.start ?? 0, k, fps, engine.fps, engine.totalFrames);
-  const frames = (engine) => {
+  const frames = (engine, ticks) => {
     checkStart(s, engine, name);
     // Requested times are increasing. A hold can occupy many film frames
     // but needs just one picture, including at the end of a short source.
     const list = [];
-    for (let i = 0; i < count; i++) {
-      const f = sourceFrame(engine, tick(i));
+    for (let i = 0; i < (ticks?.length ?? span); i++) {
+      const f = sourceFrame(engine, ticks ? ticks[i] : i);
       if (f !== list.at(-1)) list.push(f);
       if (f === engine.totalFrames - 1) break;
     }
@@ -333,7 +333,9 @@ async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browser
     if (entry.colors?.length && !s.params?.colors && s.params?.film === undefined) {   // which of its colours fills the picture is measured, not guessed
       const look = path.join(folder, 'probe');
       const three = (engine) => {
-        const all = frames(engine);
+        // Use the same three source pictures to choose the palette for a
+        // sheet and a film. A sheet only draws the selected frames below.
+        const all = frames(engine, null);
         return [...new Set([all[0], all[all.length >> 1], all.at(-1)])];
       };
       await renderFrames(s.engine, {frames: three, out: look, params: entry.light === undefined ? params : {...params, light: 0}, gpu, root, browsers, once: true});
@@ -348,7 +350,9 @@ async function drawSource(s, {name, needed, count, plan, dir, gpu, root, browser
     report.accented = Boolean(mine.values);
     if (mine.colors) report.colors = mine.colors;
   }
-  const drawn = await renderFrames(s.engine, {frames, out: folder, params, gpu, root, browsers, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
+  const needed = pick(), count = needed?.length ?? span;
+  const tick = (i) => needed ? needed[i] : i;
+  const drawn = await renderFrames(s.engine, {frames: (engine) => frames(engine, needed), out: folder, params, gpu, root, browsers, once: checks.once, blur: s.blur ?? plan.blur ?? 0, shutterFps: fps});
   const {engine} = drawn;
   const uneven = cadence(engine.fps, fps);
   const quality = sourceChecks(drawn, name, checks, (f) => {
@@ -442,16 +446,24 @@ async function composeMixed(plan, {out, dir, gpu, root, browsers, planDir, reg, 
         // Only a sheet has gaps. A full render needs every tick of each
         // layer in range, including the overlap on both sides of a seam.
         const needed = sheet ? needs[i].filter((k) => k >= from && k < to).map((k) => k - from) : null;
-        const count = needed ? needed.length : Math.min(to, row.frames) - from;
+        const span = Math.min(to, row.frames) - from;
+        const count = needed ? needed.length : span;
         if (n) row.layers.push(part);
         if (!count) { part.checked = false; continue; }
-        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, needed, count, plan, dir, gpu, root, browsers, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
+        // A sheet needs the film's own reference pictures for the grade
+        // and the colour key. A recoloured engine normally has zero match,
+        // so decide after its palette has been chosen.
+        const amount = () => l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);
+        const references = () => l.key === 'ground' || (!n && plan.look && plan.look.match !== 0 && amount() !== 0)
+          ? [0, Math.floor(span / 2), span - 1] : [];
+        const pick = () => needed && [...new Set([...needed, ...references()])].sort((a, b) => a - b);
+        const file = await drawSource(l, {name: `scene-${String(i + 1).padStart(2, '0')}${n ? `-layer-${n}` : ''}`, pick, span, plan, dir, gpu, root, browsers, reg, planDir, report: part, checks, first: line.scenes[i].first + from});
         // Three frames say how dark and light the source is; the grade then moves those ends to the film's.
-        const some = (needed ? [needed[0], needed[count >> 1], needed.at(-1)] : [0, Math.floor(count / 2), count - 1]).map(file);
+        const sample = references();
+        const some = (sample.length ? sample : [needed?.[0] ?? 0]).map(file);
         const measured = plan.look && (!n || l.key === 'ground') ? await finisher.measure([...new Set(some)]) : null;
-        const amount = l.match ?? (part.recoloured ? 0 : part.accented ? 0.2 : undefined);   // its own colours are the film's already
         const key = l.key === 'ground' ? measured?.ground ?? (await finisher.measure(some)).ground : l.key;
-        stack.push({l, from, to, file, key, grade: measured && !n ? {low: measured.low, high: measured.high, amount} : null});
+        stack.push({l, from, to, file, key, grade: measured && !n ? {low: measured.low, high: measured.high, amount: amount()} : null});
       }
       report.scenes[i] = row;
       drawn[i] = (k) => stack.filter((x) => k >= x.from && k < x.to).map(({l, from, to, file, key, grade}, n) => {
