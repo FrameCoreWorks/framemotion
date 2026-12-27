@@ -469,6 +469,27 @@ def render(film, out, width, jobs, blur, silent):
     print(f'{out}: {frames} frames at {fps} fps, {width} wide')
 
 
+def sample_times(end, every, at):
+    """Seconds to show on a sheet. Keep the order of explicitly requested shots."""
+    if at is not None:
+        try:
+            moments = [float(x) for x in at.split(',')]
+        except ValueError:
+            raise FilmError('--at needs times in seconds, for example --at 0,1.5') from None
+        if not all(0 <= t <= end for t in moments):
+            raise FilmError(f'--at needs times between 0 and {end:g} seconds')
+        return moments
+    if not math.isfinite(every) or every <= 0:
+        raise FilmError('--every needs a positive interval in seconds')
+    if end < every:
+        return [end / 2]
+    count = end / every
+    # FFmpeg cannot tile even 200 x 2 thumbnails beyond the signed image size limit.
+    if count * 200 * 2 >= 2**31:
+        raise FilmError('--every puts too many pictures on a sheet, use a longer interval')
+    return [every * (i + 0.5) for i in range(int(count))]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('do', choices=['acts', 'plan', 'render', 'frames', 'sound', 'build'])
@@ -514,9 +535,9 @@ def main():
     elif a.do == 'render':
         render(film, a.out, a.size or film['size'][0], max(1, a.jobs), a.blur or film['blur'], a.silent)
     else:
+        moments = sample_times(rows[-1]['end'], a.every, a.at)
         folder = pathlib.Path(a.out)
         folder.mkdir(parents=True, exist_ok=True)
-        moments = [float(x) for x in a.at.split(',')] if a.at else [a.every * (i + 0.5) for i in range(int(rows[-1]['end'] / a.every))]
         with tempfile.TemporaryDirectory() as tmp:
             page = build(film, pathlib.Path(tmp) / 'page', a.size or 540)
             text = page.read_text().replace('</body>', f'<script>const moments = {json.dumps(moments)}; {{ const f = window.renderFrame; window.renderFrame = t => f(moments[Math.round(t * {film["fps"]})]); }}</script></body>')

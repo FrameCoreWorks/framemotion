@@ -118,6 +118,17 @@ class GestureKit(unittest.TestCase):
             step = 21 if jobs == 3 else 1
             self.assertEqual(parts, [(i / 25, step / 25) for i in range(0, 63, step)])
 
+    def test_a_sheet_always_has_a_frame_inside_the_film(self):
+        self.assertEqual(gestures.sample_times(2.5, 12, None), [1.25])
+        self.assertEqual(gestures.sample_times(2.5, 1, None), [0.5, 1.5])
+        self.assertEqual(gestures.sample_times(2.5, 1, '2.5,0,1'), [2.5, 0, 1])
+        for every in (0, -1, 1e-50, float('nan'), float('inf')):
+            with self.assertRaisesRegex(gestures.FilmError, '--every'):
+                gestures.sample_times(2.5, every, None)
+        for at in ('0,wrong', '0,nan', '', '-1', '2.6'):
+            with self.assertRaisesRegex(gestures.FilmError, '--at'):
+                gestures.sample_times(2.5, 1, at)
+
     def test_a_word_cannot_leave_the_script(self):
         film = self.load(boards=[{'act': 'say', 'word': '</script><b>'}, {'act': 'sign', 'word': 'Name'}])
         self.assertNotIn('</script><b>', gestures.build(film, self.folder / 'page').read_text())
