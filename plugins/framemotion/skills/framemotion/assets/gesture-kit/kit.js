@@ -935,10 +935,17 @@
     gl.useProgram(out); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(gl.getUniformLocation(out, 'sum'), 5); gl.uniform1f(gl.getUniformLocation(out, 'plain'), PLAIN ? 1 : 0); gl.uniform3f(gl.getUniformLocation(out, 'size'), W, H, Math.round(t * FPS)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
   }
 
-  let loaded = false; const FROM = Number(query.get('from') || 0);   // a part of the film rendered on its own starts here
+  let loaded = false;
+  const FIRST = Number(query.get('first') || 0);
+  const FROM = FIRST ? FIRST / FPS : Number(query.get('from') || 0);
   // Preview needs a poster. Both exporters seek their first frame explicitly.
   window.ready = document.fonts.load('700 100px "Display"', 'Aąłż').then(loadPhotos).then(buildSign).then(() => prepare(FROM)).then(() => { loaded = true; if (!query.has('export')) frame(FROM); });
-  window.renderFrame = async t => { await window.ready; return show(t + FROM); };   // capture-html.mjs and the engine renderer
+  window.renderFrame = async t => {
+    await window.ready;
+    // Join export parts on the integer clock before dividing. A sheet can
+    // ask for arbitrary seconds, so leave those seeks at their exact time.
+    return show(FIRST ? (FIRST + Math.round(t * FPS)) / FPS : t + FROM);
+  };
   window.GESTURE = { boards, duration: DUR, draw: t => { if (loaded) frame(t); } };
   window.FILM_INFO = { W: innerWidth, H: innerHeight, FPS, frames: Math.round(DUR * FPS) };
 })();

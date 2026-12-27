@@ -563,6 +563,22 @@ test('the gesture preview draws its poster, the renderer waits for the first see
   } finally { await close(); }
 });
 
+test('one gesture frame has the same pixels inside a later export part', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 90, height: 160, fps: 60, boards: [{act: 'press', word: 'TURN'}]};
+  const {page, close} = await kit.openEngine('word-gestures', {params});
+  try {
+    const picture = (t) => page.evaluate(async (t) => {
+      await window.renderFrame(t);
+      return document.getElementById('film').toDataURL();
+    }, t);
+    const url = new URL(page.url());
+    const whole = await picture(74 / 60);
+    url.searchParams.set('first', '70');
+    await page.goto(url.href);
+    assert.ok(await picture(4 / 60) === whole);
+  } finally { await close(); }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
