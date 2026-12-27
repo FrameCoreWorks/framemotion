@@ -332,6 +332,12 @@ test('the launch-particles camera keeps a fitted name inside the live area', {sk
   assert.ok(!r.frames[0].flat);
 });
 
+test('the 4:5 lower third keeps the name, role and sample tag clear of the feed controls', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-overlays', {frames: [120], params: {width: 240, height: 300}, once: true});
+  assert.deepEqual(r.critique, []);
+  assert.ok(!r.frames[0].flat);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.

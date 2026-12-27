@@ -2956,6 +2956,12 @@
       "build": {
         "tool": "launch",
         "style": "motion-overlays",
+        "edits": [
+          [
+            "  formats: {",
+            "  formats: {\n    '4:5': { overlay: { x: 192, y: 734, lines: [{ id: 'name', pad: [32, 16] }] }, tag: { x: 1824, y: 192, pin: 'tr' } },"
+          ]
+        ],
         "finish": {
           "name": "lacquer",
           "module": "lacquer-bar.mjs"
