@@ -2622,6 +2622,10 @@
           [
             "colors: { OAT: 'crema', DAIRY: 'foam', NONE: 'roast' }",
             "colors: { 'OAT': 'crema', 'DAIRY': 'foam', 'NONE': 'roast' }"
+          ],
+          [
+            "  const anchor = o.anchor || 'L';",
+            "  if (!width && o.anchor === 'L' && o.x === MARGIN && inkR0 - inkL0 > MEASURE) return layoutText({...o, fit: MEASURE - 8 * U});\n  const anchor = o.anchor || 'L';"
           ]
         ],
         "own_word": {

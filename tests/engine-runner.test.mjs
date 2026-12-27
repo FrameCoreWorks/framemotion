@@ -338,6 +338,14 @@ test('the 4:5 lower third keeps the name, role and sample tag clear of the feed 
   assert.ok(!r.frames[0].flat);
 });
 
+test('long portrait chart headings leave the right margin clear', {skip: browserSkip, timeout: 120000}, async () => {
+  const replace = {'CUPS PER DAY': 'FILIŻANKI DZIENNIE', 'OAT MILK LEADS.': 'OWSIANE PROWADZI.'};
+  const params = {width: 180, height: 320, light: 0, replace};
+  const r = await kit.renderFrames('launch-charts', {frames: [320, 514], params, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), []);
+  assert.ok(r.frames.every(f => !f.flat));
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
