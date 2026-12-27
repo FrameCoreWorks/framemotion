@@ -62,10 +62,13 @@ function checkMap(root, params) {
     throw new RangeError('reels-map-route: a custom template must supply its own labels and lighting. Remove locale, words and mood or use the stock template.');
 }
 
+export function hasLemoFilm(root, style) {
+  return typeof style === 'string' && fs.existsSync(path.resolve(root, '../lemo-engine/styles', style, 'demo/film.js'));
+}
+
 export async function buildForRender(entry, root, params = {}) {
   const {tool, style, film, clip} = entry.build;
-  if (tool === 'lemo' && (params.film || film) &&
-      !fs.existsSync(path.resolve(root, '../lemo-engine/styles', style, 'demo/film.js'))) {
+  if (tool === 'lemo' && (params.film || film) && !hasLemoFilm(root, style)) {
     throw new RangeError(`${entry.id}: this style has no film.js entry. Use its text settings or choose a style with a demo/film.js.`);
   }
   if (tool === 'reels' && style === 'map-route') checkMap(root, params);

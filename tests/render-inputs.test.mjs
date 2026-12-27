@@ -97,6 +97,13 @@ test('an art caption and real media can have exactly the same spelling', async (
   }
 });
 
+test('the settings offer a replacement only where the demo imports a film', () => {
+  for (const entry of entries.filter((e) => e.build?.tool === 'lemo')) {
+    const folder = path.resolve(root, '../lemo-engine/styles', entry.build.style, 'demo');
+    assert.equal('film' in entry.params, fs.readFileSync(path.join(folder, 'main.js'), 'utf8').includes('./film.js'), entry.id);
+  }
+});
+
 test('a style without a film module refuses a replacement before the browser starts', async () => {
   const unsupported = entries.filter((e) => e.build?.tool === 'lemo' &&
     !fs.existsSync(path.resolve(root, '../lemo-engine/styles', e.build.style, 'demo/film.js')));

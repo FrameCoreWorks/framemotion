@@ -71,6 +71,8 @@ def settings(e):
         rooms = [b[k] for r in REGISTRY['engines'] if (b := r.get('build', {})).get('tool') == 'pixel'
                  for k in ('bg', 'bg2') if b.get(k)]
         out['background'] = {**out['background'], 'enum': list(dict.fromkeys([*out['background']['enum'], *rooms]))}
+    if row == 'lemo' and not (HERE / '../lemo-engine/styles' / build['style'] / 'demo/film.js').is_file():
+        out.pop('film', None)
     if 'duration' in own:
         out.pop('length', None)
     return {**out, **own}

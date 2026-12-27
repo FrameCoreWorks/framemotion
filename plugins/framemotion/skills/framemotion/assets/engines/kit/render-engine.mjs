@@ -21,7 +21,7 @@ import path from 'node:path';
 import {LIGHT} from './light.mjs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {buildForRender} from './render-inputs.mjs';
+import {buildForRender, hasLemoFilm} from './render-inputs.mjs';
 import {subframeTimes} from './engine-kit.mjs';
 import {trackFaults} from './follow.mjs';
 
@@ -92,6 +92,7 @@ export function registry(root = ENGINES_ROOT) {
         const rooms = reg.engines.filter((r) => r.build?.tool === 'pixel').flatMap((r) => [r.build.bg, r.build.bg2]).filter(Boolean);
         shared.background = {...shared.background, enum: [...new Set([...shared.background.enum, ...rooms])]};
       }
+      if (e.build?.tool === 'lemo' && !hasLemoFilm(root, e.build.style)) delete shared.film;
       if (e.params?.duration) delete shared.length;   // its own duration setting already says how long it is
       for (const [name, spec] of Object.entries(shared)) shared[name] = {...spec, shared: true};
       e.params = {...shared, ...e.params};
