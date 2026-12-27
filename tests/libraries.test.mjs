@@ -167,6 +167,34 @@ test('a drawing may start on blank paper: frame 0 is flat by design, and the reg
   assert.ok(report.frames[0].flat && report.frames[0].flatExpected);
 });
 
+test('Torph reads the canvas directly only when it paints the whole stage', {skip, timeout: 120000}, async () => {
+  for (const params of [{finish: 'metal'}, {finish: 'gloss'}, {finish: 'flat'}, {background: 'transparent'}, {style: 'letters'}]) {
+    const {page, close} = await kit.openEngine('torph-text', {params: {...params, width: 181, height: 321, words: ['Źdźbło', 'Żółć']}});
+    try {
+      const direct = await page.evaluate(async () => {
+        await window.__framemotion.engine.seekFrame(34);
+        return Boolean(window.__framemotion.canvas);
+      });
+      assert.equal(direct, ['metal', 'gloss'].includes(params.finish));
+      if (!direct) continue;
+      const shot = await page.locator('#stage').screenshot();
+      const same = await page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = 'data:image/png;base64,' + data;
+        await img.decode();
+        const {canvas} = window.__framemotion;
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.canvas.width = img.width; ctx.canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        const pixels = (g) => g.getImageData(0, 0, img.width, img.height).data;
+        const expected = pixels(ctx);
+        return pixels(canvas.getContext('2d')).every((v, i) => v === expected[i]);
+      }, shot.toString('base64'));
+      assert.ok(same, params.finish);
+    } finally { await close(); }
+  }
+});
+
 test('css-doodle and torph keep their own CSS animations where seek put them', {skip, timeout: 120000}, () => {
   const entries = kit.registry().engines.filter((e) => ['css-doodle', 'torph-text'].includes(e.id));
   assert.ok(entries.every((e) => e.css_animations === 'seeked'));

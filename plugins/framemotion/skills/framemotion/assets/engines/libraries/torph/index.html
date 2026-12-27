@@ -61,7 +61,7 @@ function letters(t) {
   const since = (t - change(i)) * 1000;
   for (const a of element.getAnimations({subtree: true})) { a.pause(); a.currentTime = Math.max(0, since); }
 }
-let seek = letters;
+let seek = letters, picture;
 if (style === 'liquid') {
   const canvas = Object.assign(document.createElement('canvas'), {width, height});
   canvas.style.display = 'block';
@@ -69,11 +69,14 @@ if (style === 'liquid') {
   const draw = createLiquid({width, height, words, font: face, weight, size, color, hold, morph}), ctx = canvas.getContext('2d', {willReadFrequently: true});
   const paint = finish === 'flat' ? null : createFinish({width, height, size, color, background, finish});
   seek = (t) => { draw(ctx, t); paint?.(ctx, t); };
+  // Metal and gloss already paint every background pixel into the canvas.
+  // Flat, transparent and DOM lettering need the surrounding stage.
+  if (paint && background !== 'transparent') picture = canvas;
 }
 const duration = params.duration ?? words.length * hold;
 const engine = defineEngine({id: 'torph-text', width, height, fps: params.fps ?? 30, duration, seek});
 engine.seek(0);
-window.__framemotion = {engine, element: '#stage', ready: true};
+window.__framemotion = {engine, canvas: picture, element: '#stage', ready: true};
 </script>
 </body>
 </html>
