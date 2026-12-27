@@ -340,6 +340,31 @@ test('a mixed sheet and full film agree on layer offsets, repeated ticks and bot
   }
 });
 
+test('the finisher allocates full-size targets only when a layer, marker or seam needs them', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const counts = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      const gl = WebGL2RenderingContext.prototype, allocate = gl.texStorage2D;
+      let full = 0;
+      gl.texStorage2D = function (...args) {
+        if (args[3] === 160 && args[4] === 90) full++;
+        return allocate.apply(this, args);
+      };
+      finish.setup({width: 160, height: 90, fps: 25, background: '#111111'});
+      const a = [{file: window.__framemotion.canvas.toDataURL()}];
+      const render = async (extra) => {
+        await finish.draw({a, frame: 1, time: 0.04, ...extra});
+        return full;
+      };
+      const marker = {carriers: [{shape: 'dot', keys: [[0, 0, 0, 0.2], [1, 1, 1, 0.2]]}]};
+      const seam = {b: a, seam: {type: 'iris'}, k: 0.5};
+      return [await render({}), await render(marker), await render({a: [...a, ...a]}), await render(seam), await render(seam)];
+    });
+    assert.deepEqual(counts, [1, 2, 2, 3, 3]);
+  } finally { await close(); }
+});
+
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clip-'));
   t.after(() => fs.rmSync(work, {recursive: true, force: true}));

@@ -178,7 +178,7 @@ function setup(options) {
   passes = createPasses(gl);
   P = Object.fromEntries(Object.entries({LAYER, GRADE, SEAM, CARRY, BRIGHT, SOFT, LENS}).map(([k, v]) => [k, passes.program(v)]));
   const full = () => passes.target(O.width, O.height), w = Math.ceil(O.width / 6), h = Math.ceil(O.height / 6);
-  T = {a: full(), b: full(), s: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
+  T = {a: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
   if (O.look) {
     const [g, i] = [okLab(O.look.ground), okLab(O.look.ink)];
     O.dark = g[0] < i[0] ? g : i; O.light = g[0] < i[0] ? i : g; O.accent = okLab(O.look.accent); O.onDark = g[0] < 0.5 ? 1 : 0;
@@ -190,7 +190,7 @@ const size = (t) => [t.width, t.height];
 async function stack(layers, from, next) {
   for (const [n, l] of layers.entries()) {
     const pic = await texture(l.file);
-    passes.draw(P.LAYER, next, {size: size(next), under: from, pic, picSize: [pic.width, pic.height], box: l.box ?? [0, 0, 1, 1], opacity: l.opacity ?? 1,
+    passes.draw(P.LAYER, next, {size: size(next), under: from ?? pic, pic, picSize: [pic.width, pic.height], box: l.box ?? [0, 0, 1, 1], opacity: l.opacity ?? 1,
       blend: {int: Math.max(0, ['over', 'screen', 'multiply', 'add'].indexOf(l.blend ?? 'over'))}, contain: {int: l.fit === 'contain' ? 1 : 0}, keyed: {int: l.key ? 1 : 0}, key: hex(l.key ?? '#000000'), pad: hex(O.background), base: {int: n ? 0 : 1}});
     [from, next] = [next, from];
     if (l.grade && O.look?.match > 0) {
@@ -218,8 +218,13 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   const key = b || visible.length ? null : JSON.stringify(a);
   const held = key && T.held?.key === key ? T.held.pic : null;
   T.held = null;
+  // One ungraded picture goes straight to the lens. Its base pass uses
+  // the ground colour and never samples the texture underneath.
+  if (a.length !== 1 || a[0].grade || b || visible.length) T.s ??= passes.target(O.width, O.height);
   let [pic, spare] = held ? [held] : await stack(a, T.s, T.a);
   if (b) {
+    // Only a seam needs three full-sized pictures at once.
+    T.b ??= passes.target(O.width, O.height);
     const [other, into] = await stack(b, spare, T.b), look = O.look ?? {accent: '#ffffff', ink: '#000000'};
     passes.draw(P.SEAM, into, {size: size(into), seed: 0, A: pic, B: other, kind: {int: KINDS[seam.type]}, k, blurSpan: span, dir: TOWARD[seam.direction ?? 'left'], at: seam.at ?? [0.5, 0.5],
       from: seam.from ?? [0.5, 0.5, 1], to: seam.to ?? [0.5, 0.5, 1], accent: hex(look.accent), inkc: hex(look.ink), paperc: [0.97, 0.96, 0.93]});
@@ -229,7 +234,7 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
     const at = (c.track ??= track(c.keys.map(([t, ...v]) => [t, [v[0], v[1], v[2], v[3] ?? v[2], v[4] ?? 0, v[5] ?? 1]])));
     const pos = [], more = [];
     for (let i = 0; i < 8; i++) { const v = at(time + ((i + 0.5) / 8 - 0.5) * 0.5 / O.fps); pos.push(v[0], v[1], v[2], v[3]); more.push(v[4], v[5], 0, 0); }
-    const mark = c.file ? await texture(c.file) : pic, into = pic === T.a ? T.b : T.a;
+    const mark = c.file ? await texture(c.file) : pic, into = pic === T.a ? T.s : T.a;
     const color = {accent: O.look?.accent, ink: O.look?.ink, ground: O.look?.ground}[c.color ?? 'accent'] ?? (String(c.color).startsWith('#') ? c.color : '#ffffff');
     passes.draw(P.CARRY, into, {size: size(into), pic, mark, markSize: [mark.width, mark.height], shape: {int: ['dot', 'ring', 'bar', 'image'].indexOf(c.shape)}, pos: {array: pos, size: 4}, more: {array: more, size: 4}, color: hex(color)});
     pic = into;
