@@ -27,6 +27,14 @@ def quiet(fn, *args):
 
 
 class Allowlist(unittest.TestCase):
+    def setUp(self):
+        # An empty root: a runtime already installed on this computer must not decide these results.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patched = mock.patch.dict(os.environ, {'EARSHOT_NATIVE_ROOT': folder.name})
+        patched.start()
+        self.addCleanup(patched.stop)
+
     def test_llm_and_mcp_are_refused_also_after_threads(self):
         for argv in (['llm', 'x.wav'], ['mcp'], ['--threads', '2', 'mcp'], ['--threads=2', 'llm']):
             with self.assertRaises(runtime.Refused):
