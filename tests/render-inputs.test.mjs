@@ -50,6 +50,35 @@ test('pasted accents stay on their letters when sizing type and drawing sparks',
   } finally { fs.rmSync(sparks.dir, {recursive: true, force: true}); }
 });
 
+test('a launch label can match another line without renaming its own line or format overrides', async () => {
+  for (const [id, word] of [['launch-type', 'READY'], ['launch-type-pl', 'URL'], ['launch-shapes', 'DONE']]) {
+    const html = await page(id, {width: 320, height: 180, replace: {ACME: word}});
+    const title = html.split('\n').find((s) => s.includes("id: 'ACME'") && s.includes('text:'));
+    assert.ok(title?.includes(`text: '${word}'`), id);
+    assert.ok(html.split('\n').some((s) => s.includes("id: 'ACME'") && !s.includes('text:')), id);
+  }
+  assert.ok(!engine('launch-charts').words.includes('PERDAY'));
+  await assert.rejects(page('launch-charts', {replace: {PERDAY: 'per day'}}), /no sample text/);
+});
+
+test('renaming chart slices keeps their palette attached', async () => {
+  const html = await page('launch-charts', {replace: {OAT: 'OWIES', DAIRY: 'MILK', NONE: 'BRAK'}});
+  assert.ok(html.includes("categories: ['OWIES', 'MILK', 'BRAK']"));
+  assert.ok(html.includes("colors: { 'OWIES': 'crema', 'MILK': 'foam', 'BRAK': 'roast' }"));
+});
+
+test('the wide chart can use a new heading without the sample’s second line', async () => {
+  const wide = {width: 320, height: 180};
+  const one = await page('launch-charts', {...wide, replace: {'CUPS PER DAY': 'DZIENNIE'}});
+  assert.ok(one.includes("text: 'DZIENNIE'"));
+  assert.ok(!one.includes("id: 'PERDAY2'"));
+  assert.ok(one.includes("id: 'LEADS2'"));
+  const two = await page('launch-charts', {...wide, replace: {'CUPS PER DAY': 'CUPS PER DAY', 'OAT MILK LEADS.': 'OWSIANE PROWADZI.'}});
+  assert.ok(two.includes("id: 'PERDAY2'"));
+  assert.ok(!two.includes("id: 'LEADS2'"));
+  assert.ok(two.includes("text: 'OWSIANE PROWADZI.'"));
+});
+
 test('an art caption and real media can have exactly the same spelling', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-caption-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
@@ -65,6 +94,13 @@ test('an art caption and real media can have exactly the same spelling', async (
     const q = staged(await page(id, {spec: file}));
     assert.deepEqual([q.text, q.image], ['draft.png', '_spec/0.png']);
     await assert.rejects(page(id, {values: {cues: [{image: 'missing.png'}]}}), /cues.0.image/);
+  }
+});
+
+test('the settings offer a replacement only where the demo imports a film', () => {
+  for (const entry of entries.filter((e) => e.build?.tool === 'lemo')) {
+    const folder = path.resolve(root, '../lemo-engine/styles', entry.build.style, 'demo');
+    assert.equal('film' in entry.params, fs.readFileSync(path.join(folder, 'main.js'), 'utf8').includes('./film.js'), entry.id);
   }
 });
 

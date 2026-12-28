@@ -228,6 +228,17 @@ class WorkprintTest(unittest.TestCase):
         self.assertGreater(info['width'], info['height'] / 3 * 1.0)
         self.assertGreaterEqual(info['height'], 3 * 120)
 
+    def test_sparse_board_beside_a_movie_at_default_and_odd_heights(self):
+        for options, size in [((), (1080, 500)), (('--columns', 4, '--height', 161), (364, 342))]:
+            with self.subTest(options=options):
+                sheet = self.root / f'sparse-{size[0]}.png'
+                result = gate('siblings', self.stills, self.workprint, '--out', sheet, *options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                info = json.loads(subprocess.check_output(
+                    ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(sheet)]))['streams'][0]
+                self.assertEqual((info['width'], info['height']), size)
+                self.assertTrue(info['pix_fmt'].startswith('gray'))
+
     def test_siblings_puts_films_and_boards_in_grey_rows(self):
         sheet = self.root / 'siblings.png'
         older = film(self.root / 'older.mp4')
@@ -238,6 +249,27 @@ class WorkprintTest(unittest.TestCase):
                                          capture_output=True, text=True, check=True).stdout)['streams'][0]
         self.assertEqual((info['width'], info['height']), (5 * 90, 3 * 170))
         self.assertTrue(info['pix_fmt'].startswith('gray'), info['pix_fmt'])
+
+    def test_siblings_keeps_numbered_boards_in_order_through_the_last_picture(self):
+        # Same five poses named by workprint time, frame number or padded index.
+        boards = [self.root / tag for tag in ('times', 'frames', 'padded', 'single')]
+        for board in boards:
+            board.mkdir()
+        for i, (time, frame) in enumerate(zip(('0', '1.05', '1.2', '2', '10'), (0, 8, 21, 110, 120))):
+            file = boards[0] / (time + '-pose.png')
+            colour = f'{24 + 48 * i:02x}' * 3
+            ff('-f', 'lavfi', '-i', f'color=c=0x{colour}:s=90x160', '-frames:v', '1', str(file))
+            shutil.copyfile(file, boards[1] / f'frame-{frame}.png')
+            shutil.copyfile(file, boards[2] / f'{i:03}.png')
+        shutil.copyfile(file, boards[3] / 'cover.png')
+        sheet = self.root / 'poses.png'
+        result = gate('siblings', *boards, '--out', sheet, '--columns', 3, '--height', 160)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        grey = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', sheet, '-pix_fmt', 'gray', '-f', 'rawvideo', '-'])
+        for row in range(4):
+            for col, level in enumerate((24, 120, 216) if row < 3 else (216,)):
+                with self.subTest(board=boards[row].name, column=col):
+                    self.assertAlmostEqual(grey[(row * 170 + 80) * 270 + col * 90 + 45], level, delta=4)
 
     def test_siblings_refuses_an_empty_folder_and_its_own_input(self):
         empty = self.root / 'empty'

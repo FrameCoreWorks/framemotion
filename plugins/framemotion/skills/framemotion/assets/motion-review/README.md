@@ -58,14 +58,19 @@ node text-audit.mjs video.motion.json --out audit-r1        # a Studio contract:
 
 ## Acceptance in four verdicts
 
-[`acceptance.py`](acceptance.py) turns the evidence into four separate verdicts, as [commercial motion](../../references/commercial-motion.md#3-accept-in-four-separate-verdicts) defines them: A technical (ffprobe against the contract), B fidelity (copy found verbatim in audited frames, no unverified `strategy.claims` in the copy, asset authorities, a person's source comparison), C composition (text audit or frame review in holds, plus `--composition-review` from a person who judged the key frames; a contract-only or incomplete critique leaves it not_verified) and D temporal (pacing samples plus a recorded normal-speed viewing; with sound in the contract or the file, also `--listening heard` and `--sound-review`, because an audio stream is not a listening).
+[`acceptance.py`](acceptance.py) reports [four verdicts](../../references/commercial-motion.md#3-accept-in-four-separate-verdicts). Start with the evidence you have. An assistant's frame checks and audio measurements leave the human judgements open.
 
 ```sh
 python acceptance.py video.motion.json --video video.mp4 --critique critique-r2/critique.json --review review-r2/review.json \
-  --text-audit audit-r2/text-audit.json --composition-review pass --playback watched --source-review pass --temporal-review pass --note "owner, phone, 2026-10-09"
+  --text-audit audit-r2/text-audit.json --playback not_watched --listening not_heard
 ```
 
-Overall `accepted` needs all four to pass; `deliverable_with_limits` lists what was not verified; `blocked` names the failure (exit codes 0, 3, 1). It never infers a viewing or a comparison that was not recorded.
+A checks the file against the contract. B checks exact copy in the audit, claims and asset authority. C needs inspected frames and a text or frame audit. D needs pacing samples or motion activity. When a person reports back, record only their actual judgements (`pass` or `fail`).
+
+- B uses `--source-review` for comparing the frames with the source. C uses `--composition-review` for the key frames at full and phone size.
+- For D, change to `--playback watched` with `--temporal-review` after a normal-speed viewing. Give the viewing conditions in `--note`. With sound in the contract or file, change to `--listening heard` with `--sound-review` after the listener judges sync, balance and levels.
+
+`accepted` needs all four to pass. `deliverable_with_limits` lists what was not verified. `blocked` names the failure. Exit codes are 0, 3 and 1 respectively.
 
 ### Delivery folder
 
@@ -73,7 +78,7 @@ Deliver a film through `--pack`, so the client gets exactly the file that was ju
 
 ```sh
 python acceptance.py video.motion.json --video video.mp4 --critique critique-r2/critique.json --text-audit audit-r2/text-audit.json \
-  --composition-review pass --playback watched --source-review pass --temporal-review pass --note "owner, phone, 2026-10-24" \
+  --playback not_watched --listening not_heard \
   --pack delivery-r2 --include video.render.py
 ```
 
@@ -108,23 +113,25 @@ Replace 72 with the frame where the action has to read, counting from zero. Open
 
 With `--video` the frames come from the delivered video itself instead of the bundled renderer: use it whenever the video was drawn by a renderer written for the project, so the critique judges what the viewer will see. The video must have the contract's size, frame rate and length (checked with ffprobe; a mismatch is reported, never scaled away), and only the review frames are decoded, so a long or large video does not fill memory.
 
+The reading formula counts UTF-16 units like `check-score.mjs`. Here the critique also looks for copy in scene parameters and estimates unmarked holds. A scheduled line can still be missing from the picture. Check the text audit and the frame.
+
 | Area | Rule (severity) |
 | --- | --- |
 | readability | compare the longest continuous hold (estimate 60% of the scene if none is marked) with the [reading time](../../references/motion-craft.md#readable-holds) in `check-score.mjs`. Allow the longer of 13 characters per second plus 0.5 s and a third of a second per word plus 0.5 s, at least 1 s. Below 85% is an error, any smaller shortfall a warning |
 | text amount | at most 10 words per scene in a vertical video, 14 in a wide one (warning) |
 | pace | a scene with copy needs at least 1 s (warning). Beyond the longer of 6 s and 1.8 times the read, check what changes inside the shot (note, except device scenes). See pace from frames below |
-| hook | when a vertical, feed or ad opening carries copy, check a first text hold later than 1.5 s against the opening action (warning) |
-| ending | an end card or logo holds at least 1.5 s. A declared `strategy.cta.copy` needs a place on the timeline, which can include a caption or persistent label (warning). Verify the line in the picture |
-| motion | line delay under 3 frames or over 0.5 s (warning). Check whether the phrase reads best together |
+| hook | when a vertical, feed or ad opening carries copy, check the earliest scene text hold across layers against the opening action (warning after 1.5 s) |
+| ending | an end card or logo at the end of the film holds at least 1.5 s. A declared `strategy.cta.copy` needs a place on the timeline, which can include a caption or persistent label (warning). Verify the line in the picture |
+| motion | a line delay under 3 frames or over 0.5 s can trigger a warning. Check whether the setting drives these lines and whether the phrase reads best together |
 | contrast | foreground against background at least 4.5:1 (error) |
-| layout | sampled holds need visible content clear of the edge (error). Check 9:16 overlays in the top 8% and bottom 14% (warning). For encoded video, ignore isolated weak grain. A mask in all four 2% edge margins or covering an entire outer tenth can include the background. One warning per format requests inspection of all holds at full and phone size. Verify text separately. Meta's full 9:16 safe zone is in the platform caption specs (FrameCut: `skills/framecut/references/platform-caption-specs.md`) |
+| layout | sampled holds need visible content clear of the edge (error). Check 9:16 overlays in the top 8% and bottom 14% (warning). For encoded video, ignore isolated weak grain. A mask in all four 2% margins or an entire outer tenth can include the background. A separate mark in a side margin beyond such a band can still be a crop. A smooth, faint change on one edge can be light spill. Check both for crops. One warning per format requests inspection of all holds at full and phone size. Verify text separately. Meta's full 9:16 safe zone is in the platform caption specs (FrameCut: `skills/framecut/references/platform-caption-specs.md`) |
 | composition | in 9:16, a content block shorter than 60% of the height is centred between 30% and 62% of it, so neither half of the frame is left empty (warning) |
 | hook | in a vertical, feed or advert film, the first frame is empty, though it is the thumbnail (warning) |
-| pace from frames | four times a second, a stretch where nothing appears and under 1.5% of the frame changes counts as still; drift therefore counts as still. A still stretch longer than the copy's reading time plus 1.5 s (2 s without copy; plus 1.5 s in the last scene) is a warning |
+| pace from frames | four times a second, a stretch where nothing appears and under 1.5% of the frame changes counts as still; drift therefore counts as still. A still stretch longer than the copy's reading time plus 1.5 s (2 s without copy; plus 1.5 s for scenes reaching the last frame) is a warning |
 | transitions | three or more boundaries with the same full-frame wipe, mask, slide or sweep (warning) |
 | integration | an asset with an opaque `background` on a scene of another colour: its rectangle will show (warning) |
 
-The score starts at 100 and loses 15 per error and 5 per warning. Every finding names the scene or frame and a concrete fix, often a ready [`revise.mjs extend`](../motion-revise/README.md) command. `contact-sheet.png` shows every review frame (first and last, both sides of every boundary, hold starts and middles), one section per format; look at it before deciding. `critique.json` holds the result. `status` says what the score covers: `checked` (frames inspected, no errors), `issues` (errors remain; exit code 1), `contract_only` (`--no-frames`: the timing and text rules only, no picture certified) or `incomplete` (frames were asked for but could not be read or drawn here, such as a missing or mismatched video or an SVG mark without `cairosvg`; exit code 3). An incomplete review is never a pass, whatever its score: fix the cause or say in the reply that the picture was not inspected. `score_scope` says what the number covers, and `verdicts` keeps the picture separate: `layout` is not_verified without frames, `text_completeness` is never checked here (a word cut by a mask leaves tidy pixels, so only the text audit sees it), and `temporal_playback` stays not_verified because this tool never watches the video. `pacing` lists each scene's longest still stretch, and `keyframes/` holds the opening, first readable, densest and ending frames at full size and phone scale (`-phone.png`).
+The score starts at 100 and loses 15 per error and 5 per warning. Every finding names the scene or frame and a concrete fix, often a ready [`revise.mjs extend`](../motion-revise/README.md) command. `contact-sheet.png` shows every review frame (first and last, both sides of every boundary, hold starts and middles), one section per format; look at it before deciding. `critique.json` holds the result. `status` says what the score covers: `checked` (frames inspected, no errors), `issues` (errors remain; exit code 1), `contract_only` (`--no-frames`: the timing and text rules only, no picture certified) or `incomplete` (frames were asked for but could not be read or drawn here, such as a missing or mismatched video or an SVG mark without `cairosvg`; exit code 3). An incomplete review is never a pass, whatever its score: fix the cause or say in the reply that the picture was not inspected. `score_scope` says what the number covers, and `verdicts` keeps the picture separate: `layout` is not_verified without frames, `text_completeness` is never checked here (a word cut by a mask leaves tidy pixels, so only the text audit sees it), and `temporal_playback` stays not_verified because this tool never watches the video. `pacing` lists each scene's longest still stretch, and `keyframes/` holds the opening, first readable, densest and ending frames at full size and phone scale (`-phone.png`). For overlapping scenes the densest picture counts characters held together. The first read uses the first hold with copy, falling back to the earliest hold in a wordless piece. Each sampled hold checks the whole frame once against the last active background.
 
 **The improvement round is part of every delivery.** After the first render: run the critique, look at the contact sheet, fix every error and every warning (or say in the reply which warning is kept on purpose and why), re-render, and run the critique again. At least one round is made whenever the first critique has a finding, and at most two repair rounds follow the first review, as in the shared loop protocol (Creative Studio: `skills/pipeline-core/references/loop-protocol.md`): when an error remains after the second repair, stop and deliver with that error named, not hidden. The reply states the score before and after and what was fixed. A first render is never delivered unreviewed.
 
@@ -139,5 +146,7 @@ Until 1.18.0, review screenshots were drawn about 8% smaller than the frame beca
 During package preparation the tool ran in a Linux development container with headless Chromium 1194: the starter contract (31 frames; 93 across its three formats since 1.18.0) and the all-kinds example (53 frames) produced no findings, and a deliberately broken contract produced clipping and out-of-frame errors with exit code 1. Host behavior is not verified.
 
 ## Declared output formats
+
+The timing rules and sampled pace cover the chosen format (`timing_format` in the report). A preview of multiple formats uses the base for both. Run each variant separately to check its entries, reading time and opening.
 
 For a variant, pass the same explicit `--format <id>` to `acceptance.py`, `critique.py` and `text-audit.mjs`; `review-frames.mjs --format <id>` already selects that layout. Format IDs select the declared params/tokens as well as dimensions. The evidence retains the SHA-256 of the original contract, with the selected ID recorded separately. Acceptance selects only that format's frame-review entries. An unlabeled or aggregate critique cannot certify a non-base variant: rerun it with the selected ID. Existing defaults remain base acceptance/text-audit/video critique and all-format preview critique/frame review. An HTML composition uses its explicit dimensions, not a contract format ID.

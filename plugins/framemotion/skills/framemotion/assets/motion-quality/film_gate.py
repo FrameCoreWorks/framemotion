@@ -490,6 +490,12 @@ SIBLING_QUESTIONS = [
 ]
 
 
+def board_order(path):
+    """Sort workprint times and numbered poses like frame-9.png before frame-10.png."""
+    parts = re.split(r'(\d+(?:\.\d+)?)', path.stem)
+    return tuple(Fraction(part) if i % 2 else part for i, part in enumerate(parts)), path.name
+
+
 def siblings(args):
     ffmpeg, _ = tools()
     if args.columns < 2 or args.height < 40:
@@ -505,11 +511,13 @@ def siblings(args):
         rows = []
         for r, path in enumerate(sources):
             if path.is_dir():
-                stills = sorted(p for p in path.iterdir() if p.suffix.lower() in STILL_SUFFIXES)
+                stills = sorted((p for p in path.iterdir() if p.suffix.lower() in STILL_SUFFIXES), key=board_order)
                 if not stills:
                     fail(f'no stills (png, jpg, webp) in {path}')
                 count = min(args.columns, len(stills))
-                picks = [(stills[k * len(stills) // count], None) for k in range(count)]
+                # The first and last poses show what changed, even on a board longer than the row.
+                step = (len(stills) - 1) / max(1, count - 1)
+                picks = [(stills[round(k * step)], None) for k in range(count)]
             elif path.is_file():
                 length = media_length(path)
                 picks = [(path, length * (k + 0.5) / args.columns) for k in range(args.columns)]
@@ -525,7 +533,9 @@ def siblings(args):
                     if not cell.is_file():
                         fail(f'could not read a picture from {source}', code=1)
                 else:
-                    run([ffmpeg, '-v', 'error', '-f', 'lavfi', '-i', f'color=c=gray:s={width}x{args.height}',
+                    # Set the format in the source. A 4:2:0 blank rounds the default
+                    # width from 135 to 134, so rows with different gaps cannot stack.
+                    run([ffmpeg, '-v', 'error', '-f', 'lavfi', '-i', f'color=c=gray:s={width}x{args.height},format=yuv444p',
                          '-frames:v', '1', '-vf', 'format=gray', '-y', str(cell)])
                 cells.append(cell)
             row = pathlib.Path(tmp) / f'row-{r:02d}.png'

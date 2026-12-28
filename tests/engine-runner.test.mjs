@@ -332,6 +332,68 @@ test('the launch-particles camera keeps a fitted name inside the live area', {sk
   assert.ok(!r.frames[0].flat);
 });
 
+test('the 4:5 lower third keeps the name, role and sample tag clear of the feed controls', {skip: browserSkip, timeout: 120000}, async () => {
+  const r = await kit.renderFrames('launch-overlays', {frames: [120], params: {width: 240, height: 300}, once: true});
+  assert.deepEqual(r.critique, []);
+  assert.ok(!r.frames[0].flat);
+});
+
+test('long portrait chart headings leave the right margin clear', {skip: browserSkip, timeout: 120000}, async () => {
+  const replace = {'CUPS PER DAY': 'FILIŻANKI DZIENNIE', 'OAT MILK LEADS.': 'OWSIANE PROWADZI.'};
+  const params = {width: 180, height: 320, light: 0, replace};
+  const r = await kit.renderFrames('launch-charts', {frames: [320, 514], params, once: true});
+  assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), []);
+  assert.ok(r.frames.every(f => !f.flat));
+});
+
+test('the launch card fits pasted names using the actual gaps between letters', {skip: browserSkip, timeout: 120000}, async () => {
+  for (const word of ['ŻÓŁĆ', 'READY']) {
+    const r = await kit.renderFrames('launch-type', {frames: [456], params: {width: 224, height: 224, light: 0, replace: {ACME: word}}, once: true});
+    assert.deepEqual(r.critique.filter((c) => c.status === 'FAIL'), [], word);
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
+test('a longer launch name settles before the last frame of the loop', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 320, height: 180, light: 0, replace: {ACME: 'THE MORNING AFTER'}};
+  const r = await kit.renderFrames('launch-type', {frames: [0, 479], params, once: true});
+  assert.deepEqual(r.critique.filter(c => c.status === 'FAIL'), []);
+  assert.equal(r.frames[0].hash, r.frames[1].hash);
+});
+
+test('a fitted launch title leaves room for hinted glyphs', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 224, height: 224, light: 0, replace: {ACME: 'VA VA VA'}};
+  const r = await kit.renderFrames('launch-type', {frames: [0], params, once: true});
+  assert.deepEqual(r.critique.filter(c => c.status === 'FAIL'), []);
+  assert.ok(!r.frames[0].flat);
+});
+
+test('short launch edits leave room for accents, the next line and the credit', {skip: browserSkip, timeout: 120000}, async () => {
+  for (const [id, width, height, frame, replace] of [
+    ['launch-type-pl', 224, 224, 339, {GOTOWE: 'JUŻ', 'DZIŚ.': 'TU.'}],
+    ['launch-type', 224, 224, 340, {READY: 'PĄK'}],
+    ['launch-type', 320, 180, 235, {'MORNING.': 'Hej'}],
+    ['launch-type', 180, 320, 340, {READY: 'g', 'TODAY.': 'y'}],
+  ]) {
+    const params = {width, height, light: 0, replace};
+    const r = await kit.renderFrames(id, {frames: [frame], params, once: true});
+    assert.deepEqual(r.critique.filter(c => c.status === 'FAIL' || /^cramped: (READY|MORNING) /.test(c.name)), [], JSON.stringify(replace));
+    assert.ok(!r.frames[0].flat);
+  }
+});
+
+test('a launch card can omit the URL while the wipe still needs a word', {skip: browserSkip, timeout: 120000}, async () => {
+  const render = replace => kit.renderFrames('launch-type', {
+    frames: [0, 479], params: {width: 320, height: 180, light: 0, replace}, once: true,
+  });
+  const r = await render({'EXAMPLE.COM': ''});
+  assert.deepEqual(r.critique.filter(c => c.status === 'FAIL'), []);
+  assert.ok(!r.frames[0].flat);
+  assert.equal(r.frames[0].hash, r.frames[1].hash);
+  await assert.rejects(render({'MORNING.': ''}), /word for the wipe/);
+  await assert.rejects(render({'READY': '', 'TODAY.': ''}), /Keep a line of text/);
+});
+
 test('the two upstream launch demos that fill the measure stay inside the live area with no allowance', {skip: browserSkip, timeout: 240000}, async () => {
   // On Linux Chromium hinted ink comes out ~1.5-2.5 px wider than the fit expects; the registry's build edits
   // set SORTED and TOTAL 8 px narrower than the measure, so their own check passes without critique_allowed.
@@ -557,6 +619,47 @@ test('the gesture preview draws its poster, the renderer waits for the first see
   } finally { await close(); }
 });
 
+test('one gesture frame has the same pixels inside a later export part', {skip: browserSkip, timeout: 120000}, async () => {
+  const params = {width: 90, height: 160, fps: 60, boards: [{act: 'press', word: 'TURN'}]};
+  const {page, close} = await kit.openEngine('word-gestures', {params});
+  try {
+    const picture = (t) => page.evaluate(async (t) => {
+      await window.renderFrame(t);
+      return document.getElementById('film').toDataURL();
+    }, t);
+    const url = new URL(page.url());
+    const whole = await picture(74 / 60);
+    url.searchParams.set('first', '70');
+    await page.goto(url.href);
+    assert.ok(await picture(4 / 60) === whole);
+  } finally { await close(); }
+});
+
+test('a moving gesture background takes consecutive pictures at a half-frame boundary', {skip: browserSkip, timeout: 120000}, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-beat-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const clip = path.join(dir, 'cut.mp4');
+  const colors = "color=green:s=64x96:r=60:d=3,drawbox=c=red:t=fill:enable='eq(n,118)',drawbox=c=blue:t=fill:enable='gte(n,119)'";
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', colors, '-pix_fmt', 'yuv420p', clip]);
+  const boards = [{act: 'press', word: 'TURN', world: 'ink'}, {act: 'peel', word: 'OPEN', world: {clip}}];
+  const {page, close} = await kit.openEngine('word-gestures', {params: {width: 90, height: 160, fps: 60, bpm: 96, boards}});
+  try {
+    const hues = await page.evaluate(async () => {
+      const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true});
+      const result = [];
+      // The clip starts at 157.5. At 274, 275 and 276 the nearest frames are 117, 118 and 119.
+      for (const f of [274, 275, 276]) {
+        await window.renderFrame(f / 60);
+        ctx.drawImage(document.getElementById('film'), 0, 0);
+        const [r, g, b] = ctx.getImageData(10, 10, 1, 1).data;
+        result.push(r > g && r > b ? 'red' : g > b ? 'green' : 'blue');
+      }
+      return result;
+    });
+    assert.deepEqual(hues, ['green', 'red', 'blue']);
+  } finally { await close(); }
+});
+
 test('a gesture film file supplies its own frame rate including a half-frame tail', {skip: browserSkip, timeout: 120000}, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-clock-'));
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
@@ -578,6 +681,25 @@ test('a very long source can be sampled even when all its frames cannot fit in o
   await assert.rejects(kit.renderFrames('long', {root, frames: 'all'}), /5000000000 frames.*frame numbers/);
   const sample = await kit.renderFrames('long', {root, frames: [0, 4999999999]});
   assert.deepEqual(sample.frames.map((f) => f.frame), [0, 4999999999]);
+});
+
+test('the native screenshot repeat catches drift without decoding the same PNG back into the page', {skip: browserSkip}, async (t) => {
+  const root = fixtureRoot(t, {poster: drawRamp + "if (++window.count > 4) { g.fillStyle = '#f00'; g.fillRect(0, 0, 8, 8); }"});
+  const file = path.join(root, 'poster', 'index.html');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('engine, canvas, ready', "engine, element: '#c', ready").replace('</script>', `
+    document.body.style.margin = 0;
+    window.count = 0;
+    let images = 0;
+    window.Image = class extends Image {
+      constructor() {
+        super();
+        if (++images > 4) throw new Error('more than the warmup and three measurements');
+      }
+    };
+  </script>`));
+  const r = await kit.renderFrames('poster', {root, frames: [0, 3, 9]});
+  assert.deepEqual(r.frames.map(f => f.deterministic), [false, false, false]);
+  assert.ok(r.frames.every(f => !f.flat));
 });
 
 test('element blur decodes each picture once and keeps the weight of clamped moments', {skip: browserSkip, timeout: 120000}, async (t) => {

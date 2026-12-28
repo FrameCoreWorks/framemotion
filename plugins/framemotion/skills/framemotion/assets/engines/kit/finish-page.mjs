@@ -139,15 +139,17 @@ uniform sampler2D pic, glow; uniform float grain, vignette, halation, paper, dar
 void main() {
   vec2 u = (gl_FragCoord.xy + weave) / size; vec3 c = toLin(texture(pic, clamp(u, 0.0, 1.0)).rgb);
   // Film glows warm around lights on a dark picture; on a light picture the same glow would only wash it out.
-  c += texture(glow, u).rgb * vec3(1.0, 0.42, 0.24) * halation * 0.55 * dark;
+  if (halation > 0.0) c += texture(glow, u).rgb * vec3(1.0, 0.42, 0.24) * halation * 0.55 * dark;
   vec2 v = (u - 0.5) * vec2(size.x / size.y, 1.0) / length(vec2(size.x / size.y, 1.0) * 0.5);
   c *= 1.0 - vignette * 0.75 * smoothstep(0.35, 1.05, length(v));
   vec3 s = toSrgb(c); float l = dot(s, vec3(0.299, 0.587, 0.114)), unit = max(1.0, size.y / 1080.0 * (size.y > size.x ? 0.5625 : 1.0));
   if (paper > 0.0) { float f = fbm(gl_FragCoord.xy / unit * vec2(0.09, 0.11)) * 0.6 + fbm(gl_FragCoord.xy / unit * vec2(0.55, 0.04) + 40.0) * 0.4; s *= 1.0 + (f - 0.5) * 0.30 * paper; }
   // Fresh grain in every frame, strongest in the middle tones, soft at the pixel edge so that it survives H.264.
-  vec2 g = gl_FragCoord.xy / (1.25 * unit);
-  float n = noise(g + seed * 91.7) + noise(g * 1.9 + seed * 53.1 + 7.0) - 1.0;
-  s += n * grain * 0.13 * (0.35 + 0.65 * (1.0 - pow(abs(2.0 * l - 1.0), 2.0)));
+  if (grain > 0.0) {
+    vec2 g = gl_FragCoord.xy / (1.25 * unit);
+    float n = noise(g + seed * 91.7) + noise(g * 1.9 + seed * 53.1 + 7.0) - 1.0;
+    s += n * grain * 0.13 * (0.35 + 0.65 * (1.0 - pow(abs(2.0 * l - 1.0), 2.0)));
+  }
   o = vec4(clamp(s + (hash(gl_FragCoord.xy + seed * 17.0) - 0.5) / 255.0, 0.0, 1.0), 1.0);
 }`;
 
@@ -178,7 +180,7 @@ function setup(options) {
   passes = createPasses(gl);
   P = Object.fromEntries(Object.entries({LAYER, GRADE, SEAM, CARRY, BRIGHT, SOFT, LENS}).map(([k, v]) => [k, passes.program(v)]));
   const full = () => passes.target(O.width, O.height), w = Math.ceil(O.width / 6), h = Math.ceil(O.height / 6);
-  T = {a: full(), b: full(), s: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
+  T = {a: full(), g1: passes.target(w, h), g2: passes.target(w, h)};
   if (O.look) {
     const [g, i] = [okLab(O.look.ground), okLab(O.look.ink)];
     O.dark = g[0] < i[0] ? g : i; O.light = g[0] < i[0] ? i : g; O.accent = okLab(O.look.accent); O.onDark = g[0] < 0.5 ? 1 : 0;
@@ -190,7 +192,7 @@ const size = (t) => [t.width, t.height];
 async function stack(layers, from, next) {
   for (const [n, l] of layers.entries()) {
     const pic = await texture(l.file);
-    passes.draw(P.LAYER, next, {size: size(next), under: from, pic, picSize: [pic.width, pic.height], box: l.box ?? [0, 0, 1, 1], opacity: l.opacity ?? 1,
+    passes.draw(P.LAYER, next, {size: size(next), under: from ?? pic, pic, picSize: [pic.width, pic.height], box: l.box ?? [0, 0, 1, 1], opacity: l.opacity ?? 1,
       blend: {int: Math.max(0, ['over', 'screen', 'multiply', 'add'].indexOf(l.blend ?? 'over'))}, contain: {int: l.fit === 'contain' ? 1 : 0}, keyed: {int: l.key ? 1 : 0}, key: hex(l.key ?? '#000000'), pad: hex(O.background), base: {int: n ? 0 : 1}});
     [from, next] = [next, from];
     if (l.grade && O.look?.match > 0) {
@@ -205,7 +207,9 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   // Draws run in timeline order. Keep holds and stills, release moving
   // pictures as soon as they leave the stack instead of storing a film strip.
   const active = new Set([...a, ...(b ?? [])].map((l) => l.file));
-  for (const c of carriers) if (c.file && time >= c.keys[0][0] && time <= c.keys.at(-1)[0]) active.add(c.file);
+  // A marker elsewhere in the timeline cannot change this frame.
+  const visible = carriers.filter((c) => time >= c.keys[0][0] && time <= c.keys.at(-1)[0]);
+  for (const c of visible) if (c.file) active.add(c.file);
   for (const [src, pic] of pictures) if (!active.has(src)) {
     gl.deleteTexture(pic.texture);
     pictures.delete(src);
@@ -213,22 +217,26 @@ async function draw({a, b = null, seam = null, k = 0, span = 0, frame, time, car
   // Keep the first picture intact while the second uses the other two targets.
   // With no seam or carrier, the same files and layer settings produce
   // the same stack and glow. The lens still moves and dithers every frame.
-  const key = b || carriers.length ? null : JSON.stringify(a);
+  const key = b || visible.length ? null : JSON.stringify(a);
   const held = key && T.held?.key === key ? T.held.pic : null;
   T.held = null;
+  // One ungraded picture goes straight to the lens. Its base pass uses
+  // the ground colour and never samples the texture underneath.
+  if (a.length !== 1 || a[0].grade || b || visible.length) T.s ??= passes.target(O.width, O.height);
   let [pic, spare] = held ? [held] : await stack(a, T.s, T.a);
   if (b) {
+    // Only a seam needs three full-sized pictures at once.
+    T.b ??= passes.target(O.width, O.height);
     const [other, into] = await stack(b, spare, T.b), look = O.look ?? {accent: '#ffffff', ink: '#000000'};
     passes.draw(P.SEAM, into, {size: size(into), seed: 0, A: pic, B: other, kind: {int: KINDS[seam.type]}, k, blurSpan: span, dir: TOWARD[seam.direction ?? 'left'], at: seam.at ?? [0.5, 0.5],
       from: seam.from ?? [0.5, 0.5, 1], to: seam.to ?? [0.5, 0.5, 1], accent: hex(look.accent), inkc: hex(look.ink), paperc: [0.97, 0.96, 0.93]});
     pic = into;
   }
-  for (const c of carriers) {
+  for (const c of visible) {
     const at = (c.track ??= track(c.keys.map(([t, ...v]) => [t, [v[0], v[1], v[2], v[3] ?? v[2], v[4] ?? 0, v[5] ?? 1]])));
-    if (time < c.keys[0][0] || time > c.keys.at(-1)[0]) continue;
     const pos = [], more = [];
     for (let i = 0; i < 8; i++) { const v = at(time + ((i + 0.5) / 8 - 0.5) * 0.5 / O.fps); pos.push(v[0], v[1], v[2], v[3]); more.push(v[4], v[5], 0, 0); }
-    const mark = c.file ? await texture(c.file) : pic, into = pic === T.a ? T.b : T.a;
+    const mark = c.file ? await texture(c.file) : pic, into = pic === T.a ? T.s : T.a;
     const color = {accent: O.look?.accent, ink: O.look?.ink, ground: O.look?.ground}[c.color ?? 'accent'] ?? (String(c.color).startsWith('#') ? c.color : '#ffffff');
     passes.draw(P.CARRY, into, {size: size(into), pic, mark, markSize: [mark.width, mark.height], shape: {int: ['dot', 'ring', 'bar', 'image'].indexOf(c.shape)}, pos: {array: pos, size: 4}, more: {array: more, size: 4}, color: hex(color)});
     pic = into;
@@ -273,16 +281,26 @@ async function measure(list) {
 
 /** One picture of rows of frames with a line of text above each: what to look at before the whole film is drawn. */
 async function sheet(rows) {
-  const tall = O.height > O.width, H = tall ? 420 : 236, W = Math.round(H * O.width / O.height), pad = 10, line = 30;
+  // Chromium returns an empty data URL beyond 65535 px. A portrait
+  // sheet reaches that limit at 72 scenes, counting the rows of cuts.
+  const max = 65535, pad = 10, line = 30, columns = Math.max(...rows.map(r => r.files.length));
+  const across = Math.floor((max - pad) / columns) - pad;
+  const down = Math.floor((max - pad) / rows.length) - line - pad;
+  const H = Math.min(O.height > O.width ? 420 : 236, down, Math.floor(across * O.height / O.width));
+  const W = Math.max(1, Math.round(H * O.width / O.height));
+  const tooBig = 'The review sheet is too large. Review fewer scenes at a time.';
+  if (H < 1) throw new Error(tooBig);
   const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = pad + Math.max(...rows.map((r) => r.files.length)) * (W + pad); c.height = rows.length * (H + line + pad) + pad;
+  c.width = pad + columns * (W + pad); c.height = rows.length * (H + line + pad) + pad;
   g.fillStyle = '#202226'; g.fillRect(0, 0, c.width, c.height); g.font = '16px sans-serif'; g.fillStyle = '#e8e8ea'; g.imageSmoothingQuality = 'high';
   for (const [y, r] of rows.entries()) {
     const top = pad + y * (H + line + pad);
     g.fillText(r.label, pad, top + 19, c.width - 2 * pad);
     for (const [x, f] of r.files.entries()) g.drawImage(await open(f), pad + x * (W + pad), top + line, W, H);
   }
-  return c.toDataURL('image/png');
+  const png = c.toDataURL('image/png');
+  if (png === 'data:,') throw new Error(tooBig);
+  return png;
 }
 
 export const finish = {setup, draw, measure, sheet};

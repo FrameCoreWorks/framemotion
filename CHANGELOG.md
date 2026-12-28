@@ -4,6 +4,7 @@ The plugin's own changes are in [plugins/framemotion/CHANGELOG.md](plugins/frame
 
 ## 2026-12-27
 
+- FrameMotion 0.57.1: your own words fit the launch and chart films, music and sound that follow the action, and a review that sees overlapping scenes.
 - FrameMotion 0.57.0: ideas that use every detail of the brief, craft advice that starts from what must change, a frame-by-frame look at the decisive gesture, and faster engines with the same pictures. See [the plugin changelog](plugins/framemotion/CHANGELOG.md).
 
 ## 2026-12-26

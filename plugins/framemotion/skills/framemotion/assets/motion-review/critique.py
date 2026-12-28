@@ -100,8 +100,22 @@ def scene_copy(scene, score):
     return [copy[i] for i in ids if isinstance(copy.get(i), str)]
 
 
-def has_several_lines(scene, score):
-    # params.lines can repeat one ID, which scene_copy counts only once.
+def uses_line_stagger(scene):
+    # Match sceneFrame. A chart, quotation or word entry has its own timing.
+    kind, params = scene.get('kind'), scene.get('params') or {}
+    if kind == 'lower-third':
+        return bool(params.get('title'))
+    if kind == 'line-reveal' and params.get('entry') == 'words':
+        return False
+    if kind not in ('line-reveal', 'photo-hero', 'device'):
+        return False
+    lines = params.get('caption' if kind == 'device' else 'lines')
+    return isinstance(lines, list) and len(lines) > 1  # including a repeated copy ID
+
+
+def custom_lines(scene, score):
+    if scene.get('kind'):
+        return False
     lines = (scene.get('params') or {}).get('lines')
     return (isinstance(lines, list) and len(lines) > 1) or len(scene_copy(scene, score)) > 1
 
@@ -126,13 +140,15 @@ def scene_assets(scene, score):
 
 def words(texts):
     """Words as a reader counts them: whitespace-separated tokens with a letter or digit (a URL is one word)."""
-    return sum(sum(1 for token in text.split() if re.search(r'\w', token)) for text in texts)
+    return sum(1 for text in texts for token in text.split() if any(c.isalnum() for c in token))
 
 
 def reading_seconds(texts):
     """Seconds needed to read the texts shown together (joined by spaces, as check-score.mjs joins a scene's copy)."""
     shown = ' '.join(texts)
-    return max(MIN_READ_SECONDS, len(shown) / CHARACTERS_PER_SECOND + SETTLE_SECONDS, SETTLE_SECONDS + words(texts) / WORDS_PER_SECOND)
+    # Match String.length in check-score.mjs, including characters outside the BMP.
+    units = len(shown.encode('utf-16-le', 'surrogatepass')) // 2
+    return max(MIN_READ_SECONDS, units / CHARACTERS_PER_SECOND + SETTLE_SECONDS, SETTLE_SECONDS + words(texts) / WORDS_PER_SECOND)
 
 
 def feed_or_ad(score):
@@ -157,7 +173,10 @@ def content_balance(mask, width, height, side=0.25, edge=0.05):
     return (y0 + centre) / height, extent
 
 
-def video_mask(delta, threshold=28):
+VIDEO_THRESHOLD = 28
+
+
+def video_mask(delta, threshold=VIDEO_THRESHOLD):
     """Keep the original outline of thin strokes but ignore isolated, faint grain in a video."""
     from PIL import ImageChops, ImageFilter, ImageOps
     mask = delta.point(lambda v: 255 if v > threshold else 0)
@@ -170,18 +189,56 @@ def video_mask(delta, threshold=28):
     return ImageChops.lighter(strong, ImageChops.darker(mask, near))
 
 
-def edge_band(mask, box):
-    """A continuous field across a whole edge can be part of the ground, like a shelf below a chart.
-    Require a solid tenth of the picture. A few contacts or a hairline are not enough."""
+def video_field(mask, box, edge):
+    """A solid tenth along an edge can be the ground, like a shelf below a chart.
+    Keep checking for separate contacts in the two margins that cross the shelf."""
     w, h = mask.size
-    dx, dy = math.ceil(w / 10), math.ceil(h / 10)
     x0, y0, x1, y1 = box
-    bands = []
-    if x0 == 0 and x1 == w:
-        bands.extend([(0, 0, w, dy), (0, h - dy, w, h)])
-    if y0 == 0 and y1 == h:
-        bands.extend([(0, 0, dx, h), (w - dx, 0, w, h)])
-    return any(mask.crop(band).getextrema()[0] == 255 for band in bands)
+    dx, dy = math.ceil(w / 10), math.ceil(h / 10)
+    mx, my = math.ceil(w * edge), math.ceil(h * edge)
+
+    def solid(strip):
+        return mask.crop(strip).getextrema()[0] == 255
+
+    def detached(strip, axis):
+        # Between the first and last clear scan lines, ink cannot be part of either end band.
+        hits = mask.crop(strip).getprojection()[axis]
+        if all(hits):
+            return False
+        return any(hits[hits.index(0):len(hits) - hits[::-1].index(0)])
+
+    if x0 == 0 and x1 == w and (solid((0, 0, w, dy)) or solid((0, h - dy, w, h))):
+        return not (detached((0, 0, mx, h), 1) or detached((w - mx, 0, w, h), 1))
+    if y0 == 0 and y1 == h and (solid((0, 0, dx, h)) or solid((w - dx, 0, w, h))):
+        return not (detached((0, 0, w, my), 0) or detached((0, h - my, w, h), 0))
+    # A picture reaching all four margins can also include the background.
+    return x0 < mx and y0 < my and x1 > w - mx and y1 > h - my
+
+
+def soft_edge(image, delta, box, edge):
+    """One smooth light falloff can cross an edge. Keep a hard finding for detail in the margin."""
+    from PIL import ImageChops, ImageFilter
+    w, h = image.size
+    x0, y0, x1, y1 = box
+    dx, dy = math.ceil(w * edge) + 1, math.ceil(h * edge) + 1
+    sides = [('left', x0, w, (0, 0, 1, h), (0, 0, dx, h)),
+             ('right', w - x1, w, (w - 1, 0, w, h), (w - dx, 0, w, h)),
+             ('top', y0, h, (0, 0, w, 1), (0, 0, w, dy)),
+             ('bottom', h - y1, h, (0, h - 1, w, h), (0, h - dy, w, h))]
+    near = [(name, inset, rim, strip) for name, inset, length, rim, strip in sides if inset < length * edge]
+    if len(near) != 1:
+        return None
+    side, inset, rim, strip = near[0]
+    if inset:
+        return None
+    # Require weak contact along at least a margin's length of the outside row or column.
+    line = delta.crop(rim)
+    if line.getextrema()[1] > 2 * VIDEO_THRESHOLD or sum(line.histogram()[VIDEO_THRESHOLD + 1:]) < edge * max(line.size):
+        return None
+    # Keep fine marks, even when they sit on top of a soft field.
+    region = image.crop(strip)
+    span = ImageChops.difference(region.filter(ImageFilter.MaxFilter(3)), region.filter(ImageFilter.MinFilter(3)))
+    return side if max(high for _, high in span.getextrema()) <= VIDEO_THRESHOLD / 2 else None
 
 
 class VideoFrames:
@@ -245,9 +302,6 @@ class Critique:
     def s(self, frames):
         return frames / self.fps
 
-    def frames(self, seconds):
-        return int(math.ceil(seconds * self.fps))
-
     def hold_fix(self, scene, hold, seconds):
         needed = self.frames(seconds)
         if hold and hold[1] == scene['end']:
@@ -256,25 +310,30 @@ class Critique:
         return (f'retime the reveal and exit to give the full line one hold of {needed} frames. '
                 'The revise.mjs extend command only grows a hold that ends with the scene')
 
-    def timing(self):
-        score, scenes = self.score, self.score['scenes']
+    def frames(self, seconds):
+        return int(math.ceil(seconds * self.fps))
+
+    def timing(self, format_id='base'):
+        score = self.score if format_id == 'base' else load_renderer().resolve_format(self.score, format_id)
+        scenes = score['scenes']
         vertical = score['width'] < score['height']
         limit = MAX_WORDS['vertical' if vertical else 'other']
         scheduled = set()
+        text_holds = []
+        opening_copy = False
         for scene in scenes:
             sid, length = scene['id'], scene['end'] - scene['start']
             texts = scene_copy(scene, score)
             scheduled.update(texts)
             count = words(texts)
             if count:
-                if scene is scenes[0] and feed_or_ad(score):
-                    first = min((a for a, _ in scene.get('holds') or []), default=None)
-                    if first is not None and self.s(first) > HOOK_SECONDS:
-                        self.add('warning', 'hook', sid, f'the first declared text hold starts at {self.s(first):.1f} s',
-                                 'check whether the opening action makes sense on its own at feed size. If it needs the line, let it read sooner')
+                holds = scene.get('holds') or []
+                if scene['start'] == 0 and holds:
+                    opening_copy = True
+                text_holds.extend((a, sid) for a, _ in holds)
                 need = reading_seconds(texts)
                 # As in check-score.mjs, one hold must carry the read. Prefer a later one on a tie.
-                hold = max(scene.get('holds') or [], key=lambda h: (h[1] - h[0], h[1]), default=None)
+                hold = max(holds, key=lambda h: (h[1] - h[0], h[1]), default=None)
                 have = self.s(hold[1] - hold[0]) if hold else self.s(length) * 0.6
                 if have + 1e-6 < need:
                     basis = 'longest hold' if hold else 'estimated hold'
@@ -284,6 +343,13 @@ class Critique:
                 if count > limit:
                     self.add('warning', 'text amount', sid, f'{count} words in one scene; a {"vertical" if vertical else "wide"} video reads best with at most {limit}',
                              'split the line across two scenes or cut it; one idea per scene')
+            if scene['end'] == score['totalFrames'] and scene.get('kind') in ('end-card', 'logo-reveal'):
+                final = max(scene.get('holds') or [], key=lambda h: h[1], default=None)
+                end_hold = self.s(final[1] - final[0]) if final else self.s(length) * 0.6
+                if end_hold < END_HOLD_SECONDS:
+                    target = max(END_HOLD_SECONDS, reading_seconds(texts))
+                    self.add('warning', 'ending', sid, f'the end card holds {end_hold:.2f} s, allow about {target:.1f} s to read and remember it',
+                             self.hold_fix(scene, final, target))
             if self.s(length) < MIN_SCENE_SECONDS and count:
                 self.add('warning', 'pace', sid, f'scene lasts {self.s(length):.2f} s, too short to register',
                          f'lengthen it to at least {MIN_SCENE_SECONDS} s or merge it with a neighbour')
@@ -292,14 +358,13 @@ class Critique:
                 # One continuous shot can contain several changes. Only pacing() has seen the frames.
                 self.add('note', 'pace', sid, f'one scene lasts {self.s(length):.1f} s',
                          'watch it at speed. What changes within the shot, and where does the viewer need time to look or listen?')
-        last = scenes[-1] if scenes else None
-        if last:
-            final = max(last.get('holds') or [], key=lambda h: h[1], default=None)
-            end_hold = self.s(final[1] - final[0]) if final else self.s(last['end'] - last['start']) * 0.6
-            if last.get('kind') in ('end-card', 'logo-reveal') and end_hold < END_HOLD_SECONDS:
-                target = max(END_HOLD_SECONDS, reading_seconds(scene_copy(last, score)))
-                self.add('warning', 'ending', last['id'], f'the end card holds {end_hold:.2f} s, allow about {target:.1f} s to read and remember it',
-                         self.hold_fix(last, final, target))
+        # Overlapping scenes can put the heading after its chart in the file, but on screen first.
+        if opening_copy and feed_or_ad(score):
+            first, sid = min(text_holds, key=lambda h: (h[0], str(h[1])))
+            if self.s(first) > HOOK_SECONDS:
+                self.add('warning', 'hook', sid, f'the first declared text hold starts at {self.s(first):.1f} s',
+                         'check whether the opening action makes sense on its own at feed size. If it needs the line, let it read sooner')
+        if scenes:
             strategy = score.get('strategy')
             cta = strategy.get('cta') if isinstance(strategy, dict) else None
             key = cta.get('copy') if isinstance(cta, dict) else None
@@ -308,16 +373,17 @@ class Critique:
                 for layer in ('persistent', 'captions'):
                     scheduled.update(copy[item['copy']] for item in score.get(layer) or [] if item.get('copy') in copy)
                 if copy.get(key) not in scheduled:
-                    self.add('warning', 'ending', last['id'], f'call to action "{key}" has no place in the timeline',
+                    self.add('warning', 'ending', 'strategy.cta.copy', f'call to action "{key}" has no place in the timeline',
                              'let the action read on the demonstrated result or point strategy.cta.copy to the line already shown')
         m = score.get('motion') or {}
         stagger = m.get('lineStaggerFrames')
-        if stagger is not None and any(has_several_lines(scene, score) for scene in scenes):
-            if stagger < 3:
-                self.add('warning', 'motion', 'motion', f'lines arrive {stagger} frames apart and may read as one block',
+        if stagger is not None and (stagger < 3 or self.s(stagger) > 0.5):
+            if any(uses_line_stagger(scene) for scene in scenes):
+                self.add('warning', 'motion', 'motion', f'lines start {stagger} frames apart ({self.s(stagger):.2f} s)',
                          'for distinct beats try 0.1 to 0.3 s between lines. Keep a single phrase together')
-            if self.s(stagger) > 0.5:
-                self.add('warning', 'motion', 'motion', f'lines arrive {self.s(stagger):.2f} s apart; the scene feels slow', 'set lineStaggerFrames so lines arrive 0.1 to 0.3 s apart')
+            elif any(custom_lines(scene, score) for scene in scenes):
+                self.add('note', 'motion', 'motion', f'lineStaggerFrames is {stagger}. Custom labels can have separate timing',
+                         'check when each label appears in the picture before changing a delay')
         tokens = score.get('tokens') or {}
         if tokens.get('foreground') and tokens.get('background'):
             ratio = contrast(tokens['foreground'], tokens['background'])
@@ -421,10 +487,17 @@ class Critique:
                     if blank is None:
                         self.add('warning', 'hook', score['scenes'][0]['id'], 'the first frame is empty; it is the thumbnail and the first impression in a feed',
                                  'start with the product, the question or the mark already visible (shorten or remove the entry of the first element)')
-                scene = next((sc for sc in score['scenes'] if sc['start'] <= n < sc['end']), None)
-                in_hold = scene is not None and any(a <= n < b for a, b in scene.get('holds') or [])
+                # Inspect the composite once if any layer is held, even while another is entering.
+                active = [sc for sc in score['scenes'] if sc['start'] <= n < sc['end']]
+                held = [sc for sc in active if any(a <= n < b for a, b in sc.get('holds') or [])]
+                in_hold = bool(held)
                 if in_hold:
-                    background = (scene.get('params') or {}).get('background') or (score.get('tokens') or {}).get('background') or '#000000'
+                    # A photo or close-up cannot excuse a separate held title.
+                    scene = min(held, key=lambda sc: (sc.get('kind') in ('photo-hero', 'device'), not scene_copy(sc, score)))
+                    # Each explicit ground replaces the previous canvas. A title without its own uses that ground.
+                    background = (score.get('tokens') or {}).get('background') or '#000000'
+                    for layer in active:
+                        background = (layer.get('params') or {}).get('background') or background
                     bg = Image.new('RGB', image.size, r.color(background)[:3])
                     judged = scenes_only.frame(n) if scenes_only else image
                     delta = ImageChops.difference(judged, bg).convert('L')
@@ -438,11 +511,7 @@ class Critique:
                         edge = 0.02
                         full_bleed = x0 <= 1 and y0 <= 1 and x1 >= width - 1 and y1 >= height - 1
                         if video:
-                            # A full background cannot be separated from the subject by one colour.
-                            # Use the same edge margin on all four sides, even when grain falls away.
-                            all_edges = (x0 < width * edge and y0 < height * edge and
-                                         x1 > width * (1 - edge) and y1 > height * (1 - edge))
-                            full_bleed = full_bleed or all_edges or edge_band(diff, box)
+                            full_bleed = video_field(diff, box, edge)
                             if full_bleed and not bleed_reported:
                                 self.add('warning', 'layout', where, 'the edge check cannot separate the subject from the background in this video',
                                          'keep intentional backgrounds. Inspect all holds at full and phone size for cropping and interface clearance')
@@ -453,8 +522,14 @@ class Critique:
                         camera = scene.get('kind') == 'device' and any(
                             scene['start'] + k.get('at', 0) <= n for k in r.as_list(p.get('focus')))
                         if not full_bleed and not camera and (x0 < width * edge or y0 < height * edge or x1 > width * (1 - edge) or y1 > height * (1 - edge)):
-                            self.add('error', 'layout', where, f'content reaches the frame edge (box {x0},{y0} to {x1},{y1})',
-                                     'inspect this edge for cropped words or a cut subject. Check lighting and the declared background before changing type or margins')
+                            spill = video and soft_edge(judged, delta, box, edge)
+                            if not spill:
+                                self.add('error', 'layout', where, f'content reaches the frame edge (box {x0},{y0} to {x1},{y1})',
+                                         'inspect this edge for cropped words or a cut subject. Check lighting and the declared background before changing type or margins')
+                            elif not bleed_reported:
+                                self.add('warning', 'layout', where, f'the colour changes gradually at the {spill} edge of the picture',
+                                         'inspect all holds for cropped type or a cut subject. Light spilling onto the background can be intentional')
+                                bleed_reported = True
                         if height > width * 1.5 and not full_bleed and not camera:
                             # An empty vertical frame reads as unfinished on a phone, however well the block is centred.
                             fill = (x1 - x0) * (y1 - y0) / (width * height)
@@ -534,13 +609,15 @@ class Critique:
         readable moment and the ending."""
         scenes, last = score['scenes'], score['totalFrames'] - 1
         keys = {'opening': 0, 'ending': last}
-        held = [(len(' '.join(scene_copy(scene, score))), scene, hold) for scene in scenes for hold in scene.get('holds') or []]
-        if held:
-            _, scene, (a, b) = max(held, key=lambda item: item[0])
+        layers = [(len(' '.join(scene_copy(s, score))), s['holds']) for s in scenes if s.get('holds')]
+        edges = sorted({n for _, holds in layers for hold in holds for n in hold})
+        if len(edges) > 1:
+            # Between two hold boundaries the same lines are readable together. Count each layer once.
+            def density(interval):
+                return sum(size for size, holds in layers if any(a <= interval[0] < b for a, b in holds))
+            a, b = max(zip(edges, edges[1:]), key=density)
             keys['densest'] = (a + b) // 2
-        first_hold = min((a for scene in scenes for a, _ in scene.get('holds') or []), default=None)
-        if first_hold is not None:
-            keys['first-read'] = first_hold
+            keys['first-read'] = min((a for size, holds in layers if size for a, _ in holds), default=edges[0])
         return keys
 
     def save_keyframe(self, out, format_id, label, n, image):
@@ -572,11 +649,11 @@ class Critique:
             # Still: little of the frame changes and nothing appears or disappears. A drifting photo keeps its area;
             # a new line, product or price adds area, so it counts as a beat even when it is small.
             still[b] = change[b] < MICRO_CHANGE and abs(area[b] - area[a]) < APPEAR
-        for index, scene in enumerate(score['scenes']):
+        for scene in score['scenes']:
             samples = [n for n in order if scene['start'] <= n < scene['end']]
             texts = scene_copy(scene, score)
             allowed = (reading_seconds(texts) + STATIC_ALLOWANCE) if words(texts) else NO_COPY_STILL
-            if index == len(score['scenes']) - 1:
+            if scene['end'] == score['totalFrames']:
                 allowed += END_HOLD_SECONDS
             longest, run, run_start, drift, best = 0.0, [], None, 0.0, (None, None, 0.0)
             for n in samples[1:]:
@@ -635,7 +712,7 @@ def main(argv=None):
                 raise ValueError(f'Output folder already exists: {args.out}')
             os.makedirs(args.out)
         critique = Critique(score)
-        critique.timing()
+        critique.timing(formats[0])
         sheet = None
         frames_status = 'not_run: --no-frames'
         if not args.video:
@@ -652,6 +729,7 @@ def main(argv=None):
         result = critique.report()
         result['frames'] = frames_status
         result['formats'] = formats
+        result['timing_format'] = formats[0]
         result['contact_sheet'] = sheet
         # The status says what the score covers: a contract checked without frames certifies no video, and frames that
         # were asked for but could not be read leave the review incomplete, whatever the score.

@@ -188,10 +188,15 @@ test('a held stack keeps its glow while the lens moves, and a fade or seam inval
       const restored = await render(1);
       await render(1, 1, {b: [base], seam: {type: 'iris'}, k: 0.5});
       const again = await render(1);
+      const mark = {carriers: [{shape: 'dot', keys: [[2 / 24, 0.25, 0.5, 0.2], [3 / 24, 0.75, 0.5, 0.2]]}]};
+      const before = await render(1, 1, mark), first = await render(2, 1, mark), last = await render(3, 1, mark);
+      const after = await render(4, 1, mark), end = await render(4, 1, mark);
+      const shown = first.png !== (await render(2)).png && last.png !== (await render(3)).png;
       return {moved: start.png !== hold.png, faded: faded.png !== hold.png, same: restored.png === hold.png && again.png === hold.png,
+        shown, hidden: before.png === hold.png && before.passes === 1 && after.png === end.png && end.passes === 1,
         reused: hold.passes, rebuilt: restored.passes > 1 && again.passes > 1};
     });
-    assert.deepEqual(result, {moved: true, faded: true, same: true, reused: 1, rebuilt: true});
+    assert.deepEqual(result, {moved: true, faded: true, same: true, shown: true, hidden: true, reused: 1, rebuilt: true});
   } finally { await close(); }
 });
 
@@ -333,6 +338,119 @@ test('a mixed sheet and full film agree on layer offsets, repeated ticks and bot
   for (const f of samples) {
     assert.ok(fs.readFileSync(path.join(full.work, 'film', f)).equals(fs.readFileSync(path.join(sheet.work, 'film', f))), f);
   }
+});
+
+test('the finisher allocates full-size targets only when a layer, marker or seam needs them', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const counts = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      const gl = WebGL2RenderingContext.prototype, allocate = gl.texStorage2D;
+      let full = 0;
+      gl.texStorage2D = function (...args) {
+        if (args[3] === 160 && args[4] === 90) full++;
+        return allocate.apply(this, args);
+      };
+      finish.setup({width: 160, height: 90, fps: 25, background: '#111111'});
+      const a = [{file: window.__framemotion.canvas.toDataURL()}];
+      const render = async (extra) => {
+        await finish.draw({a, frame: 1, time: 0.04, ...extra});
+        return full;
+      };
+      const marker = {carriers: [{shape: 'dot', keys: [[0, 0, 0, 0.2], [1, 1, 1, 0.2]]}]};
+      const seam = {b: a, seam: {type: 'iris'}, k: 0.5};
+      return [await render({}), await render(marker), await render({a: [...a, ...a]}), await render(seam), await render(seam)];
+    });
+    assert.deepEqual(counts, [1, 2, 2, 3, 3]);
+  } finally { await close(); }
+});
+
+test('a sheet chooses the launch palette from the same source frames as the movie', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-swatches-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  // The cut opens on ink. The sheet's three visible samples fall on yellow.
+  const scene = {engine: 'launch-shapes', start: 2.35, duration: 2.8, params: {light: 0}};
+  const look = {ground: '#160e23', ink: '#eee9ef', accent: '#db3825', match: 1, grain: 0};
+  const film = plan([scene], {fps: 3, size: {width: 224, height: 224}, look});
+  const full = await compose(film, {work, out: path.join(work, 'film.mp4'), once: true});
+  const sheet = await compose(film, {work, sheet: path.join(work, 'sheet.png'), once: true});
+  assert.deepEqual(sheet.scenes[0].colors, full.scenes[0].colors);
+  assert.equal(sheet.scenes[0].engine_frames, 3);
+  for (const f of fs.readdirSync(path.join(sheet.work, 'film'))) {
+    assert.ok(fs.readFileSync(path.join(sheet.work, 'film', f)).equals(fs.readFileSync(path.join(full.work, 'film', f))), f);
+  }
+});
+
+test('a review sheet grades and keys the same colours as the finished film', {skip, timeout: 120000}, async (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-colour-'));
+  t.after(() => fs.rmSync(work, {recursive: true, force: true}));
+  // The three visible frames on the sheet have a yellow field. The movie's
+  // first, middle and last frames have a blue one.
+  const clip = path.join(work, 'colour.mp4');
+  const source = "color=#19345A:s=160x90:r=25:d=1,drawbox=c=#F1D870:t=fill:enable='between(n,3,9)+between(n,14,22)',drawbox=c=red:t=fill:x=45:y=20:w=70:h=50";
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', source, '-c:v', 'libx264', clip], {encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stderr);
+  for (const keyed of [false, true]) {
+    const scene = keyed ? {clip, start: 0.4, duration: 1, layers: [{clip, key: 'ground'}]} : {clip, duration: 1};
+    const look = keyed ? undefined : {ground: '#160e23', ink: '#eee9ef', accent: '#db3825', match: 1};
+    const film = plan([scene], {fps: 25, size: {width: 160, height: 90}, look});
+    const full = await compose(film, {work, out: path.join(work, 'film.mp4')});
+    const sheet = await compose(film, {work, sheet: path.join(work, 'review.png')});
+    const frames = fs.readdirSync(path.join(sheet.work, 'film')).sort();
+    assert.deepEqual(frames, ['00005.png', '00014.png', '00021.png']);
+    for (const f of frames) {
+      assert.ok(fs.readFileSync(path.join(sheet.work, 'film', f)).equals(fs.readFileSync(path.join(full.work, 'film', f))), f);
+    }
+  }
+});
+
+test('without a look the lens still dithers half tones at the requested frame', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const result = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 160, height: 90, fps: 24, background: '#000000'});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 160; c.height = 90;
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 160, 90);
+      const a = [{file: c.toDataURL(), opacity: 0.5}];
+      const draw = async (frame) => (await finish.draw({a, frame, time: frame / 24})).png;
+      const start = await draw(0), next = await draw(1), back = await draw(0);
+      const image = new Image(); image.src = start; await image.decode();
+      g.drawImage(image, 0, 0);
+      const red = g.getImageData(0, 0, 160, 90).data.filter((_, i) => i % 4 === 0);
+      return [start === back, start !== next, Math.max(...red) - Math.min(...red)];
+    });
+    assert.deepEqual(result, [true, true, 1]);
+  } finally { await close(); }
+});
+
+test('a long portrait review keeps its last row and a short sheet keeps its size', {skip, timeout: 120000}, async () => {
+  const {page, close} = await kit.openEngine('meme-inserts', {params: {width: 160, height: 90}});
+  try {
+    const sizes = await page.evaluate(async () => {
+      const {finish} = await import('/kit/finish-page.mjs');
+      finish.setup({width: 16, height: 320, fps: 24, background: '#000000'});
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = 16; c.height = 320;
+      const row = color => {
+        g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+        return {label: 'test', files: [c.toDataURL()]};
+      };
+      const blue = row('blue'), red = row('red');
+      const check = async (count) => {
+        const img = new Image();
+        img.src = await finish.sheet([...Array(count - 1).fill(blue), red]);
+        await img.decode();
+        g.drawImage(img, 14, img.height - 22, 1, 1, 0, 0, 1, 1);
+        return [img.height, g.getImageData(0, 0, 1, 1).data[0]];
+      };
+      return [await check(3), await check(143)];
+    });
+    assert.deepEqual(sizes[0], [1390, 255]);
+    assert.ok(sizes[1][0] > 64000 && sizes[1][0] <= 65535);
+    assert.equal(sizes[1][1], 255);
+  } finally { await close(); }
 });
 
 test('a clip sheet keeps only the sampled frames and holds the real last picture', {skip}, async (t) => {

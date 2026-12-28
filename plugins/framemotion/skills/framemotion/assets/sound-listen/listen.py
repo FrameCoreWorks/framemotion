@@ -4,7 +4,7 @@ NumPy and FFmpeg (Pillow draws the sheet).
 
   python listen.py measure film.mp4                       loudness, true peak, spectrum, stereo, onsets, tempo, key
   python listen.py timeline film.mp4 [--video v.mp4] [--cues cues.json]   what sounds when, next to the cuts
-  python listen.py sync film.mp4 [--cues cues.json]        sound against every cut or cue: the ones with no sound
+  python listen.py sync film.mp4 [--cues cues.json]        sound against every cut or cue, including held sound and rests
   python listen.py check hit.wav                          audit one sound: clicks, cut tail, clipping, DC, glide
   python listen.py critique film.mp4 [--profile p.json]   scorecard against launch-film ranges, with timed fixes
   python listen.py ab a.wav b.wav                         two sounds compared in numbers and words
@@ -65,20 +65,24 @@ def run(cmd, **kw):
 def probe(path):
     if not os.path.isfile(path):
         raise InputError(f'{path}: no such file')
-    p = run(['ffprobe', '-v', 'error', '-show_entries', 'stream=index,codec_type,codec_name,channels,r_frame_rate,duration:format=duration',
+    p = run(['ffprobe', '-v', 'error', '-show_entries',
+             'stream=index,codec_type,codec_name,channels,r_frame_rate,duration:stream_disposition=attached_pic:format=duration',
              '-of', 'json', path])
     if p.returncode != 0:
         raise InputError(f'{path}: FFmpeg cannot read it ({p.stderr.decode(errors="replace").strip()[-160:]})')
     info = json.loads(p.stdout or '{}')
     streams = info.get('streams', [])
     audio = next((s for s in streams if s.get('codec_type') == 'audio'), None)
-    video = next((s for s in streams if s.get('codec_type') == 'video'), None)
+    # An audio album's cover can announce a rate of 90000 fps. Follow the first moving picture.
+    video = next((s for s in streams if s.get('codec_type') == 'video'
+                  and not s.get('disposition', {}).get('attached_pic')), None)
     fps = None
     if video and video.get('r_frame_rate', '0/0') != '0/0':
         a, b = video['r_frame_rate'].split('/')
         fps = float(a) / float(b) if float(b) else None
     return {'has_audio': audio is not None, 'has_video': video is not None, 'fps': fps,
             'audio_stream_index': (audio or {}).get('index'),
+            'video_stream_index': (video or {}).get('index'),
             'audio_stream_count': sum(s.get('codec_type') == 'audio' for s in streams),
             'source_channels': (audio or {}).get('channels'),
             'codec': (audio or {}).get('codec_name'), 'lossy': (audio or {}).get('codec_name') in ('aac', 'mp3', 'opus', 'vorbis'),
@@ -292,6 +296,8 @@ def stopdowns(tf, lf, drop=10.0, back=3.0, min_s=0.15, max_s=1.5):
 
 def swells(tf, lf, min_rise=6.0, min_len=0.25):
     """peaks of slow build-ups (a whoosh or riser): a rise of at least `min_rise` dB over at least `min_len` s, then a fall"""
+    if len(lf) < 3:  # no rise and fall in a close listen around one contact
+        return np.zeros(0)
     h = float(tf[1] - tf[0])
     n = int(round(min_len / h))
     out = []
@@ -378,7 +384,8 @@ def picture_events(path, ratio=4.0, floor=0.012, big=0.15, gap=0.12):
     if not info['has_video']:
         return [], info['fps']
     w, h = 96, 54
-    p = run(['ffmpeg', '-v', 'error', '-nostdin', '-i', path, '-an', '-vf', f'scale={w}:{h}:flags=area,format=gray',
+    p = run(['ffmpeg', '-v', 'error', '-nostdin', '-i', path, '-map', f"0:{info['video_stream_index']}",
+             '-an', '-vf', f'scale={w}:{h}:flags=area,format=gray',
              '-f', 'rawvideo', '-'])
     fr = np.frombuffer(p.stdout, np.uint8)
     fr = fr[: len(fr) // (w * h) * w * h].reshape(-1, h, w).astype(np.float32)
@@ -398,7 +405,8 @@ def picture_events(path, ratio=4.0, floor=0.012, big=0.15, gap=0.12):
                 out[-1] = int(i)
             continue
         out.append(int(i))
-    return [round(i / fps, 3) for i in out], fps
+    # Round for display only. At 60 fps 31/60 is one frame after 0.5 but 0.517 is later.
+    return [i / fps for i in out], fps
 
 
 def read_cues(path):
@@ -541,7 +549,15 @@ def sync_of(a, tol=0.1):
             if sel.any() and lf[sel].max() - ref >= 3.0:
                 row.update(offset_ms=None, verdict='peak')
             else:
-                row.update(offset_ms=None, verdict='no sound')
+                # A held note can be level without being silent. Check 100 ms of both
+                # channels centred on the cue, including only samples inside the file.
+                i, half = round(t * SR), SR // 20
+                samples = a['x'][max(0, i - half):i + half]
+                if np.any(samples):
+                    level = db(np.sqrt(np.mean(samples ** 2)))
+                    row.update(offset_ms=None, verdict='signal', rms_dbfs=round(level, 1))
+                else:
+                    row.update(offset_ms=None, verdict='no sound')
         rows.append(row)
     targets = a['targets']
     out = {'rows': rows, 'tolerance_ms': int(tol * 1000), 'frame_ms': round(frame * 1000, 1)}
@@ -553,7 +569,7 @@ def sync_of(a, tol=0.1):
         if a['beats']:
             out['on_beat'] = round(near_frac(targets, a['beats'], 0.07), 2)
     out['no_sound'] = [r['t'] for r in rows if r['verdict'] == 'no sound']
-    out['no_new_attack'] = [r['t'] for r in rows if r['verdict'] in ('peak', 'swell', 'no sound')]
+    out['no_new_attack'] = [r['t'] for r in rows if r['verdict'] in ('peak', 'swell', 'signal', 'no sound')]
     return out
 
 
@@ -564,6 +580,11 @@ def fmt_t(t):
 def times(ts, k=8):
     s = ', '.join(fmt_t(t) for t in ts[:k])
     return s + (f' (+{len(ts) - k} more)' if len(ts) > k else '')
+
+
+def signal_note(sy):
+    values = [f'{fmt_t(r["t"])} {r["rms_dbfs"]}' for r in sy['rows'] if r['verdict'] == 'signal']
+    return 'Signal without a detected attack (stereo RMS in dBFS over ±50 ms)  ' + ', '.join(values) if values else ''
 
 
 def measure_text(path, m):
@@ -592,7 +613,7 @@ def measure_text(path, m):
 SPEC = {
     'lufs_i': (3, 1.0, 'both', (-16.0, -9.0), 'how loud the film plays next to other launch videos: autoplay on X, LinkedIn and websites does not normalise'),
     'true_peak': (2, 0.5, 'upper', (None, -1.0), 'a master above -1 dBTP clips once encoded to AAC or MP3 (decoded lossy audio above 0 dBTP already clips)'),
-    'cuts_with_sound': (2, 0.05, 'lower', None, 'a cut or big visual change with no sound under it feels dead'),
+    'cuts_with_sound': (2, 0.05, 'lower', None, 'share of cuts or cues with a detected onset nearby. A held sound can carry across a cut'),
     'lra': (2, 1.0, 'both', None, 'how much the loudness swings: launch films keep the body consistently strong'),
     'crest_lu': (2, 0.5, 'both', None, 'how far the loudest 3 s stick out above the average'),
     'first_sound_s': (2, 0.1, 'upper', None, 'silence at the start loses autoplay viewers'),
@@ -702,9 +723,9 @@ def critique_of(a, m, sy, ref=None):
             quiet, soft = sy['no_sound'], [t for t in sy['no_new_attack'] if t not in sy['no_sound']]
             text = (f'{round(100 * v)} % of the {len(sy["rows"])} {a["target_kind"]}s have an onset within +-100 ms (refs 50 % to 100 %)')
             if quiet:
-                text += f'; no sound at all at {times(quiet)}: add a whoosh into the transition (peak on the cut), a hit or a click there'
+                text += f'. Digital silence within ±50 ms of {times(quiet)}. Check for missing cues and keep intended rests'
             if soft:
-                text += f'; sound plays through {len(soft)} of them with no new attack: add an accent on the ones that matter'
+                text += f'. At {times(soft)} there is no new attack detected. Listen for a sustained sound before adding an accent'
             actions.append((weight, text))
         elif key in BAND_FIX:
             actions.append((weight, f'{key.replace("band_", "")} band {v} dB ({"below" if status == "low" else "above"} the references\' {lo} to {hi}): ' + BAND_FIX[key][0 if status == 'low' else 1]))
@@ -866,8 +887,10 @@ def timeline_text(a, m, sy):
         lines.append(f'sync against {len(sy["rows"])} {a["target_kind"]}s: '
                      + (f'{round(100 * sy["with_onset"])} % with an onset within +-{sy["tolerance_ms"]} ms (chance {round(100 * sy["with_onset_chance"])} %)'
                         if 'with_onset' in sy else 'too few to score'))
+        if note := signal_note(sy):
+            lines.append(note)
         if sy['no_sound']:
-            lines.append(f'{a["target_kind"]}s with no sound at all: ' + times(sy['no_sound']))
+            lines.append('Digital silence within ±50 ms of ' + times(sy['no_sound']))
     return '\n'.join(lines)
 
 
@@ -926,11 +949,11 @@ def sheet_png(a, m, sy, out):
     verdict = {r['t']: r['verdict'] for r in (sy or {}).get('rows', [])}
     for t in a['targets']:
         v = verdict.get(round(t, 3), '')
-        colour = (90, 220, 120) if v in ('OK', 'near') else (240, 190, 60) if v in ('swell', 'peak') else (240, 70, 70)
+        colour = (90, 220, 120) if v in ('OK', 'near') else (240, 190, 60) if v in ('swell', 'peak', 'signal') else (240, 70, 70)
         d.line([(px(t), top), (px(t), top4 + 90)], fill=colour)
         d.text((px(t) + 2, top4 + 76), f'{t:.1f}', fill=colour)
     d.text((8, top4 + 4), 'events', fill=(150, 150, 160))
-    d.text((left, H - 14), 'grey tick = onset, red = salient hit, vertical line = ' + (a['target_kind'] or 'picture event') + ' (green: sound within 100 ms, amber: a swell or level peak, red: no sound)', fill=(150, 150, 160))
+    d.text((left, H - 14), 'grey tick = onset, red = salient hit, vertical line = ' + (a['target_kind'] or 'picture event') + ' (green = onset, amber = swell, peak or signal, red = silent within ±50 ms)', fill=(150, 150, 160))
     img.save(out)
     return out
 
@@ -1021,6 +1044,8 @@ def main(argv=None):
             text = (f'{os.path.basename(args.file)}: {len(sy["rows"])} {a["target_kind"]}s, '
                     + (f'{round(100 * sy["with_onset"])} % with an onset within +-{sy["tolerance_ms"]} ms (chance {round(100 * sy["with_onset_chance"])} %), {round(100 * sy["on_frame"])} % within {sy["frame_ms"]:g} ms' if 'with_onset' in sy else 'too few to score')
                     + '\n' + '\n'.join(f'  {fmt_t(r["t"])}  {r["verdict"]:<9}' + (f'{r["offset_ms"]:+d} ms' if r['offset_ms'] is not None else '') for r in sy['rows']))
+            if note := signal_note(sy):
+                text += '\n' + note
             emit(args, sy, text)
         elif args.cmd == 'timeline':
             emit(args, {'measure': m, 'sync': sy, 'onsets': [round(float(t), 3) for t in a['onsets']], 'hits': [round(float(t), 3) for t in a['hits']],

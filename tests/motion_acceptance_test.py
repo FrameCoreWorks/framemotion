@@ -9,6 +9,7 @@ import io
 import json
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -205,6 +206,28 @@ class EncodedLayout(unittest.TestCase):
             mask = critique.video_mask(delta)
             self.assertEqual(mask.getbbox(), (0, 0, run, 1) if visible else None)
 
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_soft_light_on_one_edge_needs_inspection_but_a_cut_stroke_still_fails(self):
+        from PIL import Image
+        image = Image.new('RGB', (160, 90), '#F3EFE7')
+        for y in range(90):
+            shade = max(0, 44 - 2 * abs(y - 45))
+            image.paste((243 - shade, 239 - shade, 231 - shade), (80, y, 160, y + 1))
+        scene = {'id': 'lamp', 'start': 0, 'end': 30, 'holds': [[0, 30]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path, video = pathlib.Path(tmp, 's.json'), pathlib.Path(tmp, 'v.mp4')
+            path.write_text(json.dumps(small_contract([scene], 30, {}, width=160, height=90)))
+            for stroke, verdict in [(False, 'needs_review'), (True, 'fail')]:
+                if stroke:
+                    image.paste('#151515', (100, 45, 160, 46))
+                write_video(video, [image] * 30, size=image.size)
+                _, report = run(critique.main, [str(path), '--video', str(video)])
+                self.assertEqual(report['verdicts']['layout'], verdict)
+                if not stroke:
+                    issues = [f for f in report['findings'] if f['area'] == 'layout']
+                    self.assertEqual([f['severity'] for f in issues], ['warning'])
+                    self.assertIn('right', issues[0]['message'])
+
     def layout(self, boxes):
         from PIL import Image, ImageDraw
         image = Image.new('RGB', (90, 160), '#F3EFE7')
@@ -228,6 +251,14 @@ class EncodedLayout(unittest.TestCase):
                 self.assertEqual(verdict, 'needs_review')
                 self.assertEqual([f['severity'] for f in issues], ['warning'])
                 self.assertIn('phone', issues[0]['fix'])
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_a_solid_band_cannot_hide_a_separate_edge_contact(self):
+        for band, stroke in [((0, 0, 89, 28), (0, 48, 59, 50)), ((0, 125, 89, 159), (32, 80, 88, 82)),
+                             ((0, 0, 22, 159), (40, 0, 42, 100)), ((70, 0, 89, 159), (48, 81, 50, 159))]:
+            with self.subTest(band=band, stroke=stroke):
+                self.assertEqual(self.layout([band])[0], 'needs_review')
+                self.assertEqual(self.layout([band, stroke])[0], 'fail')
 
     @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
     def test_a_two_pixel_inset_on_one_side_does_not_change_a_full_plate_to_an_error(self):
@@ -298,6 +329,38 @@ class QualityGates(unittest.TestCase):
                     c.timing()
                     notes = [f for f in c.findings if f['area'] == 'motion']
                     self.assertEqual(len(notes), int(len(lines) > 1 and gap != 6), (gap, lines, notes))
+
+    def test_only_scene_kinds_driven_by_line_stagger_get_its_warning(self):
+        scene = {'id': 'one', 'start': 0, 'end': 90, 'copy': ['a', 'b']}
+        score = small_contract([scene], 90, {'a': 'Sun', 'b': 'Moon'})
+        pair = ['a', 'b']
+        for kind, params, used in (
+            ('line-reveal', {'lines': pair}, True),
+            ('line-reveal', {'lines': pair, 'entry': 'words'}, False),
+            ('device', {'caption': ['a', 'a']}, True),
+            ('photo-hero', {'lines': ['a']}, False),
+            ('photo-hero', {'lines': pair}, True),
+            ('lower-third', {'name': 'a', 'title': 'b'}, True),
+            ('lower-third', {'name': 'a'}, False),
+            ('quote', {'quote': 'a', 'attribution': 'b'}, False),
+            ('item-stagger', {'items': pair}, False),
+            ('bar-chart', {'bars': [{'label': 'a', 'value': 1}, {'label': 'b', 'value': 2}]}, False),
+        ):
+            scene.update(kind=kind, params=params, copy=[] if kind == 'device' else pair)
+            for gap in (0, 6, 24):
+                score['motion'] = {'lineStaggerFrames': gap}
+                c = critique.Critique(score)
+                c.timing()
+                self.assertEqual([f['severity'] for f in c.findings if f['area'] == 'motion'],
+                                 ['warning'] if gap != 6 and used else [], (kind, params, gap))
+
+    def test_custom_labels_have_no_known_line_timing(self):
+        scene = {'id': 'chart', 'start': 0, 'end': 90, 'copy': ['a', 'b']}
+        score = small_contract([scene], 90, {'a': 'March', 'b': 'April'})
+        score['motion'] = {'lineStaggerFrames': 0}
+        c = critique.Critique(score)
+        c.timing()
+        self.assertEqual([f['severity'] for f in c.findings if f['area'] == 'motion'], ['note'])
 
     def test_any_critique_picture_error_blocks_composition(self):
         found = {'status': 'issues', 'score': 85, 'frames': 'checked', 'findings': [
@@ -444,6 +507,16 @@ class ReadingTime(unittest.TestCase):
         self.assertNotIn('readability', self.findings([[500, 569], [580, 600]]))
         self.assertEqual(self.findings([[532, 600]])['readability']['severity'], 'warning')
 
+    def test_the_read_and_extend_use_the_same_units_as_check_score(self):
+        score = json.loads(PROOF.read_bytes())
+        score['copy']['end'] = 'A' * 22 + '📙'  # 24 UTF-16 units need 71 frames here.
+        score['scenes'][-1]['holds'] = [[531, 600]]
+        c = critique.Critique(score)
+        c.timing()
+        read = next(f for f in c.findings if f['area'] == 'readability' and f['where'] == 'end')
+        self.assertIn('--frames 2 ', read['fix'])
+        self.assertEqual(critique.words(['A _ B _ C']), 3)
+
     def test_extend_only_grows_a_hold_that_follows_the_scene_end(self):
         middle = self.findings([[520, 550]])
         for area in ('readability', 'ending'):
@@ -478,6 +551,17 @@ class ContractRules(unittest.TestCase):
         score['scenes'].append({'id': 'end', 'start': 150, 'end': 240, 'holds': [[160, 240]], 'copy': ['mark']})
         score['totalFrames'] = 240
         self.assertFalse(self.timing_findings(score, 'hook'))
+
+    def test_overlapping_text_holds_use_time_not_layer_order(self):
+        chart = {'id': 'chart', 'start': 0, 'end': 240, 'holds': [[72, 240]], 'copy': ['number']}
+        for at, expected in ((0, []), (45, []), (60, ['heading']), (None, ['chart'])):
+            heading = {'id': 'heading', 'start': 0, 'end': 165, 'holds': [[at or 0, 165]], 'copy': ['title'] if at is not None else []}
+            for layers in ([chart, heading], [heading, chart]):
+                score = small_contract(layers, 240, {'title': 'Library', 'number': '180'})
+                hooks = self.timing_findings(score, 'hook')
+                self.assertEqual([f['where'] for f in hooks], expected)
+                if at == 60:
+                    self.assertIn('2.0 s', hooks[0]['message'])
 
     def test_check_the_promised_action_wherever_it_is_shown(self):
         score = json.loads(PROOF.read_bytes())
@@ -526,6 +610,19 @@ class ContractRules(unittest.TestCase):
 
 @unittest.skipUnless(have_media(), 'needs Pillow, ffmpeg and ffprobe')
 class Pacing(unittest.TestCase):
+    def test_a_short_overlay_does_not_decide_which_scene_ends_the_film(self):
+        from PIL import Image
+        stamp = {'id': 'printing', 'start': 0, 'end': 24}
+        mark = {'id': 'stamp', 'start': 0, 'end': 90, 'kind': 'logo-reveal', 'holds': [[75, 90]]}
+        frames = {n: Image.new('L', (24, 24), 120 if n else 0) for n in range(0, 90, 8)}
+        for layers in ([mark, stamp], [stamp, mark]):
+            score = small_contract(layers, 90, {})
+            c = critique.Critique(score)
+            c.timing()
+            self.assertEqual([f['where'] for f in c.findings if f['area'] == 'ending'], ['stamp'])
+            c.pacing(score, frames)
+            self.assertEqual({p['scene']: p['allowed_s'] for p in c.pacing_report}, {'stamp': 3.5, 'printing': 2})
+
     def test_a_long_take_can_have_several_beats_but_an_actual_freeze_still_warns(self):
         from PIL import Image
         score = small_contract([{'id': 'take', 'start': 0, 'end': 240}], 240, {})
@@ -571,6 +668,61 @@ class Pacing(unittest.TestCase):
         labels = {k['label'] for k in result['keyframes']}
         self.assertTrue({'opening', 'densest', 'ending'} <= labels)
         self.assertTrue(all(k['phone'].endswith('-phone.png') for k in result['keyframes']))
+
+
+class OverlappingReads(unittest.TestCase):
+    def test_the_first_read_can_follow_a_wordless_hold(self):
+        ground = {'id': 'cloth', 'start': 0, 'end': 240, 'holds': [[0, 45]]}
+        title = {'id': 'name', 'start': 150, 'end': 240, 'holds': [[170, 240]], 'copy': ['product']}
+        for ids, first in [(['product'], 170), ([], 0)]:
+            score = small_contract([ground, dict(title, copy=ids)], 240, {'product': 'Foldlight'})
+            self.assertEqual(critique.Critique(score).key_frames(score)['first-read'], first)
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_the_held_title_uses_the_active_ground_even_beside_a_photo(self):
+        from PIL import Image
+        title = {'id': 'title', 'start': 0, 'end': 60, 'holds': [[0, 60]], 'copy': ['line']}
+        ground = {'id': 'ground', 'start': 0, 'end': 60}
+        with tempfile.TemporaryDirectory() as tmp:
+            video = os.path.join(tmp, 'two.mp4')
+            for colour, ink, layer in [('#2222AA', 'white', {'params': {'background': '#2222AA'}}),
+                                       ('#F3EFE7', '#151515', {'kind': 'photo-hero'})]:
+                frame = Image.new('RGB', (192, 108), colour)
+                frame.paste(ink, (0, 48, 60, 51))
+                write_video(video, [frame] * 60, frame.size)
+                for holds in ([], [[0, 60]]):
+                    other = dict(ground, holds=holds, **layer)
+                    for layers in ([other, title], [title, other]):
+                        c = critique.Critique(small_contract(layers, 60, {'line': 'Title'}, *frame.size))
+                        c.pictures(None, ['base'], video)
+                        self.assertIn('title frame 0', [f['where'] for f in c.findings if f['severity'] == 'error'])
+
+    def test_count_each_held_layer_once_in_the_densest_picture(self):
+        chart = {'id': 'chart', 'start': 0, 'end': 60, 'holds': [[30, 55], [0, 13], [0, 15]], 'copy': ['counts']}
+        title = {'id': 'title', 'start': 0, 'end': 60, 'holds': [[15, 31]], 'copy': ['gain']}
+        for layers in ([chart, title], [title, chart]):
+            score = small_contract(layers, 60, {'counts': '120 and 180', 'gain': '+50%'})
+            keys = critique.Critique(score).key_frames(score)
+            self.assertEqual(keys, {'opening': 0, 'ending': 59, 'first-read': 0, 'densest': 30})
+
+    @unittest.skipUnless(have_media(), 'needs Pillow and ffmpeg')
+    def test_a_title_is_held_while_the_chart_is_still_entering(self):
+        from PIL import Image
+        chart = {'id': 'chart', 'start': 0, 'end': 60, 'holds': [[32, 60]]}
+        title = {'id': 'title', 'start': 0, 'end': 30, 'holds': [[5, 25]], 'copy': ['line']}
+        frame = Image.new('RGB', (90, 90), '#F3EFE7')
+        frame.paste('#151515', (20, 30, 70, 65))
+        cropped = frame.copy()
+        cropped.paste('#151515', (0, 10, 65, 20))
+        with tempfile.TemporaryDirectory() as temp:
+            video = os.path.join(temp, 'v.mp4')
+            write_video(video, [frame] * 5 + [cropped] * 20 + [frame] * 35, (90, 90))
+            for layers in ([chart, title], [title, chart]):
+                c = critique.Critique(small_contract(layers, 60, {'line': 'Library'}, 90, 90))
+                c.pictures(None, ['base'], video)
+                errors = [f['where'] for f in c.findings if f['area'] == 'layout' and f['severity'] == 'error']
+                self.assertIn('title frame 5', errors)
+                self.assertTrue(all(e.startswith('title frame ') for e in errors))
 
 
 @unittest.skipUnless(have_media(), 'needs Pillow, ffmpeg and ffprobe')
@@ -719,6 +871,34 @@ class SelectedFormat(unittest.TestCase):
         self.contract = self.root/'c.json'
         self.contract.write_text(json.dumps(self.score))
 
+    def test_timing_uses_the_selected_dimensions_and_params(self):
+        self.score.update(totalFrames=180, width=960, height=540, motion={'lineStaggerFrames': 0},
+                          copy={'one': 'June', 'two': 'July', 'long': 'One two three four five six seven eight nine ten eleven'})
+        self.score['scenes'][0].update(end=180, holds=[[60, 170]])
+        variant = self.score['formats'][0]
+        variant.update(width=540, height=960)
+        short = {'lines': ['one', 'two'], 'entry': 'words'}
+        long = {'lines': ['long', 'two'], 'entry': 'lines'}
+        for wide, tall in ((short, long), (long, short)):
+            self.score['scenes'][0]['params'] = wide
+            variant['params'] = {'s': tall}
+            self.contract.write_text(json.dumps(self.score))
+            for fmt in ('portrait', 'base', None):
+                args = ['--format', fmt] if fmt else []
+                _, report = run(critique.main, [str(self.contract), '--no-frames', *args])
+                portrait = fmt == 'portrait'
+                chosen = tall if portrait else wide
+                own = small_contract([dict(self.score['scenes'][0], params=chosen)], 180, self.score['copy'],
+                                     540 if portrait else 960, 960 if portrait else 540)
+                expected = critique.Critique(dict(own, motion=self.score['motion']))
+                expected.timing()
+                for area in ('hook', 'motion'):
+                    self.assertEqual([f for f in report['findings'] if f['area'] == area],
+                                     [f for f in expected.findings if f['area'] == area])
+                self.assertEqual('text amount' in report['by_area'], portrait and chosen == long)
+                self.assertEqual('readability' in report['by_area'], chosen == long)
+                self.assertEqual(report['timing_format'], fmt or 'base')
+
     def test_actual_encoded_sizes_follow_explicit_format(self):
         if not have_media(): self.skipTest('FFmpeg required')
         for fmt, width, height in [('base', 160, 90), ('portrait', 90, 160), ('square', 96, 96)]:
@@ -856,6 +1036,35 @@ class DeliveryPackage(unittest.TestCase):
         return run(acceptance.main, [str(self.contract), '--video', str(self.video), '--text-audit', str(self.audit),
                                     '--source-review', 'pass', '--composition-review', 'pass', '--pack', str(self.pack),
                                     '--include', str(self.script), *args])
+
+    def test_the_review_and_delivery_examples_do_not_invent_a_viewing(self):
+        guide = (REVIEW / 'README.md').read_text(encoding='utf-8').replace('\\' + '\n', ' ')
+        commands = [shlex.split(line)[2:] for line in guide.splitlines() if line.startswith('python acceptance.py ')]
+        self.assertEqual({'--pack' in args for args in commands}, {False, True})
+        development = (REVIEW.parents[1] / 'references/motion-development-review.md').read_text(encoding='utf-8')
+        check = [shlex.split(line)[2:] for line in development.splitlines()
+                 if line.startswith('python3 assets/motion-review/acceptance.py ')]
+        self.assertEqual(len(check), 1)
+        commands.extend(check)
+
+        review = self.contract.with_name('review.json')
+        review.write_text(json.dumps(bound_report({'frames': [{'checked': True}]}, self.contract)))
+        report = self.contract.with_name('critique.json')
+        report.write_text(json.dumps(bound_report({'status': 'checked', 'score': 100, 'findings': [],
+            'pacing': [{'scene': 's', 'longest_still_s': 1, 'allowed_s': 2}]}, self.contract, self.video)))
+        paths = {'video.motion.json': self.contract, 'video.mp4': self.video, 'video.render.py': self.script,
+                 'critique-r2/critique.json': report, 'review-r2/review.json': review,
+                 'audit-r2/text-audit.json': self.audit, 'delivery-r2': self.pack}
+        for command in commands:
+            with self.subTest(command=command):
+                code, result = run(acceptance.main, [str(paths.get(word, word)) for word in command])
+                self.assertEqual((code, result['overall']), (3, 'deliverable_with_limits'))
+                verdicts = result['verdicts']
+                self.assertEqual(verdicts['A_technical']['status'], 'pass')
+                for key in ('B_fidelity', 'C_composition', 'D_temporal'):
+                    self.assertEqual(verdicts[key]['status'], 'not_verified')
+                self.assertIn('nobody watched', ' '.join(verdicts['D_temporal']['findings']))
+        self.assertIn('nobody watched', (self.pack / 'HANDOFF.md').read_text())
 
     def test_blocked_film_is_never_packaged(self):
         code, result = self.decide('--source-review', 'fail')

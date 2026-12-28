@@ -33,12 +33,16 @@ function given(enginesRoot, value) {
  * The settings `replace` (a sample text of the film, exactly as its code writes it, and yours) and `colors` (a hex
  * colour of the film and yours) applied to a piece of source. Every hit is added to `found`.
  */
-function swapSource(text, {substitutions, colors}, found) {
+function swapSource(text, {substitutions, colors, keepIds}, found) {
   for (const [from, to] of substitutions) {
     for (const q of ["'", '"', '`']) {
       if (!text.includes(q + from + q)) continue;
-      text = text.split(q + from + q).join(q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q);
-      found.add(from);
+      const replacement = q + String(to).replace(/\\/g, '\\\\').split(q).join('\\' + q) + q;
+      text = text.replaceAll(q + from + q, (literal, at) => {
+        if (keepIds && /\bid:\s*$/.test(text.slice(0, at))) return literal;
+        found.add(from);
+        return replacement;
+      });
     }
     if (text.includes(`>${from}<`)) {
       text = text.split(`>${from}<`).join(`>${String(to).replace(/&/g, '&amp;').replace(/</g, '&lt;')}<`);
@@ -493,15 +497,80 @@ createExplainer({canvas, film: window.EXPLAINER, ...${JSON.stringify(size)}}).th
       }
     }
     const swaps = swapsOf(entry, params), found = new Set();
-    // a sample word the film sizes, or breaks over two lines, for its own letters: the user's word gets one line that fits
-    for (const [word, {size, broken, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
+    // Keep the sample's line breaks until the title changes. A particle film
+    // drops its broken line. A chart replaces the whole two-line format patch.
+    for (const [word, {size, broken, oneLine, letter, most}] of params.film ? [] : Object.entries(entry.build.own_word ?? {})) {
       if (!swaps.replace[word] || swaps.replace[word] === word) continue;
-      const lines = html.split('\n'), kept = lines.filter((line) => !line.includes(broken));
-      if (kept.length !== lines.length - 1 || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
-      html = kept.join('\n').replace(size, () => `${size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
+      const lines = html.split('\n'), kept = broken ? lines.filter((line) => !line.includes(broken)) : lines;
+      if ((broken && kept.length !== lines.length - 1) || html.split(size).length !== 2) throw new Error(`${entry.id}: the film has changed; "${word}" cannot be fitted`);
+      html = kept.join('\n').replace(size, () => `${oneLine ?? size}, fit: ${Math.min(most, letter * [...swaps.replace[word]].length)}`);
     }
-    html = swapSource(html, swaps, found);
+    // In several bundled launch films ACME is both the text and the line id.
+    // Renaming the line can give it the same id as another line or format patch.
+    html = swapSource(html, {...swaps, keepIds: !params.film}, found);
     checkFound(entry, swaps, found);
+    // The two built-in type films know the gaps that need adjusting for
+    // their own words. Apply the same ink test to new names before animating.
+    if (!params.film && style === 'motion-launch-videos') {
+      const changed = Object.entries(swaps.replace).filter(([key, value]) => key !== value).map(([, value]) => value);
+      if (changed.length) {
+        // Keep the beat, but use a shorter subdivision if the last
+        // letter of the closing card would still be moving at the cut.
+        const beat = "const st = noteSec(e.stagger != null ? e.stagger : 16), spr = e.spring || 'LAND';";
+        if (html.split(beat).length !== 2) throw new Error(`${entry.id}: cannot locate the letter timing`);
+        html = html.replace(beat, () => `let st = noteSec(e.stagger != null ? e.stagger : 16), spr = e.spring || 'LAND';
+        if (Sc.wrap && Ln.slots > 1) {
+          const fall = Math.max(settle(SP[spr]), settle(SP.FADE), settle(SP.FOCUS));
+          const room = DUR - 2 / FPS - e.at - fall;
+          while (room > 0 && st * (Ln.slots - 1) > room) st *= 0.5;
+        }`);
+        const line = 'const Ln = layoutLine(ls);';
+        if (html.split(line).length !== 2) throw new Error(`${entry.id}: cannot locate the type layout`);
+        html = html.replace(line, () => `if (!ls.text.trim()) {
+        // An editor can omit the URL or another spare line. The mask
+        // transition still needs the letterforms it opens through.
+        if (FILM.scenes.some(s => s.mask?.line === ls.id)) throw new Error(ls.id + ' needs a word for the wipe into the next scene.');
+        if (!spec.lines.some(l => l.text.trim())) throw new Error('Keep a line of text in ' + spec.id + '.');
+        return;
+      }
+      let Ln = layoutLine(ls);
+      const edited = ${JSON.stringify(changed).replace(/</g, '\\u003c')};
+      if (ls.fit && edited.includes(ls.text)) {
+        // These cards read from top to bottom. Leave the previous line
+        // and the rule in place, and allow the next edit to fit in turn.
+        const next = spec.lines[li + 1], rule = spec.rules?.[0];
+        const top = Math.max(MARGIN - 1, (Sc.lines.at(-1)?.bottom ?? 0) + 1, ls.clipBelow ? gridY(ls.clipBelow) + 1 : 0);
+        let bottom = H - MARGIN + 1;
+        if (!li && rule) bottom = gridY(rule.y) - 1;
+        else if (next?.text.trim()) {
+          const below = layoutLine(next);
+          bottom = below.top - 1;
+          // Split the available height when both lines need fitting.
+          if (edited.includes(next.text)) bottom = Math.max(bottom, (top + below.baseline) / 2);
+        } else if (spec.crumbs?.length) {
+          const credit = spec.crumbs[0];
+          bottom = Math.min(bottom, gridY(credit.baseline, credit.pin) - MONO.cap - 1);
+        }
+        for (let pass = 0; pass < 4; pass++) {
+          const close = pairGaps({...Ln, spec: ls}).filter(p => p.fix != null);
+          const wide = Ln.inkR > W - MARGIN + 1 || Ln.inkL < MARGIN - 1;
+          const tall = Ln.top < top || Ln.bottom > bottom;
+          if (!close.length && !wide && !tall) break;
+          // Allow two grid units between lines. Lift a descender on the
+          // grid before shrinking a word that already fits in the space.
+          const scale = tall ? Math.min(1, (bottom - top - 4 * UNIT) / Math.max(1, Ln.bottom - Ln.top),
+            (Ln.baseline - top - 2 * UNIT) / Math.max(1, Ln.baseline - Ln.top)) : 1;
+          if (Ln.bottom > bottom) {
+            const lift = Ln.baseline + (Ln.bottom - Ln.baseline) * scale - bottom + 2 * UNIT;
+            ls.baseline -= Math.max(0, Math.ceil(lift / UNIT)) * UNIT;
+          }
+          if (wide || scale < 1) ls.fit = (Math.min(MEASURE, Ln.inkR - Ln.inkL) * scale - UNIT) / FS;
+          ls.pairs = {...ls.pairs, ...Object.fromEntries(close.map(p => [p.pair, p.fix]))};
+          Ln = layoutLine(ls);
+        }
+      }`);
+      }
+    }
     // letters beyond basic Latin (ą, ę, ł, ś, ż ...): each latin face gets its Latin Extended twin
     const extended = /[Ā-ɏḀ-ỿ]/.test(html);
     const fontsource = path.join(enginesRoot, 'node_modules', '@fontsource');

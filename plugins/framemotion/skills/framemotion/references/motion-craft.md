@@ -93,7 +93,7 @@ Keep the total stagger of a group shorter than its own entry duration so the gro
 
 ## Readable holds
 
-Time one continuous read from the last word landing until the first word leaves or is obscured. Both `check-score.mjs` and `critique.py` compare the longest declared hold with `ceil(fps * max(1, characters / 13 + 0.5, words / 3 + 0.5))` frames (word timing adapted from kaventro/motion-designer). A 26-character, five-word line needs 75 frames at 30 fps. Two glimpses of 40 frames leave the reader short. If adjacent entries really are one clear span, mark it as one hold. Allow extra time for dense comparisons or small screens and watch at delivery size.
+Time one continuous read from the last word landing until the first word leaves or is obscured. For the copy listed in a scene, `check-score.mjs` compares its longest declared hold with `ceil(fps * max(1, characters / 13 + 0.5, words / 3 + 0.5))` frames (word timing adapted from kaventro/motion-designer). A 26-character, five-word line needs 75 frames at 30 fps. Two glimpses of 40 frames leave the reader short. If adjacent entries really are one clear span, mark it as one hold. Allow extra time for dense comparisons or small screens and watch at delivery size.
 
 ## Vocabulary and signature
 
@@ -235,6 +235,26 @@ Make a tiny [colour script](https://www.productiondesignerscollective.org/how-do
 - **Voiceover sync:** derive word timing from the actual transcript or audio analysis, not from estimated speech rates, and mark estimates as designed timing.
 - Use real font files and wait for them to load. Test the longest string and diacritics at the smallest intended viewing size.
 - Right-to-left and complex scripts (Arabic, Hebrew, Persian, Devanagari, Thai): mirror the reveal direction but keep the film's timeline running left to right; isolate Latin names and numbers so they keep their order; add no letter spacing and no slant to Arabic, whose letters join; animate by word, never by letter, which breaks shaping. Render a test frame with the real font before promising the look.
+
+### When the difference is visible halfway
+
+Two sprockets finish with their pointers at the top. One went around twice, the other once. Let the eye catch them pointing in **opposite directions**. Try this in an engine starter. A single distance drives both motions, and the line of figures appears only at the two stops.
+
+```js
+import {flow} from '../kit/craft.mjs';
+
+export function compareAt(start, arrive, leave, finish, mark, total) {
+  const move = flow([[start, 0], [arrive, mark], [leave, mark], [finish, total]]);
+  return frame => {
+    const read = frame >= finish ? total : frame >= arrive && frame <= leave ? mark : null;
+    return {travel: read ?? move(frame), read};
+  };
+}
+```
+
+For a 12 s diagram at 60 fps set `const at = compareAt(15, 180, 359, 524, 12, 24)` once. In each frame use `const {travel, read} = at(frame)`. For 12 and 24 teeth draw the pointers at `2 * Math.PI * travel / teeth` from the top. When `read !== null`, place the number of links moved between the two turn counts. At 12 links each show **1 turn** and **½ turn**. At 24 show **2 turns** and **1 turn**. Keep the target distance off the earlier stop.
+
+Inspect the frames either side of each stop and give each comparison a [continuous read](#readable-holds). On a tighter clock check the faster travel too. If following the parts matters more, keep the motion continuous and try a separate still comparison.
 
 ## Layout and legibility
 
